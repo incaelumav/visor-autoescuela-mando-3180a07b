@@ -9,7 +9,8 @@
 // una bandeja de casillas con submenús. En el centro, la franja de acercar y alejar. A los lados del plano, los botones del tiempo.
 // El mando no guarda nada suyo: pide cosas al visor y dibuja lo que el visor le cuenta. Los mensajes están descritos en enlace_mando.js.
 import { abreCanal, limpiaSala, salaBonita, VERSION } from "./canal.js";
-const VERSION_MANDO = 3;                                             // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
+const VERSION_MANDO = 4;                                             // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
+{ const q = document.getElementById("ver"); if (q) q.textContent = "v" + VERSION_MANDO; }      // a la vista en la cabecera: así se sabe qué programa tiene cargado el móvil
 
 const P = new URLSearchParams(location.search), sala = limpiaSala(P.get("sala") || new URLSearchParams(location.hash.slice(1)).get("sala")), via = P.get("via") === "bc" ? "bc" : "peer";
 const $ = (id) => document.getElementById(id), entre = (x, a, b) => Math.max(a, Math.min(b, x));

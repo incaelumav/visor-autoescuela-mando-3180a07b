@@ -218,10 +218,11 @@ body.planoGrande #pista { left: 72px; right: 72px; bottom: calc(var(--barraPie) 
 #hojaCuerpo .ley { display: grid; grid-template-columns: 16px 1fr; gap: 5px 8px; font-size: 12.5px; align-items: center; margin: 10px 0 4px; color: var(--tenue); } #hojaCuerpo .ley i { width: 14px; height: 14px; border-radius: 4px; }
 #hojaCuerpo .fila button.bien[aria-pressed="true"] { border-color: #4fd08a; color: #4fd08a; } #hojaCuerpo .fila button.mal[aria-pressed="true"] { border-color: #ff6363; color: #ff8a80; }
 @media (orientation: portrait) { :root { --barraPie: calc(max(12px, var(--sb)) + 66px); --planoPie: calc(var(--planoAlto) + max(12px, var(--sb)) + 114px); } body.planoGrande #pista { left: 8px; right: 8px; } #rotulo { left: calc(max(12px, var(--sl)) + 56px); right: calc(max(10px, var(--sr)) + 100px); font-size: 12.5px; } }
+header h1 small { margin-left: 5px; font-size: 10.5px; font-weight: 500; opacity: 0.55; }
 </style>
 </head>
 <body class="sinEnlace">
-<header><h1>Mando</h1><span id="nombre"></span><button type="button" id="estado">Buscando la pantalla…</button><button type="button" id="bPantalla" aria-label="Pantalla completa" title="Pantalla completa" hidden></button></header>
+<header><h1>Mando<small id="ver"></small></h1><span id="nombre"></span><button type="button" id="estado">Buscando la pantalla…</button><button type="button" id="bPantalla" aria-label="Pantalla completa" title="Pantalla completa" hidden></button></header>
 <div id="toque">
   <div class="mitad izq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg><span>Desplazar</span><small>como el clic derecho</small></div>
   <div class="mitad der"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="12" rx="9" ry="3.6"/><path d="M12 3a9 9 0 0 1 0 18a9 9 0 0 1 0-18"/><path d="M18.5 16.5l2.3-1.6-.4 2.8"/></svg><span>Girar la vista</span><small>como el clic izquierdo</small></div>
@@ -268,6 +269,6 @@ body.planoGrande #pista { left: 72px; right: 72px; bottom: calc(var(--barraPie) 
   <button type="button" id="bApp" hidden>Pantalla completa y aplicación</button>
 </div></div>
 <div id="escaner" hidden><video playsinline muted></video><div class="marco"></div><p>Apunta al QR de la pantalla del ordenador</p><button type="button" id="bEscCierra">Cancelar</button></div>
-<script type="module" src="mando_movil.js?v=3"></script>
+<script type="module" src="mando_movil.js?v=4"></script>
 </body>
 </html>
