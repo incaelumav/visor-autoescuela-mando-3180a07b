@@ -1,0 +1,64 @@
+TEXTURAS DEL SUELO Y DEL ENTORNO DE LA GLORIETA (visor de autoescuela)
+=====================================================================
+
+Todo lo de esta carpeta viene de Poly Haven (https://polyhaven.com) y es CC0
+(dominio público: se puede usar sin citar y también con fines comerciales).
+Licencia: https://polyhaven.com/license
+Descargado el 26 de diciembre de 2026 con curl desde su API pública
+(https://api.polyhaven.com/files/<nombre>) y su servidor de archivos (dl.polyhaven.org).
+Las usa suelo.js.
+
+Descargadas para este visor (JPG; "nor_gl" es el mapa de relieve en convención OpenGL)
+------------------------------------------------------------------------------------
+
+asphalt_04 · asfalto de la calzada · https://polyhaven.com/a/asphalt_04 · CC0
+  asphalt_04_diff_2k.jpg     4,00 MB   (calidad alta)
+  asphalt_04_nor_gl_2k.jpg   4,58 MB   (calidad alta)
+  asphalt_04_rough_2k.jpg    2,28 MB   (calidad alta)
+  asphalt_04_diff_1k.jpg     0,88 MB   (calidad media)
+  asphalt_04_nor_gl_1k.jpg   0,99 MB   (calidad media)
+  asphalt_04_rough_1k.jpg    0,48 MB   (calidad media)
+  origen: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/<1k|2k>/asphalt_04/<archivo>
+
+grass_ground · hierba del terreno y de la isleta central · https://polyhaven.com/a/grass_ground · CC0
+  grass_ground_diff_1k.jpg     0,88 MB
+  grass_ground_nor_gl_1k.jpg   1,31 MB
+
+gravelly_sand · berma de tierra y grava junto al bordillo · https://polyhaven.com/a/gravelly_sand · CC0
+  gravelly_sand_diff_1k.jpg     1,06 MB
+  gravelly_sand_nor_gl_1k.jpg   1,39 MB
+
+rectangular_paving · adoquín de las isletas y de la corona de la isleta central · https://polyhaven.com/a/rectangular_paving · CC0
+  rectangular_paving_diff_1k.jpg     0,65 MB
+  rectangular_paving_nor_gl_1k.jpg   0,64 MB
+
+concrete_floor_02 · hormigón de los bordillos y de los costados de las isletas · https://polyhaven.com/a/concrete_floor_02 · CC0
+  concrete_floor_02_diff_1k.jpg     0,78 MB
+  concrete_floor_02_nor_gl_1k.jpg   0,19 MB
+  concrete_floor_02_rough_1k.jpg    0,32 MB
+
+bark_brown_02 · corteza de los troncos · https://polyhaven.com/a/bark_brown_02 · CC0
+  bark_brown_02_diff_1k.jpg     0,66 MB
+  bark_brown_02_nor_gl_1k.jpg   1,02 MB
+
+island_tree_02 (solo la textura de las hojas, no el modelo) · hojas de árboles, arbustos y setos · https://polyhaven.com/a/island_tree_02 · CC0
+  island_tree_02_leaves_diff_1k.jpg   0,19 MB
+  origen: https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/island_tree_02/island_tree_02_leaves_diff_1k.jpg
+
+Las demás salen de https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/<nombre>/<archivo>
+
+Copiadas de visor\flycase\texturas (ya estaban en el PC; también de Poly Haven, CC0)
+----------------------------------------------------------------------------------
+
+white_plaster_02.jpg   0,06 MB · enlucido de las casas · https://polyhaven.com/a/white_plaster_02 · CC0
+clay_roof_tiles.jpg    0,08 MB · tejas de las casas   · https://polyhaven.com/a/clay_roof_tiles · CC0
+
+Total de la carpeta: 22,4 MB.
+
+Descargado y borrado (no se usa): asphalt_02 a 1k y 2k (unos 13 MB; tenía grietas grandes
+que se notaban al repetirse). Contando eso y las miniaturas que se miraron para elegir,
+lo bajado de Poly Haven en total ronda los 36 MB (el tope acordado era 60 MB).
+
+No se ha descargado ningún modelo 3D: los árboles, los arbustos, las casas, las naves,
+las farolas, las señales y la bionda se hacen por código en suelo.js. Los hierbajos y
+las fachadas de las casas se dibujan también por código.

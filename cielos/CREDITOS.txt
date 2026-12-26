@@ -1,0 +1,8 @@
+Cielos del visor de autoescuela. Todos son de Poly Haven (https://polyhaven.com), licencia CC0 (dominio público:
+se pueden usar sin citar, también en un producto comercial). Descargados el 26/12/2026.
+De cada uno hay dos archivos: *_1k.hdr (luz y reflejos) y *_4k.jpg (el fondo que se ve; reducido a 4096 px desde el JPG de 8k).
+
+Día        kloofendal_48d_partly_cloudy_puresky   https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
+Atardecer  qwantani_sunset_puresky                https://polyhaven.com/a/qwantani_sunset_puresky
+Noche      qwantani_night_puresky                 https://polyhaven.com/a/qwantani_night_puresky
+Niebla     kloofendal_overcast_puresky            https://polyhaven.com/a/kloofendal_overcast_puresky

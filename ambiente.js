@@ -1,0 +1,203 @@
+// ambiente.js — la luz del visor de autoescuela: cielo real (fotos HDR de Poly Haven, CC0), sol con sombras,
+// reflejos del entorno, bruma, farolas con cono de luz y postproceso (rayos de sol, resplandor y revelado).
+//
+//   const amb = creaAmbiente(renderer, scene, cam);
+//   amb.pon('dia' | 'atardecer' | 'noche' | 'niebla')   → Promise (el cielo se baja la primera vez)
+//   amb.ponFarolas([{x, y, z}])     luminarias: una luz y un cono volumétrico por cada una
+//   amb.tamano(ancho, alto, pr)     al cambiar el tamaño de la ventana o la nitidez
+//   amb.calidad(n)                  2 alta · 1 media (sin rayos de sol, sombras de 2048) · 0 baja (sin postproceso ni sombras)
+//   amb.sombras(n)                  pide rehacer las sombras durante n fotogramas (se rehacen solo cuando algo se mueve)
+//   amb.pinta()                     dibuja la vista principal en pantalla
+//   amb.datos                       { noche, bruma, nombre } del ambiente puesto (para las luces de los vehículos)
+//   amb.sol                         la luz direccional (sol o luna)
+import * as THREE from 'three';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const RAD = Math.PI / 180;
+// az: de dónde viene el sol en el plano de three (grados; 0 = +X, 90 = +Z). El cielo se gira para que su sol caiga ahí.
+// sol/env/fondo: fuerza de la luz directa, de la luz del cielo y brillo del fondo. niebla: densidad. expo: exposición.
+// bloom: [fuerza, radio, umbral]. rayos: fuerza de los rayos de sol. farola: luz de cada luminaria. cono: su cono volumétrico.
+export const AMBIENTES = {
+  dia: { nombre: 'Día', cielo: 'kloofendal_48d_partly_cloudy_puresky', az: 55, sol: 3.4, colSol: 0xfff2dc, env: 0.95, fondo: 1.0, niebla: 0.00065, colNiebla: 0xb7c9dc,
+    expo: 0.95, bloom: [0.14, 0.5, 1.1], rayos: 0.2, farola: 0, cono: 0, noche: 0, bruma: 0.04, hemi: 0 },
+  atardecer: { nombre: 'Atardecer', cielo: 'qwantani_sunset_puresky', az: 205, sol: 3.6, colSol: 0xffa868, env: 1.1, fondo: 0.95, niebla: 0.0011, colNiebla: 0xc9ab94,
+    expo: 1.0, bloom: [0.22, 0.7, 1.05], rayos: 0.3, farola: 26, cono: 0.25, noche: 0.5, bruma: 0.3, hemi: 0 },
+  noche: { nombre: 'Noche', cielo: 'qwantani_night_puresky', az: 120, sol: 0.22, colSol: 0xa9bcff, env: 0.3, fondo: 0.16, niebla: 0.0032, colNiebla: 0x070a10,
+    expo: 1.0, bloom: [0.7, 0.8, 0.62], rayos: 0, farola: 85, cono: 0.55, noche: 1, bruma: 0.4, hemi: 0.05 },
+  // con niebla no se ven las nubes: el fondo es liso, del color de la niebla
+  niebla: { nombre: 'Niebla', cielo: 'kloofendal_overcast_puresky', az: 55, sol: 0.35, colSol: 0xe9eef5, env: 0.85, fondo: 0.9, liso: true, niebla: 0.014, colNiebla: 0xb4b9bf,
+    expo: 0.95, bloom: [0.55, 0.9, 0.75], rayos: 0, farola: 30, cono: 1, noche: 0.45, bruma: 1, hemi: 0 },
+};
+
+// ---------- Rayos de sol (luz volumétrica en pantalla): se barre desde cada punto hacia el sol y se suma el cielo que se ve ----------
+const RAYOS = {
+  uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, uSol: { value: new THREE.Vector2(0.5, 0.5) }, uFuerza: { value: 0 }, uColor: { value: new THREE.Color(1, 1, 1) }, uAspecto: { value: 1 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+  fragmentShader: `
+    uniform sampler2D tDiffuse; uniform sampler2D tDepth; uniform vec2 uSol; uniform float uFuerza; uniform vec3 uColor; uniform float uAspecto;
+    varying vec2 vUv;
+    const int N = 36;
+    void main(){
+      vec4 c = texture2D(tDiffuse, vUv);
+      if (uFuerza > 0.001) {
+        vec2 d = uSol - vUv; vec2 da = d * vec2(uAspecto, 1.0);
+        vec2 paso = d / float(N) * 0.92;
+        float tiembla = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+        vec2 p = vUv + paso * tiembla; float luz = 0.0, peso = 1.0, suma = 0.0;
+        for (int i = 0; i < N; i++) {
+          vec2 q = clamp(p, vec2(0.001), vec2(0.999));
+          float cielo = step(0.999995, texture2D(tDepth, q).x);
+          vec2 ds = (uSol - p) * vec2(uAspecto, 1.0);
+          luz += cielo * exp(-dot(ds, ds) * 7.0) * peso; suma += peso; peso *= 0.975; p += paso;
+        }
+        luz /= suma;
+        c.rgb += uColor * luz * uFuerza * exp(-dot(da, da) * 1.3);
+      }
+      gl_FragColor = c;
+    }`,
+};
+
+// ---------- Cono de luz bajo cada farola (malla aditiva que se apaga hacia los bordes y hacia el suelo) ----------
+function matCono() {
+  return new THREE.ShaderMaterial({
+    uniforms: { uFuerza: { value: 0 }, uColor: { value: new THREE.Color(0xffd39a) } },
+    vertexShader: `varying vec3 vN; varying vec3 vV; varying float vH;
+      void main(){ vH = uv.y; vec4 mv = modelViewMatrix * instanceMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * mat3(instanceMatrix) * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform float uFuerza; uniform vec3 uColor; varying vec3 vN; varying vec3 vV; varying float vH;
+      void main(){ float h = clamp(vH, 0.0, 1.0);                          // con suavizado de bordes puede salirse un pelo de 0-1
+        float borde = pow(clamp(abs(dot(normalize(vN + vec3(0.0, 0.0, 1e-5)), normalize(vV))), 0.0, 1.0), 2.2);
+        float alto = pow(h, 1.6) * smoothstep(0.0, 0.14, h);              // h: 1 arriba (junto a la luminaria) → 0 en el suelo
+        gl_FragColor = vec4(max(uColor * borde * alto * uFuerza, vec3(0.0)), 1.0); }`,
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false,
+  });
+}
+
+export function creaAmbiente(renderer, scene, cam) {
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
+
+  const sol = new THREE.DirectionalLight(0xffffff, 0); sol.name = 'sol';
+  sol.castShadow = true; sol.shadow.mapSize.set(4096, 4096);
+  const sc = sol.shadow.camera; sc.left = -105; sc.right = 105; sc.top = 105; sc.bottom = -105; sc.near = 20; sc.far = 520;
+  sol.shadow.bias = -0.00035; sol.shadow.normalBias = 0.05;
+  scene.add(sol, sol.target);
+  const hemi = new THREE.HemisphereLight(0x9fb4ff, 0x20242c, 0); scene.add(hemi);
+  scene.fog = new THREE.FogExp2(0xb7c9dc, 0.001);
+  // campo lejano: un disco enorme bajo el terreno, para que nunca se vea el borde del mundo ni la mitad de abajo del cielo
+  const lejos = new THREE.Mesh(new THREE.CircleGeometry(9000, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x56663a, roughness: 1, metalness: 0 }));
+  lejos.position.y = -0.4; lejos.name = 'campo lejano'; lejos.matrixAutoUpdate = false; lejos.updateMatrix(); scene.add(lejos);
+
+  // postproceso
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const base = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4) });
+  const comp = new EffectComposer(renderer, base);
+  const pEscena = new RenderPass(scene, cam);
+  const pRayos = new ShaderPass(RAYOS); pRayos.render = function (r, escribe, lee, dt, mascara) { this.uniforms.tDepth.value = lee.depthTexture; ShaderPass.prototype.render.call(this, r, escribe, lee, dt, mascara); };
+  const pBloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.2, 0.6, 1.2);
+  const pSalida = new OutputPass();
+  comp.addPass(pEscena); comp.addPass(pRayos); comp.addPass(pBloom); comp.addPass(pSalida);
+
+  const cielos = {};      // nombre → Promise { fondo, env, dir }
+  const cargaTex = new THREE.TextureLoader(), cargaHdr = new HDRLoader().setDataType(THREE.FloatType);
+  function cielo(nombre) {
+    if (cielos[nombre]) return cielos[nombre];
+    const url = f => new URL('./cielos/' + nombre + f, import.meta.url).href;
+    return cielos[nombre] = Promise.all([cargaTex.loadAsync(url('_4k.jpg')), cargaHdr.loadAsync(url('_1k.hdr'))]).then(([fondo, hdr]) => {
+      fondo.mapping = THREE.EquirectangularReflectionMapping; fondo.colorSpace = THREE.SRGBColorSpace;
+      // dónde está el sol (o la luna): centro de lo más brillante; y se le quita fuerza para que no alumbre dos veces (ya hay luz direccional)
+      const d = hdr.image.data, W = hdr.image.width, H = hdr.image.height; let max = 0;
+      for (let i = 0; i < W * H; i++) { const l = 0.2126 * d[i * 4] + 0.7152 * d[i * 4 + 1] + 0.0722 * d[i * 4 + 2]; if (l > max && Math.floor(i / W) < H * 0.47) max = l; }
+      let sx = 0, sy = 0, sz = 0;
+      for (let j = 0; j < H * 0.47; j++) for (let i = 0; i < W; i++) {
+        const k = (j * W + i) * 4, l = 0.2126 * d[k] + 0.7152 * d[k + 1] + 0.0722 * d[k + 2];
+        if (l > max * 0.5) { const el = (0.5 - (j + 0.5) / H) * Math.PI, fi = ((i + 0.5) / W - 0.5) * 2 * Math.PI, w = l * Math.cos(el); sx += Math.cos(el) * Math.cos(fi) * w; sy += Math.sin(el) * w; sz += Math.cos(el) * Math.sin(fi) * w; }
+      }
+      const dir = new THREE.Vector3(sx, sy, sz).normalize();
+      const tope = Math.max(4, Math.min(30, max * 0.02));
+      for (let i = 0; i < d.length; i += 4) { const m = Math.max(d[i], d[i + 1], d[i + 2]); if (m > tope) { const f = tope / m; d[i] *= f; d[i + 1] *= f; d[i + 2] *= f; } }
+      hdr.mapping = THREE.EquirectangularReflectionMapping; hdr.needsUpdate = true;
+      const env = pmrem.fromEquirectangular(hdr).texture; hdr.dispose();
+      return { fondo, env, dir };
+    });
+  }
+
+  // farolas
+  const focos = []; let conos = null; const mCono = matCono();
+  function ponFarolas(lista) {
+    for (const l of focos) scene.remove(l); focos.length = 0;
+    if (conos) { scene.remove(conos); conos.geometry.dispose(); conos = null; }
+    if (!lista || !lista.length) return;
+    const geo = new THREE.CylinderGeometry(0.25, 1, 1, 40, 1, true).translate(0, -0.5, 0);   // punta arriba (en el origen), boca abajo
+    conos = new THREE.InstancedMesh(geo, mCono, lista.length); conos.frustumCulled = false; conos.renderOrder = 5; conos.name = 'conos de farola';
+    const m = new THREE.Matrix4();
+    lista.forEach((f, i) => {
+      const l = new THREE.PointLight(0xffd39a, 0, 60, 1.7); l.position.set(f.x, f.y - 0.35, f.z); l.visible = false; scene.add(l); focos.push(l);
+      const alto = f.y - 0.3; m.makeScale(alto * 0.95, alto, alto * 0.95).setPosition(f.x, f.y - 0.3, f.z); conos.setMatrixAt(i, m);
+    });
+    scene.add(conos); aplicaFarolas();
+  }
+  function aplicaFarolas() {
+    const c = AMBIENTES[A.actual] || AMBIENTES.dia;
+    for (const l of focos) { l.intensity = c.farola; l.visible = c.farola > 0; }
+    mCono.uniforms.uFuerza.value = c.cono * 0.16; if (conos) conos.visible = c.cono > 0;
+  }
+
+  let nivel = 2, sucias = 60, turno = 0;
+  const vSol = new THREE.Vector3(), eje = new THREE.Vector3(0, 1, 0);
+  const A = {
+    sol, actual: 'dia', datos: { noche: 0, bruma: 0, nombre: 'Día' }, comp,
+    pon(nombre) {
+      const c = AMBIENTES[nombre] || AMBIENTES.dia; A.actual = AMBIENTES[nombre] ? nombre : 'dia'; A.datos = { noche: c.noche, bruma: c.bruma, nombre: c.nombre };
+      const miTurno = ++turno;
+      // lo que no depende del cielo se pone ya
+      scene.fog.color.setHex(c.colNiebla); scene.fog.density = c.niebla;
+      if (!scene.background || scene.background.isColor || c.liso) scene.background = new THREE.Color(c.colNiebla);
+      renderer.toneMappingExposure = c.expo; hemi.intensity = c.hemi;
+      sol.color.setHex(c.colSol); sol.intensity = nivel === 0 ? c.sol * 1.1 : c.sol;
+      pBloom.strength = c.bloom[0]; pBloom.radius = c.bloom[1]; pBloom.threshold = c.bloom[2];
+      aplicaFarolas(); sucias = 90;
+      return cielo(c.cielo).then(k => {
+        if (miTurno !== turno) return;
+        // se gira el cielo para que su sol venga del rumbo pedido
+        const azCielo = Math.atan2(k.dir.z, k.dir.x), giro = c.az * RAD - azCielo;
+        vSol.copy(k.dir).applyAxisAngle(eje, -giro); A.dirSol = vSol.clone();
+        scene.background = c.liso ? new THREE.Color(c.colNiebla) : k.fondo; scene.environment = k.env;
+        scene.backgroundRotation.set(0, -giro, 0); scene.environmentRotation.set(0, -giro, 0);
+        scene.backgroundIntensity = c.fondo; scene.environmentIntensity = c.env;
+        const alt = Math.max(vSol.y, 0.2), dS = new THREE.Vector3(vSol.x, alt, vSol.z).normalize();
+        sol.position.copy(dS).multiplyScalar(260); sol.target.position.set(0, 0, 0); sol.target.updateMatrixWorld();
+        pRayos.uniforms.uColor.value.setHex(c.colSol);
+        sucias = 90;
+      });
+    },
+    ponFarolas,
+    tamano(w, h, pr) { comp.setPixelRatio(pr); comp.setSize(w, h); pRayos.uniforms.uAspecto.value = w / h; },
+    calidad(n) {
+      nivel = n; const m = n >= 2 ? 4096 : 2048;
+      renderer.shadowMap.enabled = n > 0; sol.castShadow = n > 0;
+      if (sol.shadow.mapSize.x !== m) { sol.shadow.mapSize.set(m, m); if (sol.shadow.map) { sol.shadow.map.dispose(); sol.shadow.map = null; } }
+      scene.traverse(o => { if (o.material) for (const x of [].concat(o.material)) x.needsUpdate = true; });
+      sucias = 90; A.pon(A.actual);
+    },
+    sombras(n = 30) { sucias = Math.max(sucias, n); },
+    pinta() {
+      if (sucias > 0 && nivel > 0) { renderer.shadowMap.needsUpdate = true; sucias--; }
+      if (nivel === 0) { renderer.setRenderTarget(null); renderer.clear(); renderer.render(scene, cam); return; }
+      // rayos de sol: dónde cae el sol en pantalla
+      const c = AMBIENTES[A.actual]; let f = 0;
+      if (c.rayos > 0 && nivel >= 2 && A.dirSol) {
+        const p = vSol.copy(A.dirSol).multiplyScalar(1000).add(cam.position).project(cam);
+        if (p.z < 1) { f = c.rayos * THREE.MathUtils.smoothstep(2.0 - Math.max(Math.abs(p.x), Math.abs(p.y)), 0.2, 1.0); pRayos.uniforms.uSol.value.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5); }
+      }
+      pRayos.uniforms.uFuerza.value = f; pRayos.enabled = f > 0.001;
+      comp.render();
+    },
+  };
+  return A;
+}

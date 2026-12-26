@@ -1,0 +1,382 @@
+// sim.js — motor de escenas de la línea autoescuela. Sin three.js: sirve igual en el navegador y en Node.
+// Plano: x al este, y al norte, en metros. Ángulos en radianes, positivos en sentido contrario a las agujas del reloj.
+export const DT = 0.05;
+const TAU = Math.PI * 2, RAD = Math.PI / 180;
+export const wrap = a => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };
+const sstep = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+const hyp = Math.hypot;
+
+// Medidas de los vehículos (largo, ancho). "alto": tapa la vista a los demás.
+export const TIPOS = {
+  turismo: { L: 4.3, W: 1.8, alto: false, nombre: 'Turismo' },
+  furgo: { L: 5.4, W: 2.0, alto: true, nombre: 'Furgoneta' },
+  bus: { L: 12, W: 2.55, alto: true, nombre: 'Autobús' },
+  // tractora + semirremolque: eng = enganche por detrás del centro de la tractora; eje = del enganche al eje del remolque;
+  // del = del frente del remolque al enganche.
+  camion: { L: 6.0, W: 2.5, alto: true, nombre: 'Camión articulado', rem: { L: 13.6, W: 2.55, eng: 1.5, eje: 7.7, del: 1.6 } },
+};
+
+// ---------- Glorieta ----------
+export function geom(c) {
+  const N = c.carriles, w = c.w || 4, R0 = c.R0 || 12;
+  return {
+    N, w, R0, Rout: R0 + N * w, med: c.med || 1.5, brazos: 4,
+    nEnt: c.ent || Math.min(2, N), nSal: c.sal || Math.min(2, N), L0: 10, largo: c.largo || 60,
+    r: k => R0 + w * (k + 0.5),
+  };
+}
+
+function bez(p0, p1, p2, p3, n, out) {
+  for (let i = 1; i <= n; i++) {
+    const t = i / n, u = 1 - t;
+    out.push([u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0],
+      u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1]]);
+  }
+}
+
+// d: { entra: brazo 0..3 (0 este, 1 norte, 2 oeste, 3 sur), cEnt: carril de la entrada (0 = el de la izquierda),
+//      anillo: carril del anillo (0 = interior), cambios: [{en: grados recorridos, a: carril, dur: grados, cede}],
+//      salidas: cuántas bocas más allá sale (4 = vuelta entera), cSal: carril de la salida, int: false = sin intermitentes }
+export function creaRuta(g, d) {
+  const fi = d.entra * Math.PI / 2, u = [Math.cos(fi), Math.sin(fi)], n = [-u[1], u[0]];
+  const dE = g.med + g.w * ((d.cEnt ?? g.nEnt - 1) + 0.5);
+  const kIni = d.anillo ?? g.N - 1;
+  const cambios = (d.cambios || []).map(c => ({ ...c, en: c.en * RAD, dur: (c.dur ?? 28) * RAD }));
+  const kEn = tau => { let k = kIni; for (const c of cambios) k += (c.a - k) * sstep((tau - c.en) / c.dur); return k; };
+  const delta = d.salidas * Math.PI / 2;
+  const fo = fi + delta, uo = [Math.cos(fo), Math.sin(fo)], no = [-uo[1], uo[0]];
+  const dS = g.med + g.w * ((d.cSal ?? g.nSal - 1) + 0.5);
+  let aIn = Math.asin(Math.min(0.92, (dE + 3) / g.r(kIni)));
+  let aOut = Math.asin(Math.min(0.92, (dS + 3) / g.r(kEn(delta))));
+  if (delta - aIn - aOut < 0.08) { const f = (delta - 0.08) / (aIn + aOut); aIn *= f; aOut *= f; }
+  const pts = [];
+  const P0 = [u[0] * (g.Rout + g.L0) + n[0] * dE, u[1] * (g.Rout + g.L0) + n[1] * dE];
+  const largo = d.desde ?? g.largo;
+  pts.push([P0[0] + u[0] * largo, P0[1] + u[1] * largo], P0);
+  const th0 = fi + aIn, r0 = g.r(kEn(aIn));
+  const P3 = [r0 * Math.cos(th0), r0 * Math.sin(th0)], t3 = [-Math.sin(th0), Math.cos(th0)];
+  let dd = hyp(P3[0] - P0[0], P3[1] - P0[1]);
+  bez(P0, [P0[0] - u[0] * dd * 0.4, P0[1] - u[1] * dd * 0.4], [P3[0] - t3[0] * dd * 0.25, P3[1] - t3[1] * dd * 0.25], P3, 24, pts);
+  const iAn0 = pts.length - 1, taus = [[iAn0, aIn]];
+  let tau = aIn;
+  for (;;) {
+    const r = g.r(kEn(tau)); tau += 0.4 / r;
+    if (tau >= delta - aOut) break;
+    const r2 = g.r(kEn(tau)), th = fi + tau;
+    pts.push([r2 * Math.cos(th), r2 * Math.sin(th)]); taus.push([pts.length - 1, tau]);
+  }
+  const tauF = delta - aOut, rF = g.r(kEn(tauF)), thF = fi + tauF;
+  const Q0 = [rF * Math.cos(thF), rF * Math.sin(thF)], tF = [-Math.sin(thF), Math.cos(thF)];
+  pts.push(Q0); const iAn1 = pts.length - 1; taus.push([iAn1, tauF]);
+  const Q3 = [uo[0] * (g.Rout + g.L0) - no[0] * dS, uo[1] * (g.Rout + g.L0) - no[1] * dS];
+  dd = hyp(Q3[0] - Q0[0], Q3[1] - Q0[1]);
+  bez(Q0, [Q0[0] + tF[0] * dd * 0.25, Q0[1] + tF[1] * dd * 0.25], [Q3[0] - uo[0] * dd * 0.4, Q3[1] - uo[1] * dd * 0.4], Q3, 24, pts);
+  const largoS = d.hasta ?? g.largo;
+  pts.push([Q3[0] + uo[0] * largoS, Q3[1] + uo[1] * largoS]);
+  // longitudes acumuladas y remuestreo uniforme
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + hyp(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const len = cum[cum.length - 1], ds = 0.25, nS = Math.floor(len / ds) + 1;
+  const X = new Float32Array(nS), Y = new Float32Array(nS), H = new Float32Array(nS);
+  for (let i = 0, j = 0; i < nS; i++) {
+    const s = i * ds; while (j < cum.length - 2 && cum[j + 1] < s) j++;
+    const f = (s - cum[j]) / Math.max(1e-9, cum[j + 1] - cum[j]);
+    X[i] = pts[j][0] + (pts[j + 1][0] - pts[j][0]) * f; Y[i] = pts[j][1] + (pts[j + 1][1] - pts[j][1]) * f;
+  }
+  for (let i = 0; i < nS; i++) { const a = Math.max(0, i - 1), b = Math.min(nS - 1, i + 1); H[i] = Math.atan2(Y[b] - Y[a], X[b] - X[a]); }
+  const sAn0 = cum[iAn0], sAn1 = cum[iAn1];
+  let sCeda = sAn0, sFuera = len;
+  for (let i = 0; i < nS; i++) if (hyp(X[i], Y[i]) <= g.Rout + 0.3) { sCeda = i * ds; break; }
+  for (let i = Math.ceil(sAn1 / ds); i < nS; i++) if (hyp(X[i], Y[i]) >= g.Rout + 0.3) { sFuera = i * ds; break; }
+  const sDeTau = t => {
+    if (t <= aIn) return sAn0 - (aIn - t) * r0;
+    for (let i = 1; i < taus.length; i++) if (taus[i][1] >= t) {
+      const a = taus[i - 1], b = taus[i], f = (t - a[1]) / Math.max(1e-9, b[1] - a[1]);
+      return cum[a[0]] + (cum[b[0]] - cum[a[0]]) * f;
+    }
+    return sAn1;
+  };
+  // cambios de carril e intermitentes
+  const ints = [], cams = []; let kPrev = kIni;
+  for (const c of cambios) {
+    const lado = c.a > kPrev ? 'der' : 'izq', sIni = sDeTau(c.en), sFin = sDeTau(c.en + c.dur);
+    cams.push({ sIni, sFin, lado, cede: c.cede !== false, a: c.a });
+    if (d.int !== false && d.intCambios !== false) ints.push({ a: sIni - 10, b: sFin + 1, lado });
+    kPrev = c.a;
+  }
+  if (d.int !== false && d.intSalida !== false) {
+    const tPrev = delta - Math.PI / 2;
+    ints.push({ a: tPrev < aIn ? sCeda - 20 : sDeTau(tPrev + 0.12), b: sFuera + 6, lado: 'der' });
+  }
+  if (d.intFalso) ints.push({ a: sDeTau(d.intFalso[0] * RAD), b: sDeTau(d.intFalso[1] * RAD), lado: 'der' });
+  const ruta = { X, Y, H, ds, len, nS, sCeda, sAn0, sAn1, sFuera, ints, cams, angJoin: th0, fi, def: d, sDeTau, HR: null };
+  return ruta;
+}
+
+export function pos(ru, s) {
+  if (s <= 0) return [ru.X[0] + Math.cos(ru.H[0]) * s, ru.Y[0] + Math.sin(ru.H[0]) * s, ru.H[0]];
+  const m = ru.nS - 1;
+  if (s >= m * ru.ds) { const e = s - m * ru.ds; return [ru.X[m] + Math.cos(ru.H[m]) * e, ru.Y[m] + Math.sin(ru.H[m]) * e, ru.H[m]]; }
+  const i = Math.floor(s / ru.ds), f = s / ru.ds - i;
+  return [ru.X[i] + (ru.X[i + 1] - ru.X[i]) * f, ru.Y[i] + (ru.Y[i + 1] - ru.Y[i]) * f, ru.H[i] + wrap(ru.H[i + 1] - ru.H[i]) * f];
+}
+
+// Rumbo del remolque en cada punto del recorrido (solo depende de por dónde ha pasado la tractora).
+function preparaRemolque(ru, rem) {
+  const HR = new Float32Array(ru.nS); let hr = ru.H[0];
+  let px = ru.X[0] - Math.cos(ru.H[0]) * rem.eng, py = ru.Y[0] - Math.sin(ru.H[0]) * rem.eng;
+  for (let i = 0; i < ru.nS; i++) {
+    const hx = ru.X[i] - Math.cos(ru.H[i]) * rem.eng, hy = ru.Y[i] - Math.sin(ru.H[i]) * rem.eng;
+    const d = hyp(hx - px, hy - py);
+    if (d > 1e-6) hr += (d / rem.eje) * Math.sin(wrap(Math.atan2(hy - py, hx - px) - hr));
+    HR[i] = hr; px = hx; py = hy;
+  }
+  ru.HR = HR;
+}
+function remolque(ru, rem, s, p) {
+  const i = Math.max(0, Math.min(ru.nS - 2, Math.floor(s / ru.ds))), f = Math.max(0, Math.min(1, s / ru.ds - i));
+  const hr = ru.HR[i] + wrap(ru.HR[i + 1] - ru.HR[i]) * f;
+  const hx = p[0] - Math.cos(p[2]) * rem.eng, hy = p[1] - Math.sin(p[2]) * rem.eng, c = rem.L / 2 - rem.del;
+  return [hx - Math.cos(hr) * c, hy - Math.sin(hr) * c, hr];
+}
+
+// ---------- Rectángulos y choques ----------
+function esquinas(x, y, h, L, W) {
+  const c = Math.cos(h), s = Math.sin(h), a = L / 2, b = W / 2;
+  return [[x + c * a - s * b, y + s * a + c * b], [x + c * a + s * b, y + s * a - c * b], [x - c * a + s * b, y - s * a - c * b], [x - c * a - s * b, y - s * a + c * b]];
+}
+function solapan(A, B) {
+  for (const P of [A, B]) for (let i = 0; i < 4; i++) {
+    const ax = P[(i + 1) % 4][0] - P[i][0], ay = P[(i + 1) % 4][1] - P[i][1];
+    let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
+    for (const q of A) { const v = q[0] * -ay + q[1] * ax; a0 = Math.min(a0, v); a1 = Math.max(a1, v); }
+    for (const q of B) { const v = q[0] * -ay + q[1] * ax; b0 = Math.min(b0, v); b1 = Math.max(b1, v); }
+    if (a1 < b0 || b1 < a0) return false;
+  }
+  return true;
+}
+// rectángulos de un vehículo en un estado [{x,y,h,L,W}]
+export function rects(tipo, e) {
+  const T = TIPOS[tipo], r = [{ x: e.x, y: e.y, h: e.h, L: T.L, W: T.W }];
+  if (T.rem && e.rem) r.push({ x: e.rem[0], y: e.rem[1], h: e.rem[2], L: T.rem.L, W: T.rem.W });
+  return r;
+}
+function segRect(ax, ay, bx, by, R) { // ¿el segmento corta el rectángulo?
+  const c = Math.cos(-R.h), s = Math.sin(-R.h);
+  const x0 = (ax - R.x) * c - (ay - R.y) * s, y0 = (ax - R.x) * s + (ay - R.y) * c;
+  const x1 = (bx - R.x) * c - (by - R.y) * s, y1 = (bx - R.x) * s + (by - R.y) * c;
+  let t0 = 0, t1 = 1; const dx = x1 - x0, dy = y1 - y0, hx = R.L / 2, hy = R.W / 2;
+  for (const [p, q] of [[-dx, x0 + hx], [dx, hx - x0], [-dy, y0 + hy], [dy, hy - y0]]) {
+    if (Math.abs(p) < 1e-9) { if (q < 0) return false; } else { const r = q / p; if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; } }
+  }
+  return t0 < t1;
+}
+
+// ---------- Simulación ----------
+export function simula(esc, variante, desf = {}) {
+  const g = geom(esc.glorieta), b = 2.0, nT = Math.round((esc.dur || 60) / DT) + 1;
+  const A = variante.actores.map(d => {
+    const T = TIPOS[d.tipo], ru = creaRuta(g, d.ruta);
+    if (T.rem) preparaRemolque(ru, T.rem);
+    const vel = { llega: 40, anillo: 25, sale: 40, ...(d.vel || {}) };
+    const vL = vel.llega / 3.6, vA = vel.anillo / 3.6, vS = vel.sale / 3.6;
+    let s0 = d.s0 ?? 0; if (d.ang0 != null) s0 = ru.sDeTau(d.ang0 * RAD);
+    const v0 = (d.v0 != null ? d.v0 / 3.6 : (s0 > ru.sCeda - 5 ? vA : vL));
+    s0 -= v0 * ((d.t0 || 0) + (desf[d.id] || 0));
+    return { d, T, ru, vL, vA, vS, s: s0, v: v0, a: 0, choque: -1, fin: false, espera: false, p: pos(ru, s0),
+      S: new Float32Array(nT), V: new Float32Array(nT), AC: new Float32Array(nT), ev: {} };
+  });
+  const eventos = [];
+  const evento = (t, tipo, a, extra) => { eventos.push({ t, tipo, id: a.d.id, ...extra }); };
+  const vlim = (a, s) => {
+    const r = a.ru;
+    if (s < r.sCeda - 25) return a.vL;
+    if (s < r.sCeda) return a.vA + (a.vL - a.vA) * (r.sCeda - s) / 25;
+    if (s < r.sAn1) return a.vA;
+    return a.vA + (a.vS - a.vA) * Math.min(1, (s - r.sAn1) / 20);
+  };
+  const local = (a, x, y) => { const c = Math.cos(a.p[2]), s = Math.sin(a.p[2]), dx = x - a.p[0], dy = y - a.p[1]; return [dx * c + dy * s, -dx * s + dy * c]; };
+  const amenaza = i => {
+    const sSt = i.ru.sCeda - i.T.L / 2 - 0.4, eta = Math.min(5, Math.max(0, sSt - i.s) / Math.max(i.v, 3));
+    for (const j of A) {
+      if (j === i || j.fin) continue;
+      const rj = hyp(j.p[0], j.p[1]); if (rj > g.Rout + 0.5) continue;
+      if (j.ru.fi === i.ru.fi && j.s < j.ru.sCeda + 25 && j.s > i.s) continue; // va delante de mí por mi misma entrada
+      if (i.d.ignoraInterior && rj < g.Rout - g.w) continue;
+      const gap = wrap(i.ru.angJoin - Math.atan2(j.p[1], j.p[0]));
+      if (gap * rj < -6) continue; // ya ha pasado por delante de mi boca
+      const dist = gap * rj, rem = j.ru.sAn1 - j.s;
+      const avisa = j.ru.ints.some(q => q.lado === 'der' && j.s >= q.a && j.s <= q.b && q.b > j.ru.sAn1);
+      if (rem < dist - 1 && (avisa || i.d.seFia)) continue; // sale antes de llegar a mí y lo está avisando
+      const tl = dist / Math.max(j.v, 2);
+      if (tl < eta + (i.d.hueco ?? 3.5)) return true;
+    }
+    return false;
+  };
+  const alLado = (i, lado) => {
+    for (const j of A) {
+      if (j === i || j.fin) continue;
+      for (const q of [j.p, j.rem]) {
+        if (!q) continue;
+        const [fx, fy] = local(i, q[0], q[1]), L = (q === j.rem ? j.T.rem.L : j.T.L) / 2 + i.T.L / 2;
+        const lat = lado === 'der' ? -fy : fy;
+        if (lat > 1.2 && lat < 6.5 && fx > -L - 3 - Math.max(0, j.v - i.v) * 2.5 && fx < L + 2.5) return j;
+      }
+    }
+    return null;
+  };
+  for (let k = 0; k < nT; k++) {
+    const t = k * DT;
+    for (const a of A) { a.p = pos(a.ru, a.s); a.rem = a.T.rem ? remolque(a.ru, a.T.rem, a.s, a.p) : null; }
+    // choques
+    for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) {
+      const a = A[i], c = A[j]; if (a.fin || c.fin || (a.choque >= 0 && c.choque >= 0)) continue;
+      const ra = rects(a.d.tipo, { x: a.p[0], y: a.p[1], h: a.p[2], rem: a.rem }), rc = rects(c.d.tipo, { x: c.p[0], y: c.p[1], h: c.p[2], rem: c.rem });
+      let toca = false;
+      for (const p of ra) for (const q of rc) if (solapan(esquinas(p.x, p.y, p.h, p.L, p.W), esquinas(q.x, q.y, q.h, q.L, q.W))) toca = true;
+      if (toca) {
+        eventos.push({ t, tipo: 'choque', id: a.d.id, con: c.d.id, x: (a.p[0] + c.p[0]) / 2, y: (a.p[1] + c.p[1]) / 2 });
+        for (const q of [a, c]) if (q.choque < 0) { q.choque = t; q.v = 0; }
+      }
+    }
+    for (const a of A) {
+      a.S[k] = a.s; a.V[k] = a.v; a.AC[k] = a.a;
+      if (a.choque >= 0) { a.v = 0; a.a = 0; continue; }
+      const r = a.ru, d = a.d;
+      let vd = 99;
+      for (let q = 0; q <= 40; q += 2) vd = Math.min(vd, Math.sqrt(vlim(a, a.s + q) ** 2 + 2 * b * q));
+      let dStop = 1e9;
+      const para = (sp) => { if (a.s <= sp + 0.3) { dStop = Math.min(dStop, sp - a.s); vd = Math.min(vd, Math.sqrt(2 * 1.5 * Math.max(0, sp - a.s)) + 0.3); } };
+      // ceda el paso
+      const sStop = r.sCeda - a.T.L / 2 - 0.4;
+      a.espera = false;
+      let cediendo = false, cedeCarril = false;
+      if (d.cede !== false && a.s <= sStop + 0.3 && a.s > sStop - 45 && (a.cediendo || sStop - a.s >= a.v * a.v / 7) && amenaza(a)) { a.espera = true; cediendo = true; para(sStop); }
+      a.cediendo = cediendo;
+      // paradas marcadas en la escena
+      let marcada = false;
+      for (const pe of (d.paraEn || [])) { const sp = pe.ang != null ? r.sDeTau(pe.ang * RAD) : pe.s; if (t < pe.hasta && a.s <= sp + 0.3) { para(sp); marcada = true; } }
+      // cambios de carril cediendo
+      for (const c of r.cams) if (c.cede && a.s < c.sIni + 1 && a.s > c.sIni - 16) {
+        const j = alLado(a, c.lado);
+        if (j) { vd = Math.min(vd, Math.max(1.2, j.v - 2.5, a.v - 1.5)); para(c.sIni); a.espera = true; cedeCarril = true; }
+      }
+      // no comerse al de delante (mira los bordes del otro vehículo, no solo su centro)
+      if (d.atento !== false) for (const j of A) {
+        if (j === a || j.fin) continue;
+        for (const q of [j.p, j.rem]) {
+          if (!q) continue;
+          const Lj = q === j.rem ? j.T.rem.L : j.T.L, Wj = q === j.rem ? j.T.rem.W : j.T.W, c = Math.cos(q[2]), sn = Math.sin(q[2]);
+          let minF = 1e9;
+          for (const ux of [-1, -0.5, 0, 0.5, 1]) for (const uy of [-1, 0, 1]) {
+            const [fx, fy] = local(a, q[0] + c * ux * Lj / 2 - sn * uy * Wj / 2, q[1] + sn * ux * Lj / 2 + c * uy * Wj / 2);
+            if (fx > 0 && Math.abs(fy) < a.T.W / 2 + 0.35) minF = Math.min(minF, fx);
+          }
+          if (minF > 1e8) continue;
+          const hueco = minF - a.T.L / 2, dh = Math.abs(wrap(q[2] - a.p[2]));
+          if (dh > 0.45 && hueco > 3) continue;
+          if (hueco < 8 + a.v * 1.8) vd = Math.min(vd, hueco < 1 ? 0 : Math.max(0, j.v * Math.cos(dh)) + (hueco - 3) * 0.5);
+        }
+      }
+      if (d.atento !== false) for (const j of A) {
+        if (j === a || j.fin || !j.T.alto) continue;
+        for (const q of [j.p, j.rem]) {
+          if (!q) continue;
+          const Lj = (q === j.rem ? j.T.rem.L : j.T.L) / 2 + 0.4, Wj = (q === j.rem ? j.T.rem.W : j.T.W) / 2 + a.T.W / 2 + (j.T.rem ? 2.2 : 0.3), c = Math.cos(q[2]), sn = Math.sin(q[2]);
+          for (let m = a.T.L / 2 + 0.5; m < 20; m += 1.5) {
+            const P = pos(r, a.s + m), dx = P[0] - q[0], dy = P[1] - q[1];
+            if (Math.abs(dx * c + dy * sn) < Lj && Math.abs(-dx * sn + dy * c) < Wj) {
+              const hueco = m - a.T.L / 2; vd = Math.min(vd, hueco < 1.5 ? 0 : Math.max(0, j.v * Math.cos(wrap(q[2] - a.p[2]))) + (hueco - 3) * 0.5); break;
+            }
+          }
+        }
+      }
+      a.a = Math.max(-6.5, Math.min(2.0, (vd - a.v) / 0.7));
+      if (dStop < 1e8) { // frenada progresiva hasta el punto de parada
+        if (dStop < 0.15) a.a = -Math.min(3, a.v / DT);
+        else { const nec = a.v * a.v / (2 * dStop); if (nec > 1.0) a.a = Math.max(-6.5, Math.min(a.a, -nec)); }
+      }
+      const s1 = a.s; a.v = Math.max(0, a.v + a.a * DT); a.s += a.v * DT;
+      // sucesos
+      const una = (n, cond, ex) => { if (cond && !a.ev[n]) { a.ev[n] = 1; evento(t, n, a, ex); } };
+      una('cede', cediendo);
+      una('seCuela', d.cede === false && s1 < sStop && a.s >= sStop);
+      una('cedeCarril', cedeCarril);
+      una('para', (a.espera || marcada) && a.v < 0.15);
+      una('entra', s1 < r.sCeda && a.s >= r.sCeda);
+      r.cams.forEach((c, n) => una('cambia' + n, s1 < c.sIni && a.s >= c.sIni, { lado: c.lado }));
+      una('sale', s1 < r.sAn1 && a.s >= r.sAn1);
+      una('fuera', s1 < r.sFuera && a.s >= r.sFuera);
+      if (a.a < -4.5 && a.v > 2 && !a.ev.frenazo) { a.ev.frenazo = 1; evento(t, 'frenazo', a); }
+      if (a.s > r.len + 15) a.fin = true;
+    }
+  }
+  // duración útil
+  let dur = 0;
+  for (const a of A) {
+    let tf = (nT - 1) * DT;
+    if (a.choque >= 0) tf = a.choque + 5;
+    else for (let k = 0; k < nT; k++) if (a.S[k] > a.ru.sFuera + 25) { tf = k * DT; break; }
+    dur = Math.max(dur, tf);
+  }
+  const ch = eventos.find(e => e.tipo === 'choque'); if (ch) dur = Math.min(dur, ch.t + 5);
+  dur = Math.min(dur, (nT - 1) * DT);
+  eventos.sort((x, y) => x.t - y.t);
+  return { g, actores: A, eventos, dur, nT };
+}
+
+// Estado de un actor en el instante t (interpolado).
+export function estado(sim, a, t) {
+  const k = Math.max(0, Math.min(sim.nT - 2, Math.floor(t / DT))), f = Math.max(0, Math.min(1, t / DT - k));
+  const s = a.S[k] + (a.S[k + 1] - a.S[k]) * f, v = a.V[k] + (a.V[k + 1] - a.V[k]) * f, ac = a.AC[k];
+  const p = pos(a.ru, s), chocado = a.choque >= 0 && t >= a.choque;
+  let inter = null;
+  for (const q of a.ru.ints) if (s >= q.a && s <= q.b) inter = q.lado;
+  if (chocado) inter = 'emerg';
+  return { x: p[0], y: p[1], h: p[2], s, v, a: ac, freno: !chocado && (ac < -0.6 || v < 0.2), atras: v < -0.05, inter, chocado,
+    rem: a.T.rem ? remolque(a.ru, a.T.rem, s, p) : null };
+}
+
+// ---------- Lo que ve el conductor ----------
+// Coordenadas del propio vehículo: x hacia delante, y hacia la izquierda, origen en su centro.
+// Son zonas orientativas (no medidas de un modelo concreto).
+export const VISION = {
+  turismo: { ojo: [0.15, 0.37], alto: 1.18, perif: 100, pilares: [{ c: 30, w: 8 }, { c: -55, w: 5 }],
+    espejos: [{ n: 'izq', pos: [0.75, 0.98], alto: 1.0, dir: 169, semi: 10 }, { n: 'int', pos: [0.45, 0], alto: 1.3, dir: 180, semi: 11, min: 2.4 }, { n: 'der', pos: [0.75, -0.98], alto: 1.0, dir: -167, semi: 12 }],
+    cerca: [[2.15, 3.1, -0.9, 0.9]] },
+  furgo: { ojo: [1.3, 0.45], alto: 1.55, perif: 100, pilares: [{ c: 32, w: 9 }, { c: -52, w: 6 }],
+    espejos: [{ n: 'izq', pos: [1.9, 1.12], alto: 1.4, dir: 170, semi: 10 }, { n: 'der', pos: [1.9, -1.12], alto: 1.4, dir: -168, semi: 12 }],
+    cerca: [[2.7, 4.0, -1.0, 1.0], [0.6, 2.7, -2.6, -1.0]] },
+  camion: { ojo: [2.2, 0.62], alto: 2.55, perif: 100, pilares: [{ c: 38, w: 9 }, { c: -67, w: 6 }],
+    espejos: [{ n: 'izq', pos: [2.85, 1.45], alto: 2.4, dir: 169, semi: 13 }, { n: 'der', pos: [2.85, -1.45], alto: 2.4, dir: -168, semi: 14 }],
+    cerca: [[3.0, 5.2, -1.6, 1.6], [0.3, 3.6, -4.2, -1.25], [1.5, 3.3, 1.25, 2.0]] },
+  bus: { ojo: [5.0, 0.7], alto: 2.0, perif: 100, pilares: [{ c: 40, w: 8 }, { c: -66, w: 6 }],
+    espejos: [{ n: 'izq', pos: [6.25, 1.45], alto: 2.2, dir: 170, semi: 12 }, { n: 'der', pos: [6.25, -1.45], alto: 2.2, dir: -169, semi: 13 }],
+    cerca: [[6.0, 7.8, -1.5, 1.5], [3.0, 6.0, -3.6, -1.28]] },
+};
+// Clasifica un punto (coordenadas del vehículo) → { z: 'directo' | 'espejo' | 'ciego', via, desde }
+export function clasifica(tipo, px, py) {
+  const V = VISION[tipo];
+  for (const c of V.cerca) if (px >= c[0] && px <= c[1] && py >= c[2] && py <= c[3]) return { z: 'ciego', via: 'cerca', desde: V.ojo };
+  const be = Math.atan2(py - V.ojo[1], px - V.ojo[0]) / RAD;
+  if (Math.abs(be) <= V.perif) {
+    for (const p of V.pilares) if (Math.abs(be - p.c) <= p.w / 2) return { z: 'ciego', via: 'pilar', desde: V.ojo };
+    return { z: 'directo', via: 'directo', desde: V.ojo };
+  }
+  for (const e of V.espejos) {
+    const dx = px - e.pos[0], dy = py - e.pos[1];
+    if (hyp(dx, dy) < (e.min || 0.5)) continue;
+    if (Math.abs(wrap(Math.atan2(dy, dx) - e.dir * RAD)) <= e.semi * RAD) return { z: 'espejo', via: e.n, desde: e.pos };
+  }
+  return { z: 'ciego', via: 'angulo', desde: V.ojo };
+}
+// ¿Qué ve el conductor de "obs" de un punto del mundo? tapan: rectángulos de vehículos altos (y su propio remolque).
+export function queVe(tipo, eo, x, y, tapan) {
+  const c = Math.cos(eo.h), s = Math.sin(eo.h), dx = x - eo.x, dy = y - eo.y;
+  const r = clasifica(tipo, dx * c + dy * s, -dx * s + dy * c);
+  if (r.z !== 'ciego') {
+    const ox = eo.x + r.desde[0] * c - r.desde[1] * s, oy = eo.y + r.desde[0] * s + r.desde[1] * c;
+    for (const R of tapan) if (segRect(ox, oy, x, y, R)) return { z: 'tapado', via: R.de };
+  }
+  return r;
+}
