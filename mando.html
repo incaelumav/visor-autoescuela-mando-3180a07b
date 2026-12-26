@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#12161b">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Mando · Educación vial</title>
+<style>
+  :root { --fondo: #12161b; --caja: #1c2229; --borde: #323b46; --texto: #e8edf2; --tenue: #97a3af; --azul: #4f9dff; --ok: #2e9d57; --mal: #cf4a3d; color-scheme: dark; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; background: var(--fondo); color: var(--texto); font: 15px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; overscroll-behavior: none; user-select: none; -webkit-user-select: none; }
+  button, select, input { font: inherit; color: inherit; }
+  button { background: var(--caja); border: 1px solid var(--borde); border-radius: 10px; padding: 0 12px; min-height: 42px; cursor: pointer; touch-action: manipulation; }
+  button:active { filter: brightness(1.35); }
+  button.on { background: var(--azul); border-color: var(--azul); color: #fff; }
+  select { background: var(--caja); border: 1px solid var(--borde); border-radius: 10px; min-height: 42px; padding: 0 8px; }
+  [hidden] { display: none !important; }
+
+  /* ---- pantalla de entrada ---- */
+  #entrada { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; }
+  #entrada h1 { font-size: 21px; margin: 0; }
+  #entrada p { margin: 0; color: var(--tenue); max-width: 30em; }
+  #entrada input { width: min(100%, 320px); min-height: 50px; text-align: center; font: 600 20px ui-monospace, Consolas, monospace; letter-spacing: 2px; text-transform: uppercase; background: var(--caja); border: 1px solid var(--borde); border-radius: 12px; user-select: text; -webkit-user-select: text; }
+  #entrada button { min-width: 180px; min-height: 50px; background: var(--azul); border-color: var(--azul); color: #fff; font-weight: 600; }
+  #eEstado { min-height: 2.6em; }
+
+  /* ---- mando ---- */
+  #app { position: fixed; inset: 0; display: grid; grid-template-rows: auto auto minmax(120px, 1fr) auto auto auto; grid-template-areas: "cab" "vars" "pad" "bandeja" "tiempo" "pest";
+         padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left)); gap: 6px; }
+  #cab { grid-area: cab; display: flex; gap: 6px; align-items: center; min-width: 0; }
+  #luz { flex: none; width: 12px; height: 12px; border-radius: 50%; background: #c9a227; margin: 0 4px; }
+  #luz.si { background: #35c46a; box-shadow: 0 0 8px #35c46a; }
+  #luz.no { background: var(--mal); }
+  #escena { flex: 1; min-width: 0; }
+  #bPant { flex: none; width: 44px; padding: 0; font-size: 18px; }
+  #vars { grid-area: vars; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  #vars::-webkit-scrollbar { display: none; }
+  #vars button { flex: 1 1 auto; min-height: 38px; }
+  #vars button.ok.on { background: var(--ok); border-color: var(--ok); }
+  #vars button.mal.on { background: var(--mal); border-color: var(--mal); }
+  #res { flex: none; font-size: 12.5px; padding: 3px 9px; border-radius: 99px; background: rgba(46,157,87,.25); color: #9be3b6; white-space: nowrap; }
+  #res.mal { background: rgba(207,74,61,.28); color: #ffb1a8; }
+
+  #pad { grid-area: pad; position: relative; border: 1px solid var(--borde); border-radius: 14px; background: #171c22; touch-action: none; overflow: hidden; min-height: 0; }
+  #pad .zona { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,.2); font-size: 13px; letter-spacing: .5px; pointer-events: none; text-align: center; }
+  #pad .zi { left: 0; width: 38%; } #pad .zc { left: 38%; width: 24%; border-left: 1px dashed rgba(255,255,255,.12); border-right: 1px dashed rgba(255,255,255,.12); } #pad .zd { right: 0; width: 38%; }
+  #pad.dentro .zi, #pad.dentro .zd { font-size: 0; } #pad.dentro .zi::after, #pad.dentro .zd::after { content: "Girar la cabeza"; font-size: 13px; }
+  #pad.planta .zd { font-size: 0; } #pad.planta .zd::after { content: "Desplazar"; font-size: 13px; }
+  #rot { position: absolute; left: 8px; right: 8px; top: 8px; padding: 7px 10px; border-radius: 10px; background: rgba(10,13,17,.72); font-size: 14.5px; pointer-events: none; }
+  #rot.mal { background: rgba(120,28,20,.85); }
+  #rot:empty { display: none; }
+  #mira { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; gap: 5px; justify-content: center; flex-wrap: wrap; padding: 0 6px; }
+  #mira button { min-height: 38px; background: rgba(28,34,41,.92); }
+  #aviso { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center; text-align: center; padding: 18px; background: rgba(12,15,19,.9); }
+  #aviso button { background: var(--azul); border-color: var(--azul); color: #fff; }
+
+  #bandeja { grid-area: bandeja; max-height: 36vh; overflow-y: auto; border: 1px solid var(--borde); border-radius: 12px; background: var(--caja); padding: 8px; overscroll-behavior: contain; }
+  #bandeja h5 { margin: 8px 0 5px; font-size: 12.5px; font-weight: 500; color: var(--tenue); } #bandeja h5:first-child { margin-top: 0; }
+  .fila { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .fila button { flex: 1 1 auto; }
+  .punto { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+  .chip small { display: block; font-size: 11.5px; color: var(--tenue); } .chip.on small { color: rgba(255,255,255,.85); }
+  .chip { text-align: left; padding: 5px 12px; }
+  label.marca { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 10px; border: 1px solid var(--borde); border-radius: 10px; flex: 1 1 auto; }
+  label.marca input { width: 20px; height: 20px; }
+  .desf { display: grid; grid-template-columns: 2.2em 1fr 6.2em; gap: 8px; align-items: center; min-height: 40px; }
+  .desf input { width: 100%; height: 34px; } .desf span:last-child { font-size: 12.5px; color: var(--tenue); text-align: right; }
+  .ve { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 4px 0; }
+  .q { font-size: 12.5px; padding: 2px 8px; border-radius: 7px; color: #fff; text-align: right; }
+  .q.directo { background: #2e9d57; } .q.espejo { background: #3a6fd8; } .q.ciego { background: #c63b3b; } .q.tapado { background: #7c838d; }
+  .nota { font-size: 12.5px; color: var(--tenue); margin: 4px 0; }
+  .ley { display: grid; grid-template-columns: 16px 1fr; gap: 5px 8px; font-size: 12.5px; align-items: center; margin-top: 8px; }
+  .ley i { width: 14px; height: 14px; border-radius: 4px; }
+
+  #tiempo { grid-area: tiempo; border: 1px solid var(--borde); border-radius: 12px; background: var(--caja); padding: 6px 8px 8px; }
+  #pista { position: relative; height: 40px; touch-action: none; }
+  #barra { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; -webkit-appearance: none; appearance: none; background: transparent; }
+  #barra::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: #3a4450; }
+  #barra::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%; background: var(--azul); border: 3px solid #fff; margin-top: -9px; }
+  #barra::-moz-range-track { height: 8px; border-radius: 4px; background: #3a4450; }
+  #barra::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--azul); border: 3px solid #fff; }
+  #marcas { position: absolute; left: 13px; right: 13px; top: 5px; height: 8px; pointer-events: none; }
+  #marcas i { position: absolute; width: 3px; height: 8px; margin-left: -1px; background: #e7c24a; border-radius: 1px; } #marcas i.choque { background: #ff5b4d; width: 4px; height: 12px; top: -2px; }
+  #botT { display: flex; gap: 6px; align-items: center; }
+  #botT button { flex: 1; font-size: 17px; padding: 0; } #bPlay { flex: 1.6 !important; background: var(--azul); border-color: var(--azul); color: #fff; }
+  #velo { flex: none; } #reloj { flex: none; min-width: 6.6em; text-align: right; font-variant-numeric: tabular-nums; font-size: 13px; color: var(--tenue); }
+
+  #pest { grid-area: pest; display: flex; gap: 5px; }
+  #pest button { flex: 1; padding: 0 2px; font-size: 13px; min-height: 44px; }
+
+  /* tumbado: el panel táctil a la izquierda y los mandos a la derecha */
+  @media (orientation: landscape) and (max-height: 540px) {
+    #app { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto auto; grid-template-areas: "pad cab" "pad vars" "pad bandeja" "pad tiempo" "pad pest"; }
+    #bandeja { max-height: none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="entrada">
+  <h1>Mando del visor de educación vial</h1>
+  <p>Escribe el código que sale en la pantalla grande al pulsar «Móvil», o lee su código QR con la cámara.</p>
+  <input id="eCodigo" inputmode="text" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABCD-EFGH-JKMN" maxlength="20">
+  <button id="eEntra">Enlazar</button>
+  <p id="eEstado"></p>
+</div>
+
+<div id="app" hidden>
+  <div id="cab"><span id="luz"></span><select id="escena" title="Escena"></select><button id="bPant" title="Pantalla completa">⛶</button></div>
+  <div id="vars"></div>
+  <div id="pad">
+    <div class="zona zi">Desplazar</div><div class="zona zc">Zoom<br>↕</div><div class="zona zd">Girar</div>
+    <div id="rot"></div>
+    <div id="mira" hidden><button data-y="80">◀ Izquierda</button><button data-y="0">Frente</button><button data-y="-80">Derecha ▶</button><button data-y="150">Atrás</button></div>
+    <div id="aviso"><span id="avisoTxt">Buscando la pantalla…</span><button id="bRetoma" hidden>Retomar el mando</button><button id="bOtro">Otro código</button></div>
+  </div>
+  <div id="bandeja"></div>
+  <div id="tiempo">
+    <div id="pista"><div id="marcas"></div><input id="barra" type="range" min="0" max="1000" value="0" aria-label="Línea de tiempo"></div>
+    <div id="botT">
+      <button id="bIni" title="Al principio">⏮</button><button id="bAtr" title="Medio segundo atrás">◀</button><button id="bPlay" title="Reproducir o parar">▶</button><button id="bDel" title="Medio segundo adelante">▶|</button>
+      <select id="velo" title="Velocidad"><option value="0.25">×0,25</option><option value="0.5">×0,5</option><option value="1" selected>×1</option><option value="2">×2</option></select>
+      <span id="reloj">0,0 / 0,0 s</span>
+    </div>
+  </div>
+  <div id="pest">
+    <button data-p="vista">Vista</button><button data-p="veh">Vehículo</button><button data-p="luces">Luces</button><button data-p="amb">Ambiente</button><button data-p="ve">Qué ve</button><button data-p="norma">Norma</button>
+  </div>
+</div>
+
+<script type="module" src="mando_movil.js?v=2"></script>
+</body>
+</html>
