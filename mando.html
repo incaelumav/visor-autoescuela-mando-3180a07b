@@ -3,132 +3,271 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#12161b">
+<meta name="theme-color" content="#1b1f23">
+<meta name="robots" content="noindex">
+<!-- Aplicación web: se puede instalar en el móvil (Android: "Instalar aplicación"; iPhone: Compartir > "Añadir a pantalla de inicio") -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="iconos/mando.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="iconos/mando-180.png">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mando vial">
 <title>Mando · Educación vial</title>
+<!-- La hoja de estilos y la estructura son las del mando del visor 3D (visor\mando\mando.html); al final van los añadidos de educación vial. -->
 <style>
-  :root { --fondo: #12161b; --caja: #1c2229; --borde: #323b46; --texto: #e8edf2; --tenue: #97a3af; --azul: #4f9dff; --ok: #2e9d57; --mal: #cf4a3d; color-scheme: dark; }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { height: 100%; margin: 0; background: var(--fondo); color: var(--texto); font: 15px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; overscroll-behavior: none; user-select: none; -webkit-user-select: none; }
-  button, select, input { font: inherit; color: inherit; }
-  button { background: var(--caja); border: 1px solid var(--borde); border-radius: 10px; padding: 0 12px; min-height: 42px; cursor: pointer; touch-action: manipulation; }
-  button:active { filter: brightness(1.35); }
-  button.on { background: var(--azul); border-color: var(--azul); color: #fff; }
-  select { background: var(--caja); border: 1px solid var(--borde); border-radius: 10px; min-height: 42px; padding: 0 8px; }
-  [hidden] { display: none !important; }
-
-  /* ---- pantalla de entrada ---- */
-  #entrada { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; }
-  #entrada h1 { font-size: 21px; margin: 0; }
-  #entrada p { margin: 0; color: var(--tenue); max-width: 30em; }
-  #entrada input { width: min(100%, 320px); min-height: 50px; text-align: center; font: 600 20px ui-monospace, Consolas, monospace; letter-spacing: 2px; text-transform: uppercase; background: var(--caja); border: 1px solid var(--borde); border-radius: 12px; user-select: text; -webkit-user-select: text; }
-  #entrada button { min-width: 180px; min-height: 50px; background: var(--azul); border-color: var(--azul); color: #fff; font-weight: 600; }
-  #eEstado { min-height: 2.6em; }
-
-  /* ---- mando ---- */
-  #app { position: fixed; inset: 0; display: grid; grid-template-rows: auto auto minmax(120px, 1fr) auto auto auto; grid-template-areas: "cab" "vars" "pad" "bandeja" "tiempo" "pest";
-         padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left)); gap: 6px; }
-  #cab { grid-area: cab; display: flex; gap: 6px; align-items: center; min-width: 0; }
-  #luz { flex: none; width: 12px; height: 12px; border-radius: 50%; background: #c9a227; margin: 0 4px; }
-  #luz.si { background: #35c46a; box-shadow: 0 0 8px #35c46a; }
-  #luz.no { background: var(--mal); }
-  #escena { flex: 1; min-width: 0; }
-  #bPant { flex: none; width: 44px; padding: 0; font-size: 18px; }
-  #vars { grid-area: vars; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-  #vars::-webkit-scrollbar { display: none; }
-  #vars button { flex: 1 1 auto; min-height: 38px; }
-  #vars button.ok.on { background: var(--ok); border-color: var(--ok); }
-  #vars button.mal.on { background: var(--mal); border-color: var(--mal); }
-  #res { flex: none; font-size: 12.5px; padding: 3px 9px; border-radius: 99px; background: rgba(46,157,87,.25); color: #9be3b6; white-space: nowrap; }
-  #res.mal { background: rgba(207,74,61,.28); color: #ffb1a8; }
-
-  #pad { grid-area: pad; position: relative; border: 1px solid var(--borde); border-radius: 14px; background: #171c22; touch-action: none; overflow: hidden; min-height: 0; }
-  #pad .zona { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,.2); font-size: 13px; letter-spacing: .5px; pointer-events: none; text-align: center; }
-  #pad .zi { left: 0; width: 38%; } #pad .zc { left: 38%; width: 24%; border-left: 1px dashed rgba(255,255,255,.12); border-right: 1px dashed rgba(255,255,255,.12); } #pad .zd { right: 0; width: 38%; }
-  #pad.dentro .zi, #pad.dentro .zd { font-size: 0; } #pad.dentro .zi::after, #pad.dentro .zd::after { content: "Girar la cabeza"; font-size: 13px; }
-  #pad.planta .zd { font-size: 0; } #pad.planta .zd::after { content: "Desplazar"; font-size: 13px; }
-  #rot { position: absolute; left: 8px; right: 8px; top: 8px; padding: 7px 10px; border-radius: 10px; background: rgba(10,13,17,.72); font-size: 14.5px; pointer-events: none; }
-  #rot.mal { background: rgba(120,28,20,.85); }
-  #rot:empty { display: none; }
-  #mira { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; gap: 5px; justify-content: center; flex-wrap: wrap; padding: 0 6px; }
-  #mira button { min-height: 38px; background: rgba(28,34,41,.92); }
-  #aviso { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center; text-align: center; padding: 18px; background: rgba(12,15,19,.9); }
-  #aviso button { background: var(--azul); border-color: var(--azul); color: #fff; }
-
-  #bandeja { grid-area: bandeja; max-height: 36vh; overflow-y: auto; border: 1px solid var(--borde); border-radius: 12px; background: var(--caja); padding: 8px; overscroll-behavior: contain; }
-  #bandeja h5 { margin: 8px 0 5px; font-size: 12.5px; font-weight: 500; color: var(--tenue); } #bandeja h5:first-child { margin-top: 0; }
-  .fila { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-  .fila button { flex: 1 1 auto; }
-  .punto { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
-  .chip small { display: block; font-size: 11.5px; color: var(--tenue); } .chip.on small { color: rgba(255,255,255,.85); }
-  .chip { text-align: left; padding: 5px 12px; }
-  label.marca { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 10px; border: 1px solid var(--borde); border-radius: 10px; flex: 1 1 auto; }
-  label.marca input { width: 20px; height: 20px; }
-  .desf { display: grid; grid-template-columns: 2.2em 1fr 6.2em; gap: 8px; align-items: center; min-height: 40px; }
-  .desf input { width: 100%; height: 34px; } .desf span:last-child { font-size: 12.5px; color: var(--tenue); text-align: right; }
-  .ve { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 4px 0; }
-  .q { font-size: 12.5px; padding: 2px 8px; border-radius: 7px; color: #fff; text-align: right; }
-  .q.directo { background: #2e9d57; } .q.espejo { background: #3a6fd8; } .q.ciego { background: #c63b3b; } .q.tapado { background: #7c838d; }
-  .nota { font-size: 12.5px; color: var(--tenue); margin: 4px 0; }
-  .ley { display: grid; grid-template-columns: 16px 1fr; gap: 5px 8px; font-size: 12.5px; align-items: center; margin-top: 8px; }
-  .ley i { width: 14px; height: 14px; border-radius: 4px; }
-
-  #tiempo { grid-area: tiempo; border: 1px solid var(--borde); border-radius: 12px; background: var(--caja); padding: 6px 8px 8px; }
-  #pista { position: relative; height: 40px; touch-action: none; }
-  #barra { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; -webkit-appearance: none; appearance: none; background: transparent; }
-  #barra::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: #3a4450; }
-  #barra::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%; background: var(--azul); border: 3px solid #fff; margin-top: -9px; }
-  #barra::-moz-range-track { height: 8px; border-radius: 4px; background: #3a4450; }
-  #barra::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--azul); border: 3px solid #fff; }
-  #marcas { position: absolute; left: 13px; right: 13px; top: 5px; height: 8px; pointer-events: none; }
-  #marcas i { position: absolute; width: 3px; height: 8px; margin-left: -1px; background: #e7c24a; border-radius: 1px; } #marcas i.choque { background: #ff5b4d; width: 4px; height: 12px; top: -2px; }
-  #botT { display: flex; gap: 6px; align-items: center; }
-  #botT button { flex: 1; font-size: 17px; padding: 0; } #bPlay { flex: 1.6 !important; background: var(--azul); border-color: var(--azul); color: #fff; }
-  #velo { flex: none; } #reloj { flex: none; min-width: 6.6em; text-align: right; font-variant-numeric: tabular-nums; font-size: 13px; color: var(--tenue); }
-
-  #pest { grid-area: pest; display: flex; gap: 5px; }
-  #pest button { flex: 1; padding: 0 2px; font-size: 13px; min-height: 44px; }
-
-  /* tumbado: el panel táctil a la izquierda y los mandos a la derecha */
-  @media (orientation: landscape) and (max-height: 540px) {
-    #app { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto auto; grid-template-areas: "pad cab" "pad vars" "pad bandeja" "pad tiempo" "pad pest"; }
-    #bandeja { max-height: none; }
-  }
+:root { --fondo: #1b1f23; --panel: #23282d; --linea: rgba(214, 222, 228, 0.22); --texto: #e9eef2; --tenue: #9aa7b1; --acento: #ffb224; --agua: #3fd6d0; color-scheme: dark;
+  /* Medidas de las que cuelga todo lo demás: alto de la cabecera, márgenes seguros (muesca, barra de gestos) y sitio que ocupa el plano pequeño */
+  --st: env(safe-area-inset-top, 0px); --sr: env(safe-area-inset-right, 0px); --sb: env(safe-area-inset-bottom, 0px); --sl: env(safe-area-inset-left, 0px);
+  --cab: 38px; --cabT: calc(var(--cab) + var(--st)); --planoAlto: min(30vh, 150px); --planoPie: calc(var(--planoAlto) + max(10px, var(--sb))); }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; background: var(--fondo); color: var(--texto); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
+body { height: 100dvh; display: grid; grid-template: "cab" auto "zona" minmax(0, 1fr) / minmax(0, 1fr); }
+[hidden] { display: none !important; }
+header { grid-area: cab; height: var(--cabT); display: flex; align-items: center; gap: 8px; padding: var(--st) max(12px, var(--sr)) 0 max(12px, var(--sl)); z-index: 4; }
+h1 { font-size: 16px; font-weight: 600; margin: 0; }
+#nombre { flex: 1; min-width: 0; font-size: 13px; color: var(--tenue); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+button { font: 500 15px system-ui, sans-serif; color: var(--texto); background: var(--panel); border: 1px solid var(--linea); border-radius: 10px; padding: 8px 10px; min-height: 44px; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+button:disabled { opacity: 0.4; }
+button:active:not(:disabled) { background: #2d343a; }
+button[aria-pressed="true"] { border-color: var(--acento); color: var(--acento); }
+#estado { min-height: 26px; font-size: 12.5px; color: var(--tenue); border-radius: 999px; padding: 2px 11px; white-space: nowrap; max-width: 62vw; overflow: hidden; text-overflow: ellipsis; }
+#estado.si { color: var(--agua); border-color: var(--agua); }
+#bPantalla { flex: none; min-height: 26px; width: 36px; padding: 0; border-radius: 8px; display: grid; place-items: center; color: var(--tenue); }
+#bPantalla svg { width: 16px; height: 16px; display: block; }
+/* Toda la pantalla es el mando: la mitad izquierda desplaza la vista y la derecha la gira; en medio, la franja de acercar y alejar */
+#toque { grid-area: zona; position: relative; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; touch-action: none; border-top: 1px solid var(--linea); }
+#toque .mitad { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: rgba(154, 167, 177, 0.5); font-size: 13px; pointer-events: none; padding-bottom: 8vh; }
+#toque .mitad svg { width: 46px; height: 46px; opacity: 0.55; }
+#toque .mitad.izq { border-right: 1px dashed rgba(214, 222, 228, 0.16); }
+#toque .mitad.viva { color: var(--acento); background: rgba(255, 178, 36, 0.05); } #toque .mitad.viva svg { opacity: 1; }
+#toque .mitad small { font-size: 11px; opacity: 0.8; }
+/* La franja del centro: deslizar el dedo arriba y abajo acerca y aleja, como la rueda del ratón. Va de la cabecera al plano pequeño, sin pisarlo. */
+#rueda { position: fixed; z-index: 1; left: calc(50% - 27px); width: 54px; top: calc(var(--cabT) + 8px); bottom: calc(var(--planoPie) + 8px); max-height: 300px; margin: auto 0; display: flex; flex-direction: column; align-items: center; padding: 6px 0; border-radius: 27px; border: 1px solid var(--linea); background: rgba(35, 40, 45, 0.72); color: var(--tenue); font-size: 9.5px; font-weight: 600; line-height: 1; touch-action: none; cursor: ns-resize; }
+#rueda svg { width: 17px; height: 17px; flex: none; margin: 1px 0 2px; }
+#rueda .surcos { flex: 1; min-height: 0; width: 26px; margin: 5px 0; background: repeating-linear-gradient(to bottom, rgba(214, 222, 228, 0.34) 0 2px, transparent 2px 9px); -webkit-mask-image: linear-gradient(to bottom, transparent, #000 28%, #000 72%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 28%, #000 72%, transparent); }
+#rueda.viva { border-color: var(--acento); color: var(--acento); background: rgba(48, 42, 30, 0.9); }
+#rueda.viva .surcos { background-image: repeating-linear-gradient(to bottom, var(--acento) 0 2px, transparent 2px 9px); }
+body.planoGrande #rueda { visibility: hidden; }
+#rueda { pointer-events: none; }      /* el dibujo no se toca: lo que se toca es su zona, más ancha (.zz) */
+.zz { position: fixed; z-index: 1; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: ns-resize; }
+#zzC { left: calc(50% - 62px); width: 124px; top: var(--cabT); bottom: var(--planoPie); }      /* la del centro: el doble de ancha que el dibujo */
+.zz.lat { top: var(--cabT); bottom: 0; display: flex; }      /* la del lado izquierdo: del borde hasta donde acaba el botón redondo del menú, y por encima de él */
+#zzI { left: 0; width: calc(max(12px, var(--sl)) + 58px); padding-left: var(--sl); bottom: calc(max(12px, var(--sb)) + 62px); }
+.zz.lat .tira { flex: 1; margin: 8px 8px 4px; border-radius: 12px; border: 1px solid var(--linea); background: repeating-linear-gradient(to bottom, rgba(214, 222, 228, 0.3) 0 2px, transparent 2px 9px), rgba(35, 40, 45, 0.6); }
+.zz.lat.viva .tira { border-color: var(--acento); background: repeating-linear-gradient(to bottom, var(--acento) 0 2px, transparent 2px 9px), rgba(48, 42, 30, 0.9); }
+body.planoGrande .zz { visibility: hidden; } body.sinEnlace .zz { opacity: 0.4; pointer-events: none; }
+/* El plano: pequeño y a la vista; al tocarlo se agranda y entonces se trabaja dentro de él */
+#plano { position: fixed; z-index: 2; left: calc(50% - min(19vw, 115px)); top: calc(100% - var(--planoPie)); width: min(38vw, 230px); height: var(--planoAlto); border: 1px solid var(--linea); border-radius: 12px; overflow: hidden; background: rgba(27, 31, 35, 0.94); transition: left 0.18s ease, top 0.18s ease, width 0.18s ease, height 0.18s ease; }
+#plano canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+#planoTapa { position: absolute; inset: 0 0 30px 0; }
+body.planoGrande #plano { left: max(8px, var(--sl)); top: calc(var(--cabT) + 4px); width: calc(100% - max(8px, var(--sl)) - max(8px, var(--sr))); height: calc(100% - var(--cabT) - 12px); border-color: var(--acento); }
+body.planoGrande #planoTapa { display: none; }
+body:not(.planoGrande) #elegida, body:not(.planoGrande) #bEncuadra, body:not(.planoGrande) #bSigue { display: none; }
+#bSigue.on { border-color: var(--acento) !important; color: var(--acento); }
+#elegida { position: absolute; left: 12px; right: 12px; top: 48px; font-size: 13px; color: var(--tenue); pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* "Encoger" y "Encuadrar": uno al lado del otro, arriba a la izquierda del plano grande (antes se montaban uno encima del otro) */
+#rul { position: fixed; inset: 0; z-index: 60; touch-action: none; }
+#rul button { position: absolute; transform: translate(-50%, -50%); width: 60px; height: 60px; padding: 0; border-radius: 50%; display: grid; place-items: center; align-content: center; gap: 1px; font-size: 9.5px; line-height: 1; background: rgba(35, 40, 45, 0.96); border: 1px solid var(--linea, #3a424a); color: inherit; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); }
+#rul button svg { width: 22px; height: 22px; }
+#rul button.sobre { border-color: var(--acento); color: var(--acento); transform: translate(-50%, -50%) scale(1.14); }
+#rul i { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; border: 2px solid var(--acento); pointer-events: none; }
+#herrSale { border-color: var(--acento) !important; color: var(--acento); }
+#planoBot { position: absolute; left: 6px; top: 6px; display: flex; gap: 6px; }
+#planoBot button { min-height: 34px; padding: 3px 11px; font-size: 13px; border-radius: 999px; background: rgba(35, 40, 45, 0.92); white-space: nowrap; }
+body:not(.planoGrande) #planoBot { left: auto; right: 3px; top: 3px; pointer-events: none; }
+body:not(.planoGrande) #bPlano { min-height: 22px; padding: 0 6px; font-size: 12px; border: none; background: none; color: var(--tenue); }
+/* Barras de abajo: la de lo elegido (girar, duplicar, ver, bloquear, quitar) y la de la maniobra (principio, atrás, pausa, adelante, sin fin, quitar).
+   Con el plano pequeño se reparten a los dos lados de él; con el plano grande, juntas en el centro. */
+#barras { position: fixed; z-index: 3; left: 0; right: 0; bottom: max(12px, var(--sb)); display: flex; flex-direction: column-reverse; gap: 6px; pointer-events: none; }
+#barras .fila { display: flex; justify-content: center; align-items: center; }
+#barras .g { flex: 1; display: flex; gap: 6px; } #barras .g:first-child { justify-content: flex-end; }
+#barras .hueco { flex: none; width: calc(min(38vw, 230px) + 14px); }
+body.planoGrande #barras .hueco { width: 6px; }
+#barras button { pointer-events: auto; min-height: 40px; min-width: 44px; padding: 4px 8px; display: grid; place-items: center; background: rgba(35, 40, 45, 0.96); }
+#barras button svg { width: 20px; height: 20px; display: block; }
+#barras button[aria-pressed="true"] { background: rgba(48, 42, 30, 0.96); }
+body.sinEnlace #barras { display: none; }
+#aviso { position: fixed; z-index: 3; inset: var(--cabT) 0 0 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px 24px; text-align: center; background: rgba(27, 31, 35, 0.9); font-size: 16px; line-height: 1.4; }
+#aviso p { margin: 0; max-width: 30ch; }
+#aviso small { color: var(--tenue); font-size: 13px; }
+#aviso .fila { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+#bOtro { min-height: 36px; padding: 4px 12px; font-size: 13.5px; color: var(--tenue); }
+/* La bola de vista: pequeña, en una esquina, y se lleva a donde se quiera cogiéndola del asa */
+#bolaCaja { position: fixed; z-index: 3; right: max(10px, var(--sr)); top: calc(var(--cabT) + 10px); width: 92px; height: 92px; }
+#bola { width: 100%; height: 100%; touch-action: none; display: block; }
+#bolaAsa { position: absolute; left: -8px; top: -8px; width: 30px; height: 30px; min-height: 0; padding: 0; border-radius: 50%; font-size: 14px; line-height: 28px; color: var(--tenue); background: rgba(35, 40, 45, 0.92); touch-action: none; }
+/* Botones de esquina: se mantienen pulsados y se desliza el dedo hasta lo que se quiere */
+.esq { position: fixed; z-index: 3; bottom: max(12px, var(--sb)); width: 58px; height: 58px; min-height: 0; padding: 0; border-radius: 50%; font-size: 28px; line-height: 1; touch-action: none; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.5); }
+#bMas { right: max(12px, var(--sr)); background: var(--acento); border-color: var(--acento); color: #14171a; font-weight: 700; }
+#bMenu { left: max(12px, var(--sl)); font-size: 22px; }
+.esq.abierto { z-index: 8; }                                         /* el botón del menú abierto se queda encima del velo: se ve de dónde sale y, tocándolo, se cierra */
+#bMenu.abierto { border-color: var(--acento); color: var(--acento); }
+body.sinEnlace .esq, body.sinEnlace #bolaCaja, body.sinEnlace #plano, body.sinEnlace #rueda { opacity: 0.4; pointer-events: none; }
+/* Los menús de las esquinas: una bandeja de casillas ordenadas (icono y nombre) junto al botón; nunca se pisan y caben también con la pantalla muy baja */
+#abanico { position: fixed; inset: 0; z-index: 7; touch-action: none; background: rgba(10, 12, 14, 0.5); }
+#abanico .caja { position: absolute; border-radius: 16px; background: rgba(27, 31, 35, 0.97); border: 1px solid var(--linea); box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55); pointer-events: none; }
+#abanico .tit { position: absolute; left: 12px; right: 12px; top: 8px; height: 16px; font-size: 12px; font-weight: 600; line-height: 16px; color: var(--tenue); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#abanico .tit b { color: var(--acento); font-weight: 600; }
+#abanico .b { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 12px; background: #2a3036; border: 1px solid var(--linea); color: var(--texto); font-size: 11.5px; font-weight: 600; line-height: 1.1; text-align: center; pointer-events: none; overflow: hidden; padding: 3px 4px; }
+#abanico .b svg { width: 22px; height: 22px; flex: none; } #abanico .b img { width: 56px; height: 32px; object-fit: contain; flex: none; }
+#abanico .b span { max-width: 100%; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+#abanico .b.sub::after { content: "▸"; position: absolute; right: 5px; top: 3px; font-size: 10px; color: var(--acento); }
+#abanico .b.on { background: var(--acento); border-color: var(--acento); color: #14171a; }
+#abanico .b.on.sub::after { color: #14171a; }
+#abanico .b.puesto { border-color: var(--acento); color: var(--acento); } #abanico .b.puesto.on { color: #14171a; }
+#abanico .b.apagado { opacity: 0.35; }
+#abanico .b.atras { background: none; border-style: dashed; color: var(--tenue); font-size: 10.5px; } #abanico .b.atras.on { background: var(--acento); border-style: solid; color: #14171a; }
+#abanico.bajo .b svg { width: 18px; height: 18px; } #abanico.bajo .b img { height: 18px; } #abanico.bajo .b span { -webkit-line-clamp: 1; line-clamp: 1; }
+#tostada { position: fixed; z-index: 8; left: 50%; top: calc(var(--cabT) + 6px); transform: translateX(-50%); max-width: min(92vw, 520px); padding: 8px 14px; border-radius: 12px; background: rgba(20, 23, 26, 0.96); border: 1px solid var(--acento); font-size: 13.5px; line-height: 1.35; text-align: center; }
+#tostada.si { border-color: #4fd08a; } #tostada.no { border-color: #ff6363; }
+small { color: var(--tenue); font-size: 12px; }
+/* Hojas que suben desde abajo: catálogo, escenas, datos del enlace y cómo instalar la aplicación */
+#hoja { position: fixed; inset: 0; z-index: 6; background: rgba(10, 12, 14, 0.6); display: flex; align-items: flex-end; }
+#hojaDentro { width: 100%; max-height: 78%; display: flex; flex-direction: column; background: var(--panel); border-radius: 16px 16px 0 0; padding: 0 max(14px, var(--sr)) max(16px, var(--sb)) max(14px, var(--sl)); }
+#hojaCab { display: flex; align-items: center; gap: 8px; padding: 10px 0 6px; }
+#hojaCab h2 { flex: 1; font-size: 16px; font-weight: 600; margin: 0; }
+#hojaCab button { min-height: 34px; width: 38px; padding: 0; border: none; background: none; color: var(--tenue); font-size: 16px; }
+#hojaChips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: none; }
+#hojaChips::-webkit-scrollbar { display: none; }
+#hojaChips button { flex: none; min-height: 34px; padding: 4px 12px; font-size: 13px; border-radius: 999px; }
+#hojaCuerpo { overflow-y: auto; overscroll-behavior: contain; min-height: 0; padding-bottom: 6px; }
+#hojaCuerpo h3 { font-size: 13px; color: var(--tenue); font-weight: 500; margin: 12px 0 6px; }
+#hojaCuerpo h3:first-child { margin-top: 2px; }
+#hojaCuerpo { touch-action: pan-y; }
+#hojaChips button[aria-pressed="true"] { background: var(--acento); border-color: var(--acento); color: #14171a; }
+/* Añadir: una pestaña por familia y, dentro, una casilla por cosa con su figura */
+#hojaCuerpo .reja { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+#hojaCuerpo .ficha { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px 7px; font-size: 12.5px; line-height: 1.15; text-align: center; min-height: 104px; }
+#hojaCuerpo .ficha img { width: 100%; height: 58px; object-fit: contain; }
+#hojaCuerpo .ficha .sinFoto { height: 58px; display: grid; place-items: center; color: var(--tenue); } #hojaCuerpo .ficha .sinFoto svg { width: 30px; height: 30px; }
+#hojaCuerpo .ficha small { font-size: 10.5px; color: var(--tenue); }
+#hojaCuerpo .talla { display: grid; grid-template-columns: 74px 1fr 70px; align-items: center; gap: 10px; margin: 6px 0; font-size: 14px; }
+#hojaCuerpo .talla input { width: 100%; height: 36px; accent-color: var(--acento); touch-action: pan-x; }
+#hojaCuerpo .talla3 { display: flex; gap: 8px; margin: 4px 0 10px; }
+#hojaCuerpo .talla3 button { flex: 1; min-height: 40px; }
+#hojaCuerpo .talla3 button.puesto { border-color: var(--acento); color: var(--acento); }
+#hojaCuerpo .talla output { text-align: right; font-variant-numeric: tabular-nums; }
+#hojaCuerpo .fila { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#hojaCuerpo .fila button { font-size: 14px; text-align: left; line-height: 1.2; }
+#hojaCuerpo .fila button small { display: block; margin-top: 2px; }
+#hojaCuerpo p { margin: 4px 0 8px; font-size: 14px; line-height: 1.4; color: var(--tenue); -webkit-user-select: text; user-select: text; }
+#hojaCuerpo p b { color: var(--texto); font-weight: 600; }
+/* Pantalla para escribir o pegar el código (cuando la página se abre sin leer el QR, por ejemplo desde el icono de la aplicación) */
+#entrada { position: fixed; inset: var(--cabT) 0 0 0; z-index: 5; background: var(--fondo); border-top: 1px solid var(--linea); overflow-y: auto; display: flex; flex-direction: column; align-items: center; padding: 10px max(16px, var(--sr)) max(14px, var(--sb)) max(16px, var(--sl)); }
+#entradaDentro { width: min(100%, 580px); margin: auto 0; display: flex; flex-direction: column; gap: 8px; }
+#entrada h2 { margin: 0; font-size: 18px; font-weight: 600; }
+#entrada p { margin: 0; color: var(--tenue); font-size: 14px; line-height: 1.4; }
+#entrada p b { color: var(--texto); font-weight: 600; }
+#entrada .codFila { display: flex; gap: 8px; }
+#entrada input { flex: 1; min-width: 0; height: 46px; font: 600 18px ui-monospace, Consolas, monospace; letter-spacing: 0.04em; color: var(--texto); background: var(--panel); border: 1px solid var(--linea); border-radius: 10px; padding: 8px 12px; -webkit-user-select: text; user-select: text; }
+#entrada input::placeholder { color: rgba(154, 167, 177, 0.55); }
+#entrada input:focus { outline: 2px solid var(--acento); outline-offset: 1px; }
+#entrada .codFila button { flex: none; min-height: 46px; padding: 6px 14px; }
+#bEntra { background: var(--acento); border-color: var(--acento); color: #14171a; font-weight: 600; }
+#bEscanea { min-height: 48px; font-size: 16px; font-weight: 600; background: var(--acento); border-color: var(--acento); color: #1b1f23; display: flex; align-items: center; justify-content: center; gap: 10px; }
+#bEscanea svg { width: 22px; height: 22px; }
+#escaner { position: fixed; inset: 0; z-index: 30; background: #000; display: flex; align-items: center; justify-content: center; }
+#escaner video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#escaner .marco { position: relative; width: min(62vmin, 300px); aspect-ratio: 1; border: 3px solid var(--acento); border-radius: 18px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.45); }
+#escaner p { position: absolute; left: 0; right: 0; top: max(12px, var(--st)); margin: 0; text-align: center; color: #fff; font-size: 15px; font-weight: 600; text-shadow: 0 1px 4px #000; padding: 0 70px; }
+#escaner button { position: absolute; right: max(12px, var(--sr)); bottom: max(12px, var(--sb)); min-height: 44px; padding: 6px 18px; }
+#bUltima { text-align: left; border-color: var(--acento); color: var(--acento); min-height: 42px; padding: 6px 12px; }
+#bUltima b { font: 600 15px ui-monospace, Consolas, monospace; letter-spacing: 0.05em; }
+#entradaPista { font-size: 12.5px; color: #ff8a80; } #entradaPista:empty { display: none; }
+#bApp { align-self: flex-start; min-height: 30px; padding: 2px 0; border: none; background: none; color: var(--tenue); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+body.sinSala #estado { display: none; }
+@media (orientation: portrait) { :root { --planoAlto: min(24vh, 170px); --planoPie: calc(var(--planoAlto) + 84px); } #plano { left: calc(50% - 30vw); width: 60vw; } #barras .hueco { width: 6px; } #barras button { min-width: 38px; padding: 4px 5px; } }
+/* Pantalla baja (móvil tumbado, con la barra del navegador): cabecera estrecha y rótulos más pequeños, para dejar el alto a los mandos */
+@media (max-height: 480px) {
+  :root { --cab: 30px; }
+  h1 { font-size: 14px; } #nombre { font-size: 12px; }
+  #estado { min-height: 22px; font-size: 11.5px; padding: 1px 9px; } #bPantalla { min-height: 22px; width: 32px; } #bPantalla svg { width: 14px; height: 14px; }
+  #toque .mitad { gap: 3px; font-size: 12px; padding-bottom: 0; } #toque .mitad svg { width: 34px; height: 34px; } #toque .mitad small { font-size: 10.5px; }
+  #hojaDentro { max-height: 94%; } #hojaCab { padding: 6px 0 4px; }
+  #aviso { font-size: 15px; gap: 7px; padding: 8px 24px; } #aviso p { max-width: 46ch; }
+  #entrada { padding-top: 6px; padding-bottom: max(8px, var(--sb)); } #entradaDentro { gap: 6px; } #entrada h2 { font-size: 16px; } #entrada p { font-size: 13px; }
+}
+/* --- Lo propio del mando de educación vial --- */
+/* La barra del tiempo va dentro del plano, abajo: se arrastra viendo los vehículos moverse en él */
+#pista { position: absolute; left: 0; right: 0; bottom: 0; height: 30px; background: rgba(20, 23, 26, 0.82); border-top: 1px solid var(--linea); touch-action: none; }
+#barra { position: absolute; left: 6px; right: 62px; top: 0; width: calc(100% - 68px); height: 100%; margin: 0; -webkit-appearance: none; appearance: none; background: transparent; }
+#barra::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: rgba(214, 222, 228, 0.28); }
+#barra::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: var(--acento); border: 2px solid #14171a; margin-top: -7px; }
+#barra::-moz-range-track { height: 6px; border-radius: 3px; background: rgba(214, 222, 228, 0.28); }
+#barra::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--acento); border: 2px solid #14171a; }
+#marcas { position: absolute; left: 16px; right: 72px; top: 5px; height: 5px; pointer-events: none; }
+#marcas i { position: absolute; width: 2px; height: 5px; margin-left: -1px; background: var(--agua); } #marcas i.choque { background: #ff6363; width: 3px; height: 8px; top: -2px; }
+#reloj { position: absolute; right: 6px; top: 0; height: 100%; display: flex; align-items: center; font-size: 11px; color: var(--tenue); font-variant-numeric: tabular-nums; pointer-events: none; }
+/* con el plano grande la barra del tiempo sube por encima de los botones de abajo y deja sitio a los de las esquinas */
+body.planoGrande #pista { left: 72px; right: 72px; bottom: calc(var(--barraPie) + 40px); height: 40px; border: 1px solid var(--linea); border-radius: 12px; } body.planoGrande #planoTapa { display: none; } body.planoGrande #reloj { font-size: 13px; } body.planoGrande #marcas { top: 10px; }
+/* Botones del tiempo, a los lados del plano. Con el móvil de pie no caben entre los dos botones de las esquinas: van en una fila propia, encima de ellos */
+:root { --barraPie: max(12px, var(--sb)); } #barras { bottom: var(--barraPie); }
+#barras button.txt { font-size: 13px; font-weight: 600; min-width: 46px; white-space: nowrap; }
+#tVar.bien { border-color: #4fd08a; color: #4fd08a; } #tVar.mal { border-color: #ff6363; color: #ff8a80; }
+/* El rótulo de la escena: debajo de la cabecera, sin estorbar a los dedos */
+#rotulo { position: fixed; z-index: 2; left: calc(max(12px, var(--sl)) + 64px); right: calc(50% + 38px); top: calc(var(--cabT) + 6px); margin: 0 auto; max-width: 560px; padding: 6px 12px; border-radius: 10px; background: rgba(20, 23, 26, 0.86); border: 1px solid var(--linea); font-size: 13px; line-height: 1.3; text-align: center; pointer-events: none; }
+#rotulo.mal { border-color: #ff6363; } #rotulo:empty { display: none; } body.planoGrande #rotulo, body.sinEnlace #rotulo { display: none; }
+#abanico .b em { font-style: normal; font-size: 15px; font-weight: 700; line-height: 1.1; color: var(--acento); } #abanico .b.on em { color: #14171a !important; } #abanico.bajo .b em { font-size: 12px; }
+#elegida { text-shadow: 0 1px 3px #000; color: var(--texto) !important; }
+#bMas svg { width: 28px; height: 28px; display: block; margin: auto; }
+/* Hojas: quién ve a quién, escenas, adelantar o retrasar */
+#hojaCuerpo .ve { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 5px 0; font-size: 14px; }
+#hojaCuerpo .q { font-size: 12.5px; padding: 2px 9px; border-radius: 7px; color: #fff; text-align: right; }
+#hojaCuerpo .q.directo { background: #2e9d57; } #hojaCuerpo .q.espejo { background: #3a6fd8; } #hojaCuerpo .q.ciego { background: #c63b3b; } #hojaCuerpo .q.tapado { background: #7c838d; }
+#hojaCuerpo .ley { display: grid; grid-template-columns: 16px 1fr; gap: 5px 8px; font-size: 12.5px; align-items: center; margin: 10px 0 4px; color: var(--tenue); } #hojaCuerpo .ley i { width: 14px; height: 14px; border-radius: 4px; }
+#hojaCuerpo .fila button.bien[aria-pressed="true"] { border-color: #4fd08a; color: #4fd08a; } #hojaCuerpo .fila button.mal[aria-pressed="true"] { border-color: #ff6363; color: #ff8a80; }
+@media (orientation: portrait) { :root { --barraPie: calc(max(12px, var(--sb)) + 66px); --planoPie: calc(var(--planoAlto) + max(12px, var(--sb)) + 114px); } body.planoGrande #pista { left: 8px; right: 8px; } #rotulo { left: calc(max(12px, var(--sl)) + 56px); right: calc(max(10px, var(--sr)) + 100px); font-size: 12.5px; } }
 </style>
 </head>
-<body>
-
-<div id="entrada">
-  <h1>Mando del visor de educación vial</h1>
-  <p>Escribe el código que sale en la pantalla grande al pulsar «Móvil», o lee su código QR con la cámara.</p>
-  <input id="eCodigo" inputmode="text" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABCD-EFGH-JKMN" maxlength="20">
-  <button id="eEntra">Enlazar</button>
-  <p id="eEstado"></p>
+<body class="sinEnlace">
+<header><h1>Mando</h1><span id="nombre"></span><button type="button" id="estado">Buscando la pantalla…</button><button type="button" id="bPantalla" aria-label="Pantalla completa" title="Pantalla completa" hidden></button></header>
+<div id="toque">
+  <div class="mitad izq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg><span>Desplazar</span><small>como el clic derecho</small></div>
+  <div class="mitad der"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="12" rx="9" ry="3.6"/><path d="M12 3a9 9 0 0 1 0 18a9 9 0 0 1 0-18"/><path d="M18.5 16.5l2.3-1.6-.4 2.8"/></svg><span>Girar la vista</span><small>como el clic izquierdo</small></div>
 </div>
-
-<div id="app" hidden>
-  <div id="cab"><span id="luz"></span><select id="escena" title="Escena"></select><button id="bPant" title="Pantalla completa">⛶</button></div>
-  <div id="vars"></div>
-  <div id="pad">
-    <div class="zona zi">Desplazar</div><div class="zona zc">Zoom<br>↕</div><div class="zona zd">Girar</div>
-    <div id="rot"></div>
-    <div id="mira" hidden><button data-y="80">◀ Izquierda</button><button data-y="0">Frente</button><button data-y="-80">Derecha ▶</button><button data-y="150">Atrás</button></div>
-    <div id="aviso"><span id="avisoTxt">Buscando la pantalla…</span><button id="bRetoma" hidden>Retomar el mando</button><button id="bOtro">Otro código</button></div>
-  </div>
-  <div id="bandeja"></div>
-  <div id="tiempo">
-    <div id="pista"><div id="marcas"></div><input id="barra" type="range" min="0" max="1000" value="0" aria-label="Línea de tiempo"></div>
-    <div id="botT">
-      <button id="bIni" title="Al principio">⏮</button><button id="bAtr" title="Medio segundo atrás">◀</button><button id="bPlay" title="Reproducir o parar">▶</button><button id="bDel" title="Medio segundo adelante">▶|</button>
-      <select id="velo" title="Velocidad"><option value="0.25">×0,25</option><option value="0.5">×0,5</option><option value="1" selected>×1</option><option value="2">×2</option></select>
-      <span id="reloj">0,0 / 0,0 s</span>
-    </div>
-  </div>
-  <div id="pest">
-    <button data-p="vista">Vista</button><button data-p="veh">Vehículo</button><button data-p="luces">Luces</button><button data-p="amb">Ambiente</button><button data-p="ve">Qué ve</button><button data-p="norma">Norma</button>
-  </div>
+<div id="rueda" role="slider" aria-label="Acercar y alejar: desliza el dedo arriba o abajo" title="Acercar y alejar: desliza arriba o abajo (como la rueda del ratón)">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M10.5 7.8v5.4M7.8 10.5h5.4"/></svg><span>Acercar</span>
+  <div class="surcos"></div>
+  <span>Alejar</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M7.8 10.5h5.4"/></svg>
 </div>
-
-<script type="module" src="mando_movil.js?v=2"></script>
+<div class="zz" id="zzC" aria-hidden="true"></div>
+<div class="zz lat" id="zzI" title="Acercar y alejar: desliza arriba o abajo"><div class="tira"></div></div>
+<div id="rotulo"></div>
+<div id="plano">
+  <canvas id="lz"></canvas>
+  <div id="elegida"></div>
+  <div id="planoBot"><button type="button" id="bPlano" aria-label="Agrandar o encoger el plano">⤢</button><button type="button" id="bSigue" title="El plano sigue al vehículo elegido o enseña la glorieta entera">Seguir al vehículo</button><button type="button" id="bEncuadra" hidden>Encuadrar</button></div>
+  <div id="planoTapa"></div>
+  <div id="pista"><div id="marcas"></div><input id="barra" type="range" min="0" max="1000" value="0" aria-label="Línea de tiempo"><span id="reloj"></span></div>
+</div>
+<div id="barras">
+  <div class="fila" id="barraT"><div class="g"><button type="button" id="tIni" aria-label="Al principio" title="Al principio"></button><button type="button" id="tAtr" aria-label="Medio segundo atrás" title="Medio segundo atrás"></button><button type="button" id="tPlay" aria-label="Reproducir o parar" title="Reproducir o parar"></button></div><div class="hueco"></div><div class="g"><button type="button" id="tDel" aria-label="Medio segundo adelante" title="Medio segundo adelante"></button><button type="button" id="tVel" class="txt" aria-label="Velocidad" title="Velocidad">×1</button><button type="button" id="tVar" class="txt" aria-label="Cambiar entre la versión bien y la versión mal" title="Cambiar entre la versión bien y la versión mal"></button></div></div>
+</div>
+<div id="bolaCaja">
+  <canvas id="bola" aria-label="Bola de vista: arrastra para girar la vista de la pantalla grande"></canvas>
+  <button type="button" id="bolaAsa" aria-label="Mover la bola de sitio" title="Arrastra para llevar la bola a otro sitio">⠿</button>
+</div>
+<button type="button" id="bMenu" class="esq" aria-label="Menú: mantén pulsado y desliza">☰</button>
+<button type="button" id="bMas" class="esq" aria-label="Escenas: mantén pulsado y desliza"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 3.5a8.5 8.5 0 0 1 8.2 6.3M20.5 12a8.5 8.5 0 0 1-6.3 8.2M12 20.500a8.5 8.5 0 0 1-8.2-6.3M3.5 12a8.5 8.5 0 0 1 6.3-8.2"/><path d="M20.6 6.6l-.4 3.300-3.200-.8"/></svg></button>
+<div id="aviso"><p id="avisoTexto">Buscando la pantalla…</p><small id="avisoMas"></small><div class="fila"><button type="button" id="bRetoma" hidden>Tomar el mando</button><button type="button" id="bOtro">Poner otro código</button></div></div>
+<div id="abanico" hidden></div>
+<div id="tostada" hidden></div>
+<div id="hoja" hidden><div id="hojaDentro"><div id="hojaCab"><h2 id="hojaTitulo"></h2><button type="button" id="hojaCierra" aria-label="Cerrar">✕</button></div><div id="hojaChips"></div><div id="hojaCuerpo"></div></div></div>
+<div id="entrada" hidden><div id="entradaDentro">
+  <h2>Enlazar con la pantalla</h2>
+  <p>En el visor del ordenador pulsa <b>Móvil</b>. Lee el QR con el botón, o escribe el código que sale debajo (también vale pegar el enlace entero).</p>
+  <button type="button" id="bEscanea" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M8 8h3v3H8zM13 13h3v3h-3zM13 8h3M8 13v3h2"/></svg>Escanear el QR</button>
+  <div class="codFila">
+    <input id="codigo" inputmode="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="ABCD-EFGH-JKMN" aria-label="Código de la pantalla o enlace">
+    <button type="button" id="bPega" hidden>Pegar</button>
+    <button type="button" id="bEntra">Conectar</button>
+  </div>
+  <div id="entradaPista" role="status"></div>
+  <button type="button" id="bUltima" hidden></button>
+  <button type="button" id="bApp" hidden>Pantalla completa y aplicación</button>
+</div></div>
+<div id="escaner" hidden><video playsinline muted></video><div class="marco"></div><p>Apunta al QR de la pantalla del ordenador</p><button type="button" id="bEscCierra">Cancelar</button></div>
+<script type="module" src="mando_movil.js?v=3"></script>
 </body>
 </html>

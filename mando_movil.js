@@ -1,185 +1,598 @@
-// mando_movil.js — la página que se abre en el teléfono para manejar el visor de educación vial.
-// Habla con la pantalla grande por su propia copia del «cable» del mando del otro visor (canal.js).
-// Los mensajes están descritos en enlace_mando.js. Aquí no hay 3D: solo botones, la línea de tiempo y un panel táctil.
-import { abreCanal, limpiaSala, salaBonita } from './canal.js';
+// mando_movil.js — el mando del visor de educación vial, para el móvil. Lo abre el teléfono al leer el QR que enseña el visor (botón "Móvil").
+// ESTE ARCHIVO SE MONTA SOLO: sale de mando_movil.plantilla.js más los trozos que se cogen tal cual del mando del visor 3D (visor\mando\mando.js):
+// la pantalla del código, las hojas, la bola que se lleva de sitio, las zonas de acercar y las bandejas de los botones de las esquinas.
+// Para cambiarlo se toca la plantilla y se vuelve a montar (monta_mando.py); así los dos mandos se manejan igual.
+//
+// Toda la pantalla es el mando: un dedo en la mitad izquierda desplaza la vista de la pantalla grande y en la derecha la gira (los dos a la vez valen;
+// dos dedos juntos acercan). En una esquina va la bola de vista, pequeña y movible; abajo, el plano de la glorieta con los vehículos y la barra del
+// tiempo: al tocarlo se agranda y entonces se eligen vehículos tocándolos. Los botones de las esquinas (menú y escenas) se mantienen pulsados y abren
+// una bandeja de casillas con submenús. En el centro, la franja de acercar y alejar. A los lados del plano, los botones del tiempo.
+// El mando no guarda nada suyo: pide cosas al visor y dibuja lo que el visor le cuenta. Los mensajes están descritos en enlace_mando.js.
+import { abreCanal, limpiaSala, salaBonita, VERSION } from "./canal.js";
+const VERSION_MANDO = 3;                                             // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
 
-const VERSION = 2;
-const PAR = new URLSearchParams(location.search), $ = s => document.querySelector(s);
-const VIA = PAR.get('via') === 'bc' ? 'bc' : 'peer', GUARDA = 'autoescuela-mando-ultima';
-const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const coma = (n, d = 1) => (+n || 0).toFixed(d).replace('.', ',');
+const P = new URLSearchParams(location.search), sala = limpiaSala(P.get("sala") || new URLSearchParams(location.hash.slice(1)).get("sala")), via = P.get("via") === "bc" ? "bc" : "peer";
+const $ = (id) => document.getElementById(id), entre = (x, a, b) => Math.max(a, Math.min(b, x));
+const el = (tag, props, ...hijos) => { const e = Object.assign(document.createElement(tag), props || {}); e.append(...hijos); return e; };
+const dpr = Math.min(2, window.devicePixelRatio || 1);
 
-let sala = limpiaSala(PAR.get('s') || ''), canal = null, enlazado = false;
-let CAT = null, S = null, T = { x: 0, s: 0, dur: 1, play: false };
-let pest = 'vista', arrastraBarra = false, dedoEnBandeja = false, ultBandeja = '', ultVe = '';
-const di = (m, caduca) => { if (canal) canal.manda(m, caduca); };
+// ---------- Hojas (suben desde abajo): las usan el mando y la pantalla del código ----------
+const hoja = $("hoja"), cuerpo = $("hojaCuerpo"), chips = $("hojaChips"); let hojaViva = "";
+const cierraHoja = () => { hoja.hidden = true; hojaViva = ""; };
+const montaHoja = (cual, titulo) => { const y = hojaViva === cual ? cuerpo.scrollTop : 0; hojaViva = cual; $("hojaTitulo").textContent = titulo; cuerpo.textContent = ""; chips.textContent = ""; chips.hidden = true; hoja.hidden = false; return y; };
+hoja.addEventListener("click", (e) => { if (e.target === hoja) cierraHoja(); }); $("hojaCierra").addEventListener("click", cierraHoja);
+const pulsa = (texto, alPulsar, puesto, menor) => { const b = el("button", { type: "button" }, texto); if (menor) b.append(el("small", { textContent: menor })); if (puesto != null) b.setAttribute("aria-pressed", String(!!puesto)); b.addEventListener("click", alPulsar); return b; };
 
-// ---------- entrada: el código de la pantalla ----------
-function entra() {
-  $('#entrada').hidden = true; $('#app').hidden = false;
-  try { localStorage.setItem(GUARDA, sala); history.replaceState(null, '', '?s=' + sala + (VIA === 'bc' ? '&via=bc' : '')); } catch (e) { /* sin memoria: da igual */ }
-  if (canal) canal.cierra();
-  canal = abreCanal({ sala, papel: 'mando', via: VIA, recibe, estado: (txt, si, fase) => {
-    enlazado = si; $('#luz').className = si ? 'si' : (fase === 'buscando' || fase === 'cargando' ? '' : 'no');
-    $('#aviso').hidden = si && !!S; $('#avisoTxt').textContent = si ? 'Enlazado. Esperando la escena…' : txt + (fase === 'sinpaso' ? '. Pon el móvil en la misma wifi que la pantalla.' : '');
-    $('#bRetoma').hidden = fase !== 'fuera';
-    if (si) di({ t: 'hola', v: VERSION });
-  } });
-}
-function pideCodigo(txt) {
-  if (canal) { canal.cierra(); canal = null; } S = null; enlazado = false;
-  $('#app').hidden = true; $('#entrada').hidden = false; $('#eEstado').textContent = txt || '';
-  let u = ''; try { u = localStorage.getItem(GUARDA) || ''; } catch (e) { /* nada */ }
-  $('#eCodigo').value = salaBonita(sala || u);
-}
-$('#eEntra').onclick = () => { const s = limpiaSala($('#eCodigo').value); if (s.length < 8) { $('#eEstado').textContent = 'El código tiene 12 letras y cifras.'; return; } sala = s; entra(); };
-$('#eCodigo').addEventListener('keydown', e => { if (e.key === 'Enter') $('#eEntra').click(); });
-$('#bOtro').onclick = () => pideCodigo('');
-$('#bRetoma').onclick = () => canal && canal.retoma();
-
-// ---------- lo que llega de la pantalla ----------
-function recibe(m) {
-  if (!m) return;
-  if (m.t === 'cat') { CAT = m; pintaEscenas(); if (m.v > VERSION) $('#rot').textContent = 'Hay una versión nueva del mando: recarga esta página.'; }
-  else if (m.t === 'estado') { S = m; $('#aviso').hidden = enlazado; pintaTodo(); }
-  else if (m.t === 't') { T = m; pintaTiempo(); }
+// ---------- La última pantalla con la que se enlazó (para no tener que volver a escribir el código) ----------
+const GUARDA = "mandovial.sala";      // esta página comparte dominio con el otro mando: cada uno guarda lo suyo con su nombre
+const ultimaSala = () => { try { const q = JSON.parse(localStorage.getItem(GUARDA) || "null"), s = q && limpiaSala(q.s); if (s && s.length >= 8) return { sala: s, via: q.via === "bc" ? "bc" : "" }; } catch (err) { /* sin almacén */ } return null; };
+const guardaSala = () => { try { localStorage.setItem(GUARDA, JSON.stringify({ s: sala, via: via === "bc" ? "bc" : "", t: Date.now() })); } catch (err) { /* no se guarda */ } };
+// Lo que se escribe o se pega puede ser el código (con o sin guiones) o el enlace entero del QR (…/mando.html?sala=…): de los dos se saca la sala.
+function salaDe(texto) {
+  const t = String(texto || "").trim(), m = t.match(/[?&#]sala=([^&#\s]+)/i);
+  if (m) { let s = m[1]; try { s = decodeURIComponent(s); } catch (err) { /* se queda como viene */ } return { sala: limpiaSala(s), via: /[?&]via=bc\b/i.test(t) ? "bc" : "" }; }
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(t) || /[/?=]/.test(t)) return { sala: "", via: "" };      // una dirección sin sala no vale
+  return { sala: limpiaSala(t), via: "" };
 }
 
-function pintaEscenas() {
-  if (!CAT) return;
-  const sel = $('#escena'), h = CAT.escenas.map(e => `<option value="${esc(e.id)}">${esc(e.id)} · ${esc(e.titulo)}</option>`).join('');
-  if (sel.dataset.h !== h) { sel.innerHTML = h; sel.dataset.h = h; }
-  if (S) sel.value = S.esc;
+// ---------- Pantalla completa y aplicación ----------
+// Android (Chrome): el botón de arriba pone la página a pantalla completa, y además se puede instalar como aplicación.
+// iPhone: Safari no deja poner una página a pantalla completa; allí el botón explica cómo añadirla a la pantalla de inicio (así se abre sin barras).
+const raiz = document.documentElement, pideFS = raiz.requestFullscreen || raiz.webkitRequestFullscreen, saleFS = document.exitFullscreen || document.webkitExitFullscreen;
+const puedeFS = !!pideFS && (document.fullscreenEnabled ?? document.webkitFullscreenEnabled ?? true) !== false;
+const enFS = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+const comoApp = () => matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches || navigator.standalone === true;      // abierta desde su icono
+const esIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const ICO_FS = ['<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>', '<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>'];      // entrar y salir
+const bPantalla = $("bPantalla"); let instala = null;                // "instala": el ofrecimiento de instalar que da Chrome cuando la página cumple
+function pintaPantalla() {
+  const llena = enFS(), sinBarras = matchMedia("(display-mode: fullscreen)").matches;
+  bPantalla.hidden = puedeFS ? sinBarras && !llena : !(esIOS && !comoApp());
+  bPantalla.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ICO_FS[llena ? 1 : 0] + "</svg>";
+  bPantalla.setAttribute("aria-pressed", String(llena)); bPantalla.title = llena ? "Salir de pantalla completa" : puedeFS ? "Pantalla completa" : "Cómo verlo a pantalla completa"; bPantalla.setAttribute("aria-label", bPantalla.title);
+  $("bApp").hidden = comoApp();
 }
-function pintaTodo() {
-  pintaEscenas();
-  // variantes y resultado
-  const e = CAT && CAT.escenas.find(x => x.id === S.esc);
-  $('#vars').innerHTML = (e ? e.variantes.map((v, i) => `<button class="${v.ok ? 'ok' : 'mal'}${i === S.iVar ? ' on' : ''}" data-v="${i}">${esc(v.n)}</button>`).join('') : '') + `<span id="res" class="${S.resMal ? 'mal' : ''}">${esc(S.res)}</span>`;
-  // rótulo
-  const r = $('#rot'); r.textContent = S.rotulo || ''; r.className = S.rotMal ? 'mal' : '';
-  // panel táctil según la vista
-  $('#pad').className = S.modo === 'dentro' ? 'dentro' : S.modo === 'planta' ? 'planta' : ''; $('#mira').hidden = S.modo !== 'dentro';
-  // marcas de la línea de tiempo
-  $('#marcas').innerHTML = (S.marcas || []).map(x => `<i style="left:${(x * 100).toFixed(2)}%"></i>`).join('') + (S.choque >= 0 ? `<i class="choque" style="left:${(S.choque * 100).toFixed(2)}%"></i>` : '');
-  if (document.activeElement !== $('#velo')) $('#velo').value = String(S.vel);
-  document.querySelectorAll('#pest button').forEach(b => b.classList.toggle('on', b.dataset.p === pest));
-  pintaBandeja();
+async function cambiaPantalla() {
+  if (!puedeFS) { abreApp(); return; }
+  try { if (enFS()) await saleFS.call(document); else await pideFS.call(raiz, { navigationUI: "hide" }); } catch (err) { abreApp(); }      // si el navegador no deja, se explica la otra manera
 }
-function pintaTiempo() {
-  if (!arrastraBarra) $('#barra').value = Math.round(T.x * 1000);
-  $('#reloj').textContent = coma(T.s) + ' / ' + coma(T.dur) + ' s'; $('#bPlay').textContent = T.play ? '⏸' : '▶';
-}
-
-// ---------- bandeja: lo de cada pestaña ----------
-const bt = (txt, msg, on, cls = '') => `<button class="${cls}${on ? ' on' : ''}" data-m='${esc(JSON.stringify(msg))}'>${txt}</button>`;
-const marca = (txt, k, si) => `<label class="marca"><input type="checkbox" data-ver="${k}"${si ? ' checked' : ''}>${txt}</label>`;
-function htmlVe() {
-  return (S.ve || []).map(v => v.nota ? `<div class="nota">${esc(v.nota)}</div>` : `<div class="ve"><b>${esc(v.a)}</b><span class="q ${esc(v.z)}">${esc(v.txt)}</span></div>`).join('');
-}
-function pintaBandeja() {
-  const B = $('#bandeja'); B.hidden = !pest || !S; if (B.hidden) return;
-  let h = '';
-  if (pest === 'vista') {
-    h += '<div class="fila">' + [['libre', 'Libre'], ['planta', 'Desde arriba'], ['seguir', 'Seguir'], ['dentro', 'Desde dentro']].map(([m, t]) => bt(t, { t: 'modo', m }, S.modo === m)).join('') + '</div>';
-    h += '<h5>Vehículo elegido</h5><div class="fila">' + S.actores.map(a => bt(`<span class="punto" style="background:${esc(a.color)}"></span>${esc(a.nombre)}<small>${esc(a.modelo || a.tipo)}</small>`, { t: 'sel', id: a.id }, S.sel === a.id, 'chip')).join('') + '</div>';
-    h += '<div class="fila" style="margin-top:8px">' + marca('Girar la cámara con el vehículo', 'giraCon', S.giraCon) + '</div>';
-    h += '<h5>Calidad de imagen de la pantalla</h5><div class="fila">' + [['auto', 'Automática'], ['2', 'Alta'], ['1', 'Media'], ['0', 'Baja']].map(([q, t]) => bt(t, { t: 'cal', q }, S.cal === q)).join('') + '</div>';
-  } else if (pest === 'veh') {
-    h += '<h5>Vehículo elegido</h5><div class="fila">' + S.actores.map(a => bt(`<span class="punto" style="background:${esc(a.color)}"></span>${esc(a.nombre)}<small>${esc(a.modelo || a.tipo)}</small>`, { t: 'sel', id: a.id }, S.sel === a.id, 'chip')).join('') + '</div>';
-    h += '<h5>Acercar o alejar: que llegue antes o después</h5>' + S.actores.map(a => { const d = +S.des[a.id] || 0; return `<div class="desf"><span><i class="punto" style="background:${esc(a.color)}"></i>${esc(a.id)}</span><input type="range" min="-4" max="4" step="0.1" value="${d}" data-desf="${esc(a.id)}"><span>${d === 0 ? 'previsto' : coma(Math.abs(d)) + (d > 0 ? ' s antes' : ' s después')}</span></div>`; }).join('');
-    h += '<div class="fila" style="margin-top:6px">' + bt('Como estaba', { t: 'desfCero' }, false) + '</div>';
-    h += '<h5>Probar en el vehículo elegido</h5><div class="fila">' + [['intIzq', 'Interm. izq.'], ['intDer', 'Interm. der.'], ['emerg', 'Emergencia'], ['freno', 'Freno'], ['atras', 'Marcha atrás']].map(([k, t]) => bt(t, { t: 'prueba', k }, !!S.prueba[k])).join('') + '</div>';
-  } else if (pest === 'luces') {
-    const L = S.luces;
-    h += '<h5>Alumbrado de todos los vehículos</h5><div class="fila">' + [['auto', 'Automático'], ['pos', 'Posición'], ['cruce', 'Cortas'], ['carretera', 'Largas'], ['nieblaDel', 'Antiniebla del.'], ['nieblaTras', 'Antiniebla tras.']].map(([k, t]) => bt(t, { t: 'luz', k }, k === 'auto' ? L.auto : (!L.auto && L[k]))).join('') + '</div>';
-    h += '<div class="nota">En automático, cada ambiente enciende lo que toca: de noche, posición y cortas; con niebla, además los antiniebla.</div>';
-  } else if (pest === 'amb') {
-    h += '<div class="fila">' + [['dia', 'Día'], ['atardecer', 'Atardecer'], ['noche', 'Noche'], ['niebla', 'Niebla']].map(([a, t]) => bt(t, { t: 'amb', a }, S.amb === a)).join('') + '</div>';
-  } else if (pest === 've') {
-    h += '<div class="fila">' + marca('Zonas', 'zonas', S.zonas) + marca('Recorridos', 'rutas', S.rutas) + marca('Nombres', 'nombres', S.nombres) + '</div><div id="listaVe"></div>';
-    h += '<div class="ley"><i style="background:#2e9d57"></i><span>Lo ve mirando (de frente y a los lados)</span><i style="background:#3a6fd8"></i><span>Solo lo ve por un retrovisor</span><i style="background:#c63b3b"></i><span>No lo ve: ángulo muerto, pilar o pegado al vehículo</span><i style="background:#7c838d"></i><span>Tapado por un vehículo alto o por su remolque</span></div><div class="nota">Zonas orientativas, no medidas en un modelo concreto de vehículo.</div>';
-  } else if (pest === 'norma') {
-    h += `<b>${esc(S.titulo)}</b><div class="nota">Norma: ${esc(S.norma)}.<br>De dónde sale: ${esc(S.fuente)}.</div><div class="nota">Contenido pendiente de revisar por un profesor de autoescuela antes de enseñarlo a alumnos.</div>`;
+function abreApp() {
+  montaHoja("app", "Pantalla completa y aplicación"); const p = (t) => el("p", { textContent: t });
+  if (comoApp()) cuerpo.append(p("El mando ya está abierto como aplicación."));
+  else if (esIOS) cuerpo.append(p("En iPhone, Safari no deja poner una página a pantalla completa. Para verlo sin barras, añade el mando a la pantalla de inicio:"),
+    el("p", {}, "1. Pulsa ", el("b", { textContent: "Compartir" }), " (el cuadrado con la flecha hacia arriba)."), el("p", {}, "2. Elige ", el("b", { textContent: "Añadir a pantalla de inicio" }), "."),
+    p("3. Abre el mando desde ese icono y escribe o pega el código de la pantalla (se recuerda el último)."));
+  else {
+    if (puedeFS) cuerpo.append(el("p", {}, "El botón de arriba a la derecha pone el mando a ", el("b", { textContent: "pantalla completa" }), " (y lo quita)."));
+    cuerpo.append(instala ? p("También se puede instalar como aplicación: se abre desde su icono, sin la barra del navegador y tumbada.")
+      : el("p", {}, "Para instalarlo como aplicación, abre el menú del navegador (⋮) y elige ", el("b", { textContent: "Instalar aplicación" }), " o ", el("b", { textContent: "Añadir a pantalla de inicio" }), "."));
   }
-  if (h !== ultBandeja && !dedoEnBandeja) { ultBandeja = h; B.innerHTML = h; ultVe = ''; }
-  const lv = $('#listaVe'); if (lv) { const v = htmlVe(); if (v !== ultVe) { ultVe = v; lv.innerHTML = v; } }
+  const fila = el("div", { className: "fila" });
+  if (puedeFS && !comoApp()) fila.append(pulsa(enFS() ? "Salir de pantalla completa" : "Pantalla completa", () => { cierraHoja(); cambiaPantalla(); }));
+  if (instala) fila.append(pulsa("Instalar aplicación", async () => { const q = instala; instala = null; cierraHoja(); try { await q.prompt(); } catch (err) { /* ya usado */ } pintaPantalla(); }));
+  if (fila.children.length) cuerpo.append(fila);
 }
-const B = $('#bandeja');
-B.addEventListener('pointerdown', () => { dedoEnBandeja = true; });
-const sueltaBandeja = () => { if (dedoEnBandeja) { dedoEnBandeja = false; if (S) setTimeout(pintaBandeja, 250); } };
-addEventListener('pointerup', sueltaBandeja); addEventListener('pointercancel', sueltaBandeja);
-B.addEventListener('click', e => { const b = e.target.closest('button[data-m]'); if (!b) return; try { di(JSON.parse(b.dataset.m)); } catch (err) { /* botón mal hecho */ } });
-B.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.ver; if (k) di({ t: 'ver', k, si: e.target.checked }); });
-let tDesf = 0;
-B.addEventListener('input', e => {
-  const id = e.target.dataset && e.target.dataset.desf; if (!id) return; const d = +e.target.value;
-  const s = e.target.nextElementSibling; if (s) s.textContent = d === 0 ? 'previsto' : coma(Math.abs(d)) + (d > 0 ? ' s antes' : ' s después');
-  clearTimeout(tDesf); tDesf = setTimeout(() => di({ t: 'desf', id, d }), 60);
-});
-$('#pest').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; pest = pest === b.dataset.p ? '' : b.dataset.p; ultBandeja = ''; if (S) pintaTodo(); });
+bPantalla.addEventListener("click", cambiaPantalla); $("bApp").addEventListener("click", abreApp);
+for (const n of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(n, pintaPantalla);
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); instala = e; if (hojaViva === "app") abreApp(); });
+window.addEventListener("appinstalled", () => { instala = null; pintaPantalla(); if (hojaViva === "app") cierraHoja(); });
+pintaPantalla();
+// Servicio mínimo para poder instalarla (sw.js): pide siempre a la red y solo tira de lo guardado si no hay conexión, así no se queda pegada una versión vieja.
+if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("sw.js").catch((err) => console.warn("Mando: sin servicio de aplicación", err));
 
-// ---------- cabecera y línea de tiempo ----------
-$('#escena').onchange = e => di({ t: 'escena', id: e.target.value, v: 0 });
-$('#vars').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b && S) di({ t: 'escena', id: S.esc, v: +b.dataset.v }); });
-$('#bPant').onclick = () => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch (e) { /* el navegador no deja */ } };
-$('#bPlay').onclick = () => di({ t: 'play' });
-$('#bIni').onclick = () => di({ t: 'ini' });
-$('#bAtr').onclick = () => di({ t: 'paso', d: -1 });
-$('#bDel').onclick = () => di({ t: 'paso', d: 1 });
-$('#velo').onchange = e => di({ t: 'vel', v: +e.target.value });
-let tBarra = 0, tSuelta = 0;
-$('#barra').addEventListener('input', e => {
-  arrastraBarra = true; clearTimeout(tSuelta); const x = +e.target.value / 1000, a = performance.now();
-  $('#reloj').textContent = coma(x * T.dur) + ' / ' + coma(T.dur) + ' s';
-  if (a - tBarra > 40) { tBarra = a; di({ t: 'ir', x }, true); }
-});
-$('#barra').addEventListener('change', e => { di({ t: 'ir', x: +e.target.value / 1000 }); tSuelta = setTimeout(() => { arrastraBarra = false; }, 400); });
-document.querySelectorAll('#mira button').forEach(b => b.onclick = () => di({ t: 'mira', y: +b.dataset.y }));
+// Si algo del mando falla, se dice en pantalla (en un móvil no hay consola donde mirarlo): así se puede contar qué pone.
+{ let caja = null, n = 0; const di = (tx) => { if (++n > 3) return; if (!caja) { caja = document.createElement("div"); caja.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:99;padding:8px 10px;border-radius:10px;background:rgba(120,20,20,.94);color:#fff;font:12px/1.35 system-ui,sans-serif;white-space:pre-wrap"; caja.addEventListener("click", () => { caja.remove(); caja = null; }); document.body.appendChild(caja); } caja.textContent = (caja.textContent ? caja.textContent + "\n" : "Fallo del mando (toca para quitarlo):\n") + tx; };
+  window.addEventListener("error", (e) => di(String(e.message || e.error || "error") + (e.lineno ? " · línea " + e.lineno + ":" + e.colno : "")));
+  window.addEventListener("unhandledrejection", (e) => di(String((e.reason && e.reason.message) || e.reason || "promesa rechazada"))); }
 
-// ---------- panel táctil: mover la cámara ----------
-// Un dedo: mitad izquierda desplaza, franja del centro acerca o aleja (arriba = más cerca), mitad derecha gira.
-// Dos dedos: pellizco = zoom, y moverlos juntos desplaza. Desde dentro del vehículo, un dedo gira la cabeza.
-const pad = $('#pad'), dedos = new Map();
-const ac = { cx: 0, cy: 0, px: 0, py: 0, z: 1 }; let tPad = 0;
-function suelta() {
-  if (tPad) return;
-  tPad = setTimeout(() => {
-    tPad = 0;
-    if (ac.cx || ac.cy) di({ t: 'cam', dx: +ac.cx.toFixed(4), dy: +ac.cy.toFixed(4) }, true);
-    if (ac.px || ac.py) di({ t: 'pan', dx: +ac.px.toFixed(4), dy: +ac.py.toFixed(4) }, true);
-    if (Math.abs(ac.z - 1) > 0.002) di({ t: 'zoom', f: +ac.z.toFixed(4) }, true);
-    ac.cx = ac.cy = ac.px = ac.py = 0; ac.z = 1;
-  }, 33);
-}
-const ref = () => Math.max(220, Math.min(pad.clientWidth, pad.clientHeight * 1.4));
-pad.addEventListener('pointerdown', e => {
-  if (e.target.closest('button') || !S) return;
-  try { pad.setPointerCapture(e.pointerId); } catch (err) { /* da igual */ }
-  const r = pad.getBoundingClientRect(), f = (e.clientX - r.left) / r.width;
-  dedos.set(e.pointerId, { x: e.clientX, y: e.clientY, zona: f > 0.38 && f < 0.62 ? 'zoom' : (S.modo === 'dentro' || f >= 0.62) ? 'cam' : 'pan' });
-  pideDespierto();
-});
-pad.addEventListener('pointermove', e => {
-  const p = dedos.get(e.pointerId); if (!p) return; const k = ref();
-  if (dedos.size >= 2) {
-    const [a, b] = [...dedos.values()], d0 = Math.hypot(a.x - b.x, a.y - b.y), mx0 = (a.x + b.x) / 2, my0 = (a.y + b.y) / 2;
-    p.x = e.clientX; p.y = e.clientY;
-    const d1 = Math.hypot(a.x - b.x, a.y - b.y); if (d0 > 12 && d1 > 12) ac.z *= d1 / d0;
-    ac.px += ((a.x + b.x) / 2 - mx0) / k; ac.py += ((a.y + b.y) / 2 - my0) / k;
-  } else {
-    const dx = (e.clientX - p.x) / k, dy = (e.clientY - p.y) / k; p.x = e.clientX; p.y = e.clientY;
-    if (p.zona === 'zoom') ac.z *= Math.exp(-dy * 2.4); else if (p.zona === 'cam') { ac.cx += dx; ac.cy += dy; } else { ac.px += dx; ac.py += dy; }
+if (sala.length < 8) pideCodigo(); else inicia();
+
+// Sin código en la dirección (la aplicación abierta desde su icono, o la página abierta a mano): se escribe o se pega, o se vuelve a la última pantalla.
+function pideCodigo() {
+  document.body.classList.add("sinSala"); $("entrada").hidden = false; $("aviso").hidden = true;
+  const campo = $("codigo"), pista = $("entradaPista"), ult = ultimaSala();
+  const va = (s, v) => { location.search = "?sala=" + s + (v === "bc" ? "&via=bc" : ""); };
+  const entra = () => {
+    const q = salaDe(campo.value);
+    if (q.sala.length < 8) { pista.textContent = campo.value.trim() ? "Ese código no vale: son 12 letras y cifras (o el enlace entero, con «sala=»)." : "Escribe o pega el código."; campo.focus(); return; }
+    va(q.sala, q.via || (via === "bc" ? "bc" : ""));
+  };
+  $("bEntra").addEventListener("click", entra); campo.addEventListener("keydown", (e) => { if (e.key === "Enter") entra(); }); campo.addEventListener("input", () => { pista.textContent = ""; });
+  if (navigator.clipboard && navigator.clipboard.readText) {         // "Pegar": lee el portapapeles (el navegador pide permiso) y, si trae un código o un enlace buenos, conecta
+    const bPega = $("bPega"); bPega.hidden = false;
+    bPega.addEventListener("click", async () => { try { const t = await navigator.clipboard.readText(); if (t) { campo.value = t.trim().slice(0, 300); if (salaDe(t).sala.length >= 8) entra(); else pista.textContent = "Lo copiado no es un código ni un enlace del mando."; } } catch (err) { pista.textContent = "El navegador no deja leer lo copiado: pégalo a mano en la casilla."; campo.focus(); } });
   }
-  suelta();
-});
-const fuera = e => { dedos.delete(e.pointerId); };
-pad.addEventListener('pointerup', fuera); pad.addEventListener('pointercancel', fuera);
+  // "Escanear el QR": abre la cámara de atrás y, en cuanto ve el QR del visor, conecta. Lo lee el propio navegador (BarcodeDetector: Chrome y derivados en Android);
+  // donde no lo trae (iPhone), el botón no sale: allí la cámara del teléfono ya lee el QR y abre esta página enlazada.
+  if ("BarcodeDetector" in window && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+    const bEsc = $("bEscanea"), caja = $("escaner"), video = caja.querySelector("video"); let flujo = null, tLee = 0;
+    const cierra = () => { clearTimeout(tLee); if (flujo) { for (const p of flujo.getTracks()) p.stop(); flujo = null; } video.srcObject = null; caja.hidden = true; };
+    bEsc.hidden = false; $("bEscCierra").addEventListener("click", cierra);
+    bEsc.addEventListener("click", async () => {
+      pista.textContent = "";
+      try {
+        const lector = new window.BarcodeDetector({ formats: ["qr_code"] });
+        flujo = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+        video.srcObject = flujo; caja.hidden = false; await video.play();
+        const lee = async () => {
+          if (!flujo) return;
+          try { for (const c of await lector.detect(video)) { const q = salaDe(c.rawValue); if (q.sala.length >= 8) { cierra(); va(q.sala, q.via || (via === "bc" ? "bc" : "")); return; } } } catch (err) { /* fotograma sin leer: se prueba el siguiente */ }
+          tLee = setTimeout(lee, 160);
+        };
+        lee();
+      } catch (err) { cierra(); pista.textContent = err && err.name === "NotAllowedError" ? "Sin permiso para usar la cámara: dáselo en el navegador, o escribe el código." : "No se ha podido abrir la cámara: escribe el código."; }
+    });
+  }
+  if (ult) { const b = $("bUltima"); b.hidden = false; b.append("Volver a la última pantalla: ", el("b", { textContent: salaBonita(ult.sala) })); b.addEventListener("click", () => va(ult.sala, ult.via || (via === "bc" ? "bc" : ""))); }
+}
 
-// que la pantalla del móvil no se apague mientras se usa (si el navegador lo permite)
-let despierto = null;
-async function pideDespierto() { try { if (!despierto && navigator.wakeLock) { despierto = await navigator.wakeLock.request('screen'); despierto.addEventListener('release', () => { despierto = null; }); } } catch (e) { /* no pasa nada */ } }
+function inicia() {
+  const S = { esc: "", iVar: 0, dur: 1, vel: 1, modo: "libre", sel: "", amb: "dia", cal: "auto", actores: [], luces: {}, prueba: {}, zonas: true, rutas: false, nombres: true, giraCon: true, des: {},
+    R: 20, R0: 12, lim: { polMin: 0.02, polMax: 1.54, rMin: 2.5, rMax: 420 }, rotulo: "", rotMal: false, res: "", resMal: false, marcas: [], choque: -1, titulo: "", norma: "", fuente: "", ve: [], frente: 0 };
+  const cam = { az: 0.6, pol: 0.9, r: 80, tx: 0, tz: 0 }, T = { x: 0, s: 0, dur: 1, play: false }, pos = new Map();      // pos: vehículo -> [id, x, z, giro, y lo mismo del remolque]
+  let cat = [], enlazado = false, fase = "buscando", textoEstado = "Buscando la pantalla…", versionVisor = VERSION_MANDO, ida = 0, miaCam = 0, mapa = null, mapaLado = 0, avisado = false;
+  const ecos = new Map(); let nPing = 0;
+  const elEstado = $("estado"), dentro = () => S.modo === "dentro", escena = () => cat.find((e) => e.id === S.esc);
+  const ZONA = { directo: "#2e9d57", espejo: "#3a6fd8", ciego: "#c63b3b", tapado: "#7c838d" };      // cómo ve el conductor elegido a cada vehículo (los colores del visor)
+  const coma = (x, n) => (+x).toFixed(n).replace(".", ",");
 
-// ---------- arranque ----------
-if (sala.length >= 8) entra(); else pideCodigo('');
-window.mando = { di, estado: () => S, tiempo: () => T, enlazado: () => enlazado };
+  // ---------- Enlace ----------
+  let canal = null;                                                  // se abre al final, cuando todo lo demás está listo
+  function alEstado(texto, si, f) {
+    enlazado = si; fase = f; textoEstado = texto; document.body.classList.toggle("sinEnlace", !si);
+    if (si) { canal.manda({ t: "hola", v: VERSION, d: 1 }); luz(); guardaSala(); } else ida = 0;
+    pintaEstado(); botones(); pinta();
+  }
+  function pintaEstado() {
+    elEstado.textContent = enlazado ? "Enlazado" + (ida ? " · " + ida.toFixed(ida < 10 ? 1 : 0).replace(".", ",") + " ms" : "") : fase === "fuera" ? "Sin mando" : "Sin enlace"; elEstado.classList.toggle("si", enlazado);
+    $("aviso").hidden = enlazado; $("avisoTexto").textContent = textoEstado; $("bRetoma").hidden = fase !== "fuera";
+    $("avisoMas").textContent = fase === "sinpaso" ? "Las redes del móvil y de la pantalla no dejan conectar directamente (suele pasar con el móvil en datos). Pon los dos en la misma wifi, o conecta la pantalla a la wifi compartida del móvil. Sigo intentándolo." : fase === "nohay" ? "Comprueba que el visor sigue abierto en el ordenador y que el código es " + salaBonita(sala) + "." : fase === "fuera" ? "" : fase === "error" ? "Hace falta internet en el móvil y en el ordenador para enlazarlos." : "Código " + salaBonita(sala);
+  }
+  $("bRetoma").addEventListener("click", () => canal.retoma());
+  const otroCodigo = () => { location.href = location.pathname + (via === "bc" ? "?via=bc" : ""); };      // vuelve a la pantalla de escribir el código
+  $("bOtro").addEventListener("click", otroCodigo);
+  setInterval(() => {
+    if (!canal) return; if (!canal.enlazado()) { if (via === "bc") canal.manda({ t: "hola", v: VERSION, d: 1 }); return; }
+    const n = ++nPing; ecos.set(n, performance.now()); canal.manda({ t: "ping", n }, true); if (ecos.size > 20) ecos.delete(ecos.keys().next().value);
+  }, 1000);
+  // Que el móvil no apague la pantalla mientras el mando está abierto (si se bloquea, el enlace cae y hay que esperar a que vuelva).
+  let cerrojo = null; const luz = async () => { try { if (navigator.wakeLock && document.visibilityState === "visible" && (!cerrojo || cerrojo.released)) cerrojo = await navigator.wakeLock.request("screen"); } catch (err) { /* el navegador no deja: no pasa nada */ } };
+  document.addEventListener("visibilitychange", () => { if (enlazado) luz(); pinta(); });
+
+  const lista = (x) => (Array.isArray(x) ? x : []), cosa = (x) => (x && typeof x === "object" ? x : {});
+  function recibe(m) {
+    if (!m || typeof m.t !== "string") return;
+    if (m.t === "pong") { const t0 = ecos.get(m.n); if (t0) { ida = performance.now() - t0; ecos.delete(m.n); pintaEstado(); } return; }
+    if (m.t === "cat") {
+      cat = lista(m.escenas); versionVisor = m.v;
+      if (m.v !== VERSION_MANDO && !avisado) { avisado = true; tostada("El visor y este mando son de versiones distintas. Si algo no responde: Menú › Refrescar.", "no", 9000); }
+      if (hojaViva === "escenas") abreEscenas(); if (fan && !fan.gesto && !fan.izq) cierraFan(); botones(); return;
+    }
+    if (m.t === "t") { T.x = +m.x || 0; T.s = +m.s || 0; T.dur = +m.dur || 1; const p = !!m.play; if (p !== T.play) { T.play = p; botones(); } pintaTiempo(); return; }
+    if (m.t === "pos") { pos.clear(); for (const q of lista(m.l)) if (Array.isArray(q)) pos.set(q[0], q); if (typeof m.fr === "number") S.frente = m.fr; pinta(); return; }
+    if (m.t === "cam") { if (!arB && performance.now() > miaCam) { cam.az = +m.az || 0; cam.pol = +m.pol || 0; cam.r = +m.r || 1; } cam.tx = +m.tx || 0; cam.tz = +m.tz || 0; pinta(); return; }
+    if (m.t === "mapa") { if (typeof m.url === "string" && m.url.startsWith("data:image/")) { const im = new Image(); im.onload = () => { mapa = im; mapaLado = +m.lado || 0; pinta(); }; im.src = m.url; } return; }
+    if (m.t === "estado") {
+      const antes = S.esc, frente = S.frente;
+      Object.assign(S, m, { frente, actores: lista(m.actores), ve: lista(m.ve), marcas: lista(m.marcas), luces: cosa(m.luces), prueba: cosa(m.prueba), des: cosa(m.des), lim: m.lim && typeof m.lim === "object" ? m.lim : S.lim });
+      if (S.esc !== antes) { mapa = null; aMano = false; ajusta = true; if (hojaViva === "desf") abreDesf(); }      // otra escena: otro plano
+      $("nombre").textContent = S.esc ? S.esc + " · " + S.titulo : "";
+      const ro = $("rotulo"); ro.textContent = S.rotulo || ""; ro.className = S.rotMal ? "mal" : "";
+      pintaMarcas(); pintaMitades(); botones(); rehaceFan();
+      if (hojaViva === "ve") abreVe(); else if (hojaViva === "norma") abreNorma(); else if (hojaViva === "escenas") abreEscenas();
+      pinta();
+    }
+  }
+
+  // Mandar poco: lo que se arrastra sale como mucho una vez cada 16 ms, y solo el último valor (por el canal rápido).
+  // Al soltar, el último valor sale en el acto y por el canal seguro (.ya), para que el visor acabe justo donde se soltó.
+  const grifo = (hace) => { let ult = 0, pend = 0; const f = () => { const a = performance.now(); if (a - ult >= 16) { ult = a; hace(false); } else if (!pend) pend = setTimeout(() => { pend = 0; ult = performance.now(); hace(false); }, 16 - (a - ult)); }; f.ya = () => { clearTimeout(pend); pend = 0; ult = performance.now(); hace(true); }; return f; };
+  const mandaCam = grifo((fin) => { miaCam = performance.now() + 350; canal.manda({ t: "cam", az: +cam.az.toFixed(4), pol: +cam.pol.toFixed(4), r: +cam.r.toFixed(2) }, !fin); });
+  // Desde dentro del vehículo no hay cámara que girar alrededor de nada: lo que se gira es la cabeza. Se manda lo girado desde el último envío.
+  let cab = [0, 0]; const mandaCabeza = grifo(() => { if (cab[0] || cab[1]) { canal.manda({ t: "cabeza", dx: +cab[0].toFixed(4), dy: +cab[1].toFixed(4) }); cab = [0, 0]; } });
+  // Girar la vista: dx y dy en "alturas de pantalla" (arrastrar de arriba abajo del todo = 1).
+  const gira = (dx, dy) => { if (dentro()) { cab[0] += dx; cab[1] += dy; mandaCabeza(); return; } cam.az -= dx * 2.6; cam.pol = entre(cam.pol - dy * 2.6, S.lim.polMin, S.lim.polMax); mandaCam(); pinta(); };
+  // Acercar y alejar: f > 1 aleja. Desde dentro cambia cuánto abarca la mirada.
+  const zoomPor = (f) => { if (dentro()) { canal.manda({ t: "zoom", f: +(1 / f).toFixed(4) }); return; } cam.r = entre(cam.r * f, S.lim.rMin, S.lim.rMax); mandaCam(); pinta(); };
+  const sueltaVista = () => { if (dentro()) mandaCabeza.ya(); else mandaCam.ya(); };
+
+  // ---------- Plano: la glorieta desde arriba (norte arriba), con cada vehículo donde está ahora ----------
+  const lz = $("lz"), g = lz.getContext("2d");
+  let esc = 3, cx = 0, cz = 0, vistaLista = false, aMano = false, ajusta = true, sigueV = false, arr = null; const dedosP = new Map();      // esc: píxeles por metro; (cx, cz): el punto del suelo que cae en el centro
+  const px = (x) => lz.width / 2 + (x - cx) * esc, pz = (z) => lz.height / 2 + (z - cz) * esc;
+  const aMetros = (x, y) => { const r = lz.getBoundingClientRect(); return [cx + ((x - r.left) * dpr - lz.width / 2) / esc, cz + ((y - r.top) * dpr - lz.height / 2) / esc]; };
+  const pie = () => { const r = lz.getBoundingClientRect(), t = $("pista").getBoundingClientRect().top; return entre((r.bottom - t + (document.body.classList.contains("planoGrande") ? 6 : 0)) * dpr, 0, lz.height * 0.45); };      // lo que tapa, abajo, la barra del tiempo
+  function encuadre() {                                              // lo que tiene que caber: la glorieta con el arranque de sus calles, o el vehículo elegido y lo que tiene alrededor
+    const W = lz.width, H = lz.height - pie(), q = sigueV && pos.get(S.sel), m = q ? 32 : S.R + 34, e = Math.min(W, H) / (2 * m);
+    return { esc: e, cx: q ? q[1] : 0, cz: (q ? q[2] : 0) + pie() / 2 / e };
+  }
+  const redondo = (x, y, w, h, r) => { if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
+  function coche(L, A) { g.beginPath(); redondo(-L / 2, -A / 2, L, A, Math.min(A * 0.28, L * 0.2)); g.fill(); g.stroke(); g.beginPath(); g.moveTo(L / 2 - A * 0.2, -A * 0.3); g.lineTo(L / 2 - A * 0.2, A * 0.3); g.stroke(); }   // la raya marca el morro
+  function pintaPlano() {
+    const r = lz.parentElement.getBoundingClientRect(), W = Math.round(r.width * dpr), H = Math.round(r.height * dpr); if (!W || !H) return;
+    if (lz.width !== W || lz.height !== H) { lz.width = W; lz.height = H; }
+    const gr = document.body.classList.contains("planoGrande");
+    if (!aMano && !arr) {                                            // el plano se encuadra solo, con suavidad, mientras no se haya movido a mano
+      const t = encuadre();
+      if (!vistaLista) { esc = t.esc; cx = t.cx; cz = t.cz; vistaLista = enlazado; }
+      else if (ajusta || sigueV) { esc += (t.esc - esc) * 0.3; cx += (t.cx - cx) * 0.3; cz += (t.cz - cz) * 0.3; if (Math.abs(t.esc / esc - 1) > 0.004 || Math.hypot(t.cx - cx, t.cz - cz) * esc > 1) pinta(); else { esc = t.esc; cx = t.cx; cz = t.cz; ajusta = false; } }
+    }
+    $("bEncuadra").hidden = !aMano;
+    g.clearRect(0, 0, W, H);
+    if (mapa && mapaLado) { g.globalAlpha = 0.92; g.imageSmoothingQuality = "high"; g.drawImage(mapa, px(-mapaLado / 2), pz(-mapaLado / 2), mapaLado * esc, mapaLado * esc); g.globalAlpha = 1; }
+    else {                                                           // mientras llega el dibujo de la glorieta: su calzada y su isleta, a compás
+      g.fillStyle = "rgba(120,128,136,0.5)"; g.beginPath(); g.arc(px(0), pz(0), S.R * esc, 0, 7); g.arc(px(0), pz(0), S.R0 * esc, 0, 7, true); g.fill();
+      g.strokeStyle = "rgba(214,222,228,0.4)"; g.lineWidth = dpr; g.beginPath(); g.arc(px(0), pz(0), S.R * esc, 0, 7); g.moveTo(px(S.R0), pz(0)); g.arc(px(0), pz(0), S.R0 * esc, 0, 7); g.stroke();
+    }
+    const paso = [1, 5, 10, 50].find((p) => p * esc >= 22 * dpr) || 100; g.strokeStyle = "rgba(214,222,228,0.10)"; g.lineWidth = 1; g.beginPath();
+    for (let x = Math.ceil((cx - W / 2 / esc) / paso) * paso; px(x) < W; x += paso) { g.moveTo(px(x), 0); g.lineTo(px(x), H); }
+    for (let z = Math.ceil((cz - H / 2 / esc) / paso) * paso; pz(z) < H; z += paso) { g.moveTo(0, pz(z)); g.lineTo(W, pz(z)); }
+    g.stroke();
+    if (gr) { g.font = 12 * dpr + "px system-ui, sans-serif"; g.textAlign = "left"; g.lineWidth = 3 * dpr; g.strokeStyle = "rgba(20,23,26,0.8)"; g.fillStyle = "rgba(232,237,242,0.9)"; const tx = "cuadro = " + paso + " m"; g.strokeText(tx, 12 * dpr, H - pie() - 10 * dpr); g.fillText(tx, 12 * dpr, H - pie() - 10 * dpr); }
+    // los vehículos: cada uno de su color; el elegido, con borde blanco; los demás, con el color de cómo los ve el elegido
+    const caja = (x, z, gi, L, A, a, sel) => {
+      const k = Math.max(1, 6.5 * dpr / (A * esc));                    // con el plano pequeño se dibujan algo más grandes de lo que son, para que se vean
+      g.save(); g.translate(px(x), pz(z)); g.rotate(-gi); g.fillStyle = a.color || "#9fb6d0"; g.strokeStyle = sel ? "#ffffff" : ZONA[a.z] || "rgba(15,18,21,0.85)"; g.lineWidth = (sel ? 2.4 : a.z ? 2 : 1) * dpr; coche(L * esc * k, A * esc * k); g.restore();
+    };
+    for (const a of S.actores) { const q = pos.get(a.id); if (!q) continue; const sel = a.id === S.sel;
+      if (a.rem && q.length >= 7) caja(q[4], q[5], q[6], a.rem[0], a.rem[1], a, sel);
+      caja(q[1], q[2], q[3], a.L || 4.3, a.W || 1.8, a, sel); }
+    // desde dónde mira la pantalla grande
+    if (enlazado) {
+      const s = Math.sin(cam.pol), mg = 12 * dpr; let ox = cam.tx + cam.r * s * Math.sin(cam.az), oz = cam.tz + cam.r * s * Math.cos(cam.az), ang = Math.atan2(-Math.cos(cam.az), -Math.sin(cam.az));
+      const q = dentro() && pos.get(S.sel); if (q) { ox = q[1]; oz = q[2]; }
+      g.save(); g.translate(entre(px(ox), mg, W - mg), entre(pz(oz), mg, H - pie() - mg));
+      if (!q && cam.r * s < 1.5) { g.strokeStyle = "rgba(63,214,208,0.95)"; g.lineWidth = 2 * dpr; g.beginPath(); g.arc(0, 0, 7 * dpr, 0, 7); g.moveTo(-11 * dpr, 0); g.lineTo(11 * dpr, 0); g.moveTo(0, -11 * dpr); g.lineTo(0, 11 * dpr); g.stroke(); }      // mirando desde arriba: una diana
+      else { g.rotate(ang); g.fillStyle = "rgba(63,214,208,0.95)"; g.strokeStyle = "rgba(15,18,21,0.8)"; g.lineWidth = dpr; g.beginPath(); g.moveTo((q ? 16 : 9) * dpr, 0); g.lineTo(-7 * dpr, -7 * dpr); g.lineTo(-7 * dpr, 7 * dpr); g.closePath(); g.fill(); g.stroke(); }
+      g.restore();
+    }
+    if (gr && S.nombres) { g.font = "600 " + 12 * dpr + "px system-ui, sans-serif"; g.textAlign = "center"; g.lineWidth = 3 * dpr; g.strokeStyle = "rgba(20,23,26,0.85)"; g.fillStyle = "#e8edf2";
+      for (const a of S.actores) { const q = pos.get(a.id); if (!q) continue; const y = pz(q[2]) - Math.max(9 * dpr, (a.L || 4.3) * esc * 0.55) - 4 * dpr; g.strokeText(a.nombre, px(q[1]), y); g.fillText(a.nombre, px(q[1]), y); } }
+    const el0 = S.actores.find((a) => a.id === S.sel);
+    $("elegida").textContent = !enlazado ? "" : (el0 ? el0.nombre + " (" + el0.tipo + ") · " : "") + "Toca un vehículo para elegirlo. Un dedo mueve el plano, dos lo acercan.";
+  }
+  // Con el plano grande: tocar un vehículo lo elige (para seguirlo, subirse a él o ver lo que ve); arrastrar mueve el plano; dos dedos lo acercan.
+  const tocado = (x, z) => { let m = null, dm = 1e9; for (const a of S.actores) { const q = pos.get(a.id); if (!q) continue; const d = Math.hypot(q[1] - x, q[2] - z), tope = Math.max((a.L || 4.3) * 0.6, 26 * dpr / esc); if (d < tope && d < dm) { dm = d; m = a; } } return m; };
+  lz.addEventListener("pointerdown", (e) => {
+    e.preventDefault(); if (!enlazado || !document.body.classList.contains("planoGrande")) return; try { lz.setPointerCapture(e.pointerId); } catch (err) { /* puntero de prueba */ }
+    dedosP.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (dedosP.size === 1) arr = { id: e.pointerId, mov: 0 };
+    else if (dedosP.size === 2) { const [a, b] = [...dedosP.values()]; arr = { dos: true, d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, e0: esc, m: aMetros((a.x + b.x) / 2, (a.y + b.y) / 2), mov: 99 }; }
+  });
+  lz.addEventListener("pointermove", (e) => {
+    const d = dedosP.get(e.pointerId); if (!d || !arr) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY;
+    if (arr.dos) { const [a, b] = [...dedosP.values()]; if (!b) return; aMano = true; sigueV = false;
+      esc = entre(arr.e0 * (Math.hypot(a.x - b.x, a.y - b.y) || 1) / arr.d0, 0.5 * dpr, 60 * dpr); const m = aMetros((a.x + b.x) / 2, (a.y + b.y) / 2); cx += arr.m[0] - m[0]; cz += arr.m[1] - m[1]; botones(); pinta(); return; }
+    if (e.pointerId !== arr.id) return; arr.mov += Math.abs(dx) + Math.abs(dy);
+    if (arr.mov > 8) { aMano = true; sigueV = false; cx -= dx * dpr / esc; cz -= dy * dpr / esc; botones(); pinta(); }
+  });
+  const sueltaP = (e) => {
+    if (!dedosP.delete(e.pointerId) || !arr) return;
+    if (arr.dos) { if (!dedosP.size) arr = null; return; }
+    if (e.pointerId !== arr.id) return;
+    if (arr.mov <= 8 && e.type === "pointerup") { const a = tocado(...aMetros(e.clientX, e.clientY)); if (a && a.id !== S.sel) { S.sel = a.id; canal.manda({ t: "sel", id: a.id }); } }
+    arr = null; pinta();
+  };
+  lz.addEventListener("pointerup", sueltaP); lz.addEventListener("pointercancel", sueltaP);
+  lz.addEventListener("wheel", (e) => { e.preventDefault(); if (!document.body.classList.contains("planoGrande")) return; const m0 = aMetros(e.clientX, e.clientY); aMano = true; sigueV = false; esc = entre(esc * Math.exp(-e.deltaY * 0.0012), 0.5 * dpr, 60 * dpr); const m1 = aMetros(e.clientX, e.clientY); cx += m0[0] - m1[0]; cz += m0[1] - m1[1]; botones(); pinta(); }, { passive: false });      // con ratón, para probar
+  $("bEncuadra").addEventListener("click", () => { aMano = false; ajusta = true; pinta(); });
+  $("bSigue").addEventListener("click", () => { sigueV = !sigueV; aMano = false; ajusta = true; botones(); pinta(); });
+
+  // ---------- Barra del tiempo (dentro del plano, abajo) y sus botones (a los lados) ----------
+  const barra = $("barra"); let arrT = false;
+  const mandaIr = grifo((fin) => canal.manda({ t: "ir", x: +(barra.value / 1000).toFixed(4) }, !fin));
+  barra.addEventListener("input", () => { arrT = true; T.x = barra.value / 1000; T.s = T.x * T.dur; pintaTiempo(); mandaIr(); });
+  barra.addEventListener("change", () => { mandaIr.ya(); arrT = false; });
+  for (const n of ["pointerup", "pointercancel"]) barra.addEventListener(n, () => setTimeout(() => { arrT = false; }, 250));
+  function pintaTiempo() { if (!arrT) barra.value = Math.round(T.x * 1000); $("reloj").textContent = coma(T.s, 1) + " / " + coma(T.dur, 1) + " s"; }
+  function pintaMarcas() {                                           // dónde cambia el rótulo de la escena y, si lo hay, dónde es el choque
+    const c = $("marcas"); c.textContent = ""; for (const x of S.marcas) c.append(el("i", { style: "left:" + (x * 100).toFixed(2) + "%" }));
+    if (S.choque >= 0) c.append(el("i", { className: "choque", style: "left:" + (S.choque * 100).toFixed(2) + "%" }));
+  }
+  const VELS = [0.25, 0.5, 1, 2];
+  $("tIni").addEventListener("click", () => canal.manda({ t: "ini" })); $("tPlay").addEventListener("click", () => canal.manda({ t: "play" }));
+  $("tAtr").addEventListener("click", () => canal.manda({ t: "paso", d: -1 })); $("tDel").addEventListener("click", () => canal.manda({ t: "paso", d: 1 }));
+  $("tVel").addEventListener("click", () => canal.manda({ t: "vel", v: VELS[(VELS.indexOf(S.vel) + 1) % VELS.length] }));
+  $("tVar").addEventListener("click", () => { const e = escena(); if (!e || e.variantes.length < 2) return; const v = (S.iVar + 1) % e.variantes.length; canal.manda({ t: "escena", id: e.id, v }); tostada((e.variantes[v].ok ? "Bien hecho: " : "Mal hecho: ") + e.variantes[v].n, e.variantes[v].ok ? "si" : "no", 3500); });
+  function botones() {
+    $("tPlay").innerHTML = icoDe(T.play ? "pausa" : "sigue"); $("tPlay").setAttribute("aria-pressed", String(T.play));
+    $("tVel").textContent = "×" + String(S.vel).replace(".", ",");
+    const e = escena(), v = e && e.variantes[S.iVar], b = $("tVar"); b.hidden = !v; if (v) { b.textContent = v.ok ? "✓ Bien" : "✗ Mal"; b.className = "txt " + (v.ok ? "bien" : "mal"); }
+    $("bSigue").classList.toggle("on", sigueV);
+  }
+
+  // ---------- Bola de vista ----------
+  const lb = $("bola"), gb = lb.getContext("2d"); let arB = null, pomos = []; const dedosB = new Map();
+  const EJES = () => { const fX = Math.sin(S.frente), fZ = Math.cos(S.frente); return [["F", fX, 0, fZ, "#ffb224"], ["T", -fX, 0, -fZ, "#b48cff"], ["D", -fZ, 0, fX, "#ff6b6b"], ["I", fZ, 0, -fX, "#3fd6d0"], ["A", 0, 1, 0, "#e8edf2"]]; };
+  function pintaBola() {
+    const lado = lb.getBoundingClientRect().width, W = Math.round(lado * dpr); if (!W) return; if (lb.width !== W) { lb.width = W; lb.height = W; }
+    const u = dpr * Math.max(1, lado / 190), c = W / 2, R = W * 0.37, sa = Math.sin(cam.az), ca = Math.cos(cam.az), sp = Math.sin(cam.pol), cp = Math.cos(cam.pol);
+    // lo que ve la cámara: derecha, arriba y "hacia quien mira"
+    const pr = (x, y, z) => [c + (x * ca - z * sa) * R, c - (-x * cp * sa + y * sp - z * cp * ca) * R, x * sp * sa + y * cp + z * sp * ca];
+    gb.clearRect(0, 0, W, W);
+    const f = gb.createRadialGradient(c - R * 0.35, c - R * 0.45, R * 0.1, c, c, R * 1.05); f.addColorStop(0, "rgba(70,80,92,0.9)"); f.addColorStop(1, "rgba(14,17,20,0.95)");
+    gb.beginPath(); gb.arc(c, c, R * 1.04, 0, 7); gb.fillStyle = f; gb.fill(); gb.lineWidth = u; gb.strokeStyle = "rgba(232,237,242,0.28)"; gb.stroke();
+    const anillo = (fn, fuerza) => { for (let i = 0; i < 48; i++) { const a = fn(i / 48 * Math.PI * 2), b = fn((i + 1) / 48 * Math.PI * 2), p = pr(...a), q = pr(...b); gb.beginPath(); gb.moveTo(p[0], p[1]); gb.lineTo(q[0], q[1]); gb.strokeStyle = "rgba(232,237,242," + (fuerza || 1) * (p[2] + q[2] > 0 ? 0.34 : 0.1) + ")"; gb.stroke(); } };
+    const fX = Math.sin(S.frente), fZ = Math.cos(S.frente); gb.lineWidth = u * 0.8;
+    anillo((a) => [Math.cos(a), 0, Math.sin(a)]); anillo((a) => [fX * Math.cos(a), Math.sin(a), fZ * Math.cos(a)]); anillo((a) => [-fZ * Math.cos(a), Math.sin(a), fX * Math.cos(a)]);
+    // la escena en pequeño sobre el suelo de la bola: la glorieta, sus cuatro calles y los vehículos, cada uno de su color
+    const alc = S.R + 26, k = 0.92 / alc; gb.lineWidth = u;
+    anillo((a) => [Math.cos(a) * S.R * k, 0, Math.sin(a) * S.R * k], 1.6); anillo((a) => [Math.cos(a) * S.R0 * k, 0, Math.sin(a) * S.R0 * k], 1.6);
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const p = pr(dx * S.R * k, 0, dz * S.R * k), q = pr(dx * 0.92, 0, dz * 0.92); gb.beginPath(); gb.moveTo(p[0], p[1]); gb.lineTo(q[0], q[1]); gb.strokeStyle = "rgba(232,237,242,0.5)"; gb.lineWidth = 2.2 * u; gb.stroke(); }
+    const caja = (x, z, gi, L, A, col, ancho) => { const co = Math.cos(gi), si = Math.sin(gi), es = [[-L / 2, -A / 2], [L / 2, -A / 2], [L / 2, A / 2], [-L / 2, A / 2]].map(([a, b]) => pr((x + a * co + b * si) * k, 0, (z - a * si + b * co) * k)); gb.beginPath(); es.forEach((p, i) => (i ? gb.lineTo(p[0], p[1]) : gb.moveTo(p[0], p[1]))); gb.closePath(); gb.fillStyle = col; gb.fill(); gb.strokeStyle = col; gb.lineWidth = ancho * u; gb.stroke(); };
+    for (const a of S.actores) { const q = pos.get(a.id); if (!q) continue; const sel = a.id === S.sel, kk = sel ? 1.7 : 1.3;      // algo más grandes de lo que son, para que se vean
+      if (a.rem && q.length >= 7) caja(q[4], q[5], q[6], a.rem[0] * kk, a.rem[1] * kk, a.color, 1);
+      caja(q[1], q[2], q[3], (a.L || 4.3) * kk, (a.W || 1.8) * kk, a.color, 1);
+      if (sel) { const p = pr(q[1] * k, 0, q[2] * k); gb.beginPath(); gb.arc(p[0], p[1], 5 * u, 0, 7); gb.strokeStyle = "#ffffff"; gb.lineWidth = 1.4 * u; gb.stroke(); } }
+    // los cinco puntos: frente, trasera, derecha, izquierda (del vehículo elegido) y arriba
+    pomos = EJES().map(([n, x, y, z, col]) => { const p = pr(x, y, z); return { n, x: p[0], y: p[1], d: p[2], col }; }).sort((a, b) => a.d - b.d);
+    for (const p of pomos) { const r = (p.d > 0 ? 9.5 : 7) * u; gb.globalAlpha = p.d > 0 ? 1 : 0.5; gb.beginPath(); gb.arc(p.x, p.y, r, 0, 7); gb.fillStyle = p.col; gb.fill(); gb.fillStyle = "#14171a"; gb.font = "600 " + r * 1.1 + "px system-ui, sans-serif"; gb.textAlign = "center"; gb.textBaseline = "middle"; gb.fillText(p.n, p.x, p.y + u * 0.5); gb.globalAlpha = 1; }
+    gb.textBaseline = "alphabetic";
+  }
+  const enPomo = (e) => { const r = lb.getBoundingClientRect(), x = (e.clientX - r.left) * dpr, y = (e.clientY - r.top) * dpr, u = dpr * Math.max(1, r.width / 190); let m = ""; for (const p of pomos) if (Math.hypot(p.x - x, p.y - y) < 14 * u) m = p.n; return m; };
+  lb.addEventListener("pointerdown", (e) => {
+    e.preventDefault(); if (!enlazado) return; try { lb.setPointerCapture(e.pointerId); } catch (err) { /* puntero de prueba */ }
+    dedosB.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (dedosB.size === 2) { const [a, b] = [...dedosB.values()]; arB = { dos: true, d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mov: 99 }; return; }      // dos dedos en la bola: acercar y alejar
+    if (dedosB.size === 1) { const r = lb.getBoundingClientRect(), lado = e.clientX < r.left + r.width / 2 ? 1 : -1, a = arB = { id: e.pointerId, x: e.clientX, y: e.clientY, mov: 0, pomo: enPomo(e), lado, gira: 0, t: 0 };
+      a.t = setTimeout(() => { if (arB !== a || a.mov > 4 || dentro()) return; a.gira = 1; let t0 = performance.now(); (function sigue() { if (arB !== a) return; const t1 = performance.now(); cam.az += lado * 1.5 * Math.min(0.05, (t1 - t0) / 1000); t0 = t1; mandaCam(); pinta(); requestAnimationFrame(sigue); })(); }, 240); }      // dedo quieto a un lado: la vista da vueltas sola
+  });
+  lb.addEventListener("pointermove", (e) => {
+    const d = dedosB.get(e.pointerId); if (!d || !arB) return; d.x = e.clientX; d.y = e.clientY;
+    if (arB.dos) { const [a, b] = [...dedosB.values()]; if (!b) return; const di = Math.hypot(a.x - b.x, a.y - b.y) || 1; zoomPor(arB.d / di); arB.d = di; return; }
+    if (e.pointerId !== arB.id) return; const dx = e.clientX - arB.x, dy = e.clientY - arB.y, sens = 2.1 / 2.6 / (lb.getBoundingClientRect().width || 150); arB.x = e.clientX; arB.y = e.clientY; arB.mov += Math.abs(dx) + Math.abs(dy);
+    if (arB.mov > 4 && !arB.gira) gira(dx * sens, dy * sens);
+  });
+  const sueltaB = (e) => {
+    if (!dedosB.delete(e.pointerId) || !arB) return;
+    if (arB.dos) { if (!dedosB.size) { sueltaVista(); arB = null; } return; }
+    if (e.pointerId !== arB.id) return;
+    clearTimeout(arB.t);
+    if (arB.gira) mandaCam.ya(); else if (arB.mov <= 4 && e.type === "pointerup") { if (arB.pomo) canal.manda({ t: "vista", eje: arB.pomo }); else { gira(-arB.lado * Math.PI / 12 / 2.6, 0); sueltaVista(); } } else if (arB.mov > 4) sueltaVista();
+    arB = null;
+  };
+  lb.addEventListener("pointerup", sueltaB); lb.addEventListener("pointercancel", sueltaB);
+
+  // ---------- Hojas ----------
+  // (montaHoja, cierraHoja y pulsa están arriba, fuera de inicia: también los usa la pantalla del código)
+  const AVISO = "Contenido de prueba: las normas se han cotejado con el Reglamento General de Circulación, pero falta que lo revise un profesor de autoescuela.";
+  // Escenas: la lista entera, con el título completo y sus versiones (bien hecha y mal hecha).
+  function abreEscenas() {
+    const y = montaHoja("escenas", "Escenas");
+    if (!cat.length) { cuerpo.append(el("p", { textContent: enlazado ? "El visor todavía no ha mandado las escenas." : "Todavía no hay enlace con la pantalla." })); return; }
+    for (const e of cat) { const fila = el("div", { className: "fila" });
+      e.variantes.forEach((v, i) => { const b = pulsa((v.ok ? "✓ " : "✗ ") + v.n, () => { canal.manda({ t: "escena", id: e.id, v: i }); cierraHoja(); }, e.id === S.esc && i === S.iVar); b.classList.add(v.ok ? "bien" : "mal"); fila.append(b); });
+      cuerpo.append(el("h3", { textContent: e.id + " · " + e.titulo }), fila); }
+    cuerpo.scrollTop = y;
+  }
+  // Quién ve a quién: lo que ve ahora mismo el conductor del vehículo elegido (lo calcula el visor en cada instante).
+  function abreVe() {
+    const y = montaHoja("ve", "Qué ve el conductor"), a = S.actores.find((q) => q.id === S.sel);
+    if (a) cuerpo.append(el("p", {}, "Desde ", el("b", { textContent: a.nombre }), " (" + a.tipo + "), en este instante:"));
+    for (const q of S.ve) cuerpo.append(q.nota ? el("p", { textContent: q.nota }) : el("div", { className: "ve" }, el("b", { textContent: q.a }), el("span", { className: "q " + (ZONA[q.z] ? q.z : ""), textContent: q.txt })));
+    if (!S.ve.length) cuerpo.append(el("p", { textContent: "No hay más vehículos en la escena." }));
+    const ley = el("div", { className: "ley" }); for (const [k, t] of [["directo", "Lo ve mirando al frente o girando la cabeza"], ["espejo", "Lo ve por un retrovisor"], ["ciego", "Ángulo muerto: no lo ve ni por los espejos"], ["tapado", "Tapado por otro vehículo"]]) ley.append(el("i", { style: "background:" + ZONA[k] }), el("span", { textContent: t }));
+    cuerpo.append(ley, el("div", { className: "fila", style: "margin-top:8px" }, pulsa("Zonas de visión en la pantalla", () => canal.manda({ t: "ver", k: "zonas", si: !S.zonas }), S.zonas), pulsa("Verlo desde dentro", () => { canal.manda({ t: "modo", m: "dentro" }); cierraHoja(); })));
+    cuerpo.scrollTop = y;
+  }
+  // Adelantar o retrasar la llegada de cada vehículo: la escena se vuelve a calcular y cambia lo que pasa.
+  function abreDesf() {
+    montaHoja("desf", "Adelantar o retrasar"); const texto = (d) => (d === 0 ? "previsto" : coma(Math.abs(d), 1) + (d > 0 ? " s antes" : " s después"));
+    cuerpo.append(el("p", { textContent: "Mueve la llegada de cada vehículo y la escena se vuelve a calcular: así se ve qué pasa si llega antes o después." }));
+    for (const a of S.actores) { const v0 = +S.des[a.id] || 0, r = el("input", { type: "range", min: -4, max: 4, step: 0.1, value: v0 }), o = el("output", { textContent: texto(v0) }); let tE = 0;
+      r.addEventListener("input", () => { const d = +r.value; o.textContent = texto(d); clearTimeout(tE); tE = setTimeout(() => canal.manda({ t: "desf", id: a.id, d }), 70); });
+      cuerpo.append(el("div", { className: "talla" }, el("span", { textContent: a.nombre, style: "color:" + a.color }), r, o)); }
+    cuerpo.append(el("div", { className: "fila", style: "margin-top:8px" }, pulsa("Todo como estaba previsto", () => { canal.manda({ t: "desfCero" }); setTimeout(() => { if (hojaViva === "desf") abreDesf(); }, 450); })));
+  }
+  function abreNorma() {
+    const y = montaHoja("norma", S.esc ? S.esc + " · " + S.titulo : "La norma"), e = escena(), v = e && e.variantes[S.iVar];
+    if (v) cuerpo.append(el("p", {}, v.ok ? "Versión bien hecha: " : "Versión mal hecha: ", el("b", { textContent: v.n })));
+    if (S.res) cuerpo.append(el("p", {}, "Resultado: ", el("b", { textContent: S.res })));
+    cuerpo.append(el("h3", { textContent: "Qué dice la norma" }), el("p", { textContent: S.norma || "Sin texto." })); if (S.fuente) cuerpo.append(el("p", {}, "Fuente: ", el("b", { textContent: S.fuente })));
+    cuerpo.append(el("p", { textContent: AVISO })); cuerpo.scrollTop = y;
+  }
+  // Datos del enlace (al tocar la pastilla de arriba).
+  async function abreEnlace() {
+    montaHoja("enlace", "Enlace con la pantalla");
+    const linea = (a, b) => el("p", {}, a + ": ", el("b", { textContent: b })), pRuta = linea("Camino", "…");
+    cuerpo.append(linea("Estado", enlazado ? "enlazado" : textoEstado), linea("Código", salaBonita(sala)), linea("Ida y vuelta", ida ? ida.toFixed(ida < 10 ? 1 : 0).replace(".", ",") + " ms" : "sin medir"), pRuta);
+    if (versionVisor !== VERSION_MANDO) cuerpo.append(el("p", { textContent: "El visor y el mando son de versiones distintas (" + versionVisor + " y " + VERSION_MANDO + "). Si algo no responde, recarga las dos páginas (Menú › Refrescar)." }));
+    cuerpo.append(el("div", { className: "fila" }, pulsa("Volver a conectar", () => { canal.retoma(); cierraHoja(); }), pulsa("Poner otro código", otroCodigo)));
+    if (!comoApp()) cuerpo.append(el("div", { className: "fila", style: "margin-top:8px" }, pulsa("Pantalla completa y aplicación", abreApp)));
+    const r = enlazado ? await canal.ruta() : ""; pRuta.lastChild.textContent = r || (enlazado ? "sin dato" : "sin enlace");
+  }
+  elEstado.addEventListener("click", abreEnlace);
+
+  // ---------- Avisos cortos ----------
+  let tT = 0; function tostada(texto, clase, ms) { const t = $("tostada"); t.textContent = texto; t.className = clase || ""; t.hidden = false; clearTimeout(tT); tT = setTimeout(() => { t.hidden = true; }, ms || 5000); }
+  $("tostada").addEventListener("click", () => { $("tostada").hidden = true; });
+
+  // ---------- Plano pequeño o grande: al tocarlo se agranda y entonces lo que se toca es el plano; al encogerlo vuelven los mandos de las dos mitades ----------
+  const grande = () => document.body.classList.contains("planoGrande");
+  function planoGrande(si) { document.body.classList.toggle("planoGrande", si); $("bPlano").textContent = si ? "⤡ Encoger" : "⤢"; aMano = false; ajusta = true; botones(); const t0 = performance.now(); (function sigue() { pinta(); if (performance.now() - t0 < 340) setTimeout(sigue, 30); })(); }
+  $("planoTapa").addEventListener("click", () => planoGrande(true)); $("bPlano").addEventListener("click", () => planoGrande(!grande()));
+
+  // ---------- La bola se lleva de sitio cogiéndola del asa; se acuerda de dónde se dejó ----------
+  const bc = $("bolaCaja"), asa = $("bolaAsa"); let asaA = null, bolaEn = null;
+  const ponBola = () => { if (!bolaEn) return; const w = bc.offsetWidth || 92; bc.style.left = entre(bolaEn[0] * innerWidth, 8, innerWidth - w - 8) + "px"; bc.style.top = entre(bolaEn[1] * innerHeight, document.querySelector("header").offsetHeight + 2, innerHeight - w - 8) + "px"; bc.style.right = "auto"; };
+  try { const q = JSON.parse(localStorage.getItem("mandovial.bola") || "null"); if (Array.isArray(q) && q.length === 2) { bolaEn = q; ponBola(); } } catch (err) { /* sin sitio guardado */ }
+  asa.addEventListener("pointerdown", (e) => { e.preventDefault(); try { asa.setPointerCapture(e.pointerId); } catch (err) { /* puntero de prueba */ } const r = bc.getBoundingClientRect(); asaA = { id: e.pointerId, dx: e.clientX - r.left, dy: e.clientY - r.top }; });
+  asa.addEventListener("pointermove", (e) => { if (!asaA || e.pointerId !== asaA.id) return; bolaEn = [(e.clientX - asaA.dx) / innerWidth, (e.clientY - asaA.dy) / innerHeight]; ponBola(); pinta(); });
+  const asaFin = (e) => { if (!asaA || e.pointerId !== asaA.id) return; asaA = null; if (bolaEn) { try { localStorage.setItem("mandovial.bola", JSON.stringify(bolaEn)); } catch (err) { /* no se guarda */ } } };
+  asa.addEventListener("pointerup", asaFin); asa.addEventListener("pointercancel", asaFin); window.addEventListener("resize", ponBola);
+
+  // ---------- Las dos mitades: un dedo a la izquierda desplaza la vista (como el clic derecho), a la derecha la gira (como el izquierdo). ----------
+  // Los dos a la vez valen: uno en cada lado se desplaza mientras se mira. Dos dedos en el mismo lado acercan y alejan.
+  // Desde dentro del vehículo las dos mitades giran la cabeza (no hay vista que desplazar).
+  const tq = $("toque"), mIzq = tq.querySelector(".izq"), mDer = tq.querySelector(".der"), dT = new Map(); let pan = null, pzT = null;
+  const mandaPan = grifo((fin) => { if (pan) canal.manda({ t: "pan", g: pan.g, sx: +pan.sx.toFixed(4), sy: +pan.sy.toFixed(4) }, !fin); });
+  const ladoDe = (x) => { const r = tq.getBoundingClientRect(); return x < r.left + r.width / 2 ? "izq" : "der"; };
+  const delLado = (l) => [...dT.values()].filter((o) => o.lado === l);
+  const luces = () => { mIzq.classList.toggle("viva", delLado("izq").length > 0); mDer.classList.toggle("viva", delLado("der").length > 0); };
+  const rotIzq = mIzq.querySelector("span"), subIzq = mIzq.querySelector("small"), rotDer = mDer.querySelector("span"), subDer = mDer.querySelector("small");
+  function pintaMitades() {
+    const d = dentro(); document.body.classList.toggle("conduce", d);
+    rotIzq.textContent = d ? "Girar la cabeza" : "Desplazar"; subIzq.textContent = d ? "desde dentro del vehículo" : "como el clic derecho";
+    rotDer.textContent = d ? "Girar la cabeza" : "Girar la vista"; subDer.textContent = d ? "desde dentro del vehículo" : S.modo === "planta" ? "al inclinarla pasa a vista libre" : "como el clic izquierdo";
+  }
+  tq.addEventListener("pointerdown", (e) => {
+    e.preventDefault(); if (!enlazado) return; try { tq.setPointerCapture(e.pointerId); } catch (err) { /* puntero de prueba */ }
+    const d = { x: e.clientX, y: e.clientY, lado: ladoDe(e.clientX) }; dT.set(e.pointerId, d); const m = delLado(d.lado);
+    if (m.length === 2) { pzT = { lado: d.lado, d: Math.hypot(m[0].x - m[1].x, m[0].y - m[1].y) || 1 }; if (d.lado === "izq" && pan) { mandaPan.ya(); pan = null; } }
+    else if (m.length === 1 && d.lado === "izq" && !dentro()) pan = { g: Date.now(), sx: 0, sy: 0 };
+    luces();
+  });
+  tq.addEventListener("pointermove", (e) => {
+    const d = dT.get(e.pointerId); if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y, H = tq.getBoundingClientRect().height || 300; d.x = e.clientX; d.y = e.clientY;
+    if (pzT && d.lado === pzT.lado) { const m = delLado(d.lado); if (m.length >= 2) { const di = Math.hypot(m[0].x - m[1].x, m[0].y - m[1].y) || 1; zoomPor(pzT.d / di); pzT.d = di; } return; }
+    if (d.lado === "izq" && !dentro()) { if (pan) { pan.sx += dx / H; pan.sy += dy / H; mandaPan(); } }
+    else gira(dx / H, dy / H);
+  });
+  const sueltaT = (e) => {
+    const d = dT.get(e.pointerId); if (!d) return; dT.delete(e.pointerId);
+    if (pzT && d.lado === pzT.lado) { pzT = null; sueltaVista(); if (d.lado === "izq" && delLado("izq").length && !dentro()) pan = { g: Date.now(), sx: 0, sy: 0 }; }      // el dedo que queda sigue con lo suyo
+    else if (d.lado === "izq" && !dentro()) { if (pan) { mandaPan.ya(); pan = null; } } else sueltaVista();
+    luces();
+  };
+  tq.addEventListener("pointerup", sueltaT); tq.addEventListener("pointercancel", sueltaT);
+  tq.addEventListener("wheel", (e) => { e.preventDefault(); if (!enlazado) return; zoomPor(Math.exp(e.deltaY * 0.0012)); }, { passive: false });      // con ratón, para probar
+
+  // ---------- La franja del centro: deslizar el dedo arriba acerca y abajo aleja, como la rueda del ratón ----------
+  const rueda = $("rueda"), surcos = rueda.querySelector(".surcos"); let rz = null, rzGiro = 0;
+  // Tres zonas de zoom: la del centro (más ancha que su dibujo, para no fallar) y una pegada a cada lado. Lo que manda es dónde se puso el dedo: una vez cogida, puede irse a cualquier parte de la pantalla.
+  for (const z of [$("zzC"), $("zzI")]) {
+    const luz = z.id === "zzC" ? rueda : z;
+    z.addEventListener("pointerdown", (e) => {
+      e.preventDefault(); if (!enlazado || S.demo || rz) return; try { z.setPointerCapture(e.pointerId); } catch (err) { /* puntero de prueba */ }
+      rz = { id: e.pointerId, y: e.clientY, luz }; luz.classList.add("viva");
+    });
+    z.addEventListener("pointermove", (e) => {
+      if (!rz || e.pointerId !== rz.id) return; const dy = e.clientY - rz.y; if (!dy) return; rz.y = e.clientY;
+      rzGiro += dy; surcos.style.backgroundPositionY = (rzGiro % 9) + "px";      // los surcos corren con el dedo, como una rueda que gira
+      zoomPor(Math.exp(dy * 0.011));                                   // unos 100 px de recorrido: el triple de cerca (o de lejos)
+    });
+    const sueltaR = (e) => { if (!rz || e.pointerId !== rz.id) return; rz.luz.classList.remove("viva"); rz = null; sueltaVista(); };
+    z.addEventListener("pointerup", sueltaR); z.addEventListener("pointercancel", sueltaR); z.addEventListener("contextmenu", (e) => e.preventDefault());
+    z.addEventListener("wheel", (e) => { e.preventDefault(); if (!enlazado || S.demo) return; rzGiro -= Math.sign(e.deltaY) * 3; surcos.style.backgroundPositionY = (rzGiro % 9) + "px"; zoomPor(Math.exp(e.deltaY * 0.0012)); }, { passive: false });      // con ratón
+  }
+
+  // ---------- Menús de las esquinas: se mantiene el botón, sale una bandeja de casillas ordenadas y se desliza el dedo hasta la que se quiere ----------
+  // (las que llevan más cosas, "▸", se abren al pararse encima). También vale tocar: un toque corto deja la bandeja abierta y se elige tocando.
+  const ICO = { pared: '<rect x="3" y="6" width="18" height="12"/><path d="M3 10h18M3 14h18M9 6v4M15 6v4M6 10v4M12 10v4M18 10v4M9 14v4M15 14v4"/>', columna: '<path d="M7 4h10M7 20h10M9.5 4v16M14.5 4v16"/>', bordillo: '<path d="M3 16h8v-4h10"/><path d="M3 20h18"/>', rampa: '<path d="M3 19h18V8z"/><path d="M9 14.5l4-2.1"/>', plaza: '<path d="M7 19V5h10v14"/><path d="M10.5 15.5v-6h2a1.8 1.8 0 0 1 0 3.6h-2"/>', plazas: '<rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M10 17V8h3.2a2.6 2.6 0 0 1 0 5.2H10"/>', bulto: '<rect x="5" y="7" width="14" height="12" rx="1.5"/><path d="M5 11h14M10.5 14h3"/>', techo: '<path d="M2.5 8h19M5 8v11M19 8v11"/>', techos: '<path d="M2.5 12.5L12 5l9.5 7.5"/><path d="M5.5 10.5V19h13v-8.5"/>', personas: '<circle cx="9" cy="4.6" r="2.2"/><path d="M9 7v7.2M5 10h8M9 14.2l-3.2 6M9 14.2l3.2 6"/><circle cx="18" cy="10.4" r="1.6"/><path d="M18 12.2v4.4M15.4 14h5.2M18 16.6l-2 3.6M18 16.6l2 3.6"/>', vehiculos: '<path d="M4.7 15.6H3v-3.3l2.6-.8 2.2-3.6h7l3.2 3.6 3 1v3.1h-2"/><path d="M8.7 15.6h6.3"/><circle cx="6.7" cy="15.8" r="2"/><circle cx="17" cy="15.8" r="2"/>', perros: '<circle cx="7" cy="9" r="1.8"/><circle cx="12" cy="6.3" r="1.8"/><circle cx="17" cy="9" r="1.8"/><path d="M12 11.5c-3 0-5.2 2.6-5.2 5 0 1.6 1.2 2.6 2.7 2.6 1 0 1.6-.5 2.5-.5s1.5.5 2.5.5c1.5 0 2.7-1 2.7-2.6 0-2.4-2.2-5-5.2-5z"/>', maletas: '<rect x="5" y="8" width="14" height="11" rx="2"/><path d="M9 8V5.5h6V8M9 12v3M15 12v3"/>', bebe: '<path d="M5 11a7 7 0 0 1 7-7v7z"/><path d="M5 11h13.5a6.6 6.6 0 0 1-6.7 5A6.6 6.6 0 0 1 5 11zM18.5 11L21 6.5"/><circle cx="8.5" cy="19" r="1.5"/><circle cx="15.5" cy="19" r="1.5"/>', calle: '<path d="M9 21V7.5A4.5 4.5 0 0 1 13.5 3H15M6.5 21h5"/><path d="M15 3h4.5l-.9 3.2h-2.7z"/>', varios: '<path d="M12 3l8 4.2v9.6L12 21l-8-4.2V7.2z"/><path d="M4 7.2l8 4.3 8-4.3M12 11.5V21"/>', medida: '<path d="M3 16.5L16.5 3 21 7.5 7.5 21zM7 12.5l2 2M10 9.5l2 2M13 6.5l2 2"/>', mas: '<circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/>', lista: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>', atras: '<path d="M15 5l-7 7 7 7"/>', vista: '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>', plano: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 12h8v7M11 5v3"/>', medidas: '<path d="M3 16.5L16.5 3 21 7.5 7.5 21zM7 12.5l2 2M10 9.5l2 2M13 6.5l2 2"/>', malla: '<path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>', maniobras: '<path d="M4 6h10M4 12h7M4 18h10"/><path d="M16 9l5 3-5 3z"/>', calcular: '<circle cx="5" cy="18.5" r="2"/><path d="M7 18.5h6.5a4 4 0 0 0 0-8H11a3 3 0 0 1 0-6h7"/><path d="M15.5 2l3 2.5-3 2.5"/>', sitio: '<path d="M3.5 11.5L12 4l8.5 7.5"/><path d="M6 10v9.5h4.2v-5.2h3.6v5.2H18V10"/>', borrar: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>', elegido: '<path d="M5 3l14 8-6 2-2 6z"/>', girar: '<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 3.8v4.6h-4.6"/>', duplicar: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>', deshacer: '<path d="M8 6L3 11l5 5"/><path d="M3 11h11a5 5 0 0 1 0 10h-3"/>', rehacer: '<path d="M16 6l5 5-5 5"/><path d="M21 11H10a5 5 0 0 0 0 10h3"/>', demo: '<path d="M7 4l13 8-13 8z"/>', enlace: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+    ojoNo: '<path d="M3 3l18 18"/><path d="M10.6 5.7A10.6 10.6 0 0 1 12 5.5c6.4 0 10 6.5 10 6.5a17 17 0 0 1-3 3.8M6.2 7.4A17 17 0 0 0 2 12s3.6 6.5 10 6.5a10 10 0 0 0 4-.8"/><path d="M9.9 9.9a2.8 2.8 0 0 0 4 4"/>', candado: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', candadoAbierto: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-1.9"/>',
+    giraIzq: '<path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 3.8v4.6h4.6"/>', pausa: '<path d="M8 5v14M16 5v14"/>', sigue: '<path d="M7 4l13 8-13 8z"/>', inicio: '<path d="M6 5v14"/><path d="M20 5l-10 7 10 7z"/>', retro: '<path d="M12 6l-8 6 8 6zM21 6l-8 6 8 6z"/>', avanza: '<path d="M12 6l8 6-8 6zM3 6l8 6-8 6z"/>', bucle: '<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>', quitar: '<path d="M6 6l12 12M18 6L6 18"/>', fondo: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 5"/>', fotos: '<rect x="3" y="7" width="18" height="12" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 7l1.5-2.5h5L16 7"/>', punto: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/>', visor: '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>', guardar: '<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>', conducir: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2"/><path d="M12 14v6.5M10.2 11.2L4 9.2M13.8 11.2l6.2-2"/>' };
+  Object.assign(ICO, { faro: '<path d="M10 5a7 7 0 0 0 0 14c3 0 3-14 0-14z"/><path d="M14 8h6M14 12h7M14 16h6"/>', sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>',
+    atardecer: '<path d="M5 17a7 7 0 0 1 14 0M2 17h20M5 21h14M12 3v4M4.5 9.5l2 2M19.5 9.5l-2 2"/>', luna: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>', niebla: '<path d="M4 8h16M2 12h14M8 16h14M5 20h12"/>',
+    zonas: '<path d="M4 12l15-7v14z"/><circle cx="4" cy="12" r="1.6"/>', rutas: '<path d="M5 20c0-8 14-8 14-16"/><path d="M16 4h3v3"/>', nombres: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.4"/>',
+    norma: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6"/>', reloj: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>', calidad: '<path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/>',
+    intIzq: '<path d="M11 5l-7 7 7 7v-4h9V9h-9z"/>', intDer: '<path d="M13 5l7 7-7 7v-4H4V9h9z"/>', emerg: '<path d="M12 3L2 20h20z"/><path d="M12 9.5L7.2 17h9.6z"/>', freno: '<circle cx="12" cy="12" r="6"/><path d="M4.5 6a9 9 0 0 0 0 12M19.5 6a9 9 0 0 1 0 12M12 9v3.5M12 15h.01"/>',
+    atrasR: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9.5 16V8h3a2.3 2.3 0 0 1 0 4.6h-3M12.5 12.6l2.5 3.4"/>', arriba: '<rect x="8" y="3" width="8" height="18" rx="3"/><path d="M8 9h8M8 16h8"/>', seguir: '<circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>' });
+  const icoDe = (k) => (ICO[k] ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ICO[k] + "</svg>" : "");
+  const ab = $("abanico"); let fan = null;
+  function pintaFan() {
+    ab.textContent = ""; for (const q of [$("bMas"), $("bMenu")]) q.classList.toggle("abierto", !!fan && fan.boton === q);
+    if (!fan) { ab.hidden = true; return; } ab.hidden = false;
+    const r = fan.boton.getBoundingClientRect(), W = innerWidth, n = Math.max(1, fan.items.length), sub = fan.pila.length > 0, izq = fan.izq;
+    const mI = Math.max(8, $("bMenu").getBoundingClientRect().left), mD = Math.max(8, W - $("bMas").getBoundingClientRect().right);      // márgenes de los lados (cuentan la muesca del móvil)
+    const mg = 8, hu = 6, p = 8, tH = 20, AT = 46, aW = sub ? AT + hu : 0;      // separación, hueco entre casillas, borde de la bandeja, alto del título y ancho de "Atrás"
+    // Dos sitios posibles: al lado del botón, entre los dos botones de esquina (móvil tumbado), o encima de él, a todo lo ancho (móvil de pie).
+    // Se prueba primero el que toca y con casillas anchas; si las filas no caben a lo alto, se estrechan las casillas (caben más por fila) o se cambia de sitio.
+    const cabe = (x0, x1, pie, wMin) => {
+      const gW = x1 - x0 - 2 * p - aW, cMax = Math.max(1, Math.floor((gW + hu) / (wMin + hu))), filas = Math.ceil(n / cMax), cols = Math.ceil(n / filas);
+      return { x0, x1, pie, filas, cols, w: Math.min(88, Math.floor((gW - (cols - 1) * hu) / cols)), h: Math.min(60, Math.floor((pie - mg - 2 * p - tH - (filas - 1) * hu) / filas)) };
+    };
+    const sitios = [(wMin) => cabe(mI + r.width + mg, W - mD - r.width - mg, r.bottom, wMin), (wMin) => cabe(mI, W - mD, r.top - mg, wMin)]; if (W < innerHeight) sitios.reverse();
+    let geo = null; for (const wMin of [76, 66, 56]) { for (const s of sitios) { const q = s(wMin); if (q.w >= 48 && (!geo || q.h > geo.h)) geo = q; if (geo && geo.h >= 46) break; } if (geo && geo.h >= 46) break; }
+    if (!geo) geo = sitios[0](56); geo.h = Math.max(30, geo.h); geo.w = Math.max(40, geo.w);
+    const { filas, cols, w, h } = geo, ancho = 2 * p + aW + cols * w + (cols - 1) * hu, alto = 2 * p + tH + filas * h + (filas - 1) * hu, y = geo.pie - alto; let x = izq ? geo.x0 : geo.x1 - ancho;
+    // Que no tape la bola de vista (que puede estar en cualquier sitio): si la pisa, la bandeja se corre a un lado, si hay sitio.
+    const bo = bc.getBoundingClientRect(), pisa = (xx) => xx < bo.right + 6 && xx + ancho > bo.left - 6 && y < bo.bottom + 6 && y + alto > bo.top - 6;
+    if (pisa(x)) { const ops = (izq ? [bo.right + 6, bo.left - 6 - ancho] : [bo.left - 6 - ancho, bo.right + 6]).filter((xx) => xx >= geo.x0 - 0.5 && xx + ancho <= geo.x1 + 0.5); if (ops.length) x = ops[0]; }
+    const caja = el("div", { className: "caja" }), tit = el("div", { className: "tit" }); Object.assign(caja.style, { left: x + "px", top: y + "px", width: ancho + "px", height: alto + "px" });
+    tit.append(izq ? "Menú" : "Escenas"); if (sub) tit.append(" › ", el("b", { textContent: fan.titulo || "" })); tit.style.textAlign = izq ? "left" : "right"; caja.append(tit); ab.append(caja);
+    ab.classList.toggle("bajo", h < 54); fan.pos = []; fan.caja = { x, y, w: ancho, h: alto };
+    const pon = (it, bx, by, bw, bh, clase) => {
+      const b = el("div", { className: "b" + clase + (it.apagado ? " apagado" : "") + (it.puesto ? " puesto" : "") + (it.sub ? " sub" : "") }); b.innerHTML = it.img ? "" : icoDe(it.i); if (it.img) b.append(el("img", { src: it.img, alt: "" })); if (it.rot) { const m = el("em", { textContent: it.rot }); if (it.col) m.style.color = it.col; b.append(m); } b.append(el("span", { textContent: it.t }));
+      Object.assign(b.style, { left: bx + "px", top: by + "px", width: bw + "px", height: bh + "px" }); ab.append(b); fan.pos.push({ x: bx + bw / 2, y: by + bh / 2, w: bw, h: bh, it, b });
+    };
+    const gx = x + p + (izq ? aW : 0), gy = y + p + tH;
+    if (sub) pon({ t: "Atrás", i: "atras", atras: true }, izq ? x + p : x + ancho - p - AT, gy, AT, alto - 2 * p - tH, " atras");      // "Atrás": una casilla alta en el lado del botón, a mano del dedo
+    fan.items.forEach((it, k) => pon(it, gx + (k % cols) * (w + hu), gy + Math.floor(k / cols) * (h + hu), w, h, ""));
+  }
+  const cierraFan = () => { if (!fan) return; clearTimeout(fan.tSub); fan = null; pintaFan(); };
+  const enFan = (e) => { let m = -1; if (fan) fan.pos.forEach((q, i) => { if (!q.it.apagado && Math.abs(e.clientX - q.x) <= q.w / 2 + 3 && Math.abs(e.clientY - q.y) <= q.h / 2 + 3) m = i; }); return m; };      // la casilla bajo el dedo (el hueco entre dos cuenta para la más cercana)
+  const enCaja = (e) => !!fan && !!fan.caja && e.clientX >= fan.caja.x && e.clientX <= fan.caja.x + fan.caja.w && e.clientY >= fan.caja.y && e.clientY <= fan.caja.y + fan.caja.h;
+  const marcaFan = (i) => { if (!fan || i === fan.sobre) return; if (fan.pos[fan.sobre]) fan.pos[fan.sobre].b.classList.remove("on"); if (fan.pos[i]) fan.pos[i].b.classList.add("on"); fan.sobre = i; };
+  function entraFan(it, e) {
+    if (it.atras) { fan.items = fan.pila.pop(); fan.ruta.pop(); fan.titulo = fan.ruta[fan.ruta.length - 1] || ""; } else { fan.pila.push(fan.items); fan.ruta.push(it.t); fan.items = typeof it.sub === "function" ? it.sub() : it.sub; fan.titulo = it.t; }
+    fan.sobre = -1; fan.ancla = e ? { x: e.clientX, y: e.clientY } : null; pintaFan(); try { if (navigator.vibrate) navigator.vibrate(8); } catch (err) { /* sin vibración */ }
+  }
+  let sinClic = 0; window.addEventListener("click", (e) => { if (performance.now() < sinClic) { e.stopPropagation(); e.preventDefault(); } }, true);
+  function eligeFan(it) {
+    if (it.sub || it.atras) { entraFan(it); return; }
+    sinClic = performance.now() + 500;
+    // El menú no se cierra solo (pedido por Jonathan el 26/12): se van tocando cosas (malla, medidas, fondo…) y se cierra tocando fuera o su botón.
+    // Solo lo cierran las casillas que abren otra cosa encima (una lista, conducir, la demostración). La bandeja de "+" sí se cierra al añadir.
+    if (it.queda || (fan.izq && !it.cierra)) { it.h(); it.puesto = !it.puesto; fan.sobre = -1; pintaFan(); return; }
+    cierraFan(); it.h();
+  }
+  function rehaceFan() {                                             // con el menú abierto, lo que cuenta el visor (qué está puesto) se ve al momento
+    if (!fan || fan.gesto || !fan.izq || !fan.lista) return; let items = fan.lista(); const pila = [], ruta = [];
+    for (const t of fan.ruta) { const it = items.find((q) => q.t === t); if (!it || !it.sub) break; pila.push(items); ruta.push(t); items = typeof it.sub === "function" ? it.sub() : it.sub; }
+    fan.items = items; fan.pila = pila; fan.ruta = ruta; fan.titulo = ruta[ruta.length - 1] || ""; fan.sobre = -1; pintaFan();
+  }
+  for (const [id, lista] of [["bMas", () => itemsMas()], ["bMenu", () => itemsMenu()]]) { const b = $(id);
+    b.addEventListener("pointerdown", (e) => { e.preventDefault(); if (!enlazado) return; if (fan && !fan.gesto && fan.boton === b) { cierraFan(); return; }      // con la bandeja abierta, tocar su botón la cierra
+      try { b.setPointerCapture(e.pointerId); } catch (err) { /* puntero de prueba */ }
+      fan = { boton: b, izq: id === "bMenu", lista, ruta: [], items: lista(), pila: [], id: e.pointerId, x0: e.clientX, y0: e.clientY, gesto: true, sobre: -1, mov: 0, ult: e }; pintaFan(); }); }
+  window.addEventListener("pointermove", (e) => {
+    if (!fan || !fan.gesto || e.pointerId !== fan.id) return; fan.ult = e; fan.mov = Math.max(fan.mov, Math.hypot(e.clientX - fan.x0, e.clientY - fan.y0));
+    if (fan.ancla) { if (Math.hypot(e.clientX - fan.ancla.x, e.clientY - fan.ancla.y) < 16) return; fan.ancla = null; }      // recién abierto un submenú, el dedo tiene que moverse para elegir (así no se cuela lo que cae debajo)
+    const i = enFan(e); if (i === fan.sobre) return; marcaFan(i); clearTimeout(fan.tSub); const it = i >= 0 && fan.pos[i].it;
+    if (it && (it.sub || it.atras)) fan.tSub = setTimeout(() => { if (fan && fan.gesto && fan.sobre === i) entraFan(it, fan.ult); }, 280);
+  }, true);
+  const finFan = (e) => {
+    if (!fan || !fan.gesto || e.pointerId !== fan.id) return; clearTimeout(fan.tSub); fan.gesto = false; if (e.type === "pointercancel") { cierraFan(); return; }
+    const i = fan.ancla ? -1 : enFan(e); if (i >= 0) eligeFan(fan.pos[i].it); else if (fan.mov > 34 && !fan.ancla) cierraFan();      // un toque corto lo deja abierto para elegir tocando
+  };
+  window.addEventListener("pointerup", finFan, true); window.addEventListener("pointercancel", finFan, true);
+  ab.addEventListener("pointerdown", (e) => { if (!fan || fan.gesto) return; e.preventDefault(); const i = enFan(e); if (i >= 0) eligeFan(fan.pos[i].it); else if (!enCaja(e)) { sinClic = performance.now() + 500; cierraFan(); } });      // tocar fuera de la bandeja la cierra
+  window.addEventListener("resize", () => { if (fan) { fan.sobre = -1; pintaFan(); } });
+
+  // El botón de la derecha: las escenas. Se elige una deslizando el dedo; "Lista" las enseña con el título entero y sus versiones.
+  function itemsMas() {
+    const l = cat.slice(0, 16).map((e) => ({ t: e.titulo, rot: e.id, puesto: e.id === S.esc, h: () => canal.manda({ t: "escena", id: e.id, v: 0 }) }));
+    l.push({ t: "Lista", i: "lista", h: abreEscenas }); return l;
+  }
+  // El botón de la izquierda: el menú. No se cierra solo: se van tocando cosas y se cierra tocando fuera o su botón.
+  function itemsMenu() {
+    const orden = (m) => () => canal.manda(m), l = [], uno = (k, t, i, m, v) => ({ t, i, puesto: S[k] === v, h: orden(m) });
+    l.push({ t: "Vista", i: "vista", sub: () => [uno("modo", "Libre", "girar", { t: "modo", m: "libre" }, "libre"), uno("modo", "Desde arriba", "arriba", { t: "modo", m: "planta" }, "planta"), uno("modo", "Seguir", "seguir", { t: "modo", m: "seguir" }, "seguir"), uno("modo", "Desde dentro", "conducir", { t: "modo", m: "dentro" }, "dentro"),
+      ...[["F", "De frente"], ["T", "Por detrás"], ["D", "Lado derecho"], ["I", "Lado izquierdo"]].map(([e, t]) => ({ t, i: "vista", h: orden({ t: "vista", eje: e }) })),
+      { t: "Gira con él", i: "girar", puesto: !!S.giraCon, h: orden({ t: "ver", k: "giraCon", si: !S.giraCon }) }] });
+    l.push({ t: "Vehículo", i: "vehiculos", sub: () => S.actores.map((a) => ({ t: a.nombre, rot: "●", col: a.color, puesto: a.id === S.sel, h: orden({ t: "sel", id: a.id }) })) });
+    l.push({ t: "Luces", i: "faro", sub: () => [["auto", "Automáticas"], ["pos", "Posición"], ["cruce", "Cortas"], ["carretera", "Largas"], ["nieblaDel", "Antiniebla del."], ["nieblaTras", "Antiniebla tras."]].map(([k, t]) => ({ t, i: k === "nieblaDel" || k === "nieblaTras" ? "niebla" : "faro", puesto: !!S.luces[k], h: orden({ t: "luz", k }) })) });
+    l.push({ t: "Señales", i: "intDer", sub: () => [["intIzq", "Interm. izq.", "intIzq"], ["intDer", "Interm. der.", "intDer"], ["emerg", "Emergencia", "emerg"], ["freno", "Freno", "freno"], ["atras", "Marcha atrás", "atrasR"]].map(([k, t, i]) => ({ t, i, puesto: !!S.prueba[k], h: orden({ t: "prueba", k }) })) });
+    l.push({ t: "Ambiente", i: "sol", sub: () => [uno("amb", "Día", "sol", { t: "amb", a: "dia" }, "dia"), uno("amb", "Atardecer", "atardecer", { t: "amb", a: "atardecer" }, "atardecer"), uno("amb", "Noche", "luna", { t: "amb", a: "noche" }, "noche"), uno("amb", "Niebla", "niebla", { t: "amb", a: "niebla" }, "niebla")] });
+    l.push({ t: "Ver", i: "zonas", sub: () => [{ t: "Zonas de visión", i: "zonas", puesto: !!S.zonas, h: orden({ t: "ver", k: "zonas", si: !S.zonas }) }, { t: "Trayectorias", i: "rutas", puesto: !!S.rutas, h: orden({ t: "ver", k: "rutas", si: !S.rutas }) }, { t: "Nombres", i: "nombres", puesto: !!S.nombres, h: orden({ t: "ver", k: "nombres", si: !S.nombres }) },
+      { t: "Qué ve el conductor", i: "vista", cierra: true, h: abreVe }] });
+    l.push({ t: "Tiempo", i: "reloj", sub: () => [...VELS.map((v) => uno("vel", "×" + String(v).replace(".", ","), "reloj", { t: "vel", v }, v)), { t: "Adelantar o retrasar", i: "maniobras", cierra: true, h: abreDesf }] });
+    l.push({ t: "Calidad", i: "calidad", sub: () => [["auto", "Automática"], ["2", "Alta"], ["1", "Media"], ["0", "Baja"]].map(([q, t]) => uno("cal", t, "calidad", { t: "cal", q }, q)) });
+    l.push({ t: "Plano", i: "plano", puesto: grande(), h: () => planoGrande(!grande()) });
+    l.push({ t: "Norma", i: "norma", cierra: true, h: abreNorma });
+    l.push({ t: "Refrescar", i: "girar", sub: [      // volver a cargar la página (para coger la última versión) sin perder el enlace
+      { t: "Pantalla grande", i: "plano", cierra: true, h: orden({ t: "recarga" }) },
+      { t: "Este mando", i: "enlace", cierra: true, h: () => { location.replace(location.pathname + "?sala=" + sala + (via === "bc" ? "&via=bc" : "") + "&v=" + Date.now()); } }] });
+    l.push({ t: "Enlace", i: "enlace", cierra: true, h: abreEnlace }); return l;
+  }
+
+  let pedido = false; function pinta() { if (pedido) return; pedido = true; requestAnimationFrame(() => { pedido = false; pintaPlano(); pintaBola(); }); }
+  // Al cambiar el tamaño de la pantalla (girar el móvil, pantalla completa, la barra del navegador que se esconde) el plano cambia de tamaño poco a poco:
+  // se repinta mientras dura, para que el dibujo no se quede estirado con las medidas de antes.
+  let tTam = 0; const alCambiarTam = () => { const t0 = performance.now(); clearTimeout(tTam); (function sigue() { pinta(); if (performance.now() - t0 < 400) tTam = setTimeout(sigue, 40); })(); };
+  window.addEventListener("resize", alCambiarTam); for (const n of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(n, () => { ponBola(); alCambiarTam(); });
+  for (const [id, i] of [["tIni", "inicio"], ["tAtr", "retro"], ["tDel", "avanza"]]) $(id).innerHTML = icoDe(i);
+  botones(); pintaEstado(); pintaMitades(); pintaTiempo(); pinta();
+  canal = abreCanal({ sala, papel: "mando", via, recibe, estado: alEstado });
+  window.__mando = { S, cam, T, pos, canal, sala, fan: () => fan, itemsMas, itemsMenu, planoGrande, cat: () => cat, enlazado: () => enlazado, geo: () => ({ esc, cx, cz, dpr, W: lz.width, H: lz.height, aMano, sigueV }), pintaAhora: () => { pedido = false; pintaPlano(); pintaBola(); } };
+}
