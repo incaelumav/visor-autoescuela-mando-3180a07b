@@ -552,4 +552,4 @@ const manejo = {
 };
 // Para pruebas desde la consola.
 window.visor = { E, pinta, ponModo, elige, montaEscena, ponAmbiente, ponCalidad, veh, cam, ctl, scene, renderer, amb, fluidez, THREE, manejo, ESCENAS, TIPOS, get suelo() { return suelo; } };
-import('./enlace_mando.js?v=7').then(m => m.iniciaMando(window.visor)).catch(e => console.warn('Mando del móvil: no se pudo cargar', e));
+import('./enlace_mando.js?v=8').then(m => m.iniciaMando(window.visor)).catch(e => console.warn('Mando del móvil: no se pudo cargar', e));

@@ -18,7 +18,7 @@
 // el mismo botón de la pantalla, así el mando y el ratón hacen siempre lo mismo.
 import { abreCanal, nuevaSala, limpiaSala, salaBonita, cargaGuion } from './canal.js';
 
-const VERSION_MANDO = 4;   // súbelo al cambiar mando.html o mando_movil.js: va en el QR para que el móvil no use el programa guardado
+const VERSION_MANDO = 5;   // súbelo al cambiar mando.html o mando_movil.js: va en el QR para que el móvil no use el programa guardado
 // Dónde está publicada la página del mando. Vacío: la de al lado de esta página (vale si el visor está en una web; en «localhost» el móvil no llega).
 const WEB_MANDO = 'https://incaelumav.github.io/visor-autoescuela-mando-3180a07b/';   // repositorio aparte, solo con el mando (copia en Visor3D_trabajo\\github_autoescuela_mando)
 const QR_URL = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
@@ -43,6 +43,8 @@ const ESTILO = `
 #vMovil .nota { margin-top: 8px; }
 #vMovil .fila { margin-top: 8px; }
 #vMovil a { color: #8fc1ff; }
+#vMovilOtro { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 9; max-width: min(560px, calc(100% - 24px)); padding: 10px 14px; border-radius: 10px; background: #b96a12; color: #fff; font-size: 13.5px; line-height: 1.35; box-shadow: 0 4px 16px rgba(0,0,0,.45); display: none; }
+#vMovilOtro.si { display: block; }
 body.proy #panel, body.proy #arriba, body.proy #mira { display: none !important; }
 body.proy #abajo { right: 10px; }
 body.proy #vMovil { display: block; left: auto; right: 14px; top: 14px; }
@@ -63,6 +65,15 @@ export function iniciaMando(v) {
     <div class="fila"><button id="vMovilCopia">Copiar enlace</button><button id="vMovilNuevo" title="Cambia el código: el móvil enlazado deja de mandar">Código nuevo</button><button id="vMovilCierra">Cerrar</button></div>`;
   document.body.appendChild(w);
   const cv = w.querySelector('canvas'), est = w.querySelector('.est');
+  // Aviso de «mando equivocado»: el teléfono ha enlazado con la página del mando del otro visor (el del BMW), que entiende el código pero no las opciones de aquí.
+  const otro = document.createElement('div'); otro.id = 'vMovilOtro'; document.body.appendChild(otro);
+  otro.innerHTML = '<b>Ese no es el mando de educación vial.</b> El teléfono ha enlazado con el mando del otro visor (el del BMW): mueve la vista, pero no trae las opciones de aquí. En el teléfono, cierra esa aplicación y <b>lee este QR con la cámara normal</b> (no con «Escanear el QR» de la aplicación Mando). Arriba tiene que poner «Mando v' + VERSION_MANDO + '».';
+  const AVISO_OTRO = 'Este es el mando del otro visor (BMW): por eso faltan opciones. Para el de educación vial, sal de esta aplicación y lee el QR con la cámara del teléfono.';
+  let otroMando = false, avisoOtro = '';
+  function ponOtro(si) {
+    if (si === otroMando) return; otroMando = si; otro.classList.toggle('si', si);
+    if (si) { clearTimeout(tCierra); w.classList.add('abierta'); coloca(); avisoOtro = ' '; setTimeout(() => { if (otroMando) { avisoOtro = AVISO_OTRO; cuenta(false); } }, 700); }
+  }
   const coloca = () => { if (!PROY) w.style.top = Math.round($('#arriba').getBoundingClientRect().bottom + 8) + 'px'; };   // justo debajo de la barra de arriba, ocupe una línea o dos
   b.onclick = () => { w.classList.toggle('abierta'); if (w.classList.contains('abierta')) { coloca(); arranca(); } };
   addEventListener('resize', coloca);
@@ -95,8 +106,8 @@ export function iniciaMando(v) {
     localStorage.setItem(GUARDA, sala); pintaQR();
     if (canal) return;
     canal = abreCanal({ sala, papel: 'visor', via: VIA, recibe, estado: (txt, si) => {
-      enlazado = si; est.textContent = txt; est.classList.toggle('si', si); b.classList.toggle('on', si); document.body.classList.toggle('enlazado', si);
-      if (si) { ultimo = ''; cuenta(true); clearTimeout(tCierra); tCierra = setTimeout(() => { if (enlazado) w.classList.remove('abierta'); }, 1600); }   // enlazado: la ventanita se quita sola
+      enlazado = si; if (!si) ponOtro(false); est.textContent = txt; est.classList.toggle('si', si); b.classList.toggle('on', si); document.body.classList.toggle('enlazado', si);
+      if (si) { ultimo = ''; cuenta(true); clearTimeout(tCierra); tCierra = setTimeout(() => { if (enlazado && !otroMando) w.classList.remove('abierta'); }, 1600); }   // enlazado: la ventanita se quita sola
     } });
   }
 
@@ -106,7 +117,9 @@ export function iniciaMando(v) {
     const s = E.sim, hex = c => '#' + c.toString(16).padStart(6, '0');
     const ve = []; document.querySelectorAll('#queVe > div').forEach(d => { const q = d.querySelector('.q'); ve.push(q ? { a: d.querySelector('b').textContent, z: q.className.replace('q', '').trim(), txt: q.textContent } : { nota: d.textContent }); });
     const des = {}; for (const a of s.actores) des[a.d.id] = -(E.desf[a.d.id] || 0);
-    return { t: 'estado', esc: E.esc.id, iVar: E.iVar, dur: +s.dur.toFixed(2), vel: E.vel, modo: E.modo, sel: E.sel, amb: E.amb, cal: String(E.calidad),
+    // al mando del otro visor se le pone el aviso donde él sabe enseñarlo: el nombre de la cabecera y un mensaje en pantalla
+    const paraOtro = otroMando ? { mando: base().href, obj: { nombre: 'Mando equivocado: lee el QR con la cámara', largo: 4.3, ancho: 1.8, coche: 1 }, ver: { texto: avisoOtro, ok: 0 } } : {};
+    return { ...paraOtro, t: 'estado', esc: E.esc.id, iVar: E.iVar, dur: +s.dur.toFixed(2), vel: E.vel, modo: E.modo, sel: E.sel, amb: E.amb, cal: String(E.calidad),
       actores: s.actores.map(a => { const T = v.TIPOS[a.d.tipo], o = v.veh[a.d.id]; return { id: a.d.id, nombre: a.d.nombre, tipo: T.nombre, color: hex(a.d.color), modelo: (o && o.v.modelo) || '', L: T.L, W: T.W, rem: T.rem ? [T.rem.L, T.rem.W] : 0, z: (E.zonas && a.d.id !== E.sel && o && o.ve && o.ve.z) || '' }; }),
       R: s.g.Rout, R0: s.g.R0, lim: { polMin: 0.02, polMax: +v.ctl.maxPolarAngle.toFixed(3), rMin: v.ctl.minDistance, rMax: v.ctl.maxDistance },
       luces: { ...E.luces }, prueba: { ...E.prueba }, zonas: E.zonas, rutas: E.rutas, nombres: E.nombres, giraCon: E.giraCon, des,
@@ -154,7 +167,7 @@ export function iniciaMando(v) {
   function recibe(m) {
     if (!m || typeof m.t !== 'string') return;
     switch (m.t) {
-      case 'hola': cuenta(true); break;
+      case 'hola': ponOtro(m.app !== 'vial'); cuenta(true); break;
       case 'ping': if (num(m.n)) canal.manda({ t: 'pong', n: m.n }, true); return;
       case 'recarga': setTimeout(() => location.reload(), 150); return;
       case 'escena': if (esId(m.id) && v.ESCENAS.some(e => e.id === m.id)) v.montaEscena(m.id, Math.max(0, m.v | 0)); break;

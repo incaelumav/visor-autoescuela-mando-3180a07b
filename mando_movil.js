@@ -9,8 +9,18 @@
 // una bandeja de casillas con submenús. En el centro, la franja de acercar y alejar. A los lados del plano, los botones del tiempo.
 // El mando no guarda nada suyo: pide cosas al visor y dibuja lo que el visor le cuenta. Los mensajes están descritos en enlace_mando.js.
 import { abreCanal, limpiaSala, salaBonita, VERSION } from "./canal.js";
-const VERSION_MANDO = 4;                                             // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
+const VERSION_MANDO = 5;                                             // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
 { const q = document.getElementById("ver"); if (q) q.textContent = "v" + VERSION_MANDO; }      // a la vista en la cabecera: así se sabe qué programa tiene cargado el móvil
+// Un QR o un enlace del mando de OTRO visor (el del BMW): en vez de quedarse en esta página con su código (enlazaría, pero con las opciones cambiadas),
+// se abre la página de ese mando. Solo dentro de esta misma web.
+function saltaAOtroMando(texto) {
+  try {
+    const u = new URL(String(texto || "").trim()); if (!/^https?:$/.test(u.protocol) || !/[?&]sala=/.test(u.search) || !/\/mando\.html$/.test(u.pathname)) return false;
+    if (u.origin !== location.origin || u.pathname === location.pathname) return false;
+    let w = window; try { if (window.top !== window && window.top.location.origin === location.origin) w = window.top; } catch (err) { /* marco ajeno: se queda en esta ventana */ }
+    w.location.href = u.href; return true;      // si voy dentro del otro mando, es la ventana entera la que cambia
+  } catch (err) { return false; }
+}
 
 const P = new URLSearchParams(location.search), sala = limpiaSala(P.get("sala") || new URLSearchParams(location.hash.slice(1)).get("sala")), via = P.get("via") === "bc" ? "bc" : "peer";
 const $ = (id) => document.getElementById(id), entre = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -94,6 +104,7 @@ function pideCodigo() {
   const campo = $("codigo"), pista = $("entradaPista"), ult = ultimaSala();
   const va = (s, v) => { location.search = "?sala=" + s + (v === "bc" ? "&via=bc" : ""); };
   const entra = () => {
+    if (saltaAOtroMando(campo.value)) return;
     const q = salaDe(campo.value);
     if (q.sala.length < 8) { pista.textContent = campo.value.trim() ? "Ese código no vale: son 12 letras y cifras (o el enlace entero, con «sala=»)." : "Escribe o pega el código."; campo.focus(); return; }
     va(q.sala, q.via || (via === "bc" ? "bc" : ""));
@@ -101,7 +112,7 @@ function pideCodigo() {
   $("bEntra").addEventListener("click", entra); campo.addEventListener("keydown", (e) => { if (e.key === "Enter") entra(); }); campo.addEventListener("input", () => { pista.textContent = ""; });
   if (navigator.clipboard && navigator.clipboard.readText) {         // "Pegar": lee el portapapeles (el navegador pide permiso) y, si trae un código o un enlace buenos, conecta
     const bPega = $("bPega"); bPega.hidden = false;
-    bPega.addEventListener("click", async () => { try { const t = await navigator.clipboard.readText(); if (t) { campo.value = t.trim().slice(0, 300); if (salaDe(t).sala.length >= 8) entra(); else pista.textContent = "Lo copiado no es un código ni un enlace del mando."; } } catch (err) { pista.textContent = "El navegador no deja leer lo copiado: pégalo a mano en la casilla."; campo.focus(); } });
+    bPega.addEventListener("click", async () => { try { const t = await navigator.clipboard.readText(); if (t) { campo.value = t.trim().slice(0, 300); if (saltaAOtroMando(t)) return; if (salaDe(t).sala.length >= 8) entra(); else pista.textContent = "Lo copiado no es un código ni un enlace del mando."; } } catch (err) { pista.textContent = "El navegador no deja leer lo copiado: pégalo a mano en la casilla."; campo.focus(); } });
   }
   // "Escanear el QR": abre la cámara de atrás y, en cuanto ve el QR del visor, conecta. Lo lee el propio navegador (BarcodeDetector: Chrome y derivados en Android);
   // donde no lo trae (iPhone), el botón no sale: allí la cámara del teléfono ya lee el QR y abre esta página enlazada.
@@ -117,7 +128,7 @@ function pideCodigo() {
         video.srcObject = flujo; caja.hidden = false; await video.play();
         const lee = async () => {
           if (!flujo) return;
-          try { for (const c of await lector.detect(video)) { const q = salaDe(c.rawValue); if (q.sala.length >= 8) { cierra(); va(q.sala, q.via || (via === "bc" ? "bc" : "")); return; } } } catch (err) { /* fotograma sin leer: se prueba el siguiente */ }
+          try { for (const c of await lector.detect(video)) { if (saltaAOtroMando(c.rawValue)) { cierra(); return; } const q = salaDe(c.rawValue); if (q.sala.length >= 8) { cierra(); va(q.sala, q.via || (via === "bc" ? "bc" : "")); return; } } } catch (err) { /* fotograma sin leer: se prueba el siguiente */ }
           tLee = setTimeout(lee, 160);
         };
         lee();
@@ -141,7 +152,7 @@ function inicia() {
   let canal = null;                                                  // se abre al final, cuando todo lo demás está listo
   function alEstado(texto, si, f) {
     enlazado = si; fase = f; textoEstado = texto; document.body.classList.toggle("sinEnlace", !si);
-    if (si) { canal.manda({ t: "hola", v: VERSION, d: 1 }); luz(); guardaSala(); } else ida = 0;
+    if (si) { canal.manda({ t: "hola", v: VERSION, d: 1, app: "vial" }); luz(); guardaSala(); } else ida = 0;
     pintaEstado(); botones(); pinta();
   }
   function pintaEstado() {
@@ -153,7 +164,7 @@ function inicia() {
   const otroCodigo = () => { location.href = location.pathname + (via === "bc" ? "?via=bc" : ""); };      // vuelve a la pantalla de escribir el código
   $("bOtro").addEventListener("click", otroCodigo);
   setInterval(() => {
-    if (!canal) return; if (!canal.enlazado()) { if (via === "bc") canal.manda({ t: "hola", v: VERSION, d: 1 }); return; }
+    if (!canal) return; if (!canal.enlazado()) { if (via === "bc") canal.manda({ t: "hola", v: VERSION, d: 1, app: "vial" }); return; }
     const n = ++nPing; ecos.set(n, performance.now()); canal.manda({ t: "ping", n }, true); if (ecos.size > 20) ecos.delete(ecos.keys().next().value);
   }, 1000);
   // Que el móvil no apague la pantalla mientras el mando está abierto (si se bloquea, el enlace cae y hay que esperar a que vuelva).
@@ -161,8 +172,24 @@ function inicia() {
   document.addEventListener("visibilitychange", () => { if (enlazado) luz(); pinta(); });
 
   const lista = (x) => (Array.isArray(x) ? x : []), cosa = (x) => (x && typeof x === "object" ? x : {});
+  // LA MISMA APLICACIÓN PARA LOS DOS VISORES. Si la pantalla enlazada resulta ser la del otro visor (BMW, flycase), se abre SU mando aquí dentro,
+  // a pantalla entera, con su menú, y este se retira. Al revés lo hace el otro mando cuando el visor de educación vial le dice dónde está el suyo
+  // (campo "mando" del estado). Solo entre páginas de esta misma web.
+  const OTRO_MANDO = /\.github\.io$/.test(location.hostname) ? "/visor3d-bmw-687ff9a0/mando/mando.html" : "../mando/mando.html";
+  let otroAbierto = false;
+  function abreOtroMando(dir) {
+    if (otroAbierto) return; let u; try { u = new URL(dir || OTRO_MANDO, location.href); } catch (err) { return; }
+    if (u.origin !== location.origin || u.pathname === location.pathname) return;
+    const cola = "?sala=" + sala + (via === "bc" ? "&via=bc" : "");
+    if (window.top !== window) { try { window.top.location.replace(window.top.location.pathname + cola + "&v=" + Date.now()); } catch (err) { /* marco ajeno */ } return; }      // ya voy dentro del otro mando: que vuelva a ser él
+    otroAbierto = true; try { canal.cierra(); } catch (err) { /* ya estaba cerrado */ }
+    u.search = cola + "&v=" + Date.now();
+    const f = el("iframe", { src: u.href, allow: "camera; fullscreen; screen-wake-lock; clipboard-read; clipboard-write; geolocation", title: "Mando" });
+    f.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483647;background:#14171a"; document.body.append(f);
+  }
   function recibe(m) {
     if (!m || typeof m.t !== "string") return;
+    if (m.t === "estado" && m.esc === undefined && (m.puede || m.obj)) { abreOtroMando(); return; }      // es el visor del BMW o el del flycase
     if (m.t === "pong") { const t0 = ecos.get(m.n); if (t0) { ida = performance.now() - t0; ecos.delete(m.n); pintaEstado(); } return; }
     if (m.t === "cat") {
       cat = lista(m.escenas); versionVisor = m.v;
