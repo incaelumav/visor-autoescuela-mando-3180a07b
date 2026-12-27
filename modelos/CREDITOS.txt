@@ -13,6 +13,11 @@ duster.glb      "2011 Dacia (Renault) Duster", de razor24 (https://sketchfab.com
 peugeot_308.glb "2018 Peugeot 308", de tonielpro520 (https://sketchfab.com/tonielpro520)
                 https://sketchfab.com/3d-models/2018-peugeot-308-4676332e370b4333b76ddc9910ceae7e
 
+Furgoneta
+furgon.glb      "Mercedes-Benz Sprinter", de Savelliy 07 (https://sketchfab.com/savelliy07)
+                https://sketchfab.com/3d-models/mercedes-benz-sprinter-152f62800be34652af0545487129ca2e
+                Modificado: aligerado (menos triángulos, sin las caras que no se ven) y sin el emblema de la marca. Es la
+                furgoneta de la calle y, con vinilos y luces hechos por código, la ambulancia.
 
 Autobús
 bus_urbano.glb  "Generic Town Bus", de own.guest (https://sketchfab.com/own.guest)

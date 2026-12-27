@@ -18,7 +18,8 @@
   [hidden] { display: none !important; }
   .caja { background: var(--fondo); border: 1px solid var(--borde); border-radius: 11px; backdrop-filter: blur(6px); }
 
-  #arriba { position: absolute; left: 10px; top: 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 7px 9px; max-width: calc(100% - 350px); z-index: 5; }
+  #arriba { position: absolute; left: 10px; top: 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 7px 9px; max-width: calc(100% - 388px); z-index: 5; }
+  body:has(#panel.cerrado) #arriba { max-width: calc(100% - 60px); }
   #arriba .var.ok.on { background: #2e9d57; border-color: #2e9d57; }
   #arriba .var.mal.on { background: #cf4a3d; border-color: #cf4a3d; }
   #bEscena { display: flex; align-items: center; gap: 8px; text-align: left; padding: 4px 10px 4px 7px; max-width: min(520px, 100%); }
@@ -111,9 +112,15 @@
   #reloj { font-variant-numeric: tabular-nums; min-width: 86px; text-align: right; color: var(--suave); }
 
   #rotulos { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; }
-  .nombre { position: absolute; transform: translate(-50%, -100%); padding: 1px 7px; border-radius: 10px; font-size: 12.5px; font-weight: 600; background: rgba(10, 12, 18, .75); border: 1.5px solid #fff; white-space: nowrap; }
-  .golpe { position: absolute; transform: translate(-50%, -50%); font-weight: 800; font-size: 20px; color: #fff; background: #d93a2b; padding: 3px 12px; border-radius: 16px; box-shadow: 0 0 0 4px rgba(217, 58, 43, .35); }
-  .medida { position: absolute; transform: translate(-50%, -100%); padding: 2px 8px; border-radius: 8px; font-size: 12.5px; background: rgba(10, 12, 18, .82); border: 1.5px solid #ffd21f; white-space: nowrap; }
+  .nombre, .golpe, .medida { left: 0; top: 0; }      /* los coloca colocaRotulos() con transform */
+  .nombre::after, .golpe::after, .medida::after { content: ''; position: absolute; left: 50%; top: calc(100% + 1px); width: 1.5px; height: var(--hilo, 0); margin-left: -.75px; background: rgba(255, 255, 255, .85); box-shadow: 0 0 2px rgba(0, 0, 0, .8); }
+  .golpe::after { width: 2.5px; background: #d93a2b; }
+  .golpe::before { content: ''; position: absolute; left: 50%; bottom: 100%; width: 2.5px; height: var(--hiloA, 0); margin-left: -1.25px; background: #d93a2b; }
+  #rotulos.enGolpe .nombre { opacity: .5; }
+  #rotulos.corto .medida.freno small { display: none; }
+  .nombre { position: absolute; padding: 1px 7px; border-radius: 10px; font-size: 12.5px; font-weight: 600; background: rgba(10, 12, 18, .75); border: 1.5px solid #fff; white-space: nowrap; }
+  .golpe { z-index: 3; position: absolute; white-space: nowrap; font-weight: 800; font-size: 20px; color: #fff; background: #d93a2b; padding: 3px 12px; border-radius: 16px; box-shadow: 0 0 0 4px rgba(217, 58, 43, .35); }
+  .medida { z-index: 2; position: absolute; padding: 2px 8px; border-radius: 8px; font-size: 12.5px; background: rgba(10, 12, 18, .82); border: 1.5px solid #ffd21f; white-space: nowrap; }
   .medida.regla { font-weight: 700; color: #ffe27a; }
   .medida.freno { border-color: #ff8a5a; white-space: normal; width: max-content; max-width: 250px; }
   .medida small { display: block; color: var(--suave); font-size: 11px; line-height: 1.25; margin-top: 1px; }
@@ -135,6 +142,84 @@
     #mira { bottom: 132px; max-width: calc(100% - 20px); flex-wrap: wrap; justify-content: center; }
   }
   #error { position: absolute; inset: auto 10px 120px 10px; background: #a02a20; color: #fff; padding: 9px 12px; border-radius: 9px; display: none; z-index: 20; white-space: pre-wrap; font-size: 12.5px; }
+  /* Teléfono y táctil (27 dic): va al final para mandar sobre lo de arriba; en ordenador (1024 px o más) no se aplica */
+  @media (max-width: 760px), (max-width: 1023px) and (max-height: 480px) {
+    :root { --si: env(safe-area-inset-left, 0px); --sd: env(safe-area-inset-right, 0px); --sa: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px); }
+    body { position: fixed; inset: 0; }   /* recorta el panel plegado: si no, el teléfono cree que la página es más ancha y coloca mal los retrovisores */
+    button, select { min-height: 40px; touch-action: manipulation; }
+    select { font-size: 16px; padding: 4px 5px; }
+    #arriba { left: max(10px, var(--si)); top: max(10px, var(--sa)); max-width: calc(100% - 48px - max(10px, var(--si)) - var(--sd)); }
+    #bEscena { min-width: 0; }
+    /* las versiones, en una sola fila que se desliza con el dedo: la barra de arriba no puede comerse la escena */
+    #arriba, #variantes { scrollbar-width: none; overscroll-behavior-x: contain; } #arriba::-webkit-scrollbar, #variantes::-webkit-scrollbar { display: none; }
+    #variantes { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; } #variantes button { flex: none; white-space: nowrap; }
+    /* panel */
+    #panel { top: max(10px, var(--sa)); right: max(10px, var(--sd)); bottom: max(10px, var(--sb)); width: min(320px, calc(100% - 62px)); }
+    #panel.cerrado { transform: translateX(calc(100% + 6px + max(10px - var(--sd), 0px))); background: none; border-color: transparent; backdrop-filter: none; }
+    #panel.cerrado #panelIn { visibility: hidden; }
+    #pliega { left: -47px; top: 0; width: 40px; height: 44px; font-size: 20px; }
+    #panelIn { min-height: 0; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+    summary { padding: 10px 0; } details { padding: 1px 0; }
+    label.chk { min-height: 40px; }
+    .desf input[type=range], .aj input[type=range] { height: 40px; margin: 0; }
+    /* escenas */
+    #vEscenas { left: max(10px, var(--si)); width: calc(100% - max(10px, var(--si)) - max(10px, var(--sd))); bottom: max(10px, var(--sb)); padding: 8px; gap: 8px; grid-template-columns: minmax(170px, 30%) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+    #vEscenas .grupos, #vEscenas .lista { overscroll-behavior: contain; }
+    #vEscenas .grupo, #vEscenas .esc { min-height: 44px; }
+    #vEscenas .lista > * { flex: none; }
+    #vEscenas .fila { grid-template-columns: minmax(0, 1fr) 44px; margin: 0; }
+    /* ficha del golpe */
+    #fichaGolpe { left: max(10px, var(--si)); padding-top: 0; overscroll-behavior: contain; overflow-wrap: anywhere; }
+    #fichaGolpe .cab { position: sticky; top: 0; z-index: 1; grid-template-columns: minmax(0, 1fr) 44px; margin: 0 -12px 6px; padding: 8px 12px 6px; background: #151a23; border-bottom: 1px solid var(--borde); }
+    #fichaGolpe .dato small { white-space: normal; }
+    /* tiempo */
+    #abajo { left: max(10px, var(--si)); right: max(10px, var(--sd)); bottom: max(10px, var(--sb)); }
+    #panel.cerrado ~ #abajo { right: max(10px, var(--sd)); }
+    #tiempo button { min-width: 34px; padding: 4px; }
+    #tiempo2 button { padding: 3px 9px; }
+    #pista, #pista input, #marcas { height: 40px; } #marcas i { top: 7px; } #marcas i.mia { top: 3px; } #marcas b { top: 16px; }
+    #tiempo2 { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+    #tiempo2::-webkit-scrollbar { display: none; }
+    #tiempo2 > *, #fotos > * { flex: none; } #tiempo2 button { white-space: nowrap; } #fotos { flex-wrap: nowrap; }
+    #reloj { white-space: nowrap; }
+    #error { bottom: 200px; max-height: 40%; overflow-y: auto; }
+  }
+  /* De pie: el panel ocupa la mitad de arriba; la barra del tiempo, en dos filas para que quepa */
+  @media (max-width: 760px) and (min-height: 481px) {
+    #panel { bottom: auto; max-height: 50%; }
+    #fichaGolpe { max-height: 46%; }
+    #vEscenas { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 36%) minmax(0, 1fr); }
+    #vEscenas .grupos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: max-content; align-content: start; overflow-x: hidden; overflow-y: auto; }
+    #vEscenas .grupo { min-width: 0; max-width: none; padding: 5px 4px; font-size: 12.5px; line-height: 1.2; }
+    #vEscenas .grupo span { flex: none; max-width: 100%; overflow-wrap: break-word; }
+    #arriba { padding: 5px; } #arriba button:not(#bEscena) { padding: 4px 6px; font-size: 12.5px; } #resultado { padding: 3px 7px; font-size: 12px; }
+    #tiempo { flex-wrap: wrap; }
+    #pista { order: -2; flex: 1 1 calc(100% - 110px); } #reloj { order: -1; flex: 0 0 100px; }
+    #tiempo button { flex: 1 1 34px; }
+    #mira { bottom: calc(206px + var(--sb)); width: max-content; }
+  }
+  /* Tumbado: el panel a la derecha y la barra del tiempo se encoge para no quedar debajo */
+  @media (max-width: 1023px) and (max-height: 480px) {
+    #panel { width: min(300px, 45%); }
+    #arriba { flex-wrap: nowrap; overflow-x: auto; } #arriba > * { flex: none; white-space: nowrap; } #bEscena { max-width: 40%; } #bEscena span { white-space: normal; } #variantes { overflow: visible; max-width: none; }
+    #panel:not(.cerrado) ~ #arriba, body:has(#panel:not(.cerrado)) #arriba { max-width: calc(100% - min(300px, 45%) - 70px); }
+    #panel:not(.cerrado) ~ #abajo { right: calc(min(300px, 45%) + 8px + max(10px, var(--sd))); }
+    #fichaGolpe { width: min(420px, 50%); max-height: calc(100% - 82px); }
+    #tiempo2 { margin-top: 3px; } #abajo { padding: 4px 8px 5px; } #rotulo { margin-bottom: 2px; }
+    #mira { bottom: calc(136px + var(--sb)); flex-wrap: nowrap; }
+  }
+  /* Tableta táctil: botones más altos sin cambiar el reparto */
+  @media (pointer: coarse) and (max-width: 1023px) { button, select { min-height: 40px; } }
+#vPropios { position: absolute; left: 10px; top: 60px; z-index: 9; width: min(800px, calc(100% - 20px)); padding: 10px; overflow-y: auto; }
+#vPropios[hidden] { display: none; }
+#vEscenas .fila { display: flex; } #vEscenas .fila .esc { flex: 1; min-width: 0; } #vEscenas .fila .fav, #vEscenas .fila .cla { flex: 0 0 36px; padding: 0; }
+#vEscenas .cla { color: var(--suave); font-size: 16px; } #vEscenas .cla.on { color: #7be3a1; background: rgba(46, 157, 87, .25); }
+.ventana { position: absolute; z-index: 4; border: 2px solid #11151c; border-radius: 8px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .35), 0 4px 14px rgba(0, 0, 0, .5); display: flex; align-items: flex-start; box-sizing: border-box; pointer-events: none; }
+.ventana select { flex: 1; min-width: 0; height: 28px; min-height: 28px; padding: 1px 5px; font-size: 13px; pointer-events: auto; } .ventana button { width: 30px; height: 28px; min-height: 28px; padding: 0; font-size: 17px; pointer-events: auto; }
+#clase { margin: 0 0 6px; } #clase[hidden] { display: none; } #clase .nota { margin: 0 4px; } #cMom { font-weight: 700; background: var(--marca); color: #0b1220; } #clase button { min-height: 38px; padding: 6px 13px; } #cSale { margin-left: auto; }
+body.clase #tiempo2 { display: none; }
+@media (max-width: 760px) { #bLetra { display: none; } }
+body.grande.parada #rotulo { font-size: clamp(22px, 3.1vw, 58px); line-height: 1.22; max-height: 44vh; overflow-y: auto; }
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 </head>
@@ -147,8 +232,11 @@
   <span id="variantes" class="fila" style="margin:0"></span>
   <span id="resultado"></span>
   <button id="bGolpe" hidden title="Las cuentas del golpe: velocidades, lo que nota quien va dentro y lo que dicen la DGT y la OMS">El golpe</button>
+  <button id="bClase" title="Modo clase: solo los botones para avanzar. Las escenas se añaden con el + de la lista">Clase</button>
+  <button id="bLetra" title="Letra grande: con la escena parada, el texto se lee desde el fondo del aula">Letra grande</button>
 </div>
 <div id="fichaGolpe" class="caja" hidden></div>
+<div id="vPropios" class="caja" hidden></div>
 <div id="vEscenas" class="caja" hidden></div>
 
 <div id="panel" class="caja">
@@ -163,7 +251,7 @@
       <div class="fila sub" id="lados" hidden><button data-l="F">De frente</button><button data-l="T">Por detrás</button><button data-l="D">Lado derecho</button><button data-l="I">Lado izquierdo</button><button data-l="A">Desde arriba</button></div>
       <div class="fila sub" id="miras" hidden><button data-k="F">De frente</button><button data-k="T">Hacia atrás</button><button data-k="D">Lado derecho</button><button data-k="I">Lado izquierdo</button></div>
       <div class="fila sub" id="espejos" hidden><button data-n="izq">Izquierdo</button><button data-n="int">Interior</button><button data-n="der">Derecho</button></div>
-      <div class="fila"><button id="bFijar" title="Sigue al vehículo desde donde estás mirando ahora">Fijar posición</button></div>
+      <div class="fila"><button id="bFijar" title="Sigue al vehículo desde donde estás mirando ahora">Fijar posición</button><button id="bVentana" title="Abre una vista pequeña a la vez que la principal (dos como mucho)">+ Vista pequeña</button></div>
       <div class="nota">Vehículo elegido (también se elige pinchándolo):</div>
       <div class="fila" id="chips"></div>
       <div class="nota">Calidad de imagen (en automático se ajusta sola para que vaya fluido):</div>
@@ -193,7 +281,7 @@
     </details>
     <details open>
       <summary>Ambiente</summary>
-      <div class="fila" id="ambiente"><button data-a="dia">Día</button><button data-a="atardecer">Atardecer</button><button data-a="noche">Noche</button><button data-a="niebla">Niebla</button></div>
+      <div class="fila" id="ambiente"><button data-a="dia">Día</button><button data-a="atardecer">Atardecer</button><button data-a="noche">Noche</button><button data-a="niebla">Niebla</button><button data-a="lluvia">Lluvia</button></div>
       <div id="ajustes">
         <div class="aj"><span>Brillo</span><input type="range" min="0" max="2" step="0.05" value="1" data-k="brillo"><output></output></div>
         <div class="aj"><span>Niebla</span><input type="range" min="0" max="2" step="0.05" value="1" data-k="niebla"><output></output></div>
@@ -224,6 +312,7 @@
 <div id="mira" class="caja"><button data-k="I">◀ Izquierda</button><button data-k="F">Frente</button><button data-k="D">Derecha ▶</button><button data-k="T">Atrás</button></div>
 
 <div id="abajo" class="caja">
+  <div id="clase" class="fila" hidden><button id="cAnt" title="Vuelve al momento de antes (tecla RePág)">◂ Anterior</button><button id="cMom" title="Reproduce hasta el próximo momento y se para (tecla AvPág)">Siguiente momento ▸</button><button id="cEsc">Siguiente escena ▸▸</button><span id="claseSitio" class="nota"></span><button id="cSale" title="Salir del modo clase">×</button></div>
   <div id="rotulo"></div>
   <div id="tiempo">
     <button id="bIni" title="Al principio">⏮</button>
@@ -245,11 +334,12 @@
     <button id="bFoto" title="Deja una copia translúcida de los vehículos tal como están ahora, para ver varios momentos a la vez">◉ Captura</button>
     <span id="fotos"></span>
     <i class="sep"></i>
+    <button id="bMetros" hidden title="Los metros de reacción y de frenado, pintados en la calzada; «comparar» pone al lado, en gris, los de la otra versión">Metros de frenada</button>
     <button id="bRegla" title="Medir entre dos puntos del suelo: pincha el primero y luego el segundo">📏 Regla</button>
     <button id="bReglaQ" hidden>Quitar reglas</button>
   </div>
 </div>
 <div id="error"></div>
-<script type="module" src="app.js?v=20"></script>
+<script type="module" src="app.js?v=f2082f04b9"></script>
 </body>
 </html>

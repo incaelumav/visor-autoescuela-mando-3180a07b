@@ -1,7 +1,7 @@
 // suelo_tramo.js — el suelo de los tramos de carretera (escenas con esc.via): calzada, arcenes, líneas, mediana, ramales,
 // cunetas, señales, hitos, barreras, terreno y árboles. Hermano de suelo.js (glorietas y cruces): devuelve lo mismo.
 //
-//   import { creaSueloTramo } from './suelo_tramo.js';
+//   import { creaSueloTramo } from './suelo_tramo.js?v=f2082f04b9';
 //   const s = creaSueloTramo(geomTramo(esc.via), renderer, { calidad: 'alta' });     // g = geomTramo() de ./tramos.js
 //   escena.add(s.grupo);  await s.listo;  s.ponAmbiente('noche');  s.libera();
 //
@@ -19,7 +19,8 @@
 //
 // Las utilidades marcadas como «copia de suelo.js» son las mismas funciones de ese archivo, que no las exporta.
 import * as THREE from 'three';
-import { bandasTramo, marcasTramo } from './tramos.js';
+import { bandasTramo, marcasTramo } from './tramos.js?v=f2082f04b9';
+import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=f2082f04b9';
 
 const TAU = Math.PI * 2;
 const LIENZO = 2048;        // lado del lienzo «plano» (userData.lienzo), el que usa el mando del móvil
@@ -155,18 +156,18 @@ function creaArbol(tipo, rng) {
     rama(V3(0, -0.3, 0), V3(0.06, 1.6, 0.02), 0.27, 0.2); rama(V3(0.06, 1.6, 0.02), c0, 0.2, 0.16);
     for (const [x, y, z, rx, ry, rz, n] of [[0, 6.0, 0, 2.7, 2.3, 2.7, 60], [1.9, 5.0, 0.6, 1.7, 1.4, 1.7, 20], [-1.6, 5.2, 1.2, 1.6, 1.4, 1.6, 20], [-0.4, 5.1, -1.9, 1.7, 1.4, 1.7, 20]]) {
       rama(c0, V3(x * 0.85, y - ry * 0.25, z * 0.85), 0.11, 0.04);
-      follaje(H, rng, { n, c: [x, y, z], r: [rx, ry, rz], lado: 2.1, uv: UV_HOJA });
+      follaje(H, rng, { n: Math.round(n * 1.5), c: [x, y, z], r: [rx, ry, rz], lado: 1.65, uv: UV_HOJA });
     }
     lado = 9.4;
   } else if (tipo === 'chopo') {     // chopo de copa estrecha, unos 14 m
     rama(V3(0, -0.3, 0), V3(0.05, 4.2, 0), 0.24, 0.16); rama(V3(0.05, 4.2, 0), V3(0, 11.5, 0.05), 0.16, 0.04);
-    follaje(H, rng, { n: 86, c: [0, 8.2, 0], r: [1.45, 5.6, 1.45], lado: 1.7, uv: UV_HOJA });
+    follaje(H, rng, { n: 130, c: [0, 8.2, 0], r: [1.45, 5.6, 1.45], lado: 1.4, uv: UV_HOJA });
     lado = 14.6;
   } else {                           // pino piñonero: tronco largo y copa en parasol, unos 10 m
     const c0 = V3(0.35, 6.4, 0.1);
     rama(V3(0, -0.3, 0), V3(0.2, 3.2, 0.05), 0.26, 0.2); rama(V3(0.2, 3.2, 0.05), c0, 0.2, 0.15);
     for (const [x, z] of [[2.2, 0.4], [-1.8, 1.3], [-0.6, -2.1], [1.2, -1.6], [0.2, 1.9]]) rama(c0, V3(x, 8.1, z), 0.09, 0.03);
-    follaje(H, rng, { n: 84, c: [0.2, 8.5, 0], r: [3.7, 1.25, 3.7], lado: 1.9, uv: UV_AGUJA });
+    follaje(H, rng, { n: 126, c: [0.2, 8.5, 0], r: [3.7, 1.25, 3.7], lado: 1.6, uv: UV_AGUJA });
     lado = 10.6;
   }
   return { tronco: T.geo(), copa: H.geo(), lado };
@@ -249,14 +250,15 @@ function atlasHierba(rng) {
 }
 // ---------- copia de suelo.js: terreno ----------
 // Terreno: de lejos la hierba repetida se funde con su color medio, y un mapa de parcelas le cambia el tono.
-function sombreaTerreno(mat, U) {
+// «borde»: la misma hierba con el filo comido a mechones (atributo borde: 0 = tierra, 1 = hierba), para la tira que pisa la berma.
+function sombreaTerreno(mat, U, ligero, borde) {
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vUvW;')
-      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvUvW = uv;');
+      .replace('#include <common>', '#include <common>\nvarying vec2 vUvW;' + (borde ? '\nattribute float borde;\nvarying float vBorde;' : ''))
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvUvW = uv;' + (borde ? '\nvBorde = borde;' : ''));
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D tCampo;\nvarying vec2 vUvW;')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D tCampo;\nuniform sampler2D tDetalle;\nvarying vec2 vUvW;\n' + (borde ? 'varying float vBorde;\n' : '') + (ligero ? '#define DETALLE_LIGERO\n' : '') + GLSL_DETALLE)
       .replace('#include <map_fragment>', `#include <map_fragment>
 #ifdef USE_MAP
   vec3 mediaT = texture2D( map, vMapUv, 15.0 ).rgb;
@@ -264,23 +266,46 @@ function sombreaTerreno(mat, U) {
   float gran = dot( texture2D( map, vUvW * 0.0137 + 0.31, 2.0 ).rgb, vec3( 0.3333 ) ) / lm;
   float med = dot( texture2D( map, vUvW * 0.071 + 0.67, 1.0 ).rgb, vec3( 0.3333 ) ) / lm;
   diffuseColor.rgb = mix( diffuseColor.rgb, mediaT * diffuse, 0.8 * smoothstep( 30.0, 200.0, length( vViewPosition ) ) );
-  diffuseColor.rgb *= clamp( 1.0 + 0.8 * ( gran - 1.0 ) + 0.4 * ( med - 1.0 ), 0.8, 1.22 );
+  float lejosT = smoothstep( 90.0, 420.0, length( vViewPosition ) );           // de lejos se quita lo que se repite: en las lomas se veía una cuadrícula
+  diffuseColor.rgb *= clamp( 1.0 + 0.8 * ( gran - 1.0 ) + 0.4 * ( 1.0 - lejosT ) * ( med - 1.0 ), 0.8, 1.22 );
+#else
+  float lejosT = 0.0;
 #endif
-diffuseColor.rgb *= texture2D( tCampo, vUvW / ${CAMPO.toFixed(1)} + 0.5 ).rgb * 2.0;`);
+diffuseColor.rgb *= texture2D( tCampo, vUvW / ${CAMPO.toFixed(1)} + 0.5 ).rgb * 2.0;
+vec3 sinDetalle = diffuseColor.rgb * vec3( 0.91, 0.97, 0.84 );
+detalleCesped( diffuseColor.rgb, vUvW );
+diffuseColor.rgb = mix( diffuseColor.rgb, sinDetalle, lejosT );` + (borde ? `
+float mechon = ( texture2D( tDetalle, vUvW / 2.1 ).a - 0.5 ) * 1.5 + ( texture2D( tDetalle, vUvW / 7.3 ).g - 0.5 ) * 1.3, filo = 2.0 * vBorde - 1.0;
+diffuseColor.a *= smoothstep( 0.44, 0.58, vBorde + mechon * ( 1.0 - filo * filo * filo * filo ) );` : ''));
   };
-  mat.customProgramCacheKey = () => 'suelo-terreno';
+  mat.customProgramCacheKey = () => 'tramo-terreno-3' + (ligero ? 'l' : '') + (borde ? 'b' : '');
 }
 
 // ---------- sombreadores propios ----------
-// Asfalto: como el de suelo.js (manchas grandes que rompen la repetición y desgaste), pero sin máscara de marcas.
-function sombreaAsfalto(mat, U) {
+// Tierra de la berma: menos rojiza que la foto, con manchas de humedad y piedrecitas.
+function sombreaGrava(mat, U) {
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.tDetalle = U.tDetalle;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vUvW;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvUvW = uv;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform sampler2D tDetalle;\nvarying vec2 vUvW;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+float lumG = dot( diffuseColor.rgb, vec3( 0.3333 ) );
+diffuseColor.rgb = mix( diffuseColor.rgb, lumG * vec3( 1.1, 1.0, 0.86 ), 0.6 );
+diffuseColor.rgb *= ( 1.0 + 0.9 * ( texture2D( tDetalle, vUvW / 9.7 ).g - 0.5 ) ) * ( 1.0 + 0.9 * ( texture2D( tDetalle, vUvW / 2.2 ).r - 0.5 ) );`);
+  };
+  mat.customProgramCacheKey = () => 'tramo-grava';
+}
+// Asfalto: como el de suelo.js (manchas grandes que rompen la repetición, desgaste y el detalle de materiales_suelo.js:
+// árido, manchas y grietas), pero sin máscara de marcas. «ligero» (calidad media) lee la textura de detalle la mitad de veces.
+function sombreaAsfalto(mat, U, ligero) {
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec2 uvM;\nvarying vec2 vUvM;\nvarying vec2 vUvW;')
       .replace('#include <uv_vertex>', '#include <uv_vertex>\nvUvM = uvM;\nvUvW = uv;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D tDesgaste;\nuniform float uHumedo;\nvarying vec2 vUvM;\nvarying vec2 vUvW;')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D tDesgaste;\nuniform sampler2D tDetalle;\nuniform float uHumedo;\nvarying vec2 vUvM;\nvarying vec2 vUvW;\n' + (ligero ? '#define DETALLE_LIGERO\n' : '') + GLSL_DETALLE)
       .replace('#include <map_fragment>', `#include <map_fragment>
 vec4 dg = texture2D( tDesgaste, vUvM );
 #ifdef USE_MAP
@@ -290,28 +315,64 @@ vec4 dg = texture2D( tDesgaste, vUvM );
   diffuseColor.rgb *= clamp( 1.0 + 0.6 * ( gran - 1.0 ) + 0.3 * ( med - 1.0 ), 0.86, 1.14 );
 #endif
 diffuseColor.rgb *= dg.r * 2.0;
+float granoD, grietaD; detalleAsfalto( diffuseColor.rgb, vUvW, granoD, grietaD );
+diffuseColor.rgb = mix( diffuseColor.rgb, dot( diffuseColor.rgb, vec3( 0.3333 ) ) * vec3( 0.97, 1.0, 1.05 ), 0.65 );      // la foto del asfalto tira a marrón
 diffuseColor.rgb *= 1.0 - 0.3 * uHumedo;`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-roughnessFactor = clamp( roughnessFactor + ( dg.g - 0.5 ) * 0.9 - uHumedo * 0.55, 0.07, 1.0 );`);
+roughnessFactor = clamp( roughnessFactor + ( dg.g - 0.5 ) * 0.9 + granoD * 0.2 - uHumedo * 0.55, 0.07, 1.0 );`);
   };
-  mat.customProgramCacheKey = () => 'tramo-asfalto';
+  mat.customProgramCacheKey = () => 'tramo-asfalto-3' + (ligero ? 'l' : '');
 }
-// Pintura: color liso por vértice; salta donde el árido del asfalto sobresale (se le pasa la misma textura del asfalto).
-function sombreaPintura(mat, U) {
+// Pintura: color liso por vértice; salta donde el árido del asfalto sobresale (se le pasa la misma textura del asfalto) y se
+// desconcha a trozos (pinturaGastada de materiales_suelo.js; los uv del vértice van en metros del plano).
+function sombreaPintura(mat, U, ligero) {
   mat.onBeforeCompile = sh => {
-    sh.uniforms.uHumedo = U.uHumedo;
+    sh.uniforms.uHumedo = U.uHumedo; sh.uniforms.tDetalle = U.tDetalle;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vUvW;')
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvUvW = uv;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uHumedo;')
+      .replace('#include <common>', '#include <common>\nuniform float uHumedo;\nuniform sampler2D tDetalle;\nvarying vec2 vUvW;\n' + (ligero ? '#define DETALLE_LIGERO\n' : '') + GLSL_DETALLE)
       .replace('#include <map_fragment>', `float grano = 1.0;
 #ifdef USE_MAP
   float lmP = dot( texture2D( map, vMapUv, 15.0 ).rgb, vec3( 0.3333 ) ) + 1e-4;
   grano = dot( texture2D( map, vMapUv ).rgb, vec3( 0.3333 ) ) / lmP;
 #endif
 float mk = ( 1.0 - 0.75 * smoothstep( 1.12, 1.6, grano ) ) * ( 1.0 - 0.3 * smoothstep( 0.86, 0.6, grano ) );
-diffuseColor.rgb *= ( 0.86 + 0.14 * grano ) * ( 1.0 - 0.3 * uHumedo );
+mk = pinturaGastada( mk, vUvW, 0.85 );
+float aridoP = texture2D( tDetalle, vUvW / 1.43 ).r - 0.5;                // el mismo árido del asfalto, que asoma bajo la pintura
+diffuseColor.rgb *= ( 0.86 + 0.14 * grano ) * ( 1.0 + 0.3 * aridoP ) * ( 1.0 - 0.3 * uHumedo );
 diffuseColor.a *= mk;`);
   };
-  mat.customProgramCacheKey = () => 'tramo-pintura';
+  mat.customProgramCacheKey = () => 'tramo-pintura-2' + (ligero ? 'l' : '');
+}
+
+// ---------- copia de suelo.js: hojas y sombra de las copas ----------
+// Hojas: la normal «hinchada» vale para las dos caras (three le da la vuelta en la de atrás y salían tarjetas negras),
+// y la hoja deja pasar algo de luz.
+function sombreaHojas(mat) {
+  mat.onBeforeCompile = sh => {
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize( vNormal );\nnonPerturbedNormal = normal;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 1.25;');
+  };
+  mat.customProgramCacheKey = () => 'tramo-hojas';
+}
+// Sombra de las copas: con claros por los que pasa el sol (si no, cada árbol da una mancha maciza). Los claros se
+// calculan en el plano que ve el sol, así atraviesan la copa entera.
+function materialSombraCopas() {
+  const mat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  mat.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSol;').replace('#include <project_vertex>', '#include <project_vertex>\nvSol = mvPosition.xy;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+varying vec2 vSol;
+float azS( vec2 p ) { p = fract( p * vec2( 0.1031, 0.1137 ) ); p += dot( p, p.yx + 33.33 ); return fract( ( p.x + p.y ) * p.x * 7.13 ); }
+float ruS( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( azS( i ), azS( i + vec2( 1.0, 0.0 ) ), f.x ), mix( azS( i + vec2( 0.0, 1.0 ) ), azS( i + vec2( 1.0, 1.0 ) ), f.x ), f.y ); }`)
+      .replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\nif ( ruS( vSol * 1.5 ) * 0.55 + ruS( vSol * 4.1 + 7.0 ) * 0.45 < 0.42 ) discard;');
+  };
+  mat.customProgramCacheKey = () => 'tramo-sombra-copas';
+  return mat;
 }
 
 // ---------- desgaste del asfalto ----------
@@ -418,6 +479,19 @@ function dibujaSenal(x, tipo, texto, obra) {
     peligro(); x.strokeStyle = x.fillStyle = NEGRO; x.lineWidth = 10; x.beginPath(); x.moveTo(204, 402); x.lineTo(204, 288); x.stroke();
     x.beginPath(); x.moveTo(204, 282); x.lineTo(316, 300); x.lineTo(316, 326); x.lineTo(204, 338); x.closePath(); x.fill();
     x.fillStyle = B; x.fillRect(236, 280, 14, 62); x.fillRect(278, 286, 14, 50);
+  } else if (tipo === 'P-19') {                                    // pavimento deslizante: un coche visto por detrás, torcido, y las dos huellas que deja al patinar
+    peligro(); x.save(); x.translate(254, 282); x.rotate(0.5); coche(0, 0, 0.95, NEGRO); x.restore();
+    x.strokeStyle = NEGRO; x.lineWidth = 9; x.lineJoin = 'round';
+    x.beginPath(); x.moveTo(190, 312); x.bezierCurveTo(168, 322, 222, 340, 214, 366); x.quadraticCurveTo(212, 378, 196, 378); x.lineTo(160, 378); x.stroke();
+    x.beginPath(); x.moveTo(222, 338); x.bezierCurveTo(262, 326, 262, 352, 292, 362); x.quadraticCurveTo(302, 366, 300, 388); x.stroke(); x.lineJoin = 'miter';
+  } else if (tipo === 'P-23' || tipo === 'P-24') {                 // paso de animales: domésticos o ganado (una vaca) y en libertad (un ciervo que salta); los dos miran a la izquierda
+    peligro(); x.fillStyle = NEGRO;
+    const silueta = (pts, ox, oy, k, X0, Y0) => { x.beginPath(); pts.forEach(([X, Y], i) => { const a = ox + (X - X0) * k, b = oy + (Y - Y0) * k; i ? x.lineTo(a, b) : x.moveTo(a, b); }); x.closePath(); x.fill(); };
+    if (tipo === 'P-23') silueta([[397, 657], [402, 668], [409, 669], [413, 656], [417, 671], [438, 679], [470, 686], [548, 685], [562, 683], [566, 696], [570, 730], [573, 745], [567, 752], [563, 742], [561, 755], [556, 772], [553, 785], [536, 785], [538, 768], [531, 758], [524, 764], [515, 758], [512, 750], [468, 750], [464, 762], [466, 785], [446, 785], [444, 752], [436, 738], [428, 718], [418, 712], [401, 713], [393, 706], [396, 694], [399, 684], [398, 672]], 186, 296, 0.8, 393, 655);
+    else {
+      silueta([[470, 598], [457, 592], [444, 588], [428, 590], [410, 593], [408, 601], [420, 611], [427, 626], [432, 646], [430, 672], [388, 677], [385, 684], [392, 694], [406, 699], [412, 716], [431, 722], [429, 707], [417, 701], [442, 700], [490, 712], [503, 720], [520, 735], [540, 747], [558, 772], [574, 789], [580, 776], [569, 764], [556, 738], [546, 714], [552, 700], [544, 682], [500, 668], [472, 652], [462, 628], [462, 606]], 195, 254, 0.62, 385, 555);
+      silueta([[462, 596], [459, 566], [466, 561], [476, 574], [489, 567], [495, 555], [493, 588], [480, 592], [470, 598]], 195, 254, 0.62, 385, 555);
+    }
   } else if (tipo === 'P-50') { peligro(); x.fillStyle = NEGRO; x.beginPath(); x.roundRect(244, 256, 24, 96, 8); x.fill(); x.beginPath(); x.arc(256, 384, 14, 0, TAU); x.fill(); }
   else if (tipo === 'S-13') { cuadro(); x.fillStyle = B; x.beginPath(); x.moveTo(256, 84); x.lineTo(424, 410); x.lineTo(88, 410); x.closePath(); x.fill(); peaton(256, 318, 1.25, NEGRO); x.fillStyle = NEGRO; for (let k = -3; k <= 3; k++) x.fillRect(246 + k * 34, 372, 18, 24); }
   else if (tipo === 'S-19') {                                    // parada de autobuses
@@ -512,12 +586,14 @@ export function creaSueloTramo(g, renderer, op = {}) {
   // --- materiales (con colores lisos hasta que llegan las texturas) ---
   const humedoBase = g.firme === 'mojado' ? 0.45 : g.firme === 'nieve' || g.firme === 'hielo' ? 0.3 : 0;
   const U = { tDesgaste: { value: texDatos(new Uint8Array([128, 128, 255, 255]), 1, 1, THREE.RGBAFormat) }, uHumedo: { value: humedoBase } };
-  const UT = { tCampo: { value: texDatos(new Uint8Array([128, 128, 128, 255]), 1, 1, THREE.RGBAFormat) } };
+  const tDetalle = { value: guarda(texturaDetalle(alta ? 1024 : 512, anis)) }; U.tDetalle = tDetalle;      // una sola textura de detalle para asfalto, pintura y terreno (se libera con las demás)
+  const UT = { tDetalle, tCampo: { value: texDatos(new Uint8Array([128, 128, 128, 255]), 1, 1, THREE.RGBAFormat) } };
   const M = {
     asfalto: std({ color: 0x5b5b5c, roughness: 0.9 }),
     pintura: std({ color: 0xffffff, vertexColors: true, roughness: 0.62, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     bici: std({ color: 0x8a3b30, roughness: 0.88, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
     terreno: std({ color: 0x6d7244 }),
+    hierbaBorde: std({ color: 0x6d7244, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),   // hierba que se mete en la berma
     bordillo: std({ color: 0xa9a8a0, roughness: 0.86 }),
     adoquin: std({ color: 0x8c8780, roughness: 0.9 }),
     grava: std({ color: 0x8b8370 }),
@@ -533,7 +609,10 @@ export function creaSueloTramo(g, renderer, op = {}) {
     cartel: std({ color: 0xffffff, alphaTest: 0.5, vertexColors: true }),
     hierbajo: std({ color: 0xffffff, alphaTest: 0.4 }),
   };
-  sombreaAsfalto(M.asfalto, U); sombreaPintura(M.pintura, U); sombreaTerreno(M.terreno, UT);
+  sombreaAsfalto(M.asfalto, U, !alta); sombreaPintura(M.pintura, U, !alta); sombreaTerreno(M.terreno, UT, !alta); sombreaTerreno(M.hierbaBorde, UT, !alta, true); sombreaGrava(M.grava, UT); sombreaHojas(M.hojas); M.sombraCopas = materialSombraCopas();
+
+  // hormigón prefabricado con sus juntas (el de los bordillos de suelo.js): solo si hay aceras o algún muro
+  if (urb || g.obstaculos.some(o => o.tipo === 'muro')) { M.bordillo.map = texLienzo(lienzoBordillo(null, azar(5)), true); M.bordillo.color.set(0xffffff); }
 
   // --- por dónde va cada cosa ---
   const LV = L + 160;                                    // hasta dónde se dibuja la vía: los últimos 160 m se meten en la loma del fondo
@@ -609,7 +688,9 @@ export function creaSueloTramo(g, renderer, op = {}) {
       else if (b.mat === 'bici') rejilla(Abi, est(u0, u1), u => [[b.a(u), 0.002], [b.b(u), 0.002]]);
       else if (b.mat === 'acera') {                      // bordillo de 14 cm y losa
         const izq = b.a(0) + b.b(0) > 0;                 // la acera del lado de lat positiva
-        rejilla(Abo, est(u0, u1), u => (izq ? [[b.a(u), 0], [b.a(u) + 0.035, 0.14], [b.a(u) + 0.25, 0.14]] : [[b.b(u) - 0.25, 0.14], [b.b(u) - 0.035, 0.14], [b.b(u), 0]]));
+        const usB = est(u0, u1), iB = Abo.n;
+        rejilla(Abo, usB, u => (izq ? [[b.a(u), 0], [b.a(u) + 0.035, 0.14], [b.a(u) + 0.25, 0.14]] : [[b.b(u) - 0.25, 0.14], [b.b(u) - 0.035, 0.14], [b.b(u), 0]]));
+        usB.forEach((u, i) => [0, 0.6, 1].forEach((v, k) => { const j = iB + i * 3 + (izq ? k : 2 - k); Abo.uv[j * 2] = u / 2; Abo.uv[j * 2 + 1] = v; }));      // la textura, a lo largo del bordillo
         rejilla(Aac, est(u0, u1), u => (izq ? [[b.a(u) + 0.25, 0.14], [b.b(u), 0.14]] : [[b.a(u), 0.14], [b.b(u) - 0.25, 0.14]]));
       } else if (b.mat === 'mediana') {                  // mediana: franja de tierra algo hundida, con grava en los bordes
         const an = b.b(0) - b.a(0), gr = Math.min(0.5, an / 4);
@@ -628,13 +709,22 @@ export function creaSueloTramo(g, renderer, op = {}) {
   {
     const Ag = new Acu(), At = new Acu(), us = est(-LV, LV);
     for (const s of [1, -1]) {
-      const fila = (u, k0, k1) => { const f = fuera(u, s), hT = altoTalud(u, s), F = []; for (let k = k0; k <= k1; k++) F.push([-s * (f + PD[k]), altoFranjaK(u, s, k, hT)]); return s > 0 ? F.reverse() : F; };
+      const fila = (u, k0, k1) => { const f = fuera(u, s), hT = altoTalud(u, s), F = []; for (let k = k0; k <= k1; k++) F.push([-s * (f + PD[k]), altoFranjaK(u, s, k, hT)]); if (g.relieve && k1 === PD.length - 1) F.push([-s * (f + PD[k1] + 2), BASE - 0.6]); return s > 0 ? F.reverse() : F; };      // con relieve, un faldón que se mete bajo el terreno: tapa la rendija entre las franjas y las celdas grandes del terreno
       rejilla(Ag, us, u => fila(u, 0, 1));
       rejilla(At, us, u => fila(u, 1, PD.length - 1));
     }
     for (const r of ramales) rejilla(At, est(r.u0, r.u1), u => { const a = g.pavDer(u, 1), b = Math.max(a, r.tierra(u)), hueco = b - a; return [[-b, 0], [-(a + b) / 2, -0.14 * Math.min(1, hueco / 5)], [-a, 0]]; });
     malla(conNormales(Ag.geo()), M.grava, 'berma');
     malla(conNormales(At.geo()), M.terreno, 'cuneta', false);
+    // la hierba no acaba en línea recta: una tira de 1 m que se mete en la berma a mechones
+    const Ab = new Acu(), bordes = [], DB = [0.3, 1.2, 1.35];
+    for (const s of [1, -1]) {
+      rejilla(Ab, us, u => { const f = fuera(u, s), F = DB.map(d => [-s * (f + d), altoFranja(u, s, d) + 0.012]); return s > 0 ? F.reverse() : F; });
+      const B3 = DB.map(d => (d - DB[0]) / (DB[2] - DB[0])); if (s > 0) B3.reverse();
+      for (let i = 0; i < us.length; i++) bordes.push(...B3);
+    }
+    const geoB = conNormales(Ab.geo()); geoB.setAttribute('borde', new THREE.Float32BufferAttribute(bordes, 1));
+    malla(geoB, M.hierbaBorde, 'borde-hierba');
   }
 
   // --- 3. terreno: malla alineada con el plano; llano junto a la vía y con lomas lejos ---
@@ -697,6 +787,8 @@ export function creaSueloTramo(g, renderer, op = {}) {
   }
 
   // --- 5. señales, paneles de curva, hitos y barreras ---
+  // obstáculo plantado por fuera de una curva: en ese lado no se pone barrera (el coche que se sale la atravesaría) ni, cerca de él, panel ni hito
+  const conObstaculo = (u, s, m) => g.obstaculos.some(o => o.lat * -s > fuera(o.u, s) && Math.abs(o.u - u) < m);
   const postes = [];   // matrices de los postes (cilindro de 1 m de alto y 35 mm de radio)
   {
     // casillas del atlas: se van pintando según hacen falta
@@ -745,7 +837,7 @@ export function creaSueloTramo(g, renderer, op = {}) {
       if (q.radio > 350) continue;
       const sF = q.lado === 'izq' ? 1 : -1, c = casilla('panel', '', true), largo = q.u1 - q.u0;      // sF = lado de fuera de la curva
       for (const s of [1, -1]) for (const f of (largo > 90 ? [0.25, 0.5, 0.75] : [0.35, 0.65])) {
-        const u = q.u0 + largo * (s > 0 ? f : 1 - f) + s * 6, d = 1.6, p = g.xy(u, -sF * (fuera(u, sF) + d));
+        const u = q.u0 + largo * (s > 0 ? f : 1 - f) + s * 6, d = 1.6; if (conObstaculo(u, sF, 22)) continue; const p = g.xy(u, -sF * (fuera(u, sF) + d));
         // el galón apunta hacia donde tuerce la carretera para quien lo mira: el dibujo apunta a su derecha; si tuerce a la izquierda, en espejo
         const tuerceIzq = (q.lado === 'izq') === (s > 0);
         senal(p[0], p[1], [-s * Math.cos(p[2]), -s * Math.sin(p[2])], [{ c, y: 1.0, an: 1.6, al: 0.4, espejo: tuerceIzq }], [[-0.55, 1.15], [0.55, 1.15]], altoFranja(u, sF, d) - 0.02);
@@ -759,7 +851,7 @@ export function creaSueloTramo(g, renderer, op = {}) {
     const A = new Acu(true), BLANCO = [0.9, 0.9, 0.88], NEGRO = [0.02, 0.02, 0.02], AMBAR = [0.9, 0.42, 0.02], CLARO = [0.95, 0.95, 0.95], VERDE = [0.02, 0.2, 0.06];
     const pieza = (p, giro, dx, dy, dz, sx, sy, sz, c, base) => { A.c = c; const co = Math.cos(giro), si = Math.sin(giro); caja(A, p[0] + dx * co + dz * si, base + dy, -p[1] - dx * si + dz * co, sx, sy, sz, giro); };
     if (!urb) for (let u = -Math.floor(L / 50) * 50; u <= L; u += 50) for (const s of [1, -1]) {
-      const d = 0.5, p = g.xy(u, -s * (fuera(u, s) + d)), base = altoFranja(u, s, d) - 0.05;
+      if (conObstaculo(u, s, 22)) continue; const d = 0.5, p = g.xy(u, -s * (fuera(u, s) + d)), base = altoFranja(u, s, d) - 0.05;
       // giro: la cara de delante (z local positiva) mira a quien llega en el sentido s
       const hx = -s * Math.cos(p[2]), hy = -s * Math.sin(p[2]), giro = Math.atan2(hx, -hy);
       pieza(p, giro, 0, 0.55, 0, 0.12, 1.1, 0.05, BLANCO, base);
@@ -790,7 +882,7 @@ export function creaSueloTramo(g, renderer, op = {}) {
       for (const u of us) { const p = g.xy(u, latF(u) - cara * 0.07); postes.push(new THREE.Matrix4().makeScale(1.5, 0.76 + 0.3, 1.5).setPosition(p[0], h0 - 0.3, -p[1])); }
     };
     if (auto && lat0 - g.arcenIzq > 0.4) { bionda(() => 0.13, -L, L, 1, -0.1); bionda(() => -0.13, -L, L, -1, -0.1); }
-    for (const q of g.curvas) if (q.radio <= 350) { const sF = q.lado === 'izq' ? 1 : -1; bionda(u => -sF * (fuera(u, sF) + 0.75), q.u0 - 16, q.u1 + 16, sF, -0.03); }
+    for (const q of g.curvas) if (q.radio <= 350) { const sF = q.lado === 'izq' ? 1 : -1; if (conObstaculo((q.u0 + q.u1) / 2, sF, (q.u1 - q.u0) / 2 + 16)) continue; bionda(u => -sF * (fuera(u, sF) + 0.75), q.u0 - 16, q.u1 + 16, sF, -0.03); }
     if (auto) for (const [u0, u1, s] of [[240, 440, 1], [-560, -330, -1], [520, 760, -1], [-900, -640, 1]]) {
       if (s > 0 && ramales.some(r => r.u1 > u0 - 30 && r.u0 < u1 + 30)) continue;
       bionda(u => -s * (fuera(u, s) + 0.75), u0, u1, s, -0.03);
@@ -862,14 +954,36 @@ export function creaSueloTramo(g, renderer, op = {}) {
     }
   }
 
+  // 5g. obstáculos fijos (via.obstaculos): muro, bolardo y quitamiedos, con los mismos materiales que lo demás (hormigón del bordillo y
+  // metal de las farolas). La farola va con las demás farolas (6) y el árbol, con el arbolado (7). Son los rectángulos contra los que choca la simulación.
+  if (g.obstaculos && g.obstaculos.length) {
+    const Ame = new Acu(true), Amu = new Acu(), giroDe = h => Math.atan2(Math.cos(h), -Math.sin(h)), GRIS = [0.16, 0.17, 0.18], GALV = [0.56, 0.58, 0.6], CLARO = [0.82, 0.82, 0.8];
+    for (const o of g.obstaculos) for (const q of o.piezas) {
+      const x = q.x, z = -q.y, gi = giroDe(q.h);
+      if (o.tipo === 'muro') { const j0 = Amu.n; caja(Amu, x, 0.4, z, q.W, 1.4, q.L + 0.02, gi); caja(Amu, x, 1.14, z, q.W + 0.1, 0.09, q.L + 0.02, gi); for (let j = j0; j < Amu.n; j++) Amu.uv[j * 2] *= q.L / 2; }      // murete de hormigón con su albardilla
+      else if (o.tipo === 'quitamiedos') { Ame.c = GALV; caja(Ame, x, 0.6, z, 0.07, 0.31, q.L + 0.02, gi); caja(Ame, x, 0.2, z, 0.1, 0.9, 0.12, gi); }
+      else if (o.tipo === 'bolardo') {                                       // bolardo de fundición con la banda clara
+        Ame.c = GRIS; cil(Ame, V3(x, -0.1, z), V3(x, 0.86, z), 0.1, 0.09, 14, true); Ame.suma(new THREE.SphereGeometry(0.095, 12, 6), new THREE.Matrix4().setPosition(x, 0.86, z));
+        Ame.c = CLARO; cil(Ame, V3(x, 0.6, z), V3(x, 0.72, z), 0.103, 0.101, 14);
+      }
+    }
+    if (Amu.n) malla(Amu.geo(), M.bordillo, 'obstaculos-muro', true);
+    if (Ame.n) malla(Ame.geo(), M.farola, 'obstaculos-metal', true);
+  }
+
   // --- 6. farolas: solo donde las habría (enlaces de autovía y calles); pocas, porque cada una lleva una luz ---
   const farolas = [];
   {
     const A = new Acu(true), Lz = new Acu(), GALV = [0.56, 0.58, 0.6], GRIS = [0.16, 0.17, 0.18], sitios = [];   // [u, s]
     if (urb) for (const u of [-75, -25, 25, 75]) sitios.push([u, u % 50 === 25 ? 1 : -1]);
     else for (const r of ramales) { const d = r.acel ? -1 : 1; for (const k of [-0.6, 0.4, 1.4]) sitios.push([r.uN + d * k * 36, 1]); }
-    for (const [u, s] of sitios.slice(0, 6)) {
-      const d = urb ? -g.acera + 0.5 : 1.7, p = g.xy(u, -s * (fuera(u, s) + d)), h0 = urb ? hAcera : altoFranja(u, s, d) - 0.05;
+    const puestos = sitios.slice(0, 6).map(([u, s]) => { const d = urb ? -g.acera + 0.5 : 1.7; return [g.xy(u, -s * (fuera(u, s) + d)), s, urb ? hAcera : altoFranja(u, s, d) - 0.05]; });
+    // farolas-obstáculo (via.obstaculos): la misma farola, plantada justo donde choca la simulación
+    for (const o of g.obstaculos || []) if (o.tipo === 'farola') for (const q of o.piezas) {
+      const sL = o.lat < 0 ? 1 : -1, d = Math.abs(o.lat) - fuera(q.u, sL);
+      puestos.push([[q.x, q.y, q.h], sL, d > 0 ? altoFranja(q.u, sL, Math.min(d, PD[PD.length - 1])) - 0.05 : 0]);
+    }
+    for (const [p, s, h0] of puestos) {
       const dx = Math.sin(p[2]) * -s, dy = -Math.cos(p[2]) * -s;                               // hacia la calzada
       const m = new THREE.Matrix4().makeRotationY(Math.atan2(dy, dx)).setPosition(p[0], h0, -p[1]), i0 = A.n, j0 = Lz.n;
       A.c = GALV;
@@ -925,6 +1039,21 @@ export function creaSueloTramo(g, renderer, op = {}) {
     // 7e. matas bajas por el campo (menos de 0,9 m: no tapan a nadie)
     for (let i = 0, nM = alta ? 260 : 110; i < nM; i++) { const s = rng() < 0.5 ? 1 : -1, u = (rng() * 2 - 1) * (CERCA3D + 40), d = 4.5 + rng() * 110; matas.push([u, s, d, 0.6 + rng() * 0.7, 0.45 + rng() * 0.4]); }
   }
+  // En el puente de un carril no se planta nada dentro del río (ni tan cerca de la orilla que la copa quede encima del agua).
+  const enRio = g.estrecho && g.estrecho.puente ? (x, y, m) => { const q = g.ulDe(x, y); return q[1] < 92 + m && q[0] > g.estrecho.u0 + 1.5 - m && q[0] < g.estrecho.u1 - 1.5 + m; } : null;
+  const sinRio = (L, f) => { const q = L.filter(f); L.length = 0; L.push(...q); };
+  if (enRio) {
+    for (const t in arboles) sinRio(arboles[t], a => !enRio(a.x, a.y, 3.5));
+    sinRio(lejanos, a => !enRio(a.x, a.y, 3.5)); sinRio(matas, m => !(m[0] > g.estrecho.u0 + 0.5 && m[0] < g.estrecho.u1 - 0.5));
+  }
+  // árboles-obstáculo (via.obstaculos de tipo 'arbol'): de la misma familia que el arbolado (plátano de carretera, o la «especie» que diga
+  // la escena: 'redondo' | 'chopo' | 'pino'), con el tronco justo donde choca la simulación. No gasta el azar de lo demás.
+  { const rO = azar(53);
+    for (const o of g.obstaculos || []) if (o.tipo === 'arbol') for (const q of o.piezas) {
+      const t = arboles[o.especie] ? o.especie : 'redondo', sL = o.lat < 0 ? 1 : -1, d = Math.abs(o.lat) - fuera(q.u, sL);
+      arboles[t].push({ t, x: q.x, y: q.y, s: 1.1, giro: rO() * TAU, c: [0.62, 0.78, 0.5], suelo: d <= 0 ? 0 : d < PD[PD.length - 1] ? altoFranja(q.u, sL, d) - 0.05 : alturaT(q.x, q.y) - 0.05 });
+    }
+  }
   const especies = {}, vegetales = new THREE.Group(); vegetales.name = 'vegetacion'; vegetales.visible = false; grupo.add(vegetales);
   {
     const mt = new THREE.Matrix4(), qt = new THREE.Quaternion(), col = new THREE.Color(), rA = azar(31);
@@ -936,7 +1065,7 @@ export function creaSueloTramo(g, renderer, op = {}) {
         mt.compose(V3(a.x, a.suelo, -a.y), qt.setFromAxisAngle(ARRIBA, a.giro), V3(a.s, a.s * (0.92 + (i % 5) * 0.04), a.s));
         tr.setMatrixAt(i, mt); co.setMatrixAt(i, mt); co.setColorAt(i, col.setRGB(a.c[0], a.c[1], a.c[2]));
       });
-      tr.name = 'troncos-' + t; co.name = 'copas-' + t; tr.castShadow = co.castShadow = true; tr.receiveShadow = co.receiveShadow = true;
+      tr.name = 'troncos-' + t; co.name = 'copas-' + t; tr.castShadow = co.castShadow = true; co.customDepthMaterial = M.sombraCopas; tr.receiveShadow = co.receiveShadow = true;
       vegetales.add(tr, co);
     }
     // mata: se ajusta para que mida 1 de alto y 1 de radio; así la escala de cada una es su tamaño en metros
@@ -965,11 +1094,12 @@ export function creaSueloTramo(g, renderer, op = {}) {
     for (const s of [1, -1]) for (let u = -HASTA + rH() * paso; u < HASTA; u += paso * (0.5 + rH())) { const d = (urb ? 0.3 : 0.9) + rH() * rH() * 7, p = g.xy(u, -s * (fuera(u, s) + d)); Ls.push([p[0], p[1], altoFranja(u, s, d)]); }
     for (const r of ramales) for (let u = Math.max(r.u0, -HASTA); u < Math.min(r.u1, HASTA); u += paso * (0.5 + rH())) { const a = g.pavDer(u, 1), b = r.tierra(u); if (b - a < 2.4) continue; const p = g.xy(u, -(a + 0.9 + rH() * (b - a - 1.8))); Ls.push([p[0], p[1], -0.08]); }
     for (let i = 0, nS = alta ? 700 : 250; i < nS; i++) { const s = rH() < 0.5 ? 1 : -1, u = (rH() * 2 - 1) * HASTA, d = 8 + rH() * 120, p = g.xy(u, -s * (fuera(u, s) + d)); if (!ramales.some(r => u > r.u0 && u < r.u1 && s > 0 && d < 30)) Ls.push([p[0], p[1], d < 22 ? altoFranja(u, s, d) : alturaT(p[0], p[1])]); }
+    if (enRio) sinRio(Ls, q => !enRio(q[0], q[1], 0.4));
     const im = new THREE.InstancedMesh(A.geo(), M.hierbajo, Ls.length), mt = new THREE.Matrix4(), qt = new THREE.Quaternion(), col = new THREE.Color();
     Ls.forEach(([x, y, h], i) => {
       const s = 0.6 + rH() * 0.7, v = rH();
       mt.compose(V3(x, h - 0.02, -y), qt.setFromAxisAngle(ARRIBA, rH() * TAU), V3(s, 0.24 + rH() * 0.26, s)); im.setMatrixAt(i, mt);
-      im.setColorAt(i, col.setRGB(0.62 + v * 0.3, 0.66 + v * 0.26, 0.5 + v * 0.2));
+      im.setColorAt(i, col.setRGB(0.48 + v * 0.27, 0.58 + v * 0.24, 0.38 + v * 0.17));
     });
     im.name = 'hierbajos'; im.receiveShadow = true; vegetales.add(im);
   }
@@ -1021,7 +1151,7 @@ export function creaSueloTramo(g, renderer, op = {}) {
   function ponAmbiente(amb) {
     const a = amb === 'noche' || amb === 'niebla' ? amb : 'dia';
     M.lente.emissiveIntensity = a === 'noche' ? 6 : a === 'niebla' ? 1.2 : 0;
-    U.uHumedo.value = Math.max(humedoBase, a === 'niebla' ? 0.5 : 0);
+    U.uHumedo.value = Math.max(humedoBase, amb === 'lluvia' ? 1 : a === 'niebla' ? 0.5 : 0);
   }
   // semáforos de obra: cada uno enseña lo que le toca a su sentido en el segundo t (g.luzObra)
   function ponTiempo(t) {
@@ -1053,7 +1183,9 @@ export function creaSueloTramo(g, renderer, op = {}) {
       if (!t) return;                                    // la pintura lleva la misma textura: salta donde el árido sobresale
       M.pintura.map = t.d; if (t.n) { M.pintura.normalMap = t.n; M.pintura.normalScale.set(0.7, 0.7); } M.pintura.needsUpdate = true;
     }));
-    tareas.push(viste(M.terreno, 'grass_ground', '1k', 2.5, 0xd2f09e, false, 0.9));
+    tareas.push(viste(M.terreno, 'grass_ground', '1k', 2.5, 0xc6ea9a, false, 0.9).then(t => {
+      if (!t) return; const m = M.hierbaBorde; m.map = t.d; m.normalMap = t.n; m.normalScale.copy(M.terreno.normalScale); m.color.copy(M.terreno.color); m.needsUpdate = true;
+    }));
     tareas.push(viste(M.grava, 'gravelly_sand', '1k', 2.4, 0xb9c0c6, false, 1));
     if (urb) tareas.push(viste(M.adoquin, 'rectangular_paving', '1k', 2, 0xe2e6ee, false, 1));
     tareas.push(viste(M.corteza, 'bark_brown_02', '1k', 1, 0xb0a79c, false, 1).then(t => { if (t) { t.d.repeat.set(1, 1 / 1.6); t.n.repeat.set(1, 1 / 1.6); } }));
@@ -1117,7 +1249,36 @@ export function creaSueloTramo(g, renderer, op = {}) {
     M.cartel.map = rt.texture; M.cartel.needsUpdate = true;
     malla(A.geo(), M.cartel, 'arboles-lejanos', false, false);
   }
-  const listo = despues().catch(e => console.error('suelo_tramo.js:', e));
+  // --- relieve: cuando la vía tiene cuesta o cambio de rasante (g.relieve), todo lo construido se sube a la altura de la calzada
+  //     en su sitio. En una vía llana no hace nada. Se llama al acabar lo inmediato y otra vez al acabar lo que llega después. ---
+  let farolasSubidas = false;
+  function subeTodo() {
+    if (!g.relieve) return;
+    const mt = new THREE.Matrix4();
+    if (!farolasSubidas) { farolasSubidas = true; for (const f of farolas) f.y += g.alturaEn(f.x, -f.z); }
+    grupo.traverse(o => {
+      if (o === grupo || o.userData.subido) return;
+      if (o.isInstancedMesh) {
+        for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, mt); mt.elements[13] += g.alturaEn(mt.elements[12], -mt.elements[14]); o.setMatrixAt(i, mt); }
+        o.instanceMatrix.needsUpdate = true; o.userData.subido = true;
+      } else if (o.isMesh || o.isLine || o.isPoints) {
+        o.userData.subido = true;
+        if (o.position.lengthSq() > 0) { o.position.y += g.alturaEn(o.position.x, -o.position.z); return; }
+        const Q = o.geometry && o.geometry.attributes.position; if (!Q || o.geometry.userData.subida) return;
+        o.geometry.userData.subida = true;
+        // cada vértice sube lo que toca en su sitio y su normal se inclina con la cuesta (así la luz casa en la rampa y en la loma).
+        // El terreno general, de celdas grandes, va unos centímetros más bajo: entre dos vértices no llega a asomar por encima de la vía.
+        const N = o.geometry.attributes.normal, baja = o.name === 'terreno' ? (alta ? 0.05 : 0.14) : 0;
+        for (let i = 0; i < Q.count; i++) {
+          const r = g.relieveEn(Q.getX(i), -Q.getZ(i)); Q.setY(i, Q.getY(i) + r[0] - baja);
+          if (N) { const ny = N.getY(i), nx = N.getX(i) - r[1] * ny, nz = N.getZ(i) + r[2] * ny, l = Math.hypot(nx, ny, nz) || 1; N.setXYZ(i, nx / l, ny / l, nz / l); }
+        }
+        Q.needsUpdate = true; if (N) N.needsUpdate = true; o.geometry.computeBoundingSphere(); o.geometry.computeBoundingBox();
+      }
+    });
+  }
+  subeTodo();
+  const listo = despues().then(subeTodo).catch(e => console.error('suelo_tramo.js:', e));
 
   function libera() {
     if (liberado) return; liberado = true;

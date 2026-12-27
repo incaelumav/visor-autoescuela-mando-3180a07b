@@ -10,7 +10,7 @@
 // El mando no guarda nada suyo: pide cosas al visor y dibuja lo que el visor le cuenta. Los mensajes están descritos en enlace_mando.js
 // y, lo que cambió en la versión 6 (luces por vehículo, marcadores, capturas, medidas, grupos de escenas…), en PROTOCOLO_mando_v6.md.
 import { abreCanal, limpiaSala, salaBonita, VERSION } from "./canal.js";
-const VERSION_MANDO = 7;                                             // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
+const VERSION_MANDO = 8;                                             // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
 { const q = document.getElementById("ver"); if (q) q.textContent = "v" + VERSION_MANDO; }      // a la vista en la cabecera: así se sabe qué programa tiene cargado el móvil
 // Un QR o un enlace del mando de OTRO visor (el del BMW): en vez de quedarse en esta página con su código (enlazaría, pero con las opciones cambiadas),
 // se abre la página de ese mando. Solo dentro de esta misma web.
@@ -202,9 +202,9 @@ function inicia() {
     if (m.t === "estado" && m.esc === undefined && (m.puede || m.obj)) { abreOtroMando(); return; }      // es el visor del BMW o el del flycase
     if (m.t === "pong") { const t0 = ecos.get(m.n); if (t0) { ida = performance.now() - t0; ecos.delete(m.n); pintaEstado(); } return; }
     if (m.t === "cat") {
-      cat = lista(m.escenas).filter((e) => e && typeof e === "object" && Array.isArray(e.variantes)); grupos = lista(m.grupos).filter((q) => q && typeof q === "object"); versionVisor = m.v; pintaNombre();
+      cat = lista(m.escenas).filter((e) => e && typeof e === "object" && Array.isArray(e.variantes)); grupos = lista(m.grupos).filter((q) => q && typeof q === "object"); versionVisor = m.v; nCat++; pintaNombre();
       if (m.v !== VERSION_MANDO && !avisado) { avisado = true; tostada("El visor y este mando son de versiones distintas. Si algo no responde: Menú › Refrescar.", "no", 9000); }
-      if (hojaViva === "escenas") abreEscenas(); if (fan && !fan.gesto && !fan.izq) cierraFan(); botones(); return;
+      if (hojaViva === "escenas") refrescaEscenas(); if (fan && !fan.gesto && !fan.izq) cierraFan(); botones(); return;
     }
     if (m.t === "t") { T.x = +m.x || 0; T.s = +m.s || 0; T.dur = +m.dur || 1; const p = !!m.play; if (p !== T.play) { T.play = p; botones(); } pintaTiempo(); return; }
     if (m.t === "pos") { pos.clear(); for (const q of lista(m.l)) if (Array.isArray(q)) pos.set(q[0], q); if (typeof m.fr === "number") S.frente = m.fr; pinta(); return; }
@@ -215,12 +215,12 @@ function inicia() {
       Object.assign(S, m, { frente, actores: lista(m.actores).filter((a) => a && typeof a === "object"), marcas: lista(m.marcas), de: cosa(m.de), des: cosa(m.des), lim: m.lim && typeof m.lim === "object" ? m.lim : S.lim,
         lado: texto(m.lado), mirar: texto(m.mirar), espejo: texto(m.espejo), espejos: lista(m.espejos), marc: lista(m.marc), bucle: texto(m.bucle) || "no", tramo: Array.isArray(m.tramo) && m.tramo.length >= 2 ? m.tramo : null,
         fotos: lista(m.fotos), aj: { ...AJ0, ...cosa(m.aj) }, reglas: lista(m.reglas), frenos: lista(m.frenos).filter((f) => f && typeof f === "object"), rotulo: texto(m.rotulo), res: texto(m.res),
-        favs: Array.isArray(m.favs) ? m.favs : null, golpe: m.golpe && typeof m.golpe === "object" && m.golpe.a && m.golpe.b ? m.golpe : null });      // un visor antiguo no los manda: null, y no se enseñan
+        clase: m.clase && typeof m.clase === "object" ? m.clase : null, favs: Array.isArray(m.favs) ? m.favs : null, golpe: m.golpe && typeof m.golpe === "object" && m.golpe.a && m.golpe.b ? m.golpe : null });      // un visor antiguo no los manda: null, y no se enseñan
       if (S.esc !== antes) { mapa = null; aMano = false; ajusta = true; midiendo = null; if (hojaViva === "desf") abreDesf(); else if (hojaViva === "nombres") abreNombres(); }      // otra escena: otro plano
       if (quien !== "todos" && !actor(quien)) quien = "todos";
       pintaNombre(); avisaInfo();
       pintaMarcas(); pintaMitades(); botones(); rehaceFan();
-      if (hojaViva === "info") abreInfo(); else if (hojaViva === "norma") abreNorma(); else if (hojaViva === "escenas") abreEscenas(); else if (hojaViva === "aj") refrescaAjustes(); else if (hojaViva === "golpe") refrescaGolpe();
+      if (hojaViva === "info") abreInfo(); else if (hojaViva === "norma") abreNorma(); else if (hojaViva === "escenas") refrescaEscenas(); else if (hojaViva === "aj") refrescaAjustes(); else if (hojaViva === "golpe") refrescaGolpe();
       pinta();
     }
   }
@@ -474,28 +474,48 @@ function inicia() {
     b.setAttribute("aria-label", si ? "Quitar de favoritos" : "Guardar en favoritos"); b.setAttribute("aria-pressed", String(si));
     b.addEventListener("click", () => { altoFav = enFav ? 0 : cuerpo.scrollHeight; ponFav(e.id); }); return b;      // al crecer o encoger el grupo de arriba, la lista se recoloca para que la escena tocada no se mueva
   }
-  const icoGrupo = (q) => { if (q && q.id === FAV) return "fav"; const s = ((q && q.id) || "") + " " + ((q && q.nombre) || ""); return /glorieta|rotonda/i.test(s) ? "glorieta" : /sem[aá]foro/i.test(s) ? "semaforo" : /peat|cebra|paso/i.test(s) ? "cebra" : /cruce|intersec/i.test(s) ? "cruce" : "escena"; };
+  const icoGrupo = (q) => { if (q && q.id === FAV) return "fav"; if (q && ICO["g_" + q.id]) return "g_" + q.id; if (q && q.id === "choques") return "golpe"; const s = ((q && q.id) || "") + " " + ((q && q.nombre) || ""); return /glorieta|rotonda/i.test(s) ? "glorieta" : /sem[aá]foro/i.test(s) ? "semaforo" : /peat|cebra|paso/i.test(s) ? "cebra" : /cruce|intersec/i.test(s) ? "cruce" : "escena"; };
   // Los grupos, en el orden en que los manda el visor, cada uno con sus escenas; las que no digan grupo (o digan uno que no está) van aparte, al final.
+  const CORTO_G = { cruces: "Cruces", senales: "Stop, ceda y semáforos", estrechos: "Estrechos", bicis: "Bicis y motos", urgencias: "Urgencias", carriles: "Carriles", incorporaciones: "Cambios de carril", adelantar: "Adelantar", autovia: "Autovía", giros: "Giros y marcha atrás", estacionar: "Estacionar", choques: "Choques", frenada: "Frenada", fisica: "Viento, agua y carga", lentos: "Lentos y parados", visibilidad: "Ver y ser visto" };      // en las casillas del menú y en las pestañas de la lista caben dos líneas cortas; el nombre entero va en la lista
+  const nomG = (g) => CORTO_G[g.id] || g.nombre || g.id;
   function porGrupos() {
     const l = grupos.map((q) => ({ g: q, e: cat.filter((e) => e.grupo === q.id) })).filter((q) => q.e.length), resto = cat.filter((e) => !grupos.some((q) => q.id === e.grupo));
     if (resto.length) l.push({ g: { id: "", nombre: l.length ? "Otras" : "Escenas" }, e: resto });
     const f = S.favs ? S.favs.map((id) => cat.find((e) => e.id === id)).filter(Boolean) : []; if (f.length) l.unshift({ g: { id: FAV, nombre: "Favoritos" }, e: f }); return l;
   }
-  function abreEscenas() {
-    const y = montaHoja("escenas", "Escenas");
+  // Con muchas escenas (180 en 19 grupos) no se pintan todas: arriba, una pestaña por grupo (se abre por el de la escena puesta) y un buscador
+  // que mira en todos los grupos a la vez. Lo que cuenta el visor solo repinta la lista si cambia algo de lo que enseña, y nunca la casilla de buscar.
+  let escG = "", escQ = "", escCaja = null, escVisto = "", nCat = 0;
+  const llano = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(), huellaE = () => JSON.stringify([nCat, S.esc, S.iVar, S.favs]);
+  function abreEscenas(g) {
+    montaHoja("escenas", "Escenas"); escCaja = null; escQ = "";
     if (!cat.length) { cuerpo.append(el("p", { textContent: enlazado ? "El visor todavía no ha mandado las escenas." : "Todavía no hay enlace con la pantalla." })); return; }
-    const gs = porGrupos();
-    for (const q of gs) {
-      if (gs.length > 1) { const c = el("div", { className: "grupoT" }); c.innerHTML = icoDe(icoGrupo(q.g)); c.append(el("span", { textContent: q.g.nombre || q.g.id })); cuerpo.append(c); }
-      for (const e of q.e) {
-        const fila = el("div", { className: "fila" }), boton = (v, i) => { const b = pulsa((v.ok ? "✓ " : "✗ ") + v.n, () => { canal.manda({ t: "escena", id: e.id, v: i }); cierraHoja(); }, e.id === S.esc && i === S.iVar); b.classList.add(v.ok ? "bien" : "mal"); return b; };
+    const mia = escena(), gs = porGrupos(), suyo = gs.find((q) => q.g.id !== FAV && q.e.includes(mia)); escG = typeof g === "string" ? g : suyo ? suyo.g.id : "*todas";
+    const b = el("input", { type: "search", placeholder: "Buscar en las " + cat.length + " escenas", autocomplete: "off", spellcheck: false, enterKeyHint: "search", style: "width:100%;height:42px;margin:0 0 8px;padding:6px 12px;font:500 16px system-ui,sans-serif;color:var(--texto);background:var(--fondo);border:1px solid var(--linea);border-radius:10px;-webkit-user-select:text;user-select:text" });
+    b.setAttribute("aria-label", "Buscar escenas"); let tB = 0; b.addEventListener("input", () => { clearTimeout(tB); tB = setTimeout(() => { escQ = b.value; pintaEscenas(); cuerpo.scrollTop = 0; }, 120); }); b.addEventListener("keydown", (e) => { if (e.key === "Enter") b.blur(); });
+    escCaja = el("div"); if (cat.length > 12) cuerpo.append(b); cuerpo.append(escCaja); pintaEscenas(); cuerpo.scrollTop = 0;
+    const viva = [...chips.children].find((x) => x.getAttribute("aria-pressed") === "true"); if (viva && viva.scrollIntoView) viva.scrollIntoView({ inline: "center", block: "nearest" });
+    const puesta = cuerpo.querySelector('button[aria-current="true"]'); if (puesta && puesta.scrollIntoView) puesta.scrollIntoView({ block: "center" });      // que se vea la escena que está puesta
+  }
+  function refrescaEscenas() { if (!escCaja) { if (cat.length) abreEscenas(); } else if (huellaE() !== escVisto) pintaEscenas(); }
+  function pintaEscenas() {
+    escVisto = huellaE(); const y = cuerpo.scrollTop, xC = chips.scrollLeft, gs = porGrupos(), pal = llano(escQ).split(/\s+/).filter(Boolean); escCaja.textContent = ""; chips.textContent = "";
+    if (escG !== "*todas" && !gs.some((q) => q.g.id === escG)) escG = "*todas";      // se ha quitado la última favorita, por ejemplo
+    chips.hidden = gs.length < 2; if (gs.length > 1) for (const [id, n, m] of [["*todas", "Todas", cat.length], ...gs.map((q) => [q.g.id, (q.g.id === FAV ? "★ " : "") + nomG(q.g), q.e.length])]) chips.append(pulsa(n + " " + m, () => { escG = id; escQ = ""; const b = cuerpo.querySelector("input"); if (b) b.value = ""; pintaEscenas(); cuerpo.scrollTop = 0; }, !pal.length && id === escG));
+    let hay = 0; for (const q of gs) {
+      if (pal.length ? q.g.id === FAV : escG !== "*todas" && q.g.id !== escG) continue;      // buscando, cada escena sale una sola vez
+      const es = pal.length ? q.e.filter((e) => { const s = llano([e.id, e.titulo, e.corto, q.g.nombre, ...e.variantes.map((v) => v.n)].join(" ")); return pal.every((p) => s.includes(p)); }) : q.e; if (!es.length) continue; hay += es.length;
+      if (gs.length > 1) { const c = el("div", { className: "grupoT" }); c.innerHTML = icoDe(icoGrupo(q.g)); c.append(el("span", { textContent: q.g.nombre || q.g.id })); escCaja.append(c); }
+      for (const e of es) {
+        const fila = el("div", { className: "fila" }), boton = (v, i) => { const si = e.id === S.esc && i === S.iVar, b = pulsa((v.ok ? "✓ " : "✗ ") + v.n, () => { canal.manda({ t: "escena", id: e.id, v: i }); cierraHoja(); }, si); if (si) b.setAttribute("aria-current", "true"); b.classList.add(v.ok ? "bien" : "mal"); return b; };
         const vs = e.variantes.map((v, i) => [v, i]), bien = vs.filter(([v]) => v.ok), mal = vs.filter(([v]) => !v.ok);
         for (let k = 0; k < Math.max(bien.length, mal.length); k++) fila.append(bien[k] ? boton(...bien[k]) : el("span"), mal[k] ? boton(...mal[k]) : el("span"));
         const tit = [el("b", { textContent: e.n ? e.n + " · " : "" }), e.titulo || e.corto || "", el("small", { textContent: e.id })];
-        cuerpo.append(S.favs ? el("h3", { style: "display:flex;align-items:center;gap:8px" }, el("span", { style: "flex:1;min-width:0" }, ...tit), estrella(e, q.g.id === FAV)) : el("h3", {}, ...tit), fila);
+        escCaja.append(S.favs ? el("h3", { style: "display:flex;align-items:center;gap:8px" }, el("span", { style: "flex:1;min-width:0" }, ...tit), estrella(e, q.g.id === FAV)) : el("h3", {}, ...tit), fila);
       }
     }
-    const dif = altoFav ? cuerpo.scrollHeight - altoFav : 0; if (dif) altoFav = 0; cuerpo.scrollTop = y + dif;
+    if (!hay) escCaja.append(el("p", { textContent: "Ninguna escena con «" + escQ.trim() + "»." }));
+    const dif = altoFav ? cuerpo.scrollHeight - altoFav : 0; altoFav = 0; cuerpo.scrollTop = Math.max(0, y + dif); chips.scrollLeft = xC;
   }
   // La «i» de la cabecera: lo que está pasando en este instante (se pone al día sola mientras la hoja está abierta), la escena, su versión y el resultado.
   function abreInfo() {
@@ -515,8 +535,10 @@ function inicia() {
     const G = S.golpe; if (!G) return; const y = montaHoja("golpe", "El golpe"), n = (x) => el("b", { textContent: x }), kmh = (x) => coma(x, 0) + " km/h", manda = (o) => () => canal.manda({ t: "golpe", ...o }); golpeVisto = huellaG();
     cuerpo.append(el("p", { className: "ahora mal", textContent: G.nombre || "Golpe" }), el("p", {}, "Se dan a ", n(kmh(G.vRel)), " · ", n(coma(G.kJ, 0) + " kJ"), " que se van en deformar."));
     for (const r of [G.a, G.b]) {
+      if (r.fijo) { cuerpo.append(el("h3", { textContent: texto(r.fijo.nombre) }), el("p", { textContent: texto(r.fijo.txt) })); continue; }      // farola, árbol, muro…
       const a = actor(r.id) || {}, p = el("p", {});
-      if (r.blando) p.append((r.blando === 2 ? "Recibe el golpe " : "Le da ") + (r.deBlando ? "el otro" : "un vehículo") + " que va a ", n(kmh(r.vDa)), ". No lleva carrocería que le proteja: todo el golpe es para su cuerpo.");
+      if (r.blando && r.conFijo) p.append("Iba a ", n(kmh(r.v)), ". No lleva carrocería que le proteja: todo el golpe es para su cuerpo.");
+      else if (r.blando) p.append((r.blando === 2 ? "Recibe el golpe " : "Le da ") + (r.deBlando ? "el otro" : "un vehículo") + " que va a ", n(kmh(r.vDa)), ". No lleva carrocería que le proteja: todo el golpe es para su cuerpo.");
       else {
         p.append("Iba a ", n(kmh(r.v)), (r.atras ? " marcha atrás" : "") + " y el golpe le llega " + (LADO_G[r.lado] || "de lado") + ". Cambia de velocidad de golpe en ", n(kmh(r.dv)));
         if (r.dv >= 8) p.append(": para quien va dentro, como caer desde ", n(coma(r.caida, 1) + " m"), " de altura");
@@ -681,7 +703,7 @@ function inicia() {
   Object.assign(ICO, { faro: '<path d="M10 5a7 7 0 0 0 0 14c3 0 3-14 0-14z"/><path d="M14 8h6M14 12h7M14 16h6"/>', sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>',
     atardecer: '<path d="M5 17a7 7 0 0 1 14 0M2 17h20M5 21h14M12 3v4M4.5 9.5l2 2M19.5 9.5l-2 2"/>', luna: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>', niebla: '<path d="M4 8h16M2 12h14M8 16h14M5 20h12"/>',
     zonas: '<path d="M4 12l15-7v14z"/><circle cx="4" cy="12" r="1.6"/>', rutas: '<path d="M5 20c0-8 14-8 14-16"/><path d="M16 4h3v3"/>', nombres: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.4"/>',
-    norma: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6"/>', reloj: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>', calidad: '<path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/>',
+    lluvia: '<path d="M7 14a4 4 0 0 1 0-8 5.5 5.5 0 0 1 10.5 1.5A3.5 3.5 0 0 1 17 14M8 17l-1 3M12.5 17l-1 3M17 17l-1 3"/>', norma: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6"/>', reloj: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>', calidad: '<path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/>',
     intIzq: '<path d="M11 5l-7 7 7 7v-4h9V9h-9z"/>', intDer: '<path d="M13 5l7 7-7 7v-4H4V9h9z"/>', emerg: '<path d="M12 3L2 20h20z"/><path d="M12 9.5L7.2 17h9.6z"/>', freno: '<circle cx="12" cy="12" r="6"/><path d="M4.5 6a9 9 0 0 0 0 12M19.5 6a9 9 0 0 1 0 12M12 9v3.5M12 15h.01"/>',
     atrasR: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9.5 16V8h3a2.3 2.3 0 0 1 0 4.6h-3M12.5 12.6l2.5 3.4"/>', arriba: '<rect x="8" y="3" width="8" height="18" rx="3"/><path d="M8 9h8M8 16h8"/>', seguir: '<circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',
     // versión 6: vistas, retrovisores, fijar, ajustes, marcadores, medir, «¿y si…?», para quién, sectores de las zonas de visión y los grupos de escenas
@@ -695,6 +717,27 @@ function inicia() {
     glorieta: '<circle cx="12" cy="12" r="3"/><path d="M12 4a8 8 0 0 1 7.5 5.2M20 12a8 8 0 0 1-5.2 7.5M12 20a8 8 0 0 1-7.5-5.2M4 12a8 8 0 0 1 5.2-7.5"/><path d="M19.9 5.8l-.4 3.4-3.3-.9"/>',
     cruce: '<path d="M9 3v6H3M15 3v6h6M9 21v-6H3M15 21v-6h6"/>', cebra: '<path d="M3 5.5h18M3 18.5h18"/><path d="M6 9v6M10 9v6M14 9v6M18 9v6"/>',
     fav: '<path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1L3.2 9.6l6.1-.8z"/>', golpe: '<path d="M12 2.5l2 5 5-2-2 5 4.5 1.5L17 14l2 5-5-2-2 4.5L10 17l-5 2 2-5-4.5-2L7 10.5 5 5.5l5 2z"/>',
+    // los grupos de escenas, por su identificador: los mismos dibujos que en el visor (ICONO_GRUPO de app.js)
+    g_glorietas: '<circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/>',
+    g_cruces: '<path d="M9 2v7H2M15 2v7h7M9 22v-7H2M15 22v-7h7"/>',
+    g_peatones: '<path d="M3 20l3-16M9 20l1.5-16M15 20L13.5 4M21 20L18 4"/>',
+    g_semaforos: '<rect x="8" y="2" width="8" height="20" rx="3"/><circle cx="12" cy="7" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="17" r="1.6"/>',
+    g_adelantamientos: '<path d="M6 21V9a4 4 0 0 1 8 0v3a4 4 0 0 0 4 4M16 13l2 3-3 1"/>',
+    g_senales: '<path d="M8.5 3h7L20 7.5v7L15.5 19h-7L4 14.5v-7z"/><path d="M12 19v3M8.5 11h7"/>',
+    g_estrechos: '<path d="M5 2v6l4 4v10M19 2v6l-4 4v10"/>',
+    g_bicis: '<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M10 9l3 7M9 7h3"/>',
+    g_urgencias: '<path d="M7 18v-5a5 5 0 0 1 10 0v5M5 18h14v3H5zM12 3v2M4.5 6L6 7.5M19.5 6L18 7.5"/>',
+    g_animales: '<circle cx="7" cy="10" r="1.8"/><circle cx="11" cy="6.5" r="1.8"/><circle cx="16" cy="7.5" r="1.8"/><circle cx="18.5" cy="12" r="1.8"/><path d="M8.5 17.5c0-3 2-5 4.5-5s4 2 4 4.5-2 3-4.2 3-4.3-.5-4.3-2.5z"/>',
+    g_carriles: '<path d="M4 2v20M20 2v20M12 3v3M12 9v3M12 15v3M12 21v1"/>',
+    g_incorporaciones: '<path d="M8 22V2M18 22v-5c0-5-10-5-10-11M5 5l3-3 3 3"/>',
+    g_adelantar: '<path d="M6 21V9a4 4 0 0 1 8 0v3a4 4 0 0 0 4 4M16 13l2 3-3 1"/>',
+    g_lentos: '<path d="M12 3l9.5 17h-19zM12 10v5M12 17.5v.5"/>',
+    g_autovia: '<path d="M3 2v20M10 2v20M14 2v20M21 2v20M6.5 4v3M6.5 10v3M6.5 16v3M17.5 4v3M17.5 10v3M17.5 16v3"/>',
+    g_giros: '<path d="M7 22V9a5 5 0 0 1 10 0v6M14 12l3 3 3-3"/>',
+    g_estacionar: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M9.5 17V7H13a3 3 0 0 1 0 6H9.5"/>',
+    g_frenada: '<path d="M4 17a8 8 0 1 1 16 0M12 17l4-6M3 20h18"/>',
+    g_fisica: '<path d="M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/>',
+    g_visibilidad: '<path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>',
     semaforo: '<rect x="8" y="2.5" width="8" height="19" rx="3"/><circle cx="12" cy="7" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="17" r="1.6"/>', escena: '<path d="M8 3L4 21M16 3l4 18M12 4v3M12 10.5v3M12 17v3"/>' });
   const icoDe = (k) => (ICO[k] ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ICO[k] + "</svg>" : "");
   const ab = $("abanico"); let fan = null;
@@ -771,8 +814,8 @@ function inicia() {
   // El botón de la derecha: las escenas. Si hay más de un grupo (glorietas, cruces, peatones…), primero una casilla por grupo con su dibujo y, dentro,
   // sus escenas; con un solo grupo, las escenas directamente. Cada escena, con su número y su nombre corto. "Lista" las enseña todas con el título entero y sus versiones.
   function itemsMas() {
-    const cas = (e) => ({ t: e.corto || e.titulo || e.id, rot: e.n ? String(e.n) : "", puesto: e.id === S.esc, h: () => canal.manda({ t: "escena", id: e.id }) }), verLista = { t: "Lista", i: "lista", h: abreEscenas };
-    const gs = porGrupos(), mia = escena(), l = gs.length > 1 ? gs.map((q) => ({ t: q.g.nombre || q.g.id, i: icoGrupo(q.g), puesto: q.g.id !== FAV && !!mia && q.e.includes(mia), sub: () => [...q.e.slice(0, 24).map(cas), verLista] })) : cat.slice(0, 24).map(cas);
+    const cas = (e) => ({ t: e.corto || e.titulo || e.id, rot: e.n ? String(e.n) : "", puesto: e.id === S.esc, h: () => canal.manda({ t: "escena", id: e.id }) }), verLista = { t: "Lista", i: "lista", h: () => abreEscenas() };
+    const gs = porGrupos(), mia = escena(), l = gs.length > 1 ? gs.map((q) => ({ t: nomG(q.g), i: icoGrupo(q.g), puesto: q.g.id !== FAV && !!mia && q.e.includes(mia), sub: () => [...q.e.slice(0, 24).map(cas), { ...verLista, h: () => abreEscenas(q.g.id) }] })) : cat.slice(0, 24).map(cas);
     if (S.favs && mia) l.push({ t: "Favorita", i: "fav", puesto: esFav(mia.id), h: () => { tostada(esFav(mia.id) ? "Quitada de favoritos" : "Guardada en favoritos", "si", 2500); ponFav(mia.id); } });      // la escena que está puesta
     l.push(verLista); return l;
   }
@@ -787,6 +830,8 @@ function inicia() {
     const pon = (k, t, i) => { const q = Q(); return { t, i, puesto: tiene(k, q), h: orden({ t: "pon", k, id: q }) }; };
     // Lo mismo, pero una casilla por vehículo (trayectorias y nombres): «Todos» y cada uno, que se encienden y se apagan.
     const cadaUno = (k) => [{ t: "Todos", i: "todos", puesto: tiene(k, "todos"), h: orden({ t: "pon", k, id: "todos" }) }, ...S.actores.map((a) => ({ t: a.nombre || a.id, rot: "●", col: a.color, puesto: tiene(k, a.id), h: orden({ t: "pon", k, id: a.id }) }))];
+    // Modo clase: los mismos tres pasos que la barra de la pantalla. La bandeja no se cierra, para poder ir tocando.
+    if (S.clase) l.push({ t: "Clase", i: "norma", sub: () => [{ t: "Anterior", i: "retro", h: fija({ t: "clase", q: "ant" }) }, { t: "Siguiente momento", i: "sigue", h: fija({ t: "clase", q: "mom" }) }, { t: "Siguiente escena", i: "avanza", h: fija({ t: "clase", q: "esc" }) }, { t: "Letra grande", i: "nombres", puesto: !!S.letra, h: () => canal.manda({ t: "letra", si: !S.letra }) }] });
     // Vista: una sola cosa marcada a la vez. «Fijar posición» sigue al vehículo desde donde se está mirando; "respira" cuando, siguiéndolo, se ha movido la vista a mano.
     l.push({ t: "Vista", i: "vista", sub: () => [uno("modo", "Libre", "girar", { t: "modo", m: "libre" }, "libre"), uno("modo", "Desde arriba", "arriba", { t: "modo", m: "planta" }, "planta"),
       { t: "Seguir", i: "seguir", puesto: seg() && S.lado !== "fijo", sub: () => [["F", "De frente", "#ffb224"], ["T", "Por detrás", "#b48cff"], ["D", "Lado derecho", "#ff6b6b"], ["I", "Lado izquierdo", "#3fd6d0"], ["A", "Desde arriba", "#e8edf2"]].map(([e, t, col]) => ({ t, rot: e, col, puesto: seg() && S.lado === e, h: fija({ t: "lado", l: e }) })) },      // las letras y los colores de la bola
@@ -797,7 +842,7 @@ function inicia() {
     // Luces: primero para quién y, en el mismo sitio, las luces y las señales (intermitentes, emergencia, freno y marcha atrás).
     l.push({ t: "Luces", i: "faro", sub: () => [...paraQuien(), pon("auto", "Automáticas", "faro"), pon("pos", "Posición", "faro"), pon("cruce", "Cortas", "faro"), pon("carretera", "Largas", "faro"), pon("nieblaDel", "Antiniebla del.", "niebla"), pon("nieblaTras", "Antiniebla tras.", "niebla"),
       pon("intIzq", "Interm. izq.", "intIzq"), pon("intDer", "Interm. der.", "intDer"), pon("emerg", "Emergencia", "emerg"), pon("freno", "Freno", "freno"), pon("atras", "Marcha atrás", "atrasR")] });
-    l.push({ t: "Ambiente", i: "sol", sub: () => [uno("amb", "Día", "sol", { t: "amb", a: "dia" }, "dia"), uno("amb", "Atardecer", "atardecer", { t: "amb", a: "atardecer" }, "atardecer"), uno("amb", "Noche", "luna", { t: "amb", a: "noche" }, "noche"), uno("amb", "Niebla", "niebla", { t: "amb", a: "niebla" }, "niebla"),
+    l.push({ t: "Ambiente", i: "sol", sub: () => [uno("amb", "Día", "sol", { t: "amb", a: "dia" }, "dia"), uno("amb", "Atardecer", "atardecer", { t: "amb", a: "atardecer" }, "atardecer"), uno("amb", "Noche", "luna", { t: "amb", a: "noche" }, "noche"), uno("amb", "Niebla", "niebla", { t: "amb", a: "niebla" }, "niebla"), ...(lista(S.ambs).includes("lluvia") ? [uno("amb", "Lluvia", "lluvia", { t: "amb", a: "lluvia" }, "lluvia")] : []),
       { t: "Ajustes", i: "ajustes", cierra: true, h: abreAjustes }] });
     l.push({ t: "Ver", i: "zonas", sub: () => [
       { t: "Zonas de visión", i: "zonas", puesto: !!S.zonas, sub: () => [...paraQuien(), pon("zonas", "Encendidas", "zonas"), pon("zDel", "Delante", "zDel"), pon("zLat", "Lados", "zLat"), pon("zTras", "Detrás", "zTras")] },

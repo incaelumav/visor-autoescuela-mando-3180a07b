@@ -1,9 +1,10 @@
 // sim.js — motor de escenas de la línea autoescuela. Sin three.js: sirve igual en el navegador y en Node.
 // Plano: x al este, y al norte, en metros. Ángulos en radianes, positivos en sentido contrario a las agujas del reloj.
 // Las escenas de glorieta (esc.glorieta) se resuelven aquí; las de cruce (esc.cruce), en cruces.js. geomDe() y simula() valen para las dos.
-import { geomCruce, simulaCruce } from './cruces.js';
-import { geomTramo, simulaTramo } from './tramos.js';
-import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js';
+import { geomCruce, simulaCruce, creaRutaTraza, ordenesDe, velOrden, paraOrden } from './cruces.js?v=f2082f04b9';
+import { geomTramo, simulaTramo } from './tramos.js?v=f2082f04b9';
+import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=f2082f04b9';
+import { TIPOS_REMOLQUES, creaVisionRemolques } from './tipos_remolques.js?v=f2082f04b9';
 export const DT = 0.05;
 const TAU = Math.PI * 2, RAD = Math.PI / 180;
 export const wrap = a => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };
@@ -19,7 +20,7 @@ export const TIPOS = {
   // del = del frente del remolque al enganche.
   camion: { L: 6.0, W: 2.5, alto: true, nombre: 'Camión articulado', rem: { L: 13.6, W: 2.55, eng: 1.5, eje: 7.7, del: 1.6 } },
 };
-Object.assign(TIPOS, TIPOS_EXTRA);
+Object.assign(TIPOS, TIPOS_EXTRA, TIPOS_REMOLQUES);
 
 // ---------- Glorieta ----------
 export function geom(c) {
@@ -144,6 +145,7 @@ export function preparaRemolque(ru, rem) {
   ru.HR = HR;
 }
 export function remolque(ru, rem, s, p) {
+  if (!ru.HR) preparaRemolque(ru, rem);      // las maniobras libres (cruces.js) no lo traen preparado
   const i = Math.max(0, Math.min(ru.nS - 2, Math.floor(s / ru.ds))), f = Math.max(0, Math.min(1, s / ru.ds - i));
   const hr = ru.HR[i] + wrap(ru.HR[i + 1] - ru.HR[i]) * f;
   const hx = p[0] - Math.cos(p[2]) * rem.eng, hy = p[1] - Math.sin(p[2]) * rem.eng, c = rem.L / 2 - rem.del;
@@ -188,28 +190,32 @@ export function simula(esc, variante, desf = {}) {
   if (esc.cruce) return simulaCruce(esc, variante, desf);
   const g = geom(esc.glorieta), b = 2.0, nT = Math.round((esc.dur || 60) / DT) + 1;
   const A = variante.actores.map(d => {
-    const T = TIPOS[d.tipo], ru = creaRuta(g, d.ruta);
+    const T = TIPOS[d.tipo], ru = d.ruta.traza ? creaRutaTraza(g, d.ruta, d.tipo) : creaRuta(g, d.ruta);      // (traza: recorrido dibujado a mano, ver cruces.js)
     if (T.rem) preparaRemolque(ru, T.rem);
     const vel = { llega: 40, anillo: 25, sale: 40, ...(d.vel || {}) };
     const vL = vel.llega / 3.6, vA = vel.anillo / 3.6, vS = vel.sale / 3.6;
     let s0 = d.s0 ?? 0; if (d.ang0 != null) s0 = ru.sDeTau(d.ang0 * RAD);
-    const v0 = (d.v0 != null ? d.v0 / 3.6 : (s0 > ru.sCeda - 5 ? vA : vL));
+    const v0 = ru.traza && !ru.llega ? 0 : (d.v0 != null ? d.v0 / 3.6 : (s0 > ru.sCeda - 5 ? vA : vL));
     s0 -= v0 * ((d.t0 || 0) + (desf[d.id] || 0));
-    return { d, T, ru, vL, vA, vS, s: s0, v: v0, a: 0, choque: -1, fin: false, espera: false, p: pos(ru, s0),
+    return { d, T, ru, vL, vA, vS, s: s0, v: v0, a: 0, choque: -1, fin: false, espera: false, p: pos(ru, s0), orden: ordenesDe(ru, d),
       S: new Float32Array(nT), V: new Float32Array(nT), AC: new Float32Array(nT), ev: {} };
   });
+  // Un vehículo largo y rígido (autobús) saca las esquinas de su carril al girar: quien espera en el ceda se para un poco más atrás.
+  const largo = a => !a.T.rem && a.T.L > 8;
+  for (const a of A) a.sStop = a.ru.sCeda - a.T.L / 2 - (A.some(j => j !== a && largo(j)) ? 1.4 : 0.4);
   const eventos = [];
   const evento = (t, tipo, a, extra) => { eventos.push({ t, tipo, id: a.d.id, ...extra }); };
   const vlim = (a, s) => {
-    const r = a.ru;
+    const r = a.ru, o = a.orden.vel.length ? velOrden(a, s) : -1; if (o >= 0) return o;
+    if (r.vk) return Math.min(r.vk(s), r.maniobra ? a.vL : s < r.sCeda || s > r.sAn1 ? 99 : a.vA, s < r.sCeda - 25 ? a.vL : 99, a.vL);
     if (s < r.sCeda - 25) return a.vL;
     if (s < r.sCeda) return a.vA + (a.vL - a.vA) * (r.sCeda - s) / 25;
     if (s < r.sAn1) return a.vA;
     return a.vA + (a.vS - a.vA) * Math.min(1, (s - r.sAn1) / 20);
   };
-  const local = (a, x, y) => { const c = Math.cos(a.p[2]), s = Math.sin(a.p[2]), dx = x - a.p[0], dy = y - a.p[1]; return [dx * c + dy * s, -dx * s + dy * c]; };
+  const local = (a, x, y) => { const c = Math.cos(a.p[2]) * (a.atras ? -1 : 1), s = Math.sin(a.p[2]) * (a.atras ? -1 : 1), dx = x - a.p[0], dy = y - a.p[1]; return [dx * c + dy * s, -dx * s + dy * c]; };
   const amenaza = i => {
-    const sSt = i.ru.sCeda - i.T.L / 2 - 0.4, eta = Math.min(5, Math.max(0, sSt - i.s) / Math.max(i.v, 3));
+    const sSt = i.sStop, eta = Math.min(5, Math.max(0, sSt - i.s) / Math.max(i.v, 3));
     for (const j of A) {
       if (j === i || j.fin) continue;
       const rj = hyp(j.p[0], j.p[1]); if (rj > g.Rout + 0.5) continue;
@@ -237,6 +243,42 @@ export function simula(esc, variante, desf = {}) {
     }
     return null;
   };
+  // Con un autobús de por medio: ¿se tocarían en los próximos segundos si cada uno sigue por su recorrido? Devuelve los metros que
+  // le faltan a "a" hasta el roce, o -1. frena: quién va frenando ('a', 'j' o ninguno).
+  const cajas = (a, s, mL, mW) => {
+    const p = pos(a.ru, s), r = [esquinas(p[0], p[1], p[2], a.T.L + mL, a.T.W + mW)];
+    if (a.T.rem) { const q = remolque(a.ru, a.T.rem, s, p); r.push(esquinas(q[0], q[1], q[2], a.T.rem.L + mL, a.T.rem.W + mW)); }
+    return r;
+  };
+  const avanza = (a, t, frena) => { if (!frena) return Math.max(a.v, 3) * t; const tp = Math.min(t, a.v / 3); return a.v * tp - 1.5 * tp * tp; };
+  const roce = (a, j, frena, mL = 0.7, mW = 0.4) => {
+    for (let t = 0; t <= 3.6; t += 0.3) {
+      const da = avanza(a, t, frena === 'a'), dj = avanza(j, t, frena === 'j');
+      const ca = cajas(a, a.s + da, mL, mW), cj = cajas(j, j.s + dj, 0, 0);
+      for (const p of ca) for (const q of cj) if (solapan(p, q)) return da;
+    }
+    return -1;
+  };
+  const enZona = a => !a.fin && a.s > a.ru.sCeda - 25 && a.s < a.ru.sFuera + 12;
+  // ¿Le toca a "a" dejar pasar a "j"? Cede el que aún no ha entrado; dentro, el que va detrás (y a la par, el que no es autobús).
+  const leToca = (a, j) => {
+    const fa = a.s < a.sStop + 0.3, fj = j.s < j.sStop + 0.3;
+    if (fa !== fj) return fa;
+    if (a.ru.fi === j.ru.fi && (a.s < a.ru.sAn0 || j.s < j.ru.sAn0)) return a.s - j.s + (a.T.L - j.T.L) / 2 < 0;
+    const dif = wrap(Math.atan2(a.p[1], a.p[0]) - Math.atan2(j.p[1], j.p[0])) * g.Rout;
+    return dif < (largo(a) === largo(j) ? 0 : largo(j) ? 6 : -6);
+  };
+  const dejaSitio = a => {
+    let m = -1;
+    for (const j of A) {
+      if (j === a || !(largo(a) || largo(j)) || !enZona(j) || hyp(a.p[0] - j.p[0], a.p[1] - j.p[1]) > 35) continue;
+      if (a.ru.fi === j.ru.fi && a.s > j.s && a.s < a.ru.sCeda && a.d.ruta.cEnt === j.d.ruta.cEnt) continue; // viene detrás de mí por mi carril
+      const cedo = leToca(a, j), d = cedo ? roce(a, j) : roce(a, j, '', 0.2, 0.1); if (d < 0) continue; // el que pasa primero apura más: si no, se paran los dos
+      if (cedo ? roce(a, j, 'a') >= 0 && roce(j, a, 'a', 0.2, 0.1) < 0 : roce(j, a, 'a', 0.2, 0.1) < 0) continue; // que frene el otro, que sí lo evita
+      if (m < 0 || d < m) m = d;
+    }
+    return m;
+  };
   for (let k = 0; k < nT; k++) {
     const t = k * DT;
     for (const a of A) { a.p = pos(a.ru, a.s); a.rem = a.T.rem ? remolque(a.ru, a.T.rem, a.s, a.p) : null; }
@@ -252,7 +294,7 @@ export function simula(esc, variante, desf = {}) {
       }
     }
     for (const a of A) {
-      a.S[k] = a.s; a.V[k] = a.v; a.AC[k] = a.a;
+      a.S[k] = a.s; a.V[k] = a.atras ? -a.v : a.v; a.AC[k] = a.a;
       if (a.choque >= 0) { a.v = 0; a.a = 0; continue; }
       const r = a.ru, d = a.d;
       let vd = 99;
@@ -260,7 +302,7 @@ export function simula(esc, variante, desf = {}) {
       let dStop = 1e9;
       const para = (sp) => { if (a.s <= sp + 0.3) { dStop = Math.min(dStop, sp - a.s); vd = Math.min(vd, Math.sqrt(2 * 1.5 * Math.max(0, sp - a.s)) + 0.3); } };
       // ceda el paso
-      const sStop = r.sCeda - a.T.L / 2 - 0.4;
+      const sStop = a.sStop;
       a.espera = false;
       let cediendo = false, cedeCarril = false;
       if (d.cede !== false && a.s <= sStop + 0.3 && a.s > sStop - 45 && (a.cediendo || sStop - a.s >= a.v * a.v / 7) && amenaza(a)) { a.espera = true; cediendo = true; para(sStop); }
@@ -268,6 +310,8 @@ export function simula(esc, variante, desf = {}) {
       // paradas marcadas en la escena
       let marcada = false;
       for (const pe of (d.paraEn || [])) { const sp = pe.ang != null ? r.sDeTau(pe.ang * RAD) : pe.s; if (t < pe.hasta && a.s <= sp + 0.3) { para(sp); marcada = true; } }
+      if (paraOrden(a, t, para)) marcada = true;
+      a.atras = !!r.enAtras && r.enAtras(a.s + 0.05) && !(a.orden.para.find(o => !o.hecha && Math.abs(o.s - a.s) < 0.3));
       // cambios de carril cediendo
       for (const c of r.cams) if (c.cede && a.s < c.sIni + 1 && a.s > c.sIni - 16) {
         const j = alLado(a, c.lado);
@@ -303,6 +347,8 @@ export function simula(esc, variante, desf = {}) {
           }
         }
       }
+      // no ponerse a la par de un autobús ni meterse en lo que va a barrer al girar
+      if (d.atento !== false && enZona(a)) { const m = dejaSitio(a); if (m >= 0) vd = Math.min(vd, Math.sqrt(2 * 1.5 * Math.max(0, m - 1.5))); }
       a.a = Math.max(-6.5, Math.min(2.0, (vd - a.v) / 0.7));
       if (dStop < 1e8) { // frenada progresiva hasta el punto de parada
         if (dStop < 0.15) a.a = -Math.min(3, a.v / DT);
@@ -319,6 +365,7 @@ export function simula(esc, variante, desf = {}) {
       r.cams.forEach((c, n) => una('cambia' + n, s1 < c.sIni && a.s >= c.sIni, { lado: c.lado }));
       una('sale', s1 < r.sAn1 && a.s >= r.sAn1);
       una('fuera', s1 < r.sFuera && a.s >= r.sFuera);
+      una('atras', !!a.atras && a.v > 0.1);
       if (a.a < -4.5 && a.v > 2 && !a.ev.frenazo) { a.ev.frenazo = 1; evento(t, 'frenazo', a); }
       if (a.s > r.len + 15) a.fin = true;
     }
@@ -328,6 +375,7 @@ export function simula(esc, variante, desf = {}) {
   for (const a of A) {
     let tf = (nT - 1) * DT;
     if (a.choque >= 0) tf = a.choque + 5;
+    else if (a.ru.queda) { for (let k = 0; k < nT; k++) if (a.S[k] >= a.ru.len - 0.5) { tf = k * DT + 2.5; break; } }
     else for (let k = 0; k < nT; k++) if (a.S[k] > a.ru.sFuera + 25) { tf = k * DT; break; }
     dur = Math.max(dur, tf);
   }
@@ -337,7 +385,19 @@ export function simula(esc, variante, desf = {}) {
   return { g, actores: A, eventos, dur, nT };
 }
 
-// Estado de un actor en el instante t (interpolado).
+// Alumbrado que pide la escena para un actor (si no pide nada, null: el visor pone el que toca con cada ambiente).
+//   faros: 'no' | 'cruce' | 'largas', o una lista que cambia con los sucesos: ['largas', ['A:cortas', 'cruce'], ['A:largas', 'largas']].
+//   sinLuces: true equivale a faros: 'no'.   v16: true | 'A:baliza' (desde ese suceso, luz de avería ámbar en el techo).
+const FAROS = { no: {}, cruce: { pos: true, cruce: true }, largas: { pos: true, carretera: true } };
+const yaPaso = (sim, clave, t) => { const e = sim.eventos.find(e => e.id + ':' + e.tipo === clave); return !!e && t >= e.t; };
+function farosDe(sim, d, t) {
+  const F = d.faros || (d.sinLuces ? 'no' : null); if (!F) return null;
+  if (typeof F === 'string') return FAROS[F];
+  let q = F[0]; for (const [clave, x] of F.slice(1)) if (yaPaso(sim, clave, t)) q = x;
+  return FAROS[q];
+}
+
+// Estado de un actor en el instante t (interpolado). luces y v16: ver farosDe.
 export function estado(sim, a, t) {
   const k = Math.max(0, Math.min(sim.nT - 2, Math.floor(t / DT))), f = Math.max(0, Math.min(1, t / DT - k));
   const s = a.S[k] + (a.S[k + 1] - a.S[k]) * f, v = a.V[k] + (a.V[k + 1] - a.V[k]) * f, ac = a.AC[k];
@@ -345,7 +405,10 @@ export function estado(sim, a, t) {
   let inter = null;
   for (const q of a.ru.ints) if (s >= q.a && s <= q.b) inter = q.lado;
   if (chocado) inter = 'emerg';
-  return { x: p[0], y: p[1], h: p[2], s, v, a: ac, freno: !chocado && (ac < -0.6 || v < 0.2), atras: v < -0.05, inter, chocado,
+  // aparcado, averiado o sin nadie dentro (sinConductor): nadie pisa el freno, así que no lleva encendida su luz
+  const solo = !!(a.fijo || a.inmovil || a.d.sinConductor || (a.d.parado && /^(aparca|arcen)$/.test(a.d.carril)));
+  return { x: p[0], y: p[1], h: p[2], s, v, a: ac, freno: !chocado && !solo && (ac < -0.6 || Math.abs(v) < 0.2), atras: v < -0.05, inter, chocado,
+    luces: farosDe(sim, a.d, t), v16: !!a.d.v16 && (a.d.v16 === true || yaPaso(sim, a.d.v16, t)),
     rem: a.T.rem ? remolque(a.ru, a.T.rem, s, p) : null };
 }
 
@@ -366,7 +429,7 @@ export const VISION = {
     espejos: [{ n: 'izq', pos: [6.25, 1.45], alto: 2.2, dir: 170, semi: 12 }, { n: 'der', pos: [6.25, -1.45], alto: 2.2, dir: -169, semi: 13 }],
     cerca: [[6.0, 7.8, -1.5, 1.5], [3.0, 6.0, -3.6, -1.28]] },
 };
-Object.assign(VISION, VISION_EXTRA);      // peatón, ciclista, moto, patinete, jinete, tractor, ambulancia, policía, oveja y ciervo (tipos_extra.js)
+Object.assign(VISION, VISION_EXTRA); Object.assign(VISION, creaVisionRemolques(VISION));      // peatón, ciclista, moto, patinete, jinete, tractor, ambulancia, policía, oveja y ciervo (tipos_extra.js)
 // Clasifica un punto (coordenadas del vehículo) → { z: 'directo' | 'espejo' | 'ciego', via, desde }
 export function clasifica(tipo, px, py) {
   const V = VISION[tipo];

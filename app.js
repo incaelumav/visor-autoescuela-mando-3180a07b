@@ -2,19 +2,28 @@
 // Plano de la simulación: x al este, y al norte. En three: (x, altura, −y).
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import * as SIM from './sim.js';
-import * as ESC from './escenas.js';
-import * as VEH from './vehiculos.js?v=9';
-import { creaSuelo } from './suelo.js?v=7';
-import { creaSueloTramo } from './suelo_tramo.js?v=2';
-import { analizaChoque } from './choque.js?v=2';
-import { abolla, ponAbolladura, liberaAbolladura } from './deforma.js?v=1';
-import { creaAmbiente, AMBIENTES } from './ambiente.js?v=8';
+import * as SIM from './sim.js?v=f2082f04b9';
+import * as ESC from './escenas.js?v=f2082f04b9';
+import * as VEH from './vehiculos.js?v=f2082f04b9';
+import { creaSuelo } from './suelo.js?v=f2082f04b9';
+import { esUrbana } from './ciudad.js?v=f2082f04b9';      // el mismo ?v= que en suelo.js, o se carga dos veces
+import { creaSueloTramo } from './suelo_tramo.js?v=f2082f04b9';
+import { montaCreador, escenasPropias, GRUPO_PROPIOS } from './propios.js?v=f2082f04b9';
+import { creaCuentaMetros } from './cuenta_metros.js?v=f2082f04b9';
+import { ventanaOcupante, cocheDe } from './ocupante.js?v=f2082f04b9';
+import { creaVentanas } from './ventanas.js?v=f2082f04b9';
+import { creaClase } from './clase.js?v=f2082f04b9';
+import { encuadra, entrada, ladoLibre } from './encuadre.js?v=f2082f04b9';
+import { creaExtras } from './extras_calle.js?v=f2082f04b9';
+import { analizaChoque } from './choque.js?v=f2082f04b9';
+import { abolla, ponAbolladura, liberaAbolladura } from './deforma.js?v=f2082f04b9';
+import { creaAmbiente, AMBIENTES } from './ambiente.js?v=f2082f04b9';
 const { TIPOS, VISION, simula, estado, rects, queVe, geom, pos, wrap, DT } = SIM;
 const { creaVehiculo, ponNoche } = VEH;
 const ESCENAS = ESC.ESCENAS, GRUPOS = ESC.GRUPOS || [{ id: 'glorietas', nombre: 'Glorietas' }];
+GRUPOS.push(GRUPO_PROPIOS); ESCENAS.push(...escenasPropias());
 const geomDe = SIM.geomDe || (esc => geom(esc.glorieta));              // la geometría del suelo según la clase de escena (glorieta, cruce…)
-const claveSuelo = esc => JSON.stringify(esc.glorieta || esc.cruce || esc.via || {});
+const claveSuelo = esc => JSON.stringify(esc.glorieta || esc.cruce || esc.via || {}) + (esc.via ? '' : esUrbana(esc) ? 'ciudad' : 'campo');
 
 const $ = s => document.querySelector(s);
 const RAD = Math.PI / 180, UP = THREE.Object3D.DEFAULT_UP, FOT = 1 / 30;   // FOT: un fotograma de la línea de tiempo
@@ -76,6 +85,7 @@ function lucesDe(id) {
   if (d.auto) {
     if (E.amb === 'noche' || E.amb === 'atardecer') return { pos: true, cruce: true };
     if (E.amb === 'niebla') return { pos: true, cruce: true, nieblaDel: true, nieblaTras: true };
+  if (E.amb === 'lluvia') return { pos: true, cruce: true };
     return {};
   }
   return { pos: d.pos || d.cruce || d.carretera || d.nieblaDel || d.nieblaTras, cruce: d.cruce, carretera: d.carretera, nieblaDel: d.nieblaDel, nieblaTras: d.nieblaTras };
@@ -93,6 +103,16 @@ ctl.maxPolarAngle = Math.PI / 2 - 0.03; ctl.minDistance = 2.5; ctl.maxDistance =
 ctl.zoomToCursor = true; ctl.screenSpacePanning = false; ctl.rotateSpeed = 0.85; ctl.zoomSpeed = 1.1;
 const amb = creaAmbiente(renderer, scene, cam);   // cielo, sol, sombras, bruma, farolas y postproceso
 
+// Mientras baja el cielo se pone uno liso del mismo tamaño: si no, al llegar el de verdad la tarjeta tenía que rehacer todos los sombreadores y la página se paraba unos 3 s.
+{ const W0 = 1024, H0 = 512, d = new Uint16Array(W0 * H0 * 4).fill(THREE.DataUtils.toHalfFloat(0.45)), t = new THREE.DataTexture(d, W0, H0, THREE.RGBAFormat, THREE.HalfFloatType); t.mapping = THREE.EquirectangularReflectionMapping; t.needsUpdate = true;
+  const g = new THREE.PMREMGenerator(renderer); scene.environment = g.fromEquirectangular(t).texture; t.dispose(); }
+// Los sombreadores de una escena nueva se preparan todos a la vez y sin parar la página: hasta que estén (como mucho 8 s) no se dibuja, pero los botones responden.
+let preparando = 0, nPrep = 0;
+function preparaDibujo() {
+  const n = ++nPrep, rt = renderer.getRenderTarget(), fin = () => { if (preparando === n) preparando = 0; }; preparando = n; setTimeout(fin, 8000);
+  try { renderer.setRenderTarget(E.nivel > 0 ? amb.comp.readBuffer : null); renderer.compileAsync(scene, cam).then(fin, fin); } catch (e) { fin(); } finally { renderer.setRenderTarget(rt); }
+}
+
 // Retrovisores: cada uno se pinta en una imagen aparte y se enseña volteado (como un espejo). El que va en grande, en una imagen mayor.
 const camEsp = new THREE.PerspectiveCamera(14, 2, 0.45, 1500);
 const hud = new THREE.Scene(), camHud = new THREE.OrthographicCamera(0, 1, 1, 0, -1, 1);
@@ -109,7 +129,7 @@ const ESPEJOS = [0, 1, 2].map(() => {
 });
 const NOMBRE_ESPEJO = { izq: 'Retrovisor izquierdo', der: 'Retrovisor derecho', int: 'Retrovisor interior' };
 
-let suelo = null;
+let suelo = null, extras = null;
 const veh = {};          // id → { v (creaVehiculo), tipo, halo, haloRem, nombre }
 const grupoRutas = new THREE.Group(); scene.add(grupoRutas);
 const grupoFotos = new THREE.Group(); scene.add(grupoFotos);
@@ -122,14 +142,48 @@ const rotulo = (clase, txt) => { const d = document.createElement('div'); d.clas
 const v3 = new THREE.Vector3();
 function cuelga(d, x, y, z) {
   v3.set(x, y, z).project(cam);
-  if (v3.z > 1 || Math.abs(v3.x) > 1.08 || Math.abs(v3.y) > 1.08) { d.style.display = 'none'; return; }
-  d.style.display = 'block'; d.style.left = ((v3.x + 1) / 2 * innerWidth) + 'px'; d.style.top = ((1 - v3.y) / 2 * innerHeight) + 'px';
+  if (v3.z > 1 || Math.abs(v3.x) > 1.08 || Math.abs(v3.y) > 1.08) { d.style.display = 'none'; d._ya = false; return; }
+  cola.push({ d, x: (v3.x + 1) / 2 * innerWidth, y: (1 - v3.y) / 2 * innerHeight });
+}
+// Los rótulos no se pisan. Se colocan por importancia (golpe, frenazo, medidas y el vehículo elegido, los demás nombres, las capturas) y el que choca con otro
+// ya puesto se aparta en vertical, con una línea fina hasta su sitio. El de «¡Golpe!» va siempre por encima del punto, para que se vea dónde ha sido.
+// Desde poco antes del golpe, el sitio donde ocurre se deja libre (veda[0]), y el rótulo del frenazo, que es el más grande, tampoco tapa a los que se dan (el resto de «veda»).
+let cola = [], nRot = 0, veda = [];
+const bordes = { s: 0, b: 0, n: 0 };      // hasta dónde llegan las barras de arriba y de abajo; se mira de vez en cuando
+function ponVeda(estados) {
+  veda = []; const c = E.choque && E.t >= E.choque.t - 1.2 ? E.choque : null, F = E.frenos.filter(f => E.t >= f.t0).map(f => f.id); if (!c && !F.length) return;      // el del frenazo, además, no se pone encima de quien frena, del elegido ni de quien va a pie
+  const px = (x, y, z) => { v3.set(x, y, z).project(cam); return v3.z > 1 ? null : [(v3.x + 1) / 2 * innerWidth, (1 - v3.y) / 2 * innerHeight]; }, p = c && px(c.x, 0.7 + alto(c.x, c.y), -c.y);
+  veda.push(p ? { x: p[0] - 32, y: p[1] - 26, w: 64, h: 52 } : { x: -9, y: -9, w: 0, h: 0 });
+  for (const a of E.sim.actores) if ((c && (a.d.id === c.id || a.d.id === c.con)) || a.d.id === E.sel || F.includes(a.d.id) || a.T.L < 2.3) for (const r of rects(a.d.tipo, estados[a.d.id])) {
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, mal = false; const y = alto(r.x, r.y), s = Math.cos(r.h), n = Math.sin(r.h);
+    for (const u of [-0.5, 0.5]) for (const w of [-0.5, 0.5]) for (const h of [0, a.T.alto ? 2.6 : 1.4]) { const q = px(r.x + r.L * u * s - r.W * w * n, y + h, -(r.y + r.L * u * n + r.W * w * s)); if (!q) { mal = true; continue; } x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+    if (mal) continue; const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, w = Math.min(x1 - x0, 260), h = Math.min(y1 - y0, 170); veda.push({ x: cx - w / 2, y: cy - h / 2, w, h });
+  }
+}
+const ordenRot = d => (d === golpe ? 0 : d.classList.contains('freno') ? 1 : d.classList.contains('foto') ? 4 : d.classList.contains('regla') || d.dataset.sel ? 2 : 3);
+function colocaRotulos() {
+  for (const q of cola) { q.d.style.display = 'block'; q.o = ordenRot(q.d); if (!q.d._n) q.d._n = ++nRot; }
+  if (bordes.n-- <= 0) { bordes.n = 15; const a = $('#arriba').getBoundingClientRect(), b = $('#abajo').getBoundingClientRect(); bordes.s = a.height ? a.bottom : 0; bordes.b = b.height ? b.top : innerHeight; }
+  const corto = E.play || $('#rotulos').classList.contains('enGolpe'); if (corto !== colocaRotulos.corto) { colocaRotulos.corto = corto; $('#rotulos').classList.toggle('corto', corto); }      // en marcha y en el golpe, el del frenazo va sin la letra pequeña
+  for (const q of cola) { const k = q.d.className + corto + q.d.textContent; if (q.d._k !== k) { q.d._k = k; q.d._w = q.d.offsetWidth; q.d._h = q.d.offsetHeight; } q.w = q.d._w; q.h = q.d._h; }      // solo se mide si ha cambiado el texto
+  cola.sort((a, b) => a.o - b.o || a.d._n - b.d._n); const ya = [], G = 3;
+  for (const q of cola) {
+    const { d, w, h } = q, x0 = q.x - w / 2, y0 = d !== golpe ? q.y - h : q.y - h - 34 < bordes.s && q.y > bordes.s - 20 ? Math.max(q.y, bordes.s) + 30 : q.y - h - 34, ve = d === golpe ? [] : q.o === 1 ? veda : veda.slice(0, 1), choca = y => [...ve, ...ya].find(c => x0 < c.x + c.w + G && x0 + w + G > c.x && y < c.y + c.h + G && y + h + G > c.y);
+    let arr = y0, aba = y0, c, i = 0; while ((c = choca(arr)) && i++ < 20) arr = c.y - h - G; i = 0; while ((c = choca(aba)) && i++ < 20) aba = c.y + c.h + G;
+    const baja = (aba - y0) * (d._lado > 0 ? 1 : 1.8) < (y0 - arr) * (d._lado < 0 ? 1 : 1.2) || arr < bordes.s, y = baja ? aba : arr; d._lado = y === y0 ? 0 : baja ? 1 : -1;
+    const dy = y - y0; d._dy = d._ya ? d._dy + (dy - d._dy) * 0.3 : dy; if (Math.abs(dy - d._dy) < 0.5) d._dy = dy; d._ya = true;      // se aparta deprisa, pero sin saltos
+    if (q.o === 3 && Math.abs(dy) > 80) { d.style.display = 'none'; continue; }      // tan lejos de su vehículo, un nombre confunde: mejor no ponerlo
+    ya.push({ x: x0, y, w, h }); const hilo = Math.round(q.y - (y0 + d._dy) - h);
+    d.style.transform = `translate(${x0.toFixed(1)}px, ${(y0 + d._dy).toFixed(1)}px)`; d.style.setProperty('--hilo', (hilo > 7 ? hilo : 0) + 'px'); if (d === golpe) d.style.setProperty('--hiloA', Math.max(0, Math.round(y0 + d._dy - q.y)) + 'px');
+  }
+  cola = [];
 }
 
 // ---------- Ambiente ----------
 function ponAmbiente(a) {
   if (!AMBIENTES[a]) a = 'dia';
   E.amb = a; amb.pon(a);
+  scene.environmentIntensity = AMBIENTES[a].env; scene.backgroundIntensity = AMBIENTES[a].fondo;      // el cielo nuevo tarda en bajar: mientras tanto, que no alumbre el de antes con toda su fuerza (de noche salía quemado)
   ponNoche(amb.datos.noche); if (VEH.ponBruma) VEH.ponBruma(amb.datos.bruma);
   if (suelo && suelo.ponAmbiente) suelo.ponAmbiente(a === 'atardecer' ? 'noche' : a);
   marcaBotones();
@@ -164,14 +218,17 @@ function creaZonas(id, tipo) {
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 4));
   const malla = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  // en la acera, que está más alta, las zonas quedaban tapadas: se acercan un poco a la cámara sin moverse de sitio en la pantalla
+  malla.material.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nmvPosition.xyz *= 1.0 - 0.11 / max( 0.5, cameraPosition.y - ( modelMatrix * vec4( transformed, 1.0 ) ).y ); gl_Position = projectionMatrix * mvPosition;'); };
   malla.renderOrder = 3; malla.frustumCulled = false; scene.add(malla);
   return (zonasDe[id] = { malla, tipo, cx, cy, n, col, fade, sec, clave: '' });
 }
 function pintaZonas(a, eo, tapan, clave) {
   let z = zonasDe[a.d.id]; if (!z || z.tipo !== a.d.tipo) z = creaZonas(a.d.id, a.d.tipo);
-  z.malla.position.set(eo.x, 0.06, -eo.y); z.malla.rotation.y = eo.h;
+  z.malla.position.set(eo.x, 0.06 + alto(eo.x, eo.y), -eo.y); z.malla.rotation.set(0, eo.h, cuesta(eo.x, eo.y, eo.h));      // en una cuesta, inclinada como el vehículo: vale cerca de él
   if (z.clave === clave) return;      // nada ha cambiado desde la última vez: no se recalcula
-  z.clave = clave;
+  const ya = performance.now(); if (E.play && z.simN === E.simN && ya - z.hecho < 40) return;      // en marcha, 25 veces por segundo bastan (la malla ya va con el vehículo)
+  z.hecho = ya; z.simN = E.simN; z.clave = clave;
   const d = D(a.d.id), ve = [d.zDel, d.zLat, d.zTras], c = Math.cos(eo.h), s = Math.sin(eo.h), col = z.col;
   for (let i = 0; i < z.n; i++) {
     let alfa = 0, k = COL.directo;
@@ -213,16 +270,19 @@ function comoVe(a, ea, b, eb, estados) {
 const COLHALO = { directo: 0x3cc864, parte: 0xc8c83c, espejo: 0x468cff, ciego: 0xf03c3c, tapado: 0x9696a0 };
 
 // ---------- Cintas pintadas en el suelo: recorridos, marcas de frenazo y reglas ----------
+// Altura de la calzada en un punto de la simulación (solo cambia en los tramos con cuesta). En metros de three: altoZ(x, z).
+const alto = (x, y) => (E.sim && E.sim.g.altura ? E.sim.g.altura(x, y) || 0 : 0), altoZ = (x, z) => alto(x, -z), cuesta = (x, y, h) => (E.sim && E.sim.g.cabeceoEn ? E.sim.g.cabeceoEn(x, y, h) || 0 : 0);
+const altoCam = (x, y) => (E.sim && E.sim.g.tipo === 'tramo' ? alto(x, y) : 0);      // para la cámara: en los cruces «altura» es solo el bordillo, y no debe dar un salto al pisarlo
 const hex = c => '#' + c.toString(16).padStart(6, '0');
 function vacia(g) { while (g.children.length) { const o = g.children.pop(); o.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) x.material.dispose(); }); } }
 const matSuelo = (color, op, orden) => { const m = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4 - orden, polygonOffsetUnits: -4 - orden }); return m; };
 // Cinta a lo largo de una lista de puntos [x, y(sim), rumbo]: ancho w, desplazada "lado" metros a la izquierda. Los triángulos van en orden, para poder enseñar solo el principio.
-function geoCinta(pts, w, lado = 0, alto = 0.09) {
+function geoCinta(pts, w, lado = 0, sube = 0.09) {
   const n = pts.length, p = new Float32Array(n * 6), ix = [];
   for (let i = 0; i < n; i++) {
     const [x, y, h] = pts[i], nx = -Math.sin(h), ny = Math.cos(h);
-    p[i * 6] = x + nx * (lado + w / 2); p[i * 6 + 1] = alto; p[i * 6 + 2] = -(y + ny * (lado + w / 2));
-    p[i * 6 + 3] = x + nx * (lado - w / 2); p[i * 6 + 4] = alto; p[i * 6 + 5] = -(y + ny * (lado - w / 2));
+    const y0 = sube + alto(x, y); p[i * 6] = x + nx * (lado + w / 2); p[i * 6 + 1] = y0; p[i * 6 + 2] = -(y + ny * (lado + w / 2));
+    p[i * 6 + 3] = x + nx * (lado - w / 2); p[i * 6 + 4] = y0; p[i * 6 + 5] = -(y + ny * (lado - w / 2));
     if (i) { const a = (i - 1) * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setIndex(ix); return g;
@@ -236,8 +296,8 @@ function creaRuta(a) {
   // puntas de flecha: un triángulo cada 7 m, mirando hacia donde va
   const fl = [], cada = Math.max(2, Math.round(7 / ru.ds));
   for (let i = cada; i < ru.nS - 2; i += cada) {
-    const x = ru.X[i], y = ru.Y[i], h = ru.H[i], c = Math.cos(h), s = Math.sin(h);
-    fl.push(x + c * 0.75, 0.1, -(y + s * 0.75), x - c * 0.45 - s * 0.6, 0.1, -(y - s * 0.45 + c * 0.6), x - c * 0.45 + s * 0.6, 0.1, -(y - s * 0.45 - c * 0.6));
+    const x = ru.X[i], y = ru.Y[i], h = ru.H[i], c = Math.cos(h), s = Math.sin(h), q = 0.1 + alto(x, y);
+    fl.push(x + c * 0.75, q, -(y + s * 0.75), x - c * 0.45 - s * 0.6, q, -(y - s * 0.45 + c * 0.6), x - c * 0.45 + s * 0.6, q, -(y - s * 0.45 - c * 0.6));
   }
   const gf = new THREE.BufferGeometry(); gf.setAttribute('position', new THREE.BufferAttribute(new Float32Array(fl), 3));
   const flechas = new THREE.Mesh(gf, matSuelo(0xffffff, 0.95, 2)); flechas.renderOrder = 6;
@@ -278,6 +338,21 @@ function humo(i) {
   while (humos.length <= i) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: texHumo, transparent: true, depthWrite: false, opacity: 0 })); s.visible = false; s.renderOrder = 7; s.raycast = () => {}; scene.add(s); humos.push(s); }
   return humos[i];
 }
+// Metros de frenada en la calzada (cuenta_metros.js): los de reacción y los de frenado. E.metros: 'no', 'si', 'comp' (con la otra versión, en gris al lado)
+// o null (sin tocar: salen solos en las escenas que están hechas para medir).
+let metros = [], metrosId = null;
+const queMetros = () => E.metros || (E.esc.variantes[E.iVar].mide ? 'si' : 'no');
+function montaMetros() {
+  for (const m of metros) m.libera(); metros = []; metrosId = null; const b = $('#bMetros'), v = E.esc.variantes[E.iVar], q = queMetros();
+  const quien = v.mide ? v.mide.quien : E.frenos.length ? (E.frenos.find(f => f.id === (E.esc.yo || 'A')) || E.frenos[0]).id : null; let hay = false;
+  if (quien) try {
+    const m = creaCuentaMetros(E.sim, quien, THREE, { desde: v.mide && v.mide.desde, reac: v.mide && v.mide.reac }); hay = !!m.datos;
+    if (!hay || q === 'no') m.libera(); else { metros.push(m); metrosId = quien; }
+    if (hay && q === 'comp') { const w = E.esc.variantes.find(x => x !== v && !!x.ok !== !!v.ok); if (w) { const md = w.mide || v.mide, m2 = creaCuentaMetros(simula(E.esc, w), md ? md.quien : quien, THREE, { desde: md && md.desde, reac: md && md.reac, gris: true, junto: m.datos }); if (m2.datos) metros.push(m2); else m2.libera(); } }
+  } catch (e) { console.warn('Metros de frenada:', e); }
+  for (const m of metros) scene.add(m.grupo);
+  b.hidden = !hay; b.classList.toggle('on', q !== 'no'); b.textContent = 'Metros de frenada: ' + { no: 'no', si: 'sí', comp: 'comparar' }[q];
+}
 function pintaFrenos(estados, t) {
   let nH = 0;
   for (const f of E.frenos) {
@@ -289,14 +364,14 @@ function pintaFrenos(estados, t) {
       const hecho = Math.max(0, sAhora - f.s0), fin = t >= f.t1, q = pos(f.a.ru, f.s0 + hecho / 2);
       const txt = `<b>Frenazo: ${coma(hecho, 1)} m</b> · de ${Math.round(f.v0)} a ${Math.round(fin ? f.v1 : Math.abs(e.v) * 3.6)} km/h<small>Parar del todo desde ${Math.round(f.v0)} km/h frenando a fondo: unos ${coma(parada(f.v0, MU.seco), 1)} m en seco y ${coma(parada(f.v0, MU.mojado), 1)} m en mojado (orientativo)</small>`;
       if (f.txt !== txt) { f.txt = txt; f.rot.innerHTML = txt; }
-      cuelga(f.rot, q[0], 0.5, -q[1]);
+      if (f.id === metrosId || hecho < 0.5) f.rot.style.display = 'none'; else cuelga(f.rot, q[0], alto(q[0], q[1]) + 0.5, -q[1]);
     } else f.rot.style.display = 'none';
     if (t >= f.t0 && t <= f.t1 + 1) for (let j = 0; j < 12; j++) {
       const tb = Math.floor(t / 0.08) * 0.08 - j * 0.08; if (tb < f.t0 || tb > f.t1) continue;
       const edad = t - tb, eb = estado(E.sim, f.a, tb), c = Math.cos(eb.h), s = Math.sin(eb.h);
       for (const lado of [-1, 1]) {
         const sp = humo(nH++), x = eb.x - c * eje - s * lado * f.a.T.W * 0.4, y = eb.y - s * eje + c * lado * f.a.T.W * 0.4, tam = 0.6 + edad * 2.6;
-        sp.visible = true; sp.position.set(x, 0.3 + edad * 0.9, -y); sp.scale.set(tam, tam, 1); sp.material.opacity = 0.34 * (1 - edad) ** 1.5 * (1 - 0.5 * amb.datos.noche);
+        sp.visible = true; sp.position.set(x, alto(x, y) + 0.3 + edad * 0.9, -y); sp.scale.set(tam, tam, 1); sp.material.opacity = 0.34 * (1 - edad) ** 1.5 * (1 - 0.5 * amb.datos.noche);
       }
     }
   }
@@ -304,7 +379,7 @@ function pintaFrenos(estados, t) {
 }
 // Regla (cinta métrica) entre dos puntos del suelo, en metros de three (x, z)
 function geoRegla(ax, az, bx, bz) {
-  const h = Math.atan2(-(bz - az), bx - ax), pts = [[ax, -az, h], [bx, -bz, h]], g = new THREE.Group();
+  const h = Math.atan2(-(bz - az), bx - ax), nP = E.sim && E.sim.g.altura ? Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 2)) : 1, pts = Array.from({ length: nP + 1 }, (_, i) => [ax + (bx - ax) * i / nP, -(az + (bz - az) * i / nP), h]), g = new THREE.Group();
   const linea = new THREE.Mesh(geoCinta(pts, 0.16, 0, 0.11), matSuelo(0xffd21f, 1, 3));
   const nx = -Math.sin(h), ny = Math.cos(h);      // de través a la regla
   const tope = (x, z) => new THREE.Mesh(geoCinta([[x - nx * 0.55, -z - ny * 0.55, h + Math.PI / 2], [x + nx * 0.55, -z + ny * 0.55, h + Math.PI / 2]], 0.16, 0, 0.11), matSuelo(0xffd21f, 1, 3));
@@ -347,7 +422,7 @@ function foto() {
   for (const a of E.sim.actores) {
     const o = veh[a.d.id], e = estado(E.sim, a, E.t), m = new THREE.MeshStandardMaterial({ color: a.d.color, transparent: true, opacity: 0.45, roughness: 0.55, metalness: 0 });
     o.v.grupo.updateMatrixWorld(true); g.add(copia(o.v.grupo, m)); if (o.v.remolque) { o.v.remolque.updateMatrixWorld(true); g.add(copia(o.v.remolque, m)); }
-    const r = rotulo('nombre foto', nombreDe(a) + ' · ' + coma(t, 1) + ' s'); r.style.borderColor = hex(a.d.color); rots.push({ r, x: e.x, y: a.T.alto ? 3.6 : 1.9, z: -e.y });
+    const r = rotulo('nombre foto', nombreDe(a) + ' · ' + coma(t, 1) + ' s'); r.style.borderColor = hex(a.d.color); rots.push({ r, x: e.x, y: alto(e.x, e.y) + (a.T.alto ? 3.6 : 1.9), z: -e.y });
   }
   g.traverse(o => { o.userData.foto = t; });
   grupoFotos.add(g); E.fotos.push({ t, g, rots }); E.fotos.sort((a, b) => a.t - b.t); amb.sombras(4); montaFotos();
@@ -376,40 +451,63 @@ const ordenVar = e => e.variantes.map((v, i) => i).sort((a, b) => (e.variantes[b
 function montaEscena(id, iVar = 0, conserva = false) {
   const esc = ESCENAS.find(e => e.id === id) || ESCENAS[0];
   const cambiaSuelo = !E.esc || claveSuelo(E.esc) !== claveSuelo(esc);
-  if (E.esc) { E.marcDe[E.esc.id] = E.marc; try { localStorage.setItem('autoescuela-marcas', JSON.stringify(E.marcDe)); } catch (e) { /* sin sitio: no pasa nada */ } }
-  const otra = !E.esc || E.esc.id !== esc.id;
+  guardaMarcas();
+  const otra = !E.esc || E.esc.id !== esc.id, eraTramo = !!E.sim && E.sim.g.tipo === 'tramo';
   E.esc = esc; E.iVar = Math.min(iVar, esc.variantes.length - 1);
-  if (otra) { E.marc = (E.marcDe[esc.id] || []).filter(isFinite); E.tramo = null; quitaRegla(-1); }
+  if (otra) { E.marc = (E.marcDe[esc.id] || []).filter(isFinite); E.tramo = null; quitaRegla(-1); if (E.midiendo) mide(false); }
   if (!conserva) {
-    E.desf = {}; E.t = 0; E.play = false; E.tramo = null; quitaFoto(-1);
-    for (const i in E.de) { const d = E.de[i]; for (const k of SENALES) d[k] = false; d.alias = ''; if (otra) d.zonas = false; }
+    E.desf = {}; E.t = 0; E.play = false; E.parada = null; E.tramo = null; quitaFoto(-1);
+    for (const i in E.de) { const d = E.de[i]; for (const k of SENALES) d[k] = false; if (otra) { d.alias = ''; d.zonas = false; d.zDel = d.zLat = d.zTras = true; d.auto = true; for (const k of LUCES) d[k] = false; } }      // el nombre puesto se queda entre «Bien» y «Mal»
     if (otra) E.zonasAMano = false;
   }
   if (cambiaSuelo) {
+    fluidez.ms = 16; fluidez.espera = 240; fluidez.bien = 0;      // montar una escena va a tirones: no cuenta para la calidad
     if (suelo) { scene.remove(suelo.grupo); suelo.libera && suelo.libera(); }
-    const gS = geomDe(esc), s = suelo = (gS.tipo === 'tramo' ? creaSueloTramo : creaSuelo)(gS, renderer, { calidad: E.nivel >= 2 ? 'alta' : 'media' }); scene.add(s.grupo);
+    const gS = geomDe(esc), s = suelo = (gS.tipo === 'tramo' ? creaSueloTramo : creaSuelo)(gS, renderer, { esc, calidad: E.nivel >= 2 ? 'alta' : E.nivel ? 'media' : 'baja' }); scene.add(s.grupo);
     if (gS.tipo !== 'tramo') amb.centra(0, 0);
     amb.ponFarolas(s.grupo.userData.farolas || []);   // luz y cono de las farolas (solo de noche, al atardecer y con niebla)
-    if (s.listo) s.listo.then(() => { if (suelo === s) { amb.ponFarolas(s.grupo.userData.farolas || []); amb.sombras(90); } });
+    if (s.listo) s.listo.then(() => { if (suelo === s) { amb.ponFarolas(s.grupo.userData.farolas || []); amb.sombras(90); if (!E.tocada && E.modo === 'libre' && !E.play && E.t === 0) ponEncuadre('libre', false); } });      // ya están los árboles: puede que alguno tape
     ponAmbiente(E.amb);
   }
   // Una escena puede pedir su ambiente (de noche…): se pone al entrar y al salir vuelve el que había.
   if (otra) { if (esc.ambiente && AMBIENTES[esc.ambiente]) { if (E.ambAntes == null) E.ambAntes = E.amb; ponAmbiente(esc.ambiente); } else if (E.ambAntes != null) { const a = E.ambAntes; E.ambAntes = null; ponAmbiente(a); } }
   calcula();
   // En una carretera los coches recorren cientos de metros: se abre siguiendo al protagonista por detrás (y al volver a un cruce o una glorieta, vista libre).
-  if (otra && !conserva && !enCabina()) { const tr = E.sim.g.tipo === 'tramo'; if (tr && E.modo !== 'seguir') { E.modo = 'seguir'; E.lado = 'T'; E.autoSeguir = true; } else if (!tr && E.autoSeguir) { E.autoSeguir = false; if (E.modo === 'seguir') { E.sel = esc.yo || E.sel; ponModo('libre', true, true); } } }
-  const l = ids();
+  if ((otra || cambiaSuelo) && !conserva && !enCabina()) { const tr = E.sim.g.tipo === 'tramo'; if (tr && E.modo !== 'seguir') { E.sel = esc.yo || E.sel; ponLado('T', true); E.autoSeguir = true; } else if (!tr && (E.autoSeguir || eraTramo)) { const auto = E.autoSeguir; E.autoSeguir = false; if (E.modo !== 'seguir' || auto) { E.sel = esc.yo || E.sel; ponModo(E.modo === 'seguir' ? 'libre' : E.modo, true, true); } } }
+  const l = ids(); let salta = otra;
   if (!l.includes(E.sel)) E.sel = esc.yo || l[0];
-  if (!conserva) { E.sel = esc.yo || l[0]; if (E.modo === 'seguir' || enCabina()) ponModo(E.modo, true); }
+  if (!conserva) { E.sel = esc.yo || l[0]; const p = posActor(E.sel).v; salta = cambiaSuelo || otra || p.distanceTo(ctl.target) > 25; if (E.modo === 'seguir' || enCabina()) ponModo(E.modo, true, salta); }      // si está lejos, la cámara va de golpe: arrastrarla cien metros deja la escena vacía un rato
   if (!E.zonasAMano && !alguno('zonas') && PAR.get('zonas') !== '0') D(E.sel).zonas = true;      // de entrada, las zonas del protagonista
   if (E.para !== 'todos' && !l.includes(E.para)) E.para = 'todos';
   montaUI();
+  // La cámara de entrada. En una escena nueva se calcula siempre; entre «Bien» y «Mal», solo si no se ha movido a mano.
+  if (cambiaSuelo) preparaDibujo();
+  if (otra) E.tocada = false;
+  if (!conserva && !E.tocada) { if (E.modo === 'libre' || E.modo === 'planta') ponModo(E.modo, true, cambiaSuelo); else if (E.modo === 'seguir' && E.sim.g.tipo === 'tramo' && ['T', E.ladoAuto].includes(E.lado)) ladoAuto(salta); }
+}
+// Los aparcados y los de la cola, que están de relleno, van sin nombre, salvo que se elijan o que el texto de ese momento hable de ellos (y entonces, solo el más cercano).
+const relleno = new Map();
+function buscaRelleno() {
+  relleno.clear(); const s = E.sim, y = s.actores.find(a => a.d.id === E.esc.yo) || s.actores[0];
+  for (const a of s.actores) {
+    const n = a.d.nombre || a.d.id; if (a === y || (E.choque && (a.d.id === E.choque.id || a.d.id === E.choque.con)) || !/aparcad|^[A-Z]\d+$/i.test(n)) continue;
+    const p = estado(s, a, 0); if (![0.3, 0.6, 1].every(k => { const q = estado(s, a, s.dur * k); return Math.hypot(q.x - p.x, q.y - p.y) < 0.5; })) continue;
+    relleno.set(a, { n, x: p.x, y: p.y, yo: y });
+  }
+}
+function callado(a) {
+  const r = relleno.get(a); if (!r || a.d.id === E.sel || D(a.d.id).alias) return false;
+  const txt = ultRot ? ultRot.txt : ''; if (!(r.n.length > 3 ? txt.toLowerCase().includes(r.n.toLowerCase()) : new RegExp('\\b' + r.n + '\\b').test(txt))) return true;
+  const e = estado(E.sim, r.yo, E.t), d = q => Math.hypot(q.x - e.x, q.y - e.y); for (const q of relleno.values()) if (q !== r && q.n === r.n && d(q) < d(r)) return true;
+  return false;
 }
 function calcula() {
   const v = E.esc.variantes[E.iVar];
   E.sim = simula(E.esc, v, E.desf); E.simN++;
+  if (extras) { extras.libera(); extras = null; }
+  if (E.esc.cruce) { try { extras = creaExtras(E.sim, E.esc, THREE); scene.add(extras.grupo); } catch (e) { console.warn('Marcas de la calle:', e); } }
   if (v.finCon) { const f = E.sim.eventos.find(e => e.id === v.finCon && e.tipo === 'fuera'); if (f) E.sim.dur = Math.min(E.sim.dur, f.t + 3.5); } // la escena acaba cuando sale el protagonista
-  E.t = Math.min(E.t, E.sim.dur); E.marc = E.marc.filter(m => m <= E.sim.dur); E.tramo = null;
+  E.t = Math.min(E.t, E.sim.dur); E.tramo = null;
   // vehículos
   const usados = new Set(), cuenta = {}, iEsc = ESCENAS.indexOf(E.esc);
   for (const a of E.sim.actores) {
@@ -433,7 +531,7 @@ function calcula() {
   amb.sombras(30);
   // recorridos y marcas de frenazo
   vacia(grupoRutas); for (const a of E.sim.actores) grupoRutas.add(creaRuta(a));
-  creaFrenos();
+  creaFrenos(); montaMetros();
   // rótulos de la escena
   const tx = v.textos || {}, R = [{ t: 0, txt: tx.inicio || '' }]; let hayChoque = false;
   for (const e of E.sim.eventos) {
@@ -441,8 +539,9 @@ function calcula() {
     if (tx[k]) R.push({ t: e.t, txt: tx[k] });
     if (e.tipo === 'choque' && !hayChoque) { hayChoque = true; R.push({ t: e.t, txt: tx.choque || 'Golpe.', mal: true }); }
   }
-  if (tx.fin) R.push({ t: Math.max(E.sim.dur - 3, (R[R.length - 1].t || 0) + 1.5), txt: tx.fin, mal: hayChoque });
+  if (tx.fin) R.push({ t: Math.max(E.sim.dur - 3, (R[R.length - 1].t || 0) + 1.5), txt: tx.fin, mal: hayChoque, fin: true });
   E.rotulos = R; E.choque = E.sim.eventos.find(e => e.tipo === 'choque') || null;
+  buscaRelleno();
   E.golpe = analizaChoque(E.sim, E.choque, E.opGolpe);      // las cuentas del golpe (choque.js): para la ficha y para abollar
 }
 // El golpe en los vehículos: quien va a pie o en dos ruedas cae al suelo; los demás se abollan por donde les han dado (deforma.js).
@@ -461,12 +560,16 @@ function ponGolpe(o, id, t) {
   if (o.abo && o.abo.puesto !== tras) { ponAbolladura(o.abo.lista, tras); o.abo.puesto = tras; amb.sombras(4); }
 }
 const kmh0 = x => coma(x, 0), veces = g => (g >= 100 ? 'más de 100' : g >= 10 ? coma(Math.round(g), 0) : coma(g, 1));
+let ocup = null;      // el maniquí («Ver dentro»): vive dentro de la ficha y se cierra con ella
+function cierraOcup() { if (ocup) { ocup.cierra(); ocup = null; } }
 function montaGolpe() {
   const G = E.golpe, b = $('#bGolpe'), F = $('#fichaGolpe'); b.hidden = !G; if (!G) { F.hidden = true; return; }
   if (F.hidden) return;
   const nom = id => { const a = E.sim.actores.find(x => x.d.id === id); return `<i class="punto" style="background:${hex(a.d.color)}"></i> <b>${nombreDe(a)}</b> · ${a.T.nombre.toLowerCase()}`; };
   const LADO = { delante: 'por delante', detras: 'por detrás', izquierda: 'por su izquierda', derecha: 'por su derecha' }, cint = E.opGolpe.cinturon !== false;
   const uno = (r, o) => {
+    if (r.fijo) return `<div class="quien"><b>${r.nombre[0].toUpperCase() + r.nombre.slice(1)}</b><p>${G.fijo ? `${G.fijo.txt} Son unos <b>${kmh0(G.fijo.kJm)} kJ</b> por metro de ancho.` : 'No se mueve.'}</p></div>`;      // farola, árbol, muro…
+    if (o.fijo && r.persona) return `<div class="quien">${nom(r.id)}<p>Iba a <b>${kmh0(r.v)} km/h</b>. No lleva carrocería que le proteja: todo el golpe es para su cuerpo.</p></div>`;
     if (r.persona || r.animal) return `<div class="quien">${nom(r.id)}<p>${r.animal ? 'Recibe el golpe' : 'Le da'} ${o.persona ? 'el otro' : 'un vehículo'} que va a <b>${kmh0(G.debil === r ? G.vAtropello : o.v)} km/h</b>. No lleva carrocería que le proteja: todo el golpe es para su cuerpo.</p></div>`;
     const cuerpo = r.dv < 4 ? 'Dentro apenas se nota.' : cint
       ? `Con el cinturón puesto, el cuerpo se frena a la vez que el coche: durante un instante pesa unas <b>${veces(r.gCon)} veces</b> más.`
@@ -480,10 +583,12 @@ function montaGolpe() {
     + carga
     + (G.nino ? `<p class="carga">${G.nino.txt}${!G.nino.sillita && G.nino.v >= 8 ? ` Para sujetar en brazos a un niño de ${G.nino.kg} kg habría que aguantar unos ${kmh0(G.nino.kgEnBrazos)} kg.` : ''} <small>${G.nino.aviso}</small></p>` : '')
     + (G.sobrecarga && !G.debil ? `<p class="carga">Con ${G.sobrecarga.kg} kg de más, frenar a fondo desde ${kmh0(G.sobrecarga.vMarcha)} km/h pasa de ${coma(G.sobrecarga.frenadaNormal, 1)} a ${coma(G.sobrecarga.frenada, 1)} m. <small>${G.sobrecarga.aviso}</small></p>` : '')
-    + `<div class="fila ops"><button id="gAbolla" class="${E.verGolpe !== false ? 'on' : ''}">Abolladura</button><button id="gIr">Ir al golpe</button></div>`
+    + `<div class="fila ops"><button id="gAbolla" class="${E.verGolpe !== false ? 'on' : ''}">Abolladura</button><button id="gIr">Ir al golpe</button>${cocheDe(G) ? `<button id="gDentro" class="${ocup && ocup.vivo() ? 'on' : ''}">Ver dentro</button>` : ''}</div><div id="gCaja"></div>`
     + G.notas.map(n => `<p class="dato">${n.txt} <small>${n.de}</small></p>`).join('')
     + `<p class="aviso">${G.aviso}</p>`;
-  $('#gCierra').onclick = () => { F.hidden = true; };
+  if (ocup && ocup.vivo()) { if (cocheDe(G)) { $('#gCaja').appendChild(ocup.el); ocup.pon(G); } else cierraOcup(); }
+  if ($('#gDentro')) $('#gDentro').onclick = () => { if (ocup && ocup.vivo()) cierraOcup(); else { ocup = ventanaOcupante(THREE, $('#gCaja')); ocup.pon(G); } $('#gDentro').classList.toggle('on', !!ocup); };
+  $('#gCierra').onclick = () => { F.hidden = true; cierraOcup(); };
   F.querySelectorAll('[data-c]').forEach(x => x.onclick = () => { E.opGolpe.cinturon = x.dataset.c === '1'; E.golpe = analizaChoque(E.sim, E.choque, E.opGolpe); montaGolpe(); });
   F.querySelectorAll('[data-k]').forEach(x => x.onclick = () => { E.opGolpe.carga = +x.dataset.k; E.golpe = analizaChoque(E.sim, E.choque, E.opGolpe); montaGolpe(); });
   F.querySelectorAll('[data-s]').forEach(x => x.onclick = () => { E.opGolpe.sillita = x.dataset.s === 'si' ? true : x.dataset.s || undefined; E.golpe = analizaChoque(E.sim, E.choque, E.opGolpe); montaGolpe(); });
@@ -491,10 +596,11 @@ function montaGolpe() {
   $('#gAbolla').onclick = () => { E.verGolpe = E.verGolpe === false; montaGolpe(); };
   $('#gIr').onclick = () => { E.play = false; E.t = Math.min(E.sim.dur, G.t + 0.6); };
 }
-function abreGolpe(si) { const F = $('#fichaGolpe'); F.hidden = si == null ? !F.hidden : !si; if (!F.hidden) { F.style.top = Math.round($('#arriba').getBoundingClientRect().bottom + 8) + 'px'; $('#vEscenas').hidden = true; montaGolpe(); } }
+function abreGolpe(si) { const F = $('#fichaGolpe'); F.hidden = si == null ? !F.hidden : !si; if (!F.hidden) { const y0 = Math.round($('#arriba').getBoundingClientRect().bottom + 8); F.style.top = y0 + 'px'; F.style.maxHeight = innerWidth > 1023 ? Math.max(200, Math.round($('#abajo').getBoundingClientRect().top - y0 - 8)) + 'px' : ''; $('#vEscenas').hidden = true; montaGolpe(); } }
 function quitaVeh(id) {
   const o = veh[id]; if (o.abo) { liberaAbolladura(o.abo.lista); o.abo = null; } scene.remove(o.v.grupo); if (o.v.remolque) scene.remove(o.v.remolque);
-  scene.remove(o.halo); if (o.haloRem) scene.remove(o.haloRem); o.nombre.remove(); delete veh[id];
+  for (const h of [o.halo, o.haloRem]) if (h) { scene.remove(h); h.userData.m.geometry.dispose(); h.userData.m.material.dispose(); }
+  o.nombre.remove(); delete veh[id];
 }
 
 // ---------- Cámaras ----------
@@ -502,11 +608,11 @@ const vT = new THREE.Vector3(), vA = new THREE.Vector3();
 const enCabina = () => E.modo === 'dentro' || E.modo === 'retro';
 const actorSel = () => E.sim.actores.find(x => x.d.id === E.sel) || E.sim.actores[0];
 let previo = null; // posición del vehículo seguido en el fotograma anterior
-function posActor(id, alto = 1) { const a = E.sim.actores.find(x => x.d.id === id) || E.sim.actores[0], e = estado(E.sim, a, E.t); return { a, e, v: new THREE.Vector3(e.x, alto, -e.y) }; }
+function posActor(id, sube = 1) { const a = E.sim.actores.find(x => x.d.id === id) || E.sim.actores[0], e = estado(E.sim, a, E.t); return { a, e, v: new THREE.Vector3(e.x, altoCam(e.x, e.y) + sube, -e.y) }; }
 let vuelo = null;   // paso suave de la cámara de un sitio a otro
-function vuela(p, q, salto) {
+function vuela(p, q, salto, dur) {
   if (salto) { cam.position.copy(p); ctl.target.copy(q); vuelo = null; return; }
-  vuelo = { t0: performance.now(), dur: 0.85, p0: cam.position.clone(), q0: ctl.target.clone(), p1: p.clone(), q1: q.clone() };
+  vuelo = { t0: performance.now(), dur: dur || 0.85, p0: cam.position.clone(), q0: ctl.target.clone(), p1: p.clone(), q1: q.clone() };
 }
 // Seguir desde un lado: la cámara va atada al vehículo. Se guarda dónde está respecto a él (x hacia delante, y arriba, z a su derecha),
 // en giro, altura y distancia (relS: ahora; relO: adonde va) y adónde mira respecto a su centro (relT → relTO).
@@ -525,32 +631,59 @@ function ponLado(l, salto, mismo) {      // mismo: conserva la posición fijada 
   if (vuelo) { cam.position.copy(vuelo.p1); ctl.target.copy(vuelo.q1); vuelo = null; }
   // dónde está ahora la cámara respecto al vehículo
   relS.setFromVector3(vA.copy(cam.position).sub(ctl.target).applyAxisAngle(UP, -e.h));
-  relT.set(ctl.target.x - e.x, ctl.target.y - 0.8, ctl.target.z + e.y).applyAxisAngle(UP, -e.h);
+  relT.set(ctl.target.x - e.x, ctl.target.y - 0.8 - altoCam(e.x, e.y), ctl.target.z + e.y).applyAxisAngle(UP, -e.h);
   if (l === 'fijo') { if (!(mismo && E.lado === 'fijo')) { relO.copy(relS); relTO.copy(relT); } }      // se queda como está mirando ahora
   else { relO.setFromVector3(ladoLocal(l, a)); relTO.set(0, 0, 0); }
   if (salto && l !== 'fijo') { relS.copy(relO); relT.copy(relTO); }
   E.lado = l; previo = null; marcaBotones();
 }
+// La cámara de «Libre» y «Desde arriba»: donde quepa lo que pasa en la escena, y nada más (encuadre.js). Cuenta con lo que tapan los paneles.
+const rayoE = new THREE.Raycaster(), pE = new THREE.Vector3(), qE = new THREE.Vector3();
+function tapaDecorado(p, q) {
+  pE.set(...p); qE.set(...q).sub(pE); const L = qE.length(); rayoE.set(pE, qE.divideScalar(L)); rayoE.near = 0.5; rayoE.far = L - 1.5; rayoE.camera = cam;
+  try { return rayoE.intersectObjects([suelo.grupo, ...(extras ? [extras.grupo] : [])], true).some(h => h.object.isMesh && !h.object.name.startsWith('cono') && h.point.y > altoZ(h.point.x, h.point.z) + 0.4); } catch (e) { return false; }
+}
+function hueco() {
+  const W = innerWidth, H = innerHeight, c = s => $(s).getBoundingClientRect(), a = c('#arriba'), b = c('#abajo'), p = c('#panel');
+  const abierto = p.width && !$('#panel').classList.contains('cerrado'), corr = abierto && W > 900 ? 168 / W : 0;      // con el panel abierto, pinta() ya descentra la imagen: se descuenta
+  return { i: corr, s: a.height ? Math.min(0.3, a.bottom / H) : 0, b: b.height ? Math.min(0.36, (H - b.top) / H) : 0, d: abierto && p.width < W * 0.5 ? (W - p.left) / W - corr : 0 };
+}
+const datosEnc = () => ({ sim: E.sim, estado, rects, yo: E.sel, rotulos: E.rotulos, choque: E.choque, t: E.t, alto });
+const pantalla = () => ({ aspecto: innerWidth / innerHeight, fov: 50, hueco: hueco() });
+function ponEncuadre(modo, salto) {
+  suelo.grupo.updateMatrixWorld(); const o = { ...datosEnc(), ...pantalla(), modo, tapa: modo === 'libre' ? tapaDecorado : null }, B = encuadra(o), A = entrada(o, B);
+  const prot = E.sim.actores.find(a => a.d.id === o.yo) || E.sim.actores[0], e0 = estado(E.sim, prot, 0);
+  enc = { A, B, hasta: A ? A.hasta : 0, f: '', prot, x0: e0.x, y0: e0.y }; guionCam(salto);
+}
+// Dos sitios para la cámara: el de entrada (A), con el protagonista delante y el cruce al fondo mientras llega, y el de donde pasa todo (B). Va del uno al otro
+// según el instante, también hacia atrás; en cuanto se mueve la vista a mano, se queda donde la dejen.
+let enc = null;
+function guionCam(salto) {
+  if (!enc || E.tocada || (E.modo !== 'libre' && E.modo !== 'planta')) return;
+  const f = enc.A && E.t < enc.hasta ? 'A' : 'B', k = enc[f]; let dx = 0, dy = 0, dz = 0;
+  if (f === 'A' && E.modo === 'libre') { const e = estado(E.sim, enc.prot, E.t); dx = e.x - enc.x0; dy = altoCam(e.x, e.y) - altoCam(enc.x0, enc.y0); dz = enc.y0 - e.y; }      // en la de entrada, la cámara avanza con él para que no se quede lejos
+  pE.set(k.p[0] + dx, k.p[1] + dy, k.p[2] + dz); qE.set(k.q[0] + dx, k.q[1] + dy, k.q[2] + dz);
+  if (f !== enc.f) { const p1 = pE.clone(), q1 = qE.clone(), lerp = (a, b, x) => a.clone().lerp(b, x).toArray(); vuela(p1, q1, salto, enc.f ? 1.5 : 0); enc.f = f;
+    if (vuelo && E.modo === 'libre' && [0.25, 0.5, 0.75].some(x => tapaDecorado(lerp(vuelo.p0, p1, x), lerp(vuelo.q0, q1, x)))) vuelo.arco = 11; }      // hay un árbol en medio: pasa por encima
+  else if (f === 'A' && vuelo) { vuelo.p1.copy(pE); vuelo.q1.copy(qE); } else if (f === 'A') { cam.position.copy(pE); ctl.target.copy(qE); }
+}
+function ladoAuto(salto) {      // siguiendo por carretera: por detrás, o por donde se vea lo que pasa si desde detrás lo tapa otro vehículo
+  const a = actorSel(), l = ladoLibre({ ...datosEnc(), ...pantalla(), lados: Object.fromEntries(['T', 'D', 'I', 'A', 'F'].map(l => [l, ladoLocal(l, a).toArray()])) });
+  if (l !== E.lado) ponLado(l, salto); E.ladoAuto = l;
+}
 function sueltaLado() { if (E.modo === 'seguir' && E.lado) { E.lado = ''; previo = null; marcaBotones(); } }   // se ha movido la vista a mano: sigue con él, pero ya sin lado
 function ponModo(m, forzar, salto) {
   if (!['libre', 'planta', 'seguir', 'dentro', 'retro'].includes(m)) return;
+  if (m === 'retro' && E.sim && !VISION[actorSel().d.tipo].espejos.length) { m = 'dentro'; forzar = true; }      // a pie, en bici o un animal: no hay retrovisores que enseñar
   if (m === E.modo && !forzar) return;
   if (m === 'seguir') { ponLado(['F', 'T', 'D', 'I', 'A'].includes(E.lado) ? E.lado : 'T', salto); return; }
   if (enCabina() && m !== 'dentro' && m !== 'retro') { cam.getWorldDirection(vA); ctl.target.copy(cam.position).addScaledVector(vA, 10); }   // al salir del coche, la cámara parte de donde estaba
   const eraCabina = enCabina();
-  E.modo = m; E.lado = ''; previo = null; vuelo = null;
+  E.modo = m; E.lado = ''; previo = null; vuelo = null; E.tocada = false;
   const cab = enCabina();
   ctl.enabled = !cab; ctl.enableRotate = m !== 'planta';
   cam.fov = cab ? E.fovDentro : 50; cam.near = cab ? 0.06 : 0.3; cam.updateProjectionMatrix();
-  const R = E.sim ? E.sim.g.Rout : 20, O = new THREE.Vector3();
-  const tramo = E.sim && E.sim.g.tipo === 'tramo';
-  if (tramo) { const e = estado(E.sim, actorSel(), E.t); O.set(e.x, 0, -e.y);      // carretera: la vista parte de donde está el vehículo elegido
-    if (m === 'libre') { const c = Math.cos(e.h), s = Math.sin(e.h); vuela(new THREE.Vector3(e.x - 38 * c + 18 * s, 17, -(e.y - 38 * s - 18 * c)), new THREE.Vector3(e.x + 30 * c, 0, -(e.y + 30 * s)), salto); }
-    if (m === 'planta') vuela(new THREE.Vector3(O.x, Math.min(ctl.maxDistance, Math.max(R * 2.4 + 34, (E.sim.g.vista || 180) / (Math.tan(25 * Math.PI / 180) * Math.max(0.4, cam.aspect)))), O.z + 0.01), O, salto);
-  } else {
-  if (m === 'libre') vuela(new THREE.Vector3(R * 1.25 + 10, R * 1.0 + 16, R * 2.0 + 30), O, salto);
-  if (m === 'planta') vuela(new THREE.Vector3(0, R * 2.4 + 34, 0.01), O, salto);
-  }      // lo justo para que quepa la zona de la escena
+  if (E.sim && !cab) ponEncuadre(m, salto);
   if (cab && !eraCabina) ponMirar('F');
   $('#mira').style.display = m === 'dentro' ? 'flex' : 'none';
   amb.sombras(10);
@@ -564,24 +697,39 @@ function elige(id) {
   const antes = E.sel; E.sel = id; previo = null;
   if (!E.zonasAMano && ids().every(i => !!D(i).zonas === (i === antes))) { D(antes).zonas = false; D(id).zonas = true; }   // las zonas van con el elegido mientras no se hayan repartido a mano
   if (E.modo === 'seguir' && E.lado) ponLado(E.lado, false, true);
+  if (E.modo === 'retro' && !VISION[actorSel().d.tipo].espejos.length) ponModo('dentro', true);
   montaChips(); ultVe = ''; marcaBotones();
 }
 
 // ---------- Tiempo: pasos, marcadores y repetición ----------
-function ir(t) { E.play = false; E.tramo = null; E.t = lim(+t || 0, 0, E.sim.dur); }
+function ir(t) { E.play = false; E.parada = null; E.tramo = null; E.t = lim(+t || 0, 0, E.sim.dur); }
 function paso(d, fot) { ir(fot ? Math.round(E.t / FOT + d) * FOT : E.t + d * 0.5); }
+const marcas = () => E.marc.filter(m => m <= E.sim.dur);      // las que caben en esta versión (las demás se guardan, por si la otra dura más)
+function guardaMarcas() { if (!E.esc) return; E.marcDe[E.esc.id] = E.marc; try { localStorage.setItem('autoescuela-marcas', JSON.stringify(E.marcDe)); } catch (e) { /* sin sitio: no pasa nada */ } }
 function marca() {
   const i = E.marc.findIndex(m => Math.abs(m - E.t) < 0.12);
   if (i >= 0) E.marc.splice(i, 1); else { E.marc.push(+E.t.toFixed(3)); E.marc.sort((a, b) => a - b); }
-  E.tramo = null; montaResultado(); marcaBotones();
+  guardaMarcas(); E.tramo = null; montaResultado(); marcaBotones();
 }
-function marcaIr(d) { const x = d > 0 ? E.marc.find(m => m > E.t + 0.02) : [...E.marc].reverse().find(m => m < E.t - 0.02); if (x != null) ir(x); }
-function marcasFuera() { E.marc = []; E.tramo = null; montaResultado(); marcaBotones(); }
-const tramoDe = t => { let a = 0, b = E.sim.dur; for (const m of E.marc) { if (m <= t + 1e-6) a = m; else { b = m; break; } } return [a, b]; };   // el trozo entre los dos marcadores que rodean a t
+function marcaIr(d) { const x = d > 0 ? marcas().find(m => m > E.t + 0.02) : marcas().reverse().find(m => m < E.t - 0.02); if (x != null) ir(x); }
+function marcasFuera() { E.marc = []; guardaMarcas(); E.tramo = null; montaResultado(); marcaBotones(); }
+const tramoDe = t => { let a = 0, b = E.sim.dur; for (const m of marcas()) { if (m <= t + 1e-6) a = m; else { b = m; break; } } return [a, b]; };   // el trozo entre los dos marcadores que rodean a t
 function ponBucle(b) { if (!['no', 'todo', 'marc'].includes(b)) return; E.bucle = b; E.tramo = null; montaResultado(); marcaBotones(); }
 
 // ---------- Pintar un fotograma ----------
+// Desde dentro, los cristales de los retrovisores del modelo (metal pulido) devolvían el sol o la luna como una pantalla blanca: mientras se va dentro, menos pulidos.
+const mates = new WeakMap();
+function apagaBrillo(g, si) {
+  g.traverse(m => {
+    if (!m.isMesh || m.name !== 'metal' || Array.isArray(m.material)) return; const u = m.userData;
+    if (!si) { if (u.pulido) { m.material = u.pulido; u.pulido = null; } return; }
+    if (u.pulido) return; let c = mates.get(m.material);
+    if (!c) { c = m.material.clone(); c.onBeforeCompile = m.material.onBeforeCompile; c.customProgramCacheKey = m.material.customProgramCacheKey; c.roughness = Math.max(0.65, c.roughness); c.color.multiplyScalar(0.45); mates.set(m.material, c); }
+    u.pulido = m.material; m.material = c;
+  });
+}
 function pinta() {
+  if (extras) extras.ponTiempo(E.t); for (const m of metros) m.ponTiempo(E.t);
   if (suelo && suelo.ponTiempo) suelo.ponTiempo(E.t);      // las luces de los semáforos, como están en este instante
   const sim = E.sim, t = E.t, W = innerWidth, H = innerHeight;
   const estados = {}; for (const a of sim.actores) estados[a.d.id] = estado(sim, a, t);
@@ -589,20 +737,21 @@ function pinta() {
   const dest = (performance.now() / 1000 * 1.5) % 1 < 0.5;
 
   for (const a of sim.actores) {
-    const e = estados[a.d.id], o = veh[a.d.id], es = a === aSel, p = D(a.d.id), gen = lucesDe(a.d.id);
-    o.v.grupo.position.set(e.x, sim.g.altura ? sim.g.altura(e.x, e.y) : 0, -e.y); o.v.grupo.rotation.y = e.h;
+    const e = estados[a.d.id], o = veh[a.d.id], es = a === aSel, p = D(a.d.id), gen = (p.auto && e.luces) || lucesDe(a.d.id);      // hay escenas que dicen qué luces lleva cada uno
+    o.v.grupo.position.set(e.x, alto(e.x, e.y), -e.y); o.v.grupo.rotation.y = e.h; o.v.grupo.rotation.z = cuesta(e.x, e.y, e.h);
     ponGolpe(o, a.d.id, t);
     const dentro = cab && es;   // desde dentro se enseña la cabina; desde fuera, el modelo real
-    if (o.v.ponInterior && o.dentro !== dentro) { o.dentro = dentro; o.v.ponInterior(dentro); amb.sombras(4); }
+    if (o.v.ponInterior && o.dentro !== dentro) { o.dentro = dentro; o.v.ponInterior(dentro); apagaBrillo(o.v.grupo, dentro); amb.sombras(4); }
     if (o.v.ponRuedas) { const k = wrap(pos(a.ru, e.s + 1.5)[2] - pos(a.ru, e.s - 1.5)[2]) / 3; o.v.ponRuedas(e.s, Math.atan((a.T.rem ? 3.8 : a.T.L * 0.62) * k), e.v); }
-    if (o.v.remolque && e.rem) { o.v.remolque.position.set(e.rem[0], 0, -e.rem[1]); o.v.remolque.rotation.y = e.rem[2]; }
+    if (o.v.remolque && e.rem) { o.v.remolque.position.set(e.rem[0], alto(e.rem[0], e.rem[1]), -e.rem[1]); o.v.remolque.rotation.y = e.rem[2]; o.v.remolque.rotation.z = cuesta(e.rem[0], e.rem[1], e.rem[2]); }
     const izq = e.inter === 'izq' || e.inter === 'emerg' || p.intIzq || p.emerg, der = e.inter === 'der' || e.inter === 'emerg' || p.intDer || p.emerg;
     o.v.ponLuces({ emergenciaAzul: a.d.urgencia !== false, rotativo: a.d.rotativo !== false, pos: !!gen.pos, cruce: !!gen.cruce, carretera: !!gen.carretera, nieblaDel: !!gen.nieblaDel, nieblaTras: !!gen.nieblaTras,
       freno: e.freno || !!p.freno, atras: e.atras || !!p.atras, intIzq: !!izq && dest, intDer: !!der && dest });
+    if (o.v.ponV16) o.v.ponV16(!!e.v16);      // la baliza de avería
     // color bajo el vehículo según lo vea o no el conductor elegido
     let z = null; if (!es && zSel) z = comoVe(aSel, eSel, a, e, estados);
-    o.halo.visible = !!z; if (z) { o.halo.userData.m.material.opacity = 0.5 - 0.25 * amb.datos.noche; if (o.haloRem) o.haloRem.userData.m.material.opacity = 0.5 - 0.25 * amb.datos.noche; o.halo.position.set(e.x, 0.07, -e.y); o.halo.rotation.y = e.h; o.halo.userData.m.material.color.setHex(COLHALO[z.z]); }
-    if (o.haloRem) { o.haloRem.visible = !!z && !!e.rem; if (z && e.rem) { o.haloRem.position.set(e.rem[0], 0.07, -e.rem[1]); o.haloRem.rotation.y = e.rem[2]; o.haloRem.userData.m.material.color.setHex(COLHALO[z.z]); } }
+    o.halo.visible = !!z; if (z) { o.halo.userData.m.material.opacity = 0.5 - 0.25 * amb.datos.noche; if (o.haloRem) o.haloRem.userData.m.material.opacity = 0.5 - 0.25 * amb.datos.noche; o.halo.position.set(e.x, 0.07 + alto(e.x, e.y), -e.y); o.halo.rotation.set(0, e.h, cuesta(e.x, e.y, e.h)); o.halo.userData.m.material.color.setHex(COLHALO[z.z]); }
+    if (o.haloRem) { o.haloRem.visible = !!z && !!e.rem; if (z && e.rem) { o.haloRem.position.set(e.rem[0], 0.07 + alto(e.rem[0], e.rem[1]), -e.rem[1]); o.haloRem.rotation.set(0, e.rem[2], cuesta(e.rem[0], e.rem[1], e.rem[2])); o.haloRem.userData.m.material.color.setHex(COLHALO[z.z]); } }
     o.ve = z;
   }
 
@@ -623,15 +772,16 @@ function pinta() {
   pintaFrenos(estados, t);
 
   // cámara
-  const pv = { x: eSel.x, z: -eSel.y, h: eSel.h };
+  guionCam(false);
+  const pv = { x: eSel.x, y: altoCam(eSel.x, eSel.y), z: -eSel.y, h: eSel.h };
   if (E.modo === 'seguir') {
     if (E.lado) {      // atada al vehículo: va con él y gira con él
       const k = 1 - Math.exp(-(pinta.dt || 0.016) * 7);
       relS.radius += (relO.radius - relS.radius) * k; relS.phi += (relO.phi - relS.phi) * k; relS.theta += wrap(relO.theta - relS.theta) * k; relT.lerp(relTO, k);
-      vT.copy(relT).applyAxisAngle(UP, pv.h); ctl.target.set(pv.x + vT.x, 0.8 + vT.y, pv.z + vT.z);
+      vT.copy(relT).applyAxisAngle(UP, pv.h); ctl.target.set(pv.x + vT.x, pv.y + 0.8 + vT.y, pv.z + vT.z);
       cam.position.copy(ctl.target).add(vA.setFromSpherical(relS).applyAxisAngle(UP, pv.h));
     } else if (previo) {      // sin lado: va con él, pero no gira
-      vT.set(pv.x - previo.x, 0, pv.z - previo.z); cam.position.add(vT); ctl.target.add(vT);
+      vT.set(pv.x - previo.x, pv.y - previo.y, pv.z - previo.z); cam.position.add(vT); ctl.target.add(vT);
       if (vuelo) { vuelo.p0.add(vT); vuelo.q0.add(vT); vuelo.p1.add(vT); vuelo.q1.add(vT); }
     }
     previo = pv;
@@ -641,10 +791,10 @@ function pinta() {
     const ojo = o.v.ojo ? v3.copy(o.v.ojo) : v3.set(V.ojo[0], V.alto, -V.ojo[1]);
     o.v.grupo.updateMatrixWorld(); cam.position.copy(o.v.grupo.localToWorld(ojo));
     const kf = 1 - Math.exp(-(pinta.dt || 0.016) * 18); E.yawV = (E.yawV ?? E.yaw) + (E.yaw - (E.yawV ?? E.yaw)) * kf; E.pitchV = (E.pitchV ?? E.pitch) + (E.pitch - (E.pitchV ?? E.pitch)) * kf;   // la cabeza gira suave
-    const ya = eSel.h + E.yawV * RAD, pi = E.pitchV * RAD;
+    const ya = eSel.h + E.yawV * RAD, pi = E.pitchV * RAD + cuesta(eSel.x, eSel.y, eSel.h) * Math.cos(E.yawV * RAD);
     cam.up.set(0, 1, 0); cam.lookAt(cam.position.x + Math.cos(ya) * Math.cos(pi), cam.position.y + Math.sin(pi), cam.position.z - Math.sin(ya) * Math.cos(pi));
   } else {
-    if (vuelo) { const k = Math.min(1, (performance.now() - vuelo.t0) / 1000 / vuelo.dur), q = k * k * (3 - 2 * k); cam.position.lerpVectors(vuelo.p0, vuelo.p1, q); ctl.target.lerpVectors(vuelo.q0, vuelo.q1, q); if (k >= 1) vuelo = null; }
+    if (vuelo) { const k = Math.min(1, (performance.now() - vuelo.t0) / 1000 / vuelo.dur), q = k * k * (3 - 2 * k); cam.position.lerpVectors(vuelo.p0, vuelo.p1, q); if (vuelo.arco) cam.position.y += vuelo.arco * Math.sin(Math.PI * q); ctl.target.lerpVectors(vuelo.q0, vuelo.q1, q); if (k >= 1) vuelo = null; }
     ctl.update();
     if (E.modo === 'seguir' && E.lado) {      // ¿se ha movido la vista a mano? La rueda solo acerca (se conserva el lado); girar la suelta
       vA.copy(cam.position).sub(ctl.target).applyAxisAngle(UP, -pv.h); const r = vA.length(), fi = Math.acos(lim(vA.y / r, -1, 1)), th = Math.atan2(vA.x, vA.z);
@@ -659,6 +809,8 @@ function pinta() {
   // dibujo principal
   if (sim.g.tipo === 'tramo') amb.centra(ctl.target.x, ctl.target.z);
   if (t !== pinta.tAnt) { pinta.tAnt = t; amb.sombras(2); }
+  if (preparando) { colocaRotulos.fuera = true; $('#rotulos').style.visibility = 'hidden'; pintaUI(estados, aSel); return; }
+  if (colocaRotulos.fuera) { colocaRotulos.fuera = false; $('#rotulos').style.visibility = ''; }
   renderer.setViewport(0, 0, W, H); amb.pinta();
 
   // retrovisores
@@ -666,9 +818,9 @@ function pinta() {
   let nEsp = 0;
   if (cab) {
     const V = VISION[aSel.d.tipo], o = veh[aSel.d.id], lista = V.espejos, retro = E.modo === 'retro';
-    if (retro && !lista.some(e => e.n === E.espejo)) { E.espejo = lista[0].n; marcaBotones(); }
+    if (retro && lista.length && !lista.some(e => e.n === E.espejo)) { E.espejo = lista[0].n; marcaBotones(); }
     const caja = {}, y1 = Math.round($('#arriba').getBoundingClientRect().bottom) + 12;      // retrovisor → [x, y, ancho] en pantalla; debajo de la barra de arriba
-    if (!retro) { const an = Math.max(150, Math.min(330, areaW * 0.21)); caja.izq = [14, y1, an]; caja.der = [areaW - an - 14, y1, an]; caja.int = [areaW / 2 - an / 2, y1, an]; }
+  if (!retro || !lista.length) { const pie = areaW < 520, an = pie ? (areaW - 42) / 2 : Math.max(150, Math.min(330, areaW * 0.21)); caja.izq = [14, y1, an]; caja.der = [areaW - an - 14, y1, an]; caja.int = [areaW / 2 - an / 2, pie ? y1 + an / 2 + 30 : y1, an]; }
     else {      // el elegido, en grande; los otros, pequeños: arriba si el grande es el del centro, y a su lado si es el derecho o el izquierdo
       const g = E.espejo, otros = lista.filter(e => e.n !== g), ch = Math.max(110, Math.min(240, areaW * 0.17)), yb = H - (H < 520 ? 100 : 170);
       if (g === 'int' || !otros.length) {
@@ -686,7 +838,7 @@ function pinta() {
       o.v.grupo.updateMatrixWorld();
       const dir = eSel.h + e.dir * RAD;
       camEsp.position.copy(o.v.grupo.localToWorld(v3.set(e.pos[0], e.alto, -e.pos[1])));
-      camEsp.lookAt(camEsp.position.x + Math.cos(dir), camEsp.position.y - 0.045, camEsp.position.z - Math.sin(dir));
+      camEsp.lookAt(camEsp.position.x + Math.cos(dir), camEsp.position.y - 0.045 + Math.tan(cuesta(eSel.x, eSel.y, eSel.h) * Math.cos(e.dir * RAD)), camEsp.position.z - Math.sin(dir));
       camEsp.aspect = 2; camEsp.fov = 2 * Math.atan(Math.tan((e.semi + 2) * RAD) / 2) / RAD * 1.15; camEsp.near = e.n === 'int' ? 0.25 : 0.5; camEsp.updateProjectionMatrix();
       renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, camEsp);
       if (S.malla.material.map !== rt.texture) { S.malla.material.map = rt.texture; S.malla.material.needsUpdate = true; }
@@ -702,26 +854,46 @@ function pinta() {
   for (let i = nEsp; i < 3; i++) { ESPEJOS[i].malla.visible = false; ESPEJOS[i].marco.style.display = 'none'; ESPEJOS[i].n = ''; }
 
   // nombres, capturas, reglas y marca del golpe
+  ponVeda(estados);
   for (const a of sim.actores) {
     const e = estados[a.d.id], n = veh[a.d.id].nombre;
-    if (!D(a.d.id).nombre || (cab && a === aSel)) { n.style.display = 'none'; continue; }
-    cuelga(n, e.x, (a.T.alto ? 3.6 : 1.9), -e.y);
+    if (!D(a.d.id).nombre || (cab && a === aSel) || callado(a)) { n.style.display = 'none'; n._ya = false; continue; }
+    if (a === aSel) n.dataset.sel = 1; else delete n.dataset.sel;
+    cuelga(n, e.x, alto(e.x, e.y) + (a.T.alto ? 3.6 : 1.9), -e.y);
   }
   for (const f of E.fotos) for (const q of f.rots) cuelga(q.r, q.x, q.y, q.z);
-  for (const r of E.reglas) cuelga(r.rot, (r.a[0] + r.b[0]) / 2, 0.4, (r.a[1] + r.b[1]) / 2);
-  if (E.midiendo && E.midiendo.a && E.midiendo.b) cuelga(rotPrevia, (E.midiendo.a[0] + E.midiendo.b[0]) / 2, 0.4, (E.midiendo.a[1] + E.midiendo.b[1]) / 2);
+  for (const r of E.reglas) cuelga(r.rot, (r.a[0] + r.b[0]) / 2, 0.4 + altoZ((r.a[0] + r.b[0]) / 2, (r.a[1] + r.b[1]) / 2), (r.a[1] + r.b[1]) / 2);
+  if (E.midiendo && E.midiendo.a && E.midiendo.b) cuelga(rotPrevia, (E.midiendo.a[0] + E.midiendo.b[0]) / 2, 0.4 + altoZ((E.midiendo.a[0] + E.midiendo.b[0]) / 2, (E.midiendo.a[1] + E.midiendo.b[1]) / 2), (E.midiendo.a[1] + E.midiendo.b[1]) / 2);
   if (E.choque && t >= E.choque.t) {
     const ea = estados[E.choque.id], eb = estados[E.choque.con] || ea;
     let bx = eb.x, by = eb.y; if (eb.rem && Math.hypot(eb.rem[0] - ea.x, eb.rem[1] - ea.y) < Math.hypot(bx - ea.x, by - ea.y)) { bx = eb.rem[0]; by = eb.rem[1]; }
-    v3.set((ea.x + bx) / 2, 2.2, -(ea.y + by) / 2).project(cam);
-    golpe.style.display = v3.z < 1 ? 'block' : 'none'; golpe.style.left = ((v3.x + 1) / 2 * W) + 'px'; golpe.style.top = ((1 - v3.y) / 2 * H) + 'px';
-  } else golpe.style.display = 'none';
+    v3.set((ea.x + bx) / 2, 1.2 + alto((ea.x + bx) / 2, (ea.y + by) / 2), -(ea.y + by) / 2);
+    cuelga(golpe, v3.x, v3.y, v3.z);
+  } else { golpe.style.display = 'none'; golpe._ya = false; }
+  $('#rotulos').classList.toggle('enGolpe', !!E.choque && t >= E.choque.t && t < E.choque.t + 1.2);      // en el golpe, los nombres se atenúan
+  colocaRotulos();
 
+  if (ventanas.hay) ventanas.pinta();
+  if (ocup && $('#fichaGolpe').hidden) cierraOcup();
   pintaUI(estados, aSel);
 }
 
+// ---------- Ventanas pequeñas y modo clase (ventanas.js y clase.js) ----------
+const ventanas = creaVentanas({ THREE, renderer, scene, E, veh, VISION, estado, nombreDe, alto, actores: () => E.sim.actores, pocas: () => TELEFONO || E.nivel === 0,
+  hueco: () => { const r = $('#abajo').getBoundingClientRect(); return [r.left, r.top, r.width]; }, alCambiar: () => { const b = $('#bVentana'); b.disabled = ventanas.llena; b.classList.toggle('on', ventanas.hay > 0); } });
+const clase = creaClase({ E, ESCENAS, montaEscena, ordenVar, grupoDe, almacen: { getItem: k => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v) },
+  alCambiar: () => { if (!$('#vEscenas').hidden) montaEscenas(); pintaClase(); } });
+let panelAntes = false;      // si el panel estaba abierto al entrar en el modo clase
+function pintaClase() { if (!E.esc) return; const s = clase.sitio(); $('#claseSitio').textContent = (s.lista ? 'Mi clase' : 'Grupo') + ': ' + (s.i || '–') + ' de ' + s.n; }
+function ponClase(si) {
+  if (si === !$('#clase').hidden) return; const cerrado = $('#panel').classList.contains('cerrado');
+  if (si) { panelAntes = !cerrado; if (!cerrado) $('#pliega').onclick(); } else if (panelAntes && cerrado) $('#pliega').onclick();
+  document.body.classList.toggle('clase', si); $('#clase').hidden = !si; $('#bClase').classList.toggle('on', si); pintaClase(); ventanas.coloca();
+}
+function ponLetra(si) { document.body.classList.toggle('grande', si); $('#bLetra').classList.toggle('on', si); try { localStorage.setItem('autoescuela-letra', si ? '1' : ''); } catch (e) { /* no se guarda */ } ventanas.coloca(); }
+
 // ---------- Interfaz ----------
-let ultRot = null, ultVe = '', ultReloj = '', ultTramo = '';
+let ultParada = null, ultRot = null, ultVe = '', ultReloj = '', ultTramo = '';
 function pintaUI(estados, aSel) {
   const sim = E.sim, t = E.t;
   let r = E.rotulos[0]; for (const x of E.rotulos) if (x.t <= t + 1e-6) r = x;
@@ -729,7 +901,9 @@ function pintaUI(estados, aSel) {
   const rel = coma(t, 2) + ' / ' + coma(sim.dur, 1) + ' s';
   if (rel !== ultReloj) { ultReloj = rel; $('#reloj').textContent = rel; if (document.activeElement !== $('#barra') || E.play) $('#barra').value = Math.round(t / sim.dur * 1000); }
   $('#bPlay').textContent = E.play ? '⏸' : '▶';
+  if (E.play !== ultParada) { ultParada = E.play; document.body.classList.toggle('parada', !E.play); ventanas.coloca(); }      // parada: con «Letra grande», el texto crece
   if (E.bucle === 'marc') { const q = (E.tramo || tramoDe(t)).join(); if (q !== ultTramo) { ultTramo = q; montaResultado(); } }
+  if ($('#panel').classList.contains('cerrado')) return;      // con el panel plegado no se ve: no se calcula
   // lista "qué ve"
   let h = '';
   const estadoTxt = e => `${Math.round(Math.abs(e.v) * 3.6)} km/h` + (e.inter === 'izq' ? ' · intermitente izq.' : e.inter === 'der' ? ' · intermitente der.' : e.inter === 'emerg' ? ' · emergencia' : '') + (e.freno && !e.chocado ? ' · frena' : '');
@@ -771,14 +945,14 @@ function montaChips() {
 }
 $('#bGolpe').onclick = () => abreGolpe();
 function montaResultado() {
-  const ch = !!E.choque, fr = E.sim.eventos.some(e => e.tipo === 'frenazo'), bl = E.sim.eventos.some(e => e.tipo === 'bloquea');
-  const R = $('#resultado'); R.className = ch || bl ? 'mal' : 'ok';
-  R.textContent = ch ? 'Acaba en golpe' : bl ? 'Cruce bloqueado' : fr ? 'Sin golpe, con frenazo' : 'Sin golpe';
+  const ch = !!E.choque, fr = E.sim.eventos.some(e => e.tipo === 'frenazo'), bl = E.sim.eventos.some(e => e.tipo === 'bloquea'), sv = E.sim.eventos.some(e => e.tipo === 'saleVia');
+  const R = $('#resultado'); R.className = sv || ch || bl ? 'mal' : 'ok';
+  R.textContent = sv ? 'Se sale de la vía' : ch ? 'Acaba en golpe' : bl ? 'Cruce bloqueado' : fr ? 'Sin golpe, con frenazo' : 'Sin golpe';
   montaGolpe();
   const M = $('#marcas'); M.innerHTML = ''; const dur = E.sim.dur;
   if (E.bucle === 'marc') { const [a, b] = E.tramo || tramoDe(E.t), d = document.createElement('b'); d.style.left = (a / dur * 100) + '%'; d.style.width = ((b - a) / dur * 100) + '%'; M.appendChild(d); }
   for (const r of E.rotulos) if (r.t > 0) { const i = document.createElement('i'); i.style.left = (r.t / dur * 100) + '%'; if (r.mal && E.choque && Math.abs(r.t - E.choque.t) < 0.01) i.className = 'choque'; M.appendChild(i); }
-  for (const m of E.marc) { const i = document.createElement('i'); i.className = 'mia'; i.style.left = (m / dur * 100) + '%'; M.appendChild(i); }
+  for (const m of marcas()) { const i = document.createElement('i'); i.className = 'mia'; i.style.left = (m / dur * 100) + '%'; M.appendChild(i); }
 }
 function montaDesfases() {
   $('#desfases').innerHTML = E.sim.actores.map(a => `<div class="desf"><span><i class="punto" style="background:${hex(a.d.color)}"></i> ${a.d.id}</span><input type="range" min="-4" max="4" step="0.1" value="${-(E.desf[a.d.id] || 0)}" data-id="${a.d.id}"><span data-v="${a.d.id}"></span></div>`).join('');
@@ -796,6 +970,8 @@ const ICONO_GRUPO = {
   senales: '<path d="M8.5 3h7L20 7.5v7L15.5 19h-7L4 14.5v-7z"/><path d="M12 19v3M8.5 11h7"/>',
   estrechos: '<path d="M5 2v6l4 4v10M19 2v6l-4 4v10"/>',
   bicis: '<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M10 9l3 7M9 7h3"/>',
+  propios: '<path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4"/>',
+  choques: '<path d="M12 2l2.2 5.2L20 5l-2.2 5.3L22 13l-5.6 1.2L17 20l-5-3.4L7 20l.6-5.8L2 13l4.2-2.7L4 5l5.8 2.2z"/>',
   urgencias: '<path d="M7 18v-5a5 5 0 0 1 10 0v5M5 18h14v3H5zM12 3v2M4.5 6L6 7.5M19.5 6L18 7.5"/>',
   animales: '<circle cx="7" cy="10" r="1.8"/><circle cx="11" cy="6.5" r="1.8"/><circle cx="16" cy="7.5" r="1.8"/><circle cx="18.5" cy="12" r="1.8"/><path d="M8.5 17.5c0-3 2-5 4.5-5s4 2 4 4.5-2 3-4.2 3-4.3-.5-4.3-2.5z"/>',
   carriles: '<path d="M4 2v20M20 2v20M12 3v3M12 9v3M12 15v3M12 21v1"/>',
@@ -808,6 +984,7 @@ const ICONO_GRUPO = {
   frenada: '<path d="M4 17a8 8 0 1 1 16 0M12 17l4-6M3 20h18"/>',
   fisica: '<path d="M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/>',
   visibilidad: '<path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>',
+  '*clase': '<path d="M3 5h18v11H3zM8 21l4-5 4 5M7 9h6M7 12h9"/>',
   '*fav': '<path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9l-5.4 2.9 1.1-6.1-4.5-4.3 6.1-.8z"/>',
   otro: '<path d="M4 20L10 4M20 20L14 4M12 6v3M12 12v3M12 18v2"/>',
 };
@@ -825,25 +1002,41 @@ function ponFav(id, si) {
 const icono = g => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONO_GRUPO[g] || ICONO_GRUPO.otro}</svg>`;
 let grupoAbierto = '';
 function montaEscenas() {
-  const gs = GRUPOS.filter(g => ESCENAS.some(e => grupoDe(e) === g.id)); if (FAVS.length) gs.unshift({ id: '*fav', nombre: 'Favoritos' });
-  let gA = grupoAbierto || grupoDe(E.esc); if (gA === '*fav' && !FAVS.length) gA = grupoDe(E.esc);
-  const deG = g => (g === '*fav' ? FAVS.map(id => ESCENAS.find(e => e.id === id)) : ESCENAS.filter(e => grupoDe(e) === g));
+  const gs = GRUPOS.filter(g => g.id === 'propios' || ESCENAS.some(e => grupoDe(e) === g.id)); if (FAVS.length) gs.unshift({ id: '*fav', nombre: 'Favoritos' }); const mia = clase.ids(); if (mia.length) gs.unshift({ id: '*clase', nombre: 'Mi clase' });
+  let gA = grupoAbierto || grupoDe(E.esc); if ((gA === '*fav' && !FAVS.length) || (gA === '*clase' && !mia.length)) gA = grupoDe(E.esc);
+  const deG = g => (g === '*clase' ? mia.map(id => ESCENAS.find(e => e.id === id)) : g === '*fav' ? FAVS.map(id => ESCENAS.find(e => e.id === id)) : ESCENAS.filter(e => grupoDe(e) === g));
   const nomG = e => { const g = GRUPOS.find(x => x.id === grupoDe(e)); return (g ? g.nombre : '') + ' ' + nDe(e); };
   $('#vEscenas').innerHTML = `<div class="grupos">${gs.map(g => `<button class="grupo${g.id === gA ? ' on' : ''}" data-g="${g.id}">${icono(g.id)}<span>${g.nombre}</span><small>${deG(g.id).length}</small></button>`).join('')}</div>`
-    + `<div class="lista">${deG(gA).map(e => `<div class="fila"><button class="esc${e === E.esc ? ' on' : ''}" data-id="${e.id}"><b>${nDe(e)}</b><span>${e.titulo}${gA === '*fav' ? `<small>${nomG(e)}</small>` : ''}</span></button><button class="fav${esFav(e.id) ? ' on' : ''}" data-f="${e.id}" title="${esFav(e.id) ? 'Quitar de favoritos' : 'Guardar en favoritos'}">${esFav(e.id) ? '★' : '☆'}</button></div>`).join('')}</div>`;
+    + `<div class="lista">${gA === 'propios' ? '<button id="bCrear">+ Crear o cambiar un caso</button>' : ''}${deG(gA).map((e, i) => `<div class="fila"><button class="esc${e === E.esc ? ' on' : ''}" data-id="${e.id}"><b>${gA === '*clase' ? i + 1 : nDe(e)}</b><span>${e.titulo}${gA[0] === '*' ? `<small>${nomG(e)}</small>` : ''}</span></button>${gA === '*clase' ? `<button class="cla" data-c="${e.id}" data-m="-1" title="Subir">▲</button><button class="cla" data-c="${e.id}" data-m="1" title="Bajar">▼</button>` : ''}<button class="cla${clase.tiene(e.id) ? ' on' : ''}" data-c="${e.id}" title="${clase.tiene(e.id) ? 'Quitar de mi clase' : 'Añadir a mi clase'}">${gA === '*clase' ? '×' : clase.tiene(e.id) ? '✓' : '+'}</button><button class="fav${esFav(e.id) ? ' on' : ''}" data-f="${e.id}" title="${esFav(e.id) ? 'Quitar de favoritos' : 'Guardar en favoritos'}">${esFav(e.id) ? '★' : '☆'}</button></div>`).join('')}</div>`;
   document.querySelectorAll('#vEscenas .fav').forEach(b => b.onclick = () => { if (gA === '*fav') grupoAbierto = '*fav'; ponFav(b.dataset.f); });
+  document.querySelectorAll('#vEscenas .cla').forEach(b => b.onclick = () => { grupoAbierto = gA; if (b.dataset.m) clase.mueve(b.dataset.c, +b.dataset.m); else clase.pon(b.dataset.c); });
   document.querySelectorAll('#vEscenas .grupo').forEach(b => b.onclick = () => { grupoAbierto = b.dataset.g; montaEscenas(); });
   document.querySelectorAll('#vEscenas .esc').forEach(b => b.onclick = () => { $('#vEscenas').hidden = true; montaEscena(b.dataset.id, ordenVar(ESCENAS.find(e => e.id === b.dataset.id))[0]); });
+  if ($('#bCrear')) $('#bCrear').onclick = abreCreador;
 }
 function montaUI() {
   const g = GRUPOS.find(x => x.id === grupoDe(E.esc));
   $('#bEscena').innerHTML = `${icono(grupoDe(E.esc))}<span><small>${g ? g.nombre : ''} ${nDe(E.esc)}</small>${E.esc.titulo}</span>`;
   grupoAbierto = ''; if (!$('#vEscenas').hidden) montaEscenas();
-  $('#variantes').innerHTML = ordenVar(E.esc).map(i => { const v = E.esc.variantes[i]; return `<button class="var ${v.ok ? 'ok' : 'mal'} ${i === E.iVar ? 'on' : ''}" data-i="${i}">${v.n}</button>`; }).join('');
+  $('#variantes').innerHTML = ordenVar(E.esc).map(i => { const v = E.esc.variantes[i]; return `<button class="var ${v.ok == null ? '' : v.ok ? 'ok' : 'mal'} ${i === E.iVar ? 'on' : ''}" data-i="${i}">${v.n}</button>`; }).join('');
   document.querySelectorAll('#variantes button').forEach(b => b.onclick = () => { montaEscena(E.esc.id, +b.dataset.i); });
+  { const b = $('#variantes .on'); if (b) for (const c of [$('#variantes'), $('#arriba')]) if (c.scrollWidth > c.clientWidth + 1) { const r = b.getBoundingClientRect(), k = c.getBoundingClientRect(); if (r.right > k.right || r.left < k.left) c.scrollLeft += r.right > k.right ? r.right - k.right + 12 : r.left - k.left - 12; } }      // en el teléfono la fila se desliza: que se vea la versión abierta
   $('#norma').innerHTML = `<b>${E.esc.titulo}</b><br>Norma: ${E.esc.norma}.<br>De dónde sale: ${E.esc.fuente}.<br><br>Pendiente de revisar por un profesor de autoescuela antes de enseñarlo a alumnos.`;
-  montaChips(); montaDesfases(); montaResultado(); montaFotos(); marcaBotones(); ultRot = null; ultVe = '';
+  montaChips(); montaDesfases(); montaResultado(); montaFotos(); marcaBotones(); ultRot = null; ultVe = ''; bordes.n = 0; ventanas.refresca(); pintaClase();
 }
+// ---------- Casos propios (propios.js) ----------
+let creador = null;
+function ponPropia(esc) { const i = ESCENAS.findIndex(e => e.id === esc.id); if (i >= 0) ESCENAS[i] = esc; else ESCENAS.push(esc); }
+function abreCreador() {
+  const v = $('#vPropios'), y = Math.round($('#arriba').getBoundingClientRect().bottom + 8);
+  $('#vEscenas').hidden = true; v.hidden = false; v.style.top = y + 'px'; v.style.maxHeight = Math.max(200, innerHeight - y - 12) + 'px';
+  if (!creador) creador = montaCreador(v, {
+    alProbar: esc => { ponPropia(esc); v.hidden = true; montaEscena(esc.id, 0); },
+    alGuardar: esc => { ponPropia(esc); if (E.esc.id === esc.id) montaEscena(esc.id, 0); },
+    alBorrar: id => { ponFav(id, false); const i = ESCENAS.findIndex(e => e.id === id); if (i >= 0) ESCENAS.splice(i, 1); if (E.esc.id === id) montaEscena(ESCENAS[0].id, 0); },
+  });
+}
+addEventListener('pointerdown', e => { const v = $('#vPropios'); if (!v.hidden && !v.contains(e.target)) v.hidden = true; });
 
 $('#bEscena').onclick = () => { const v = $('#vEscenas'); v.hidden = !v.hidden; if (!v.hidden) { const y = Math.round($('#arriba').getBoundingClientRect().bottom + 8); v.style.top = y + 'px'; v.style.maxHeight = Math.max(200, innerHeight - y - 12) + 'px'; montaEscenas(); const on = v.querySelector('.grupo.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } };
 addEventListener('pointerdown', e => { const v = $('#vEscenas'); if (!v.hidden && !v.contains(e.target) && !$('#bEscena').contains(e.target)) v.hidden = true; });
@@ -865,7 +1058,7 @@ $('#bAlias').onclick = () => { const a = E.sim.actores.find(x => x.d.id === E.pa
 $('#desfCero').onclick = () => { E.desf = {}; calcula(); montaDesfases(); montaResultado(); ultRot = null; };
 $('#pliega').onclick = () => { const c = $('#panel').classList.toggle('cerrado'); $('#pliega').textContent = c ? '‹' : '›'; };
 if (innerWidth <= 760 || innerHeight <= 480) $('#pliega').onclick();   // en un teléfono el panel taparía la escena: empieza plegado
-$('#bPlay').onclick = () => { if (!E.play && E.t >= E.sim.dur - 0.05) E.t = 0; E.play = !E.play; E.tramo = null; };
+$('#bPlay').onclick = () => { if (!E.play && E.t >= E.sim.dur - 0.05) E.t = 0; E.play = !E.play; E.tramo = null; E.parada = null; };
 $('#bIni').onclick = () => ir(0);
 // los botones de paso repiten mientras se mantienen pulsados
 function repite(sel, hace) {
@@ -879,14 +1072,22 @@ repite('#bAtr', () => paso(-1)); repite('#bDel', () => paso(1)); repite('#bAtrF'
 $('#barra').oninput = e => ir(+e.target.value / 1000 * E.sim.dur);
 $('#velo').onchange = e => { E.vel = +e.target.value; };
 $('#bMarca').onclick = marca; $('#bMarcaA').onclick = () => marcaIr(-1); $('#bMarcaD').onclick = () => marcaIr(1);
+$('#bVentana').onclick = () => { ventanas.abre(ventanas.vistas().includes('planta') ? E.sel : 'planta'); };
+$('#bClase').onclick = () => ponClase($('#clase').hidden);
+$('#cAnt').onclick = () => clase.anterior(); $('#cMom').onclick = () => clase.momento(); $('#cEsc').onclick = () => clase.escena(1); $('#cSale').onclick = () => ponClase(false);
+$('#bLetra').onclick = () => ponLetra(!document.body.classList.contains('grande'));
+try { if (localStorage.getItem('autoescuela-letra')) ponLetra(true); } catch (e) { /* sin almacén */ }
 $('#bBucle').onclick = () => ponBucle({ no: 'todo', todo: 'marc', marc: 'no' }[E.bucle]);
 $('#bFoto').onclick = foto;
+$('#bMetros').onclick = () => { E.metros = { no: 'si', si: 'comp', comp: 'no' }[queMetros()]; montaMetros(); };
 $('#bRegla').onclick = () => mide(!E.midiendo); $('#bReglaQ').onclick = () => quitaRegla(-1);
 addEventListener('keydown', e => {
   if (['SELECT', 'INPUT', 'TEXTAREA'].includes(e.target.tagName) && e.target.type !== 'range') return;
   if (e.code === 'Space') { e.preventDefault(); $('#bPlay').onclick(); }
   if (e.code === 'ArrowLeft') { e.preventDefault(); paso(-1, !e.shiftKey); }      // flechas: un fotograma; con mayúsculas, medio segundo
   if (e.code === 'ArrowRight') { e.preventDefault(); paso(1, !e.shiftKey); }
+  if (e.code === 'PageDown') { e.preventDefault(); clase.momento(); }      // las teclas que mandan los pasadiapositivas
+  if (e.code === 'PageUp') { e.preventDefault(); clase.anterior(); }
   if (e.code === 'KeyM') marca();
   if (e.code === 'Comma') marcaIr(-1); if (e.code === 'Period') marcaIr(1);
   if (e.code === 'Escape' && E.midiendo) mide(false);
@@ -894,12 +1095,14 @@ addEventListener('keydown', e => {
 
 // Ratón: pinchar un vehículo lo elige; desde dentro, arrastrar gira la cabeza y la rueda acerca. Midiendo, los dos clics marcan los extremos.
 const lienzo = renderer.domElement, rayo = new THREE.Raycaster(), planoSuelo = new THREE.Plane(UP, 0); let abajo = null;
-const enSuelo = e => { rayo.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), cam); const p = rayo.ray.intersectPlane(planoSuelo, new THREE.Vector3()); return p && p.length() < 3000 ? [p.x, p.z] : null; };
+const enSuelo = e => { rayo.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), cam); planoSuelo.constant = 0; let p = rayo.ray.intersectPlane(planoSuelo, new THREE.Vector3());
+  if (E.sim.g.altura) for (let i = 0; i < 8 && p; i++) { planoSuelo.constant = -altoZ(p.x, p.z); p = rayo.ray.intersectPlane(planoSuelo, p); }      // en cuesta: se afina hasta dar con la calzada
+  return p && p.length() < 3000 ? [p.x, p.z] : null; };
 lienzo.addEventListener('pointerdown', e => { vuelo = null; abajo = { x: e.clientX, y: e.clientY, yaw: E.yaw, pitch: E.pitch, movido: false }; });
 addEventListener('pointermove', e => {
   if (E.midiendo && E.midiendo.a && e.target === lienzo && !(abajo && abajo.movido)) pintaPrevia(enSuelo(e));
   if (!abajo) return;
-  const dx = e.clientX - abajo.x, dy = e.clientY - abajo.y; if (Math.abs(dx) + Math.abs(dy) > 5) abajo.movido = true;
+  const dx = e.clientX - abajo.x, dy = e.clientY - abajo.y; if (Math.abs(dx) + Math.abs(dy) > 5) abajo.movido = E.tocada = true;
   if (enCabina() && abajo.movido) { E.yaw = Math.max(-175, Math.min(175, abajo.yaw + dx * 0.22)); E.pitch = Math.max(-45, Math.min(35, abajo.pitch + dy * 0.16)); if (E.mirar) { E.mirar = ''; marcaBotones(); } }
 });
 addEventListener('pointerup', e => {
@@ -917,7 +1120,7 @@ addEventListener('pointerup', e => {
   }
   abajo = null;
 });
-lienzo.addEventListener('wheel', e => { vuelo = null; if (!enCabina()) return; e.preventDefault(); E.fovDentro = Math.max(35, Math.min(95, E.fovDentro + Math.sign(e.deltaY) * 4)); cam.fov = E.fovDentro; cam.updateProjectionMatrix(); }, { passive: false });
+lienzo.addEventListener('wheel', e => { vuelo = null; E.tocada = true; if (!enCabina()) return; e.preventDefault(); E.fovDentro = Math.max(35, Math.min(95, E.fovDentro + Math.sign(e.deltaY) * 4)); cam.fov = E.fovDentro; cam.updateProjectionMatrix(); }, { passive: false });
 
 function ajusta() { renderer.setPixelRatio(E.pr); renderer.setSize(innerWidth, innerHeight); amb.tamano(innerWidth, innerHeight, E.pr); cam.aspect = innerWidth / innerHeight; pinta.corr = -1; cam.clearViewOffset(); cam.updateProjectionMatrix(); }
 addEventListener('resize', ajusta); ajusta();
@@ -941,19 +1144,25 @@ montaChips(); marcaBotones(); pintaAjustes();
 // Fluidez: se mide el tiempo por fotograma y, en calidad automática, si va justo se baja primero la nitidez y luego el nivel.
 let antes = performance.now();
 function bucle(ahora) {
+  requestAnimationFrame(bucle);      // lo primero: si algo falla al pintar, el visor sigue vivo
   const real = ahora - antes, dt = Math.min(0.1, real / 1000); antes = ahora; pinta.dt = dt;
   if (real < 250 && !document.hidden) fluidez.ms += (real - fluidez.ms) * 0.04;
   if (E.calidad === 'auto' && --fluidez.espera < 0 && fluidez.ms > 25 && !document.hidden) {
     if (E.pr > 1) { E.pr = Math.max(1, E.pr - 0.25); ajusta(); } else if (E.nivel > 0) ponNivel(E.nivel - 1);
-    fluidez.espera = 150;
+    fluidez.espera = 150; fluidez.bien = 0; fluidez.bajas = (fluidez.bajas || 0) + 1;
   }
-  if (E.play) avanza(dt * E.vel);
+  // Si va sobrado unos 15 s seguidos, sube un paso; tras varias bajadas se deja como está, para que no oscile.
+  if (E.calidad === 'auto' && !document.hidden && (fluidez.bajas || 0) < 6) {
+    fluidez.bien = fluidez.ms < 18.5 ? (fluidez.bien || 0) + 1 : 0;
+    if (fluidez.bien > 900) { fluidez.bien = 0; fluidez.espera = 240; if (E.pr < prMax()) { E.pr = Math.min(prMax(), E.pr + 0.25); ajusta(); } else if (E.nivel < (TELEFONO ? 1 : 2)) ponNivel(E.nivel + 1); }
+  }
+  if (E.play && !preparando) avanza(dt * E.vel);
   pinta();
-  requestAnimationFrame(bucle);
 }
 // Avanza el tiempo: al llegar al final para, vuelve a empezar (repite todo) o vuelve al marcador de antes (repite entre marcas).
 function avanza(d) {
   const t0 = E.t; E.t += d;
+  if (E.parada != null) { if (!clase.alAvanzar() && E.t >= E.sim.dur) { E.t = E.sim.dur; E.play = false; clase.suelta(); } return; }      // «Siguiente momento»: hasta allí, sin repeticiones
   if (E.bucle === 'marc') { if (!E.tramo) E.tramo = tramoDe(t0); if (E.t >= E.tramo[1]) E.t = E.tramo[0]; }
   else if (E.t >= E.sim.dur) { if (E.bucle === 'todo') E.t = 0; else { E.t = E.sim.dur; E.play = false; } }
 }
@@ -963,7 +1172,7 @@ const esf = new THREE.Spherical();
 const manejo = {
   // dx, dy: lo arrastrado, en fracciones del ancho de la zona táctil
   orbita(dx, dy) {
-    vuelo = null;
+    vuelo = null; E.tocada = true;
     if (enCabina()) { E.yaw = lim(E.yaw + dx * 150, -175, 175); E.pitch = lim(E.pitch + dy * 80, -45, 35); if (E.mirar) { E.mirar = ''; marcaBotones(); } return; }
     if (E.modo === 'planta') return manejo.desplaza(dx, dy);
     sueltaLado();
@@ -972,14 +1181,14 @@ const manejo = {
     cam.position.copy(ctl.target).add(vA.setFromSpherical(esf));
   },
   zoom(f) {   // f > 1 acerca
-    vuelo = null; f = lim(f, 0.5, 2);
+    vuelo = null; E.tocada = true; f = lim(f, 0.5, 2);
     if (enCabina()) { E.fovDentro = lim(E.fovDentro / f, 35, 95); cam.fov = E.fovDentro; cam.updateProjectionMatrix(); return; }
     if (E.modo === 'seguir' && E.lado) { relO.radius = lim(relO.radius / f, ctl.minDistance, ctl.maxDistance); return; }      // atada al vehículo: se acerca sin soltarse
     vA.copy(cam.position).sub(ctl.target); const r = lim(vA.length() / f, ctl.minDistance, ctl.maxDistance);
     cam.position.copy(ctl.target).add(vA.setLength(r));
   },
   desplaza(dx, dy) {   // mueve la vista por el suelo
-    if (enCabina()) return; vuelo = null; sueltaLado();
+    if (enCabina()) return; vuelo = null; E.tocada = true; sueltaLado();
     const r = cam.position.distanceTo(ctl.target) * 1.1;
     cam.getWorldDirection(vA); vA.y = 0; if (vA.lengthSq() < 1e-6) vA.set(0, 0, -1); vA.normalize();
     vT.set(-vA.z, 0, vA.x);   // derecha de la cámara, sobre el suelo
@@ -994,7 +1203,7 @@ const manejo = {
     return { az: esf.theta, pol: esf.phi, r: esf.radius, tx: q.x, tz: q.z };
   },
   camara(az, pol, r) {
-    if (enCabina()) return; vuelo = null;
+    if (enCabina()) return; vuelo = null; E.tocada = true;
     if (E.modo === 'seguir' && E.lado) {      // atada al vehículo: si solo cambia la distancia, se acerca; si se gira, se suelta
       const c = manejo.leeCam(); if (Math.abs(wrap(az - c.az)) + Math.abs(pol - c.pol) < 0.01) { relO.radius = lim(r, ctl.minDistance, ctl.maxDistance); return; }
       sueltaLado();
@@ -1011,18 +1220,18 @@ const manejo = {
   // Desde dentro giran la cabeza; siguiendo, cambian el lado desde el que se sigue; en vista libre, la cámara vuela a ese lado y se queda.
   vista(eje) {
     if (enCabina()) { if (eje in YAW) ponMirar(eje); return; }
-    if (E.modo === 'seguir') { ponLado(eje); return; }
+    E.tocada = true; if (E.modo === 'seguir') { ponLado(eje); return; }
     const { v } = posActor(E.sel), f = manejo.frente(), c = manejo.leeCam();
     const az = f + ({ F: 0, T: Math.PI, D: -Math.PI / 2, I: Math.PI / 2, A: Math.PI }[eje] || 0), arriba = eje === 'A';
     if (E.modo === 'planta') { E.modo = 'libre'; ctl.enableRotate = true; marcaBotones(); }
     esf.set(arriba ? Math.max(c.r, 26) : lim(c.r, 9, 30), arriba ? 0.03 : 1.3, az);
-    const q = new THREE.Vector3(v.x, 0.8, v.z); vuela(q.clone().add(vA.setFromSpherical(esf)), q, false); previo = null;
+    const q = new THREE.Vector3(v.x, v.y - 0.2, v.z); vuela(q.clone().add(vA.setFromSpherical(esf)), q, false); previo = null;
   },
   mira(y) { E.yaw = +y || 0; E.pitch = -4; E.mirar = ''; marcaBotones(); },
 };
 // Para pruebas desde la consola y para el mando del móvil.
 window.visor = { E, D, pinta, ponModo, ponLado, ponMirar, ponEspejo, elige, montaEscena, ponAmbiente, ponAjuste, ajustesCero, ponCalidad, pon, vale, alguno, ponNombre, nombreDe,
   paso, marca, marcaIr, marcasFuera, ponBucle, tramoDe, foto, quitaFoto, irFoto, ponRegla, quitaRegla, mide, avanza,
-  veh, cam, ctl, scene, renderer, amb, ordenVar, fluidez, THREE, manejo, abreGolpe, get golpe() { return E.golpe; }, ponFav, esFav, get favs() { return FAVS.slice(); }, ESCENAS, GRUPOS, TIPOS, VISION, grupoDe, nDe, cortoDe, CLAVES, get suelo() { return suelo; } };
-import('./enlace_mando.js?v=10').then(m => { window.__enlaceMando = m.iniciaMando(window.visor); }).catch(e => console.warn('Mando del móvil: no se pudo cargar', e));
-if (PAR.has('promo')) import('./promo.js?v=' + Date.now()).then(m => m.iniciaPromo(window.visor)).catch(e => console.warn('Vídeo: no se pudo cargar', e));      // el recorrido del vídeo explicativo (solo en este ordenador)
+  veh, cam, ctl, scene, renderer, amb, ordenVar, fluidez, THREE, manejo, abreGolpe, get golpe() { return E.golpe; }, clase, ventanas, ponClase, ponLetra, get metros() { return metros; }, ponFav, esFav, get favs() { return FAVS.slice(); }, ESCENAS, GRUPOS, TIPOS, VISION, grupoDe, nDe, cortoDe, CLAVES, get suelo() { return suelo; } };
+import('./enlace_mando.js?v=f2082f04b9').then(m => { window.__enlaceMando = m.iniciaMando(window.visor); }).catch(e => console.warn('Mando del móvil: no se pudo cargar', e));
+if (PAR.has('promo')) import('./promo.js?v=f2082f04b9' + Date.now()).then(m => m.iniciaPromo(window.visor)).catch(e => console.warn('Vídeo: no se pudo cargar', e));      // el recorrido del vídeo explicativo (solo en este ordenador)

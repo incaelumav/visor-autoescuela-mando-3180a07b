@@ -17,21 +17,26 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { creaLluvia } from './lluvia.js?v=f2082f04b9';
 
 const RAD = Math.PI / 180;
 // az: de dónde viene el sol en el plano de three (grados; 0 = +X, 90 = +Z). El cielo se gira para que su sol caiga ahí.
 // sol/env/fondo: fuerza de la luz directa, de la luz del cielo y brillo del fondo. niebla: densidad. expo: exposición.
+// hemi/colCielo/colSuelo: relleno del cielo en las sombras. horizonte: cuánto toma la bruma el color real del horizonte de la foto (0-1).
 // bloom: [fuerza, radio, umbral]. rayos: fuerza de los rayos de sol. farola: luz de cada luminaria. cono: su cono volumétrico.
 export const AMBIENTES = {
-  dia: { nombre: 'Día', cielo: 'kloofendal_48d_partly_cloudy_puresky', az: 55, sol: 3.4, colSol: 0xfff2dc, env: 0.95, fondo: 1.0, niebla: 0.00065, colNiebla: 0xb7c9dc,
-    expo: 0.95, bloom: [0.14, 0.5, 1.1], rayos: 0.2, farola: 0, cono: 0, noche: 0, bruma: 0.04, hemi: 0 },
-  atardecer: { nombre: 'Atardecer', cielo: 'qwantani_sunset_puresky', az: 205, sol: 3.6, colSol: 0xffa868, env: 1.1, fondo: 0.95, niebla: 0.0011, colNiebla: 0xc9ab94,
-    expo: 1.0, bloom: [0.22, 0.7, 1.05], rayos: 0.3, farola: 26, cono: 0.25, noche: 0.5, bruma: 0.3, hemi: 0 },
-  noche: { nombre: 'Noche', cielo: 'qwantani_night_puresky', az: 120, sol: 0.2, colSol: 0xa9bcff, env: 0.2, fondo: 0.13, niebla: 0.0032, colNiebla: 0x070a10,
-    expo: 0.9, bloom: [0.7, 0.8, 0.62], rayos: 0, farola: 85, cono: 0.55, noche: 1, bruma: 0.4, hemi: 0.05 },
+  dia: { nombre: 'Día', cielo: 'kloofendal_48d_partly_cloudy_puresky', az: 55, sol: 3.9, colSol: 0xfff0d8, env: 0.8, fondo: 1.0, niebla: 0.0006, colNiebla: 0xb0c6de, horizonte: 0.6,
+    expo: 0.95, bloom: [0.14, 0.5, 1.1], rayos: 0.2, farola: 0, cono: 0, noche: 0, bruma: 0.04, hemi: 0.25, colCielo: 0xa9c8ff, colSuelo: 0x6b6a55 },
+  atardecer: { nombre: 'Atardecer', cielo: 'qwantani_sunset_puresky', az: 205, sol: 3.6, colSol: 0xffa868, env: 1.0, fondo: 0.95, niebla: 0.001, colNiebla: 0xc9ab94, horizonte: 0.4,
+    expo: 1.0, bloom: [0.22, 0.7, 1.05], rayos: 0.3, farola: 26, cono: 0.25, noche: 0.5, bruma: 0.3, hemi: 0.2, colCielo: 0x9fb0e0, colSuelo: 0x5a4a3c },
+  noche: { nombre: 'Noche', cielo: 'qwantani_night_puresky', az: 120, sol: 0.9, colSol: 0xb4c6ff, env: 0.35, fondo: 0.18, niebla: 0.0024, colNiebla: 0x0a101b,
+    expo: 0.9, bloom: [0.7, 0.8, 0.62], rayos: 0, farola: 85, cono: 0.55, noche: 1, bruma: 0.4, hemi: 0.5, colCielo: 0x8fa8e8, colSuelo: 0x1e2430 },
   // con niebla no se ven las nubes: el fondo es liso, del color de la niebla
   niebla: { nombre: 'Niebla', cielo: 'kloofendal_overcast_puresky', az: 55, sol: 0.35, colSol: 0xe9eef5, env: 0.85, fondo: 0.9, liso: true, niebla: 0.014, colNiebla: 0xb4b9bf,
     expo: 0.95, bloom: [0.55, 0.9, 0.75], rayos: 0, farola: 30, cono: 1, noche: 0.45, bruma: 1, hemi: 0 },
+  // lluvia: 1 = caen gotas (no en calidad baja). mojado: brillo del asfalto; el suelo lo lee en scene.userData.mojado o en amb.datos.mojado
+  lluvia: { nombre: 'Lluvia', cielo: 'kloofendal_overcast_puresky', az: 55, sol: 0.45, colSol: 0xdfe7f0, env: 0.75, fondo: 0.65, niebla: 0.006, colNiebla: 0x8f989f, horizonte: 0.6,
+    expo: 0.92, bloom: [0.4, 0.8, 0.85], rayos: 0, farola: 0, cono: 0, noche: 0.3, bruma: 0.5, hemi: 0, lluvia: 1, mojado: 1 },
 };
 
 // ---------- Rayos de sol (luz volumétrica en pantalla): se barre desde cada punto hacia el sol y se suma el cielo que se ve ----------
@@ -85,9 +90,25 @@ export function creaAmbiente(renderer, scene, cam) {
   const sol = new THREE.DirectionalLight(0xffffff, 0); sol.name = 'sol';
   sol.castShadow = true; sol.shadow.mapSize.set(4096, 4096);
   const sc = sol.shadow.camera; sc.left = -105; sc.right = 105; sc.top = 105; sc.bottom = -105; sc.near = 20; sc.far = 520;
-  sol.shadow.bias = -0.00035; sol.shadow.normalBias = 0.05;
   scene.add(sol, sol.target);
   const centro = new THREE.Vector3();                       // dónde caen las sombras (ver centra)
+  // Sombras a la medida de la vista: el mapa cubre menos terreno cuando se mira de cerca, y así cada punto es más fino.
+  const foco = new THREE.Vector3(), mira = new THREE.Vector3(); let medio = 105;
+  function ponSombra(x, z, m) {
+    foco.set(x, 0, z); medio = m; sc.left = sc.bottom = -m; sc.right = sc.top = m; sc.updateProjectionMatrix();
+    const dS = A.dS, punto = 2 * m / sol.shadow.mapSize.x, cot = dS ? Math.hypot(dS.x, dS.z) / dS.y : 1;
+    sol.shadow.normalBias = punto; sol.shadow.bias = -(0.02 + punto * cot) / (sc.far - sc.near);   // margen justo: que no salgan rayas ni se despegue la sombra del coche
+    if (dS) { sol.position.copy(dS).multiplyScalar(260).add(foco); sol.target.position.copy(foco); sol.target.updateMatrixWorld(); }
+  }
+  function sigueVista() {
+    cam.getWorldDirection(mira); const y = Math.max(cam.position.y, 0), d = mira.y < -0.02 ? y / -mira.y : 1e4, k = medio < 105 ? 1.15 : 1;   // d: a qué distancia toca el suelo la mirada
+    const alto = mira.y < -0.75; let m = 105;
+    if (alto && d < 32 * (medio === 38 ? 1.15 : 1)) m = 38; else if (y < 16 * k || (alto && d < 58 * k)) m = 65;
+    let x = centro.x, z = centro.z;
+    if (m < 105) { const h = Math.hypot(mira.x, mira.z) || 1, a = Math.min(d * h, m === 38 ? 30 : 28) / h; x = Math.round((cam.position.x + mira.x * a) / 4) * 4; z = Math.round((cam.position.z + mira.z * a) / 4) * 4; }
+    if (m === medio && Math.hypot(x - foco.x, z - foco.z) < (m < 105 ? 8 : 0.5)) return;
+    ponSombra(x, z, m); sucias = Math.max(sucias, 2);
+  }
   const hemi = new THREE.HemisphereLight(0x9fb4ff, 0x20242c, 0); scene.add(hemi);
   scene.fog = new THREE.FogExp2(0xb7c9dc, 0.001);
   // campo lejano: un disco enorme bajo el terreno, para que nunca se vea el borde del mundo ni la mitad de abajo del cielo
@@ -124,8 +145,19 @@ export function creaAmbiente(renderer, scene, cam) {
       for (let i = 0; i < d.length; i += 4) { const m = Math.max(d[i], d[i + 1], d[i + 2]); if (m > tope) { const f = tope / m; d[i] *= f; d[i + 1] *= f; d[i + 2] *= f; } }
       hdr.mapping = THREE.EquirectangularReflectionMapping; hdr.needsUpdate = true;
       const env = pmrem.fromEquirectangular(hdr).texture; hdr.dispose();
-      return { fondo, env, dir };
+      return { fondo, env, dir, hor: colorHorizonte(fondo.image) };
     });
+  }
+
+  // Color del horizonte de la foto del cielo (media de una franja justo encima), para que el campo lejano se funda con él.
+  function colorHorizonte(img) {
+    try {
+      const l = document.createElement('canvas'); l.width = 32; l.height = 1; const x = l.getContext('2d', { willReadFrequently: true });
+      x.drawImage(img, 0, img.height * 0.465, img.width, img.height * 0.03, 0, 0, 32, 1);
+      const p = x.getImageData(0, 0, 32, 1).data, s = new THREE.Color(0, 0, 0), c = new THREE.Color();
+      for (let i = 0; i < 32; i++) s.add(c.setRGB(p[i * 4] / 255, p[i * 4 + 1] / 255, p[i * 4 + 2] / 255, THREE.SRGBColorSpace));
+      return s.multiplyScalar(1 / 32);
+    } catch (e) { return null; }
   }
 
   // farolas
@@ -159,17 +191,23 @@ export function creaAmbiente(renderer, scene, cam) {
     aplicaFarolas(); sucias = Math.max(sucias, 30);
   }
 
-  let nivel = 2, sucias = 60, turno = 0;
+  let nivel = 2, sucias = 60, turno = 0, gotas = null;
+  function ponLluvia(f) {      // f: 0 = no llueve
+    if (gotas) { gotas.libera(); gotas = null; }
+    if (f > 0 && nivel > 0) { gotas = creaLluvia(scene, nivel >= 2 ? { gotas: 5000, salpicaduras: 900 } : { gotas: 2200, salpicaduras: 350 }); gotas.fuerza(f); }
+  }
   const vSol = new THREE.Vector3(), eje = new THREE.Vector3(0, 1, 0);
   const A = {
-    sol, actual: 'dia', datos: { noche: 0, bruma: 0, nombre: 'Día' }, comp,
+    sol, actual: 'dia', datos: { noche: 0, bruma: 0, nombre: 'Día', mojado: 0 }, comp,
+    libera() { ponLluvia(0); },      // quita la lluvia y suelta su memoria
     pon(nombre) {
-      const c = AMBIENTES[nombre] || AMBIENTES.dia; A.actual = AMBIENTES[nombre] ? nombre : 'dia'; A.datos = { noche: c.noche, bruma: c.bruma, nombre: c.nombre };
+      const c = AMBIENTES[nombre] || AMBIENTES.dia; A.actual = AMBIENTES[nombre] ? nombre : 'dia'; A.datos = { noche: c.noche, bruma: c.bruma, nombre: c.nombre, mojado: c.mojado || 0 };
+      scene.userData.mojado = c.mojado || 0; ponLluvia(c.lluvia || 0);
       const miTurno = ++turno;
       // lo que no depende del cielo se pone ya
       scene.fog.color.setHex(c.colNiebla);
       if (!scene.background || scene.background.isColor || c.liso) scene.background = new THREE.Color(c.colNiebla);
-      hemi.intensity = c.hemi;
+      hemi.intensity = c.hemi; hemi.color.setHex(c.colCielo || 0x9fb4ff); hemi.groundColor.setHex(c.colSuelo || 0x20242c);
       sol.color.setHex(c.colSol);
       pBloom.strength = c.bloom[0]; pBloom.radius = c.bloom[1]; pBloom.threshold = c.bloom[2];
       aplicaAj(); sucias = 90;
@@ -180,9 +218,10 @@ export function creaAmbiente(renderer, scene, cam) {
         vSol.copy(k.dir).applyAxisAngle(eje, -giro); A.dirSol = vSol.clone();
         scene.background = c.liso ? new THREE.Color(c.colNiebla) : k.fondo; scene.environment = k.env;
         scene.backgroundRotation.set(0, -giro, 0); scene.environmentRotation.set(0, -giro, 0);
+        if (c.horizonte && k.hor) scene.fog.color.setHex(c.colNiebla).lerp(k.hor.clone().multiplyScalar(c.fondo), c.horizonte);
         scene.backgroundIntensity = c.fondo; scene.environmentIntensity = c.env;
         const alt = Math.max(vSol.y, 0.2), dS = new THREE.Vector3(vSol.x, alt, vSol.z).normalize();
-        A.dS = dS.clone(); sol.position.copy(dS).multiplyScalar(260).add(centro); sol.target.position.copy(centro); sol.target.updateMatrixWorld();
+        A.dS = dS.clone(); ponSombra(foco.x, foco.z, medio);
         pRayos.uniforms.uColor.value.setHex(c.colSol);
         sucias = 90;
       });
@@ -198,13 +237,14 @@ export function creaAmbiente(renderer, scene, cam) {
       sucias = 90; A.pon(A.actual);
     },
     sombras(n = 30) { sucias = Math.max(sucias, n); },
-    // En una carretera larga la acción se va lejos del centro: las sombras (que cubren 105 m a cada lado) se llevan adonde se mira.
+    // En una carretera larga la acción se va lejos del centro: las sombras de la vista amplia (105 m a cada lado) se llevan adonde se mira; de cerca siguen a la cámara (sigueVista).
     centra(x, z) {
       if (Math.hypot(x - centro.x, z - centro.z) < 25) return;
       centro.set(Math.round(x / 5) * 5, 0, Math.round(z / 5) * 5);
-      if (A.dS) { sol.position.copy(A.dS).multiplyScalar(260).add(centro); sol.target.position.copy(centro); sol.target.updateMatrixWorld(); sucias = Math.max(sucias, 3); }
     },
     pinta() {
+      if (nivel > 0) sigueVista();
+      if (gotas) gotas.pinta(performance.now() / 1000);
       if (sucias > 0 && nivel > 0) { renderer.shadowMap.needsUpdate = true; sucias--; }
       if (nivel === 0) { renderer.setRenderTarget(null); renderer.clear(); renderer.render(scene, cam); return; }
       // rayos de sol: dónde cae el sol en pantalla

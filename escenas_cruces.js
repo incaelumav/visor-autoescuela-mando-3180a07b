@@ -5,7 +5,7 @@
 // de Circulación vigente desde el 1/10/2026). Cada escena cita su artículo tal como está en esas fichas.
 // Brazos: 0 este, 1 norte, 2 oeste, 3 sur. gira: 'recto' | 'izq' | 'der'. dLin: metros hasta la línea al empezar.
 // Los textos son propios. ES UN PROTOTIPO PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA: donde la norma no resuelve
-// el caso o la ficha lo da como interpretación, el texto de la escena lo dice («pendiente de confirmar»).
+// el caso o la ficha lo da como interpretación, la duda está en CUADERNO_para_el_profesor.md.
 const AZUL = 0x2f6fde, ROJO = 0xd6453a, VERDE = 0x3aa655, GRIS = 0x8a8f98, NARANJA = 0xe08a1e, BLANCO = 0xe9e9ee;
 const A = (ruta, x = {}) => ({ id: 'A', nombre: 'A (tú)', tipo: 'turismo', color: AZUL, ruta, ...x });
 const B = (ruta, x = {}) => ({ id: 'B', nombre: 'B', tipo: 'turismo', color: ROJO, ruta, ...x });
@@ -25,10 +25,10 @@ export const ESCENAS_CRUCES = [
     variantes: [
       { n: 'Bien: A cede', ok: true,
         actores: [A({ entra: SUR }, { dLin: 70 }), B({ entra: ESTE }, { dLin: 66 })],
-        textos: { inicio: 'Dos calles iguales, sin señales. A llega por abajo y B por su derecha.', 'A:cede': 'A afloja con tiempo: B le viene por la derecha y tiene que dejarle pasar.', 'B:entra': 'B pasa primero.', 'A:entra': 'Con el cruce libre, pasa A.', fin: 'Sin señales, se cede el paso al que se acerca por la derecha.' } },
+        textos: { inicio: 'Dos calles iguales, sin señales. A llega a un cruce y B se acerca por su derecha.', 'A:cede': 'A afloja con tiempo: B le viene por la derecha y tiene que dejarle pasar.', 'B:entra': 'B pasa primero.', 'A:entra': 'Con el cruce libre, pasa A.', fin: 'Sin señales, se cede el paso al que se acerca por la derecha.' } },
       { n: 'Mal: A pasa «porque va recto»', ok: false,
         actores: [A({ entra: SUR }, { dLin: 70, cede: false, modera: false, atento: false }), B({ entra: ESTE }, { dLin: 63 })],
-        textos: { inicio: 'Dos calles iguales, sin señales. A llega por abajo y B por su derecha.', 'A:seCuela': 'A no afloja: cree que pasa primero porque va recto.', 'B:frenazo': 'B, que tenía preferencia, clava los frenos.', choque: 'Golpe en mitad del cruce. A tenía que ceder.', fin: 'Ir recto o por la calle más ancha no da preferencia.' } },
+        textos: { inicio: 'Dos calles iguales, sin señales. A llega a un cruce y B se acerca por su derecha.', 'A:seCuela': 'A no afloja: cree que pasa primero porque va recto.', 'B:frenazo': 'B, que tenía preferencia, clava los frenos.', choque: 'Golpe en mitad del cruce. A tenía que ceder.', fin: 'Ir recto o por la calle más ancha no da preferencia.' } },
     ],
   },
   {
@@ -37,10 +37,10 @@ export const ESCENAS_CRUCES = [
     variantes: [
       { n: 'Bien: C, B y A', ok: true,
         actores: [A({ entra: SUR }, { dLin: 70 }), B({ entra: ESTE }, { dLin: 68 }), C({ entra: NORTE }, { dLin: 66 })],
-        textos: { inicio: 'Tres coches llegan casi a la vez. Por la izquierda de la imagen no viene nadie.', 'C:entra': 'C no tiene a nadie a su derecha: pasa primero.', 'B:entra': 'B esperaba a C. Ahora pasa B.', 'A:entra': 'A esperaba a B. Pasa el último.', fin: 'Cada uno mira a su derecha: C, después B, después A.' } },
+        textos: { inicio: 'Tres coches llegan casi a la vez. Por la izquierda de A no viene nadie.', 'C:entra': 'C no tiene a nadie a su derecha: pasa primero.', 'B:entra': 'B esperaba a C. Ahora pasa B.', 'A:entra': 'A esperaba a B. Pasa el último.', fin: 'Cada uno mira a su derecha: C, después B, después A.' } },
       { n: 'Mal: B sale a la vez que C', ok: false,
         actores: [A({ entra: SUR }, { dLin: 70 }), B({ entra: ESTE }, { dLin: 68, cede: false, modera: false, atento: false }), C({ entra: NORTE }, { dLin: 60 })],
-        textos: { inicio: 'Tres coches llegan casi a la vez. Por la izquierda de la imagen no viene nadie.', 'B:seCuela': 'B mira a A, que le cede, y entra sin mirar a su derecha.', 'C:frenazo': 'C, que venía por la derecha de B, frena a fondo.', choque: 'Golpe. B tenía que ceder a C.', fin: 'Que alguien te ceda no quita que tú tengas que ceder a otro.' } },
+        textos: { inicio: 'Tres coches llegan casi a la vez. Por la izquierda de A no viene nadie.', 'B:seCuela': 'B mira a A, que le cede, y entra sin mirar a su derecha.', 'C:frenazo': 'C, que venía por la derecha de B, frena a fondo.', choque: 'Golpe. B tenía que ceder a C.', fin: 'Que alguien te ceda no quita que tú tengas que ceder a otro.' } },
     ],
   },
   {
@@ -49,10 +49,10 @@ export const ESCENAS_CRUCES = [
     variantes: [
       { n: 'Bien: A cede', ok: true,
         actores: [A({ entra: OESTE }, { dLin: 70 }), B({ entra: SUR, gira: 'izq' }, { dLin: 64 })],
-        textos: { inicio: 'A va por la calle que sigue. B sale de la calle que termina, a la derecha de A, y va a girar a su izquierda.', 'A:cede': 'No hay señales: A cede a B, que le llega por la derecha.', 'B:gira': 'B gira primero.', 'A:entra': 'Después pasa A.', fin: 'La regla de la derecha no distingue entre la calle que sigue y la que termina.' } },
+        textos: { inicio: 'A va por la calle que sigue. B sale de la que termina, a la derecha de A, y va a girar a su izquierda.', 'A:cede': 'No hay señales: A cede a B, que le llega por la derecha.', 'B:gira': 'B gira primero.', 'A:entra': 'Después pasa A.', fin: 'La regla de la derecha no distingue entre la calle que sigue y la que termina.' } },
       { n: 'Mal: A no cede', ok: false,
         actores: [A({ entra: OESTE }, { dLin: 70, cede: false, modera: false, atento: false }), B({ entra: SUR, gira: 'izq' }, { dLin: 64 })],
-        textos: { inicio: 'A va por la calle que sigue. B sale de la calle que termina, a la derecha de A, y va a girar a su izquierda.', 'A:seCuela': 'A sigue sin aflojar: cree que la calle que termina siempre cede.', 'B:frenazo': 'B frena a fondo.', choque: 'Golpe de costado. Sin señal, A tenía que ceder.', fin: 'Si no hay señal, la calle «larga» no tiene preferencia.' } },
+        textos: { inicio: 'A va por la calle que sigue. B sale de la que termina, a la derecha de A, y va a girar a su izquierda.', 'A:seCuela': 'A sigue sin aflojar: cree que la calle que termina siempre cede.', 'B:frenazo': 'B frena a fondo.', choque: 'Golpe de costado. Sin señal, A tenía que ceder.', fin: 'Si no hay señal, la calle «larga» no tiene preferencia.' } },
     ],
   },
   {
@@ -61,7 +61,7 @@ export const ESCENAS_CRUCES = [
     variantes: [
       { n: 'Bien: espera en el centro', ok: true,
         actores: [A({ entra: SUR, gira: 'izq' }, { dLin: 64 }), B({ entra: NORTE }, { dLin: 82 })],
-        textos: { inicio: 'A quiere girar a su izquierda. B viene de frente y sigue recto.', 'A:cedeCentro': 'A avanza despacio hacia el centro, pegado al eje y sin pisar el sentido contrario, y deja pasar a B.', 'B:sale': 'B pasa.', 'A:gira': 'Con el sentido contrario libre, A gira.', fin: 'El que gira a la izquierda deja pasar a los que vienen de frente.' } },
+        textos: { inicio: 'A quiere girar a su izquierda. B viene de frente y sigue recto.', 'A:cedeCentro': 'A avanza despacio hacia el centro, sin pisar la línea que separa los sentidos, y deja pasar a B.', 'B:sale': 'B pasa.', 'A:gira': 'Con el sentido contrario libre, A gira.', fin: 'El que gira a la izquierda deja pasar a los que vienen de frente.' } },
       { n: 'Mal: gira por delante', ok: false,
         actores: [A({ entra: SUR, gira: 'izq' }, { dLin: 64, cede: false, atento: false }), B({ entra: NORTE }, { dLin: 67 })],
         textos: { inicio: 'A quiere girar a su izquierda. B viene de frente y sigue recto.', 'A:gira': 'A calcula mal lo que tarda B y gira por delante.', 'B:frenazo': 'B frena a fondo.', choque: 'Golpe. A tenía que esperar a que pasara B.', fin: 'Antes de girar a la izquierda hay que estar seguro de la distancia y la velocidad del que viene.' } },
@@ -73,7 +73,7 @@ export const ESCENAS_CRUCES = [
     variantes: [
       { n: 'Bien: uno cede con un gesto', ok: true,
         actores: [A({ entra: SUR }, { dLin: 62, deja: ['D'] }), B({ entra: ESTE }, { dLin: 63 }), C({ entra: NORTE }, { dLin: 64 }), D({ entra: OESTE }, { dLin: 65, paraEn: [{ dLin: 2.55, hasta: 9.5 }] })],
-        textos: { inicio: 'Cuatro coches llegan a la vez, uno por cada calle. No hay señales.', 'A:para': 'Cada uno tiene a otro a su derecha: los cuatro tienen que ceder y nadie puede salir. La norma no dice quién pasa primero.', 'D:entra': 'A renuncia con un gesto claro y deja pasar a D, el de su izquierda. D ya no espera a nadie.', 'C:entra': 'C esperaba a D. Ahora pasa C.', 'B:entra': 'Después, B.', 'A:entra': 'Y por último A, que fue quien cedió.', fin: 'Con cuatro a la vez, uno renuncia con un gesto claro y vuelve a valer la regla de la derecha. Es la práctica habitual, no está escrito (pendiente de confirmar).' } },
+        textos: { inicio: 'Cuatro coches llegan a la vez, uno por cada calle. No hay señales.', 'A:para': 'Cada uno tiene a otro a su derecha: los cuatro tienen que ceder y nadie puede salir. La norma no dice quién pasa primero.', 'D:entra': 'A renuncia con un gesto claro y deja pasar a D, el de su izquierda. D ya no espera a nadie.', 'C:entra': 'C esperaba a D. Ahora pasa C.', 'B:entra': 'Después, B.', 'A:entra': 'Y por último A, que fue quien cedió.', fin: 'Con cuatro a la vez, uno renuncia con un gesto claro y vuelve a valer la regla de la derecha.' } },
       { n: 'Mal: dos salen a la vez', ok: false,
         actores: [A({ entra: SUR }, { dLin: 62, deja: ['D'] }), B({ entra: ESTE }, { dLin: 63 }), C({ entra: NORTE }, { dLin: 64, cede: false, atento: false, paraEn: [{ dLin: 2.55, hasta: 9.5 }] }), D({ entra: OESTE }, { dLin: 65, atento: false, paraEn: [{ dLin: 2.55, hasta: 9.5 }] })],
         textos: { inicio: 'Cuatro coches llegan a la vez, uno por cada calle. No hay señales.', 'A:para': 'Los cuatro tienen a otro a su derecha y se quedan parados. La norma no dice quién pasa primero.', 'D:entra': 'A deja pasar a D con un gesto. Pero C, sin mirar a su derecha, arranca a la vez.', choque: 'Golpe a poca velocidad en el centro. C tenía a D a su derecha.', fin: 'Antes de arrancar hay que estar seguro de quién sale: un gesto claro y esperar a verlo.' } },
@@ -112,11 +112,11 @@ export const ESCENAS_CRUCES = [
       { n: 'Bien: A cede a la bici', ok: true,
         actores: [A({ entra: SUR }, { dLin: 70 }),
           { id: 'B', nombre: 'Bici', tipo: 'ciclista', color: ROJO, ruta: { entra: ESTE }, dLin: 33, vel: { llega: 20, linea: 16, cruza: 18, sale: 20 }, modera: false }],
-        textos: { inicio: 'Cruce de barrio sin señales. A llega por abajo y, por su derecha, una bicicleta.', 'A:cede': 'A afloja con tiempo: la bicicleta es un vehículo y le viene por la derecha.', 'B:entra': 'Pasa la bicicleta.', 'A:entra': 'Después pasa A.', fin: 'La regla de la derecha vale igual para una bicicleta, un ciclomotor o un patinete.' } },
+        textos: { inicio: 'Cruce de barrio sin señales. A llega y, por su derecha, se acerca una bicicleta.', 'A:cede': 'A afloja con tiempo: la bicicleta es un vehículo y le viene por la derecha.', 'B:entra': 'Pasa la bicicleta.', 'A:entra': 'Después pasa A.', fin: 'La regla de la derecha vale igual para una bicicleta, un ciclomotor o un patinete.' } },
       { n: 'Mal: «es solo una bici»', ok: false,
         actores: [A({ entra: SUR }, { dLin: 70, cede: false, modera: false, atento: false }),
           { id: 'B', nombre: 'Bici', tipo: 'ciclista', color: ROJO, ruta: { entra: ESTE }, dLin: 32, vel: { llega: 20, linea: 16, cruza: 18, sale: 20 }, modera: false }],
-        textos: { inicio: 'Cruce de barrio sin señales. A llega por abajo y, por su derecha, una bicicleta.', 'A:seCuela': 'A no afloja: «es solo una bici».', choque: 'Atropello de costado. A tenía que ceder: la bici venía por su derecha.', fin: 'Quien va en bici no lleva carrocería: un golpe así es mucho más grave.' } },
+        textos: { inicio: 'Cruce de barrio sin señales. A llega y, por su derecha, se acerca una bicicleta.', 'A:seCuela': 'A no afloja: «es solo una bici».', choque: 'Atropello de costado. A tenía que ceder: la bici venía por su derecha.', fin: 'Quien va en bici no lleva carrocería: un golpe así es mucho más grave.' } },
     ],
   },
   {
@@ -214,7 +214,7 @@ export const ESCENAS_CRUCES = [
         actores: [A({ entra: SUR }, { dLin: 48, vel: { llega: 45 } }), C({ entra: ESTE }, { dLin: 2.6, v0: 0 })],
         textos: { inicio: 'A está muy cerca del semáforo, en verde. C espera en rojo en la otra calle.', 'sem:ambar3': 'Se enciende el ámbar con A casi encima de la línea: frenar ahora sería un frenazo.', 'A:pasaAmbar': 'A pasa en ámbar.', 'C:entra': 'Con su verde, sale C. El cruce ya está libre.', fin: 'Si al encenderse el ámbar ya no se puede parar con seguridad, se pasa.' } },
       { n: 'Mal: acelera con el ámbar', ok: false,
-        actores: [A({ entra: SUR }, { dLin: 152, vel: { llega: 45 }, pasaAmbar: 60, atento: false }), C({ entra: ESTE }, { dLin: 66, vel: { llega: 40 } })],
+        actores: [A({ entra: SUR }, { dLin: 152, vel: { llega: 45 }, pasaAmbar: 60, atento: false }), C({ entra: ESTE }, { dLin: 54, vel: { llega: 40 } })],
         textos: { inicio: 'A se acerca a un semáforo en verde. C llega por la otra calle, en rojo.', 'sem:ambar3': 'Se enciende el ámbar. A está lejos y puede parar de sobra, pero acelera.', 'A:pasaRojo': 'A entra en el cruce con el semáforo ya en rojo.', 'C:frenazo': 'C, que entraba con su verde recién puesto, tiene que frenar a fondo.', fin: 'Acelerar al ver el ámbar acaba en pasar en rojo, cuando los de la otra calle ya salen.' } },
     ],
   },
@@ -286,10 +286,10 @@ export const ESCENAS_CRUCES = [
     variantes: [
       { n: 'Bien: el que gira espera', ok: true,
         actores: [A({ entra: SUR, gira: 'izq' }, { dLin: 46 }), B({ entra: NORTE }, { dLin: 62 })],
-        textos: { inicio: 'Dos stops, uno frente a otro. A quiere girar a su izquierda; B, enfrente, sigue recto. Por la calle preferente no viene nadie.', 'A:stop': 'A llega antes y hace su stop.', 'B:stop': 'B hace el suyo.', 'A:entra': 'A avanza hasta el centro y espera: va a cortar el camino del que viene de frente.', 'B:sale': 'Pasa B.', 'A:gira': 'Después gira A.', fin: 'Entre dos stops enfrentados la señal no dice quién sale; se aplica la regla del giro a la izquierda. Llegar antes no da preferencia. (Interpretación habitual: pendiente de confirmar.)' } },
+        textos: { inicio: 'Dos stops, uno frente a otro. A quiere girar a su izquierda; B, enfrente, sigue recto. Por la calle preferente no viene nadie.', 'A:stop': 'A llega antes y hace su stop.', 'B:stop': 'B hace el suyo.', 'A:entra': 'A avanza hasta el centro y espera: va a cortar el camino del que viene de frente.', 'B:sale': 'Pasa B.', 'A:gira': 'Después gira A.', fin: 'Entre dos stops enfrentados se aplica la regla del giro a la izquierda: espera el que gira. Llegar antes no da preferencia.' } },
       { n: 'Mal: «yo llegué antes»', ok: false,
         actores: [A({ entra: SUR, gira: 'izq' }, { dLin: 46, cede: false, atento: false }), B({ entra: NORTE }, { dLin: 50 })],
-        textos: { inicio: 'Dos stops, uno frente a otro. A quiere girar a su izquierda; B, enfrente, sigue recto. Por la calle preferente no viene nadie.', 'A:stop': 'A llega antes y hace su stop.', 'A:gira': 'Como llegó primero, A gira sin esperar a B, que ya ha arrancado.', choque: 'Golpe en el centro. A cortaba el camino del que venía de frente.', fin: 'Haber llegado antes al stop no da preferencia sobre el que viene de frente. (Interpretación habitual: pendiente de confirmar.)' } },
+        textos: { inicio: 'Dos stops, uno frente a otro. A quiere girar a su izquierda; B, enfrente, sigue recto. Por la calle preferente no viene nadie.', 'A:stop': 'A llega antes y hace su stop.', 'A:gira': 'Como llegó primero, A gira sin esperar a B, que ya ha arrancado.', choque: 'Golpe en el centro. A cortaba el camino del que venía de frente.', fin: 'Haber llegado antes al stop no da preferencia sobre el que viene de frente.' } },
     ],
   },
 ];

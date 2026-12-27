@@ -6,15 +6,15 @@
 // Brazos: 0 este, 1 norte, 2 oeste, 3 sur. lado: 'der' | 'izq' = de qué acera sale quien cruza, vista por el conductor que
 // llega al cruce por esa calle. dLin: metros hasta la línea (el coche) o hasta el bordillo (quien va a pie) al empezar.
 // Los textos son propios. ES UN PROTOTIPO PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA: donde la norma no trata el
-// caso de forma expresa o la ficha lo da como interpretación, el texto de la escena lo dice («pendiente de confirmar»).
-const AZUL = 0x2f6fde, ROJO = 0xd6453a, VERDE = 0x3aa655, GRIS = 0x8a8f98, NARANJA = 0xe08a1e, BLANCO = 0xe9e9ee, MORADO = 0x8a5fc7;
+// caso de forma expresa o la ficha lo da como interpretación, el texto de la escena lo cuenta sin más y la duda queda en CUADERNO_para_el_profesor.md.
+const AZUL = 0x2f6fde, ROJO = 0xd6453a, VERDE = 0x3aa655, GRIS = 0x8a8f98, NARANJA = 0xe08a1e, BLANCO = 0xe9e9ee, MORADO = 0x8a5fc7, OSCURO = 0x22242a;
 const SUR = 3, ESTE = 0, NORTE = 1, OESTE = 2;
 const A = (ruta, x = {}) => ({ id: 'A', nombre: 'A (tú)', tipo: 'turismo', color: AZUL, ruta, ...x });
 const B = (ruta, x = {}) => ({ id: 'B', nombre: 'B', tipo: 'turismo', color: ROJO, ruta, ...x });
 // quien cruza a pie
 const P = (ruta, x = {}) => ({ id: 'P', nombre: 'Peatón', tipo: 'peaton', modelo: 'adulto2', color: NARANJA, ruta, ...x });
-// vehículo aparcado: no se mueve (brazo, metros al centro del cruce, 'llega' | 'sale' = en qué mitad de la calle; siempre en el carril de la derecha)
-const aparcado = (id, tipo, color, brazo, a, sentido) => ({ id, nombre: tipo === 'furgo' ? 'Furgoneta aparcada' : 'Coche aparcado', tipo, color, ruta: { fijo: { brazo, a, sentido } } });
+// vehículo aparcado: no se mueve (brazo, metros al centro del cruce, 'llega' | 'sale' = en qué mitad de la calle; pegado al bordillo, que está a 7,5 m del eje)
+const aparcado = (id, tipo, color, brazo, a, sentido) => ({ id, nombre: tipo === 'furgo' ? 'Furgoneta aparcada' : 'Coche aparcado', tipo, color, ruta: { fijo: { brazo, a, b: (sentido === 'sale' ? -1 : 1) * (tipo === 'furgo' ? 6.25 : 6.35), sentido } } });
 // calle con preferencia (la otra lleva ceda): para que la escena trate solo del peatón
 const CEDA_EO = ['ceda', '', 'ceda', ''], CEDA_NS = ['', 'ceda', '', 'ceda'];
 
@@ -46,7 +46,7 @@ export const ESCENAS_PEATONES = [
       { n: 'Mal: «aquí no hay paso»', ok: false,
         actores: [A({ entra: SUR, gira: 'der' }, { dLin: 40, cedePie: 'nunca' }), P({ cruza: ESTE, lado: 'der' }, { dLin: -0.2, vel: { anda: 4 } }),
           { id: 'Q', nombre: 'Peatón', tipo: 'peaton', modelo: 'adulto4', color: MORADO, ruta: { cruza: ESTE, lado: 'der', a: 11.7 }, dLin: -1.4, vel: { anda: 4 } }],
-        textos: { inicio: 'A va a girar a la derecha. Dos personas cruzan la calle a la que va a entrar. No hay paso de peatones pintado.', 'A:gira': 'A gira sin esperar: «no hay paso de cebra, así que paso yo».', 'A:frenazo': 'Se los encuentra delante y tiene que frenar en seco, ya dentro de la calle.', fin: 'La preferencia del peatón al que te encuentras cruzando la calle a la que giras no depende de que haya paso pintado.' } },
+        textos: { inicio: 'A va a girar a la derecha. Dos personas cruzan la calle a la que va a entrar. No hay paso de peatones pintado.', 'A:gira': 'A gira sin esperar: «no hay paso de cebra, así que paso yo».', 'A:frenazo': 'Se los encuentra delante y tiene que frenar en seco, ya dentro de la calle.', fin: 'Si giras y hay alguien cruzando esa calle, pasa él primero, aunque no haya paso pintado.' } },
     ],
   },
   {
@@ -56,16 +56,16 @@ export const ESCENAS_PEATONES = [
     variantes: [
       { n: 'Bien: espera a los dos', ok: true,
         actores: [A({ entra: SUR, gira: 'izq' }, { dLin: 50 }), B({ entra: NORTE }, { dLin: 78 }), P({ cruza: OESTE, lado: 'izq', antes: 14 }, { dLin: 10 })],
-        textos: { inicio: 'A tiene verde y va a girar a su izquierda. De frente viene B, también con verde. Los peatones de la calle a la que va A tienen verde a la vez.', 'A:cedeCentro': 'A avanza despacio hasta el centro: tiene que dejar pasar a B.', 'B:sale': 'Pasa B. Pero una persona cruza por el paso de la calle a la que A va a entrar.', 'A:para': 'A espera en el centro, sin estorbar a nadie, hasta que la persona deja libre su camino.', 'A:gira': 'Ahora sí: A gira.', fin: 'El verde no da paso sobre todos: al girar se cede al que viene de frente y a los peatones que cruzan la calle a la que se entra.' } },
+        textos: { inicio: 'A gira a la izquierda con verde. De frente viene B, también con verde, igual que los peatones de la calle a la que va.', 'A:cedeCentro': 'A avanza despacio hasta el centro: tiene que dejar pasar a B.', 'B:sale': 'Pasa B. Pero una persona cruza por el paso de la calle a la que A va a entrar.', 'A:para': 'A espera en el centro, sin estorbar a nadie, hasta que la persona deja libre su camino.', 'A:gira': 'Ahora sí: A gira.', fin: 'Al girar con verde se cede al que viene de frente y a los peatones que cruzan la calle a la que se entra.' } },
       { n: 'Mal: solo mira al coche', ok: false,
         actores: [A({ entra: SUR, gira: 'izq' }, { dLin: 50, veA: 3 }), B({ entra: NORTE }, { dLin: 78 }), P({ cruza: OESTE, lado: 'izq', antes: 14 }, { dLin: 13.5, atento: false })],
-        textos: { inicio: 'A tiene verde y va a girar a su izquierda. De frente viene B, también con verde. Los peatones de la calle a la que va A tienen verde a la vez.', 'A:cedeCentro': 'A espera en el centro mirando solo a B.', 'A:gira': 'En cuanto pasa B, A gira deprisa para aprovechar el hueco.', choque: 'Se encuentra a una persona en el paso y frena tarde: atropello. El peatón cruzaba con su semáforo en verde.', fin: 'Antes de arrancar para girar hay que mirar también el paso de peatones de la calle a la que se entra.' } },
+        textos: { inicio: 'A gira a la izquierda con verde. De frente viene B, también con verde, igual que los peatones de la calle a la que va.', 'A:cedeCentro': 'A espera en el centro mirando solo a B.', 'A:gira': 'En cuanto pasa B, A gira deprisa para aprovechar el hueco.', choque: 'Se encuentra a una persona en el paso y frena tarde: atropello. El peatón cruzaba con su semáforo en verde.', fin: 'Antes de arrancar para girar hay que mirar también el paso de peatones de la calle a la que se entra.' } },
     ],
   },
   {
     id: 'P-04', grupo: 'peatones', corto: 'Verde, pero aún cruza', titulo: 'Se pone verde y todavía hay alguien cruzando', yo: 'A',
     cruce: { forma: 'cruz', carriles: { eo: 2, ns: 1 }, pasos: true, semaforo: { ciclo: [{ dur: 14, verde: [NORTE, SUR] }, { dur: 24, verde: [ESTE, OESTE] }], ambar: 3, despeje: 2, t0: 11 } },
-    norma: 'RGC arts. 65.1.a, 46.1.a y 121.1; anexo I, 4.1.b y 4.2.e (el verde da paso: pendiente de confirmar)', fuente: 'Norma e interpretación',
+    norma: 'RGC arts. 65.1.a, 46.1.a y 121.1; anexo I, 4.1.b y 4.2.e', fuente: 'Norma e interpretación',
     variantes: [
       { n: 'Bien: nadie arranca', ok: true,
         actores: [A({ entra: ESTE, cEnt: 1 }, { dLin: 2.6, v0: 0, hastaAcera: true }),
@@ -82,7 +82,7 @@ export const ESCENAS_PEATONES = [
   {
     id: 'P-05', grupo: 'peatones', corto: 'Coche parado ante paso', titulo: 'Un vehículo parado ante el paso tapa al peatón', yo: 'A',
     cruce: { forma: 'cruz', carriles: { eo: 2, ns: 1 }, pasos: true, senal: CEDA_NS },
-    norma: 'RGC arts. 65.1.a y 46.1.a y b; marca M-4.3 (y art. 87.1.b, pendiente de confirmar que se aplique)', fuente: 'Norma',
+    norma: 'RGC arts. 65.1.a y 46.1.a y b; marca M-4.3', fuente: 'Norma',
     variantes: [
       { n: 'Bien: para a su altura', ok: true,
         actores: [A({ entra: ESTE, cEnt: 0 }, { dLin: 44, vel: { llega: 45 } }),
@@ -112,20 +112,20 @@ export const ESCENAS_PEATONES = [
           { id: 'N', nombre: 'Niño', tipo: 'peaton', modelo: 'nino', color: ROJO, ruta: { cruza: ESTE, lado: 'der', a: 34, llega: 'frente', sigue: 'frente', antes: 3, despues: 4 }, dLin: 1.6, v0: 0, vel: { anda: 10 }, mira: false, atento: false, paraEn: [{ dLin: 1.6, hasta: 0.9 }] },
           { id: 'N2', nombre: 'Niña', tipo: 'peaton', modelo: 'nino', color: VERDE, ruta: { fijo: { brazo: ESTE, a: 36.2, b: 9.2 } } },
           aparcado('K1', 'turismo', GRIS, ESTE, 30.2, 'llega'), aparcado('K2', 'furgo', BLANCO, ESTE, 38.4, 'llega'), aparcado('K3', 'turismo', VERDE, ESTE, 22.5, 'llega'), aparcado('K4', 'turismo', NARANJA, ESTE, 31, 'sale')],
-        textos: { inicio: 'Calle con coches aparcados. En la acera juegan unos niños. A no afloja: «la calle es mía».', 'N:entra': 'Uno de los niños sale corriendo entre dos coches, sin mirar.', 'A:frenazo': 'A frena a fondo, pero a esa velocidad no le da.', choque: 'Atropello. A tenía prioridad, y aun así debía haber previsto que un niño podía salir.', fin: 'Tener prioridad no quita la obligación de moderar y hasta parar cuando se puede prever que alguien, sobre todo un niño, salga a la calzada.' } },
+        textos: { inicio: 'Calle con coches aparcados. En la acera juegan unos niños. A no afloja: «la calle es mía».', 'N:entra': 'Uno de los niños sale corriendo entre dos coches, sin mirar.', 'A:frenazo': 'A frena a fondo, pero a esa velocidad no le da.', choque: 'Atropello. A tenía prioridad, y aun así debía haber previsto que un niño podía salir.', fin: 'Aunque tengas prioridad, si puede salir alguien, sobre todo un niño, hay que ir más despacio y hasta parar.' } },
     ],
   },
   {
     id: 'P-07', grupo: 'peatones', corto: 'Paso de noche', titulo: 'De noche: el peatón se ve tarde', yo: 'A', ambiente: 'noche',
-    cruce: { forma: 'cruz', carriles: 1, pasos: true, senal: CEDA_EO },
+    cruce: { forma: 'cruz', carriles: 1, pasos: true, senal: CEDA_EO, farolas: [0] },
     norma: 'RGC arts. 45, 46.1.b y 65.1.a', fuente: 'Norma',
     variantes: [
       { n: 'Bien: va más despacio', ok: true,
-        actores: [A({ entra: SUR }, { dLin: 60, vel: { llega: 30, cruza: 30 }, veA: 25 }), P({ cruza: SUR, lado: 'izq' }, { dLin: 4.5, modelo: 'adulto5' })],
-        textos: { inicio: 'Es de noche. Una persona vestida de oscuro llega a un paso de peatones mal iluminado. A se acerca más despacio que de día.', 'P:entra': 'La persona empieza a cruzar. A todavía no la distingue.', 'A:cedePeaton': 'Cuando por fin la ve, a esa velocidad le sobra sitio para parar.', 'A:para': 'A se detiene antes del paso.', 'A:entra': 'Con el paso libre, sigue.', fin: 'De noche se ve mucho más tarde a quien va a pie: hay que ir a una velocidad que permita parar dentro de lo que alumbran los faros.' } },
+        actores: [A({ entra: SUR }, { dLin: 60, vel: { llega: 30, cruza: 30 }, veA: 25 }), P({ cruza: SUR, lado: 'izq' }, { dLin: 4.5, modelo: 'adulto5', color: OSCURO })],
+        textos: { inicio: 'Es de noche. Una persona vestida de oscuro llega a un paso de peatones mal iluminado. A se acerca más despacio que de día.', 'P:entra': 'La persona empieza a cruzar. A todavía no la distingue.', 'A:cedePeaton': 'Cuando por fin la ve, a esa velocidad le sobra sitio para parar.', 'A:para': 'A se detiene antes del paso.', 'A:entra': 'Con el paso libre, sigue.', fin: 'De noche se ve mucho más tarde a quien va a pie: hay que poder parar dentro de lo que alumbran los faros.' } },
       { n: 'Mal: va como de día', ok: false,
-        actores: [A({ entra: SUR }, { dLin: 66, vel: { llega: 50, cruza: 50 }, veA: 25 }), P({ cruza: SUR, lado: 'izq' }, { dLin: 0.3, modelo: 'adulto5', atento: false })],
-        textos: { inicio: 'Es de noche. Una persona vestida de oscuro cruza por un paso de peatones mal iluminado. A circula como si fuera de día y todavía no la distingue.', 'A:frenazo': 'Cuando la ve, ya la tiene muy cerca: frena a fondo.', 'A:para': 'Consigue parar por muy poco. Unos kilómetros por hora más y no lo cuenta.', fin: 'Si no puedes parar con normalidad dentro de lo que ves, vas demasiado deprisa, aunque no pases del límite.' } },
+        actores: [A({ entra: SUR }, { dLin: 66, vel: { llega: 50, cruza: 50 }, veA: 25 }), P({ cruza: SUR, lado: 'izq' }, { dLin: 0.3, modelo: 'adulto5', color: OSCURO, atento: false })],
+        textos: { inicio: 'Es de noche. Una persona de oscuro cruza por un paso mal iluminado. A va como si fuera de día y no la distingue.', 'A:frenazo': 'Cuando la ve, ya la tiene muy cerca: frena a fondo.', 'A:para': 'Consigue parar por muy poco. Unos kilómetros por hora más y no lo cuenta.', fin: 'Si no puedes parar con normalidad dentro de lo que ves, vas demasiado deprisa, aunque no pases del límite.' } },
     ],
   },
   {
@@ -136,7 +136,7 @@ export const ESCENAS_PEATONES = [
       { n: 'Bien: espera sin meter prisa', ok: true,
         actores: [A({ entra: SUR }, { dLin: 54, hastaAcera: true }), B({ entra: SUR }, { dLin: 72 }),
           P({ cruza: SUR, lado: 'izq' }, { nombre: 'Señor mayor', modelo: 'mayor', dLin: 0.4, vel: { anda: 3 } })],
-        textos: { inicio: 'Un señor mayor cruza por el paso de peatones, despacio. Empieza por el otro carril y viene hacia el de A.', 'A:cedePeaton': 'A lo ve en el paso y reduce, aunque todavía no esté en su carril.', 'A:para': 'Se detiene y espera lo que haga falta, sin acelerones ni avanzar poco a poco.', 'P:sale': 'El señor llega a la acera.', 'A:entra': 'Entonces sigue A.', fin: 'Quien cruza por su paso tiene prioridad en todo el paso, tarde lo que tarde. No se le pasa por delante ni se le mete prisa.' } },
+        textos: { inicio: 'Un señor mayor cruza por el paso de peatones, despacio. Empieza por el otro carril y viene hacia el de A.', 'A:cedePeaton': 'A lo ve en el paso y reduce, aunque todavía no esté en su carril.', 'A:para': 'Se detiene y espera lo que haga falta, sin acelerones ni avanzar poco a poco.', 'P:sale': 'El señor llega a la acera.', 'A:entra': 'Entonces sigue A.', fin: 'Quien cruza por su paso tiene prioridad en todo él, tarde lo que tarde. No se le corta el paso ni se le mete prisa.' } },
       { n: 'Mal: pasa por delante', ok: false,
         actores: [A({ entra: SUR }, { dLin: 58, cedePie: 'nunca' }), B({ entra: SUR }, { dLin: 72 }),
           P({ cruza: SUR, lado: 'izq' }, { nombre: 'Señor mayor', modelo: 'mayor', dLin: 0.4, vel: { anda: 3 } })],
@@ -168,12 +168,12 @@ export const ESCENAS_PEATONES = [
     norma: 'LSV anexo I, punto 4; RGC arts. 122.2.a, 65.1.a y 64.2.a (la norma no trata el caso de forma expresa)', fuente: 'Norma e interpretación',
     variantes: [
       { n: 'Bien: se baja y cruza a pie', ok: true,
-        actores: [A({ entra: SUR }, { dLin: 62 }), P({ cruza: SUR, lado: 'der' }, { nombre: 'Ciclista a pie', modelo: 'adulto3', dLin: 7.5 })],
-        textos: { inicio: 'Una ciclista quiere cruzar por un paso de peatones. Se ha bajado y lleva la bici de la mano.', 'A:cedePeaton': 'A pie, con la bici de la mano, es un peatón: A reduce para dejarle pasar.', 'A:para': 'A se detiene antes del paso.', 'P:entra': 'La ciclista cruza andando, con la prioridad de cualquier peatón.', 'A:entra': 'Después sigue A.', fin: 'Quien empuja la bici a pie es peatón y tiene prioridad en el paso de peatones.' } },
+        actores: [A({ entra: SUR }, { dLin: 62 }), P({ cruza: SUR, lado: 'der' }, { nombre: 'Ciclista a pie', modelo: 'adulto3', llevaBici: true, dLin: 7.5 })],
+        textos: { inicio: 'Una ciclista quiere cruzar por un paso de peatones. Se ha bajado y lleva la bici de la mano.', 'A:cedePeaton': 'Con la bici de la mano es una peatona: A reduce para dejarla pasar.', 'A:para': 'A se detiene antes del paso.', 'P:entra': 'La ciclista cruza andando, con la prioridad de cualquier peatón.', 'A:entra': 'Después sigue A.', fin: 'Quien empuja la bici a pie cuenta como peatón y tiene prioridad en el paso de peatones.' } },
       { n: 'Mal: entra montada y deprisa', ok: false,
         actores: [A({ entra: SUR }, { dLin: 62 }),
           { id: 'P', nombre: 'Ciclista', tipo: 'ciclista', color: NARANJA, ruta: { cruza: SUR, lado: 'der', llega: 'frente', sigue: 'frente', antes: 14, despues: 12 }, dLin: 12, t0: 2.4, vel: { anda: 17 }, mira: false, atento: false }],
-        textos: { inicio: 'Una ciclista llega montada y deprisa a un paso de peatones, convencida de que tiene la preferencia de un peatón.', 'P:entra': 'Entra al paso sin frenar ni mirar. A esa velocidad, A no ha podido verla venir.', choque: 'A frena a fondo, pero no le da tiempo: golpe. Montada en la bici no es un peatón: el paso de peatones no le daba prioridad.', fin: 'Montado no tienes la prioridad del peatón. Para tenerla, bájate y cruza a pie, o usa un paso para ciclistas. (Deducido de las definiciones: pendiente de confirmar.)' } },
+        textos: { inicio: 'Una ciclista llega montada y deprisa a un paso de peatones, convencida de que tiene la preferencia de un peatón.', 'P:entra': 'Entra al paso sin frenar ni mirar. Iba tan deprisa que A no ha podido verla venir.', choque: 'A frena a fondo, pero no le da tiempo: golpe. Montada en la bici no tenía la prioridad de un peatón.', fin: 'En bici no tienes la prioridad del peatón. Para tenerla, bájate y cruza a pie, o usa un paso para ciclistas.' } },
     ],
   },
 ];

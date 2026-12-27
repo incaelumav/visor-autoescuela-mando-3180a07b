@@ -6,6 +6,9 @@
 // STOP pintado M-6.4, triángulo de ceda M-6.5 y flechas M-5.2. Las medidas son orientativas, no de proyecto.
 // Un brazo de g.tierra (camino sin asfaltar) no lleva marcas y, en el plano, va de color de tierra. Con g.flechas === false
 // no se pintan las flechas de carril (calles en las que el carril de la derecha se usa para aparcar).
+// Además: g.bici (carril bici a la derecha de cada sentido, con su línea, y marca de paso para ciclistas M-4.4 al atravesar el
+// cruce), g.pasoBici (paso para ciclistas en vez de paso de peatones), g.avanza (zona de espera adelantada para bicis ante el
+// semáforo) y g.unico (calle de sentido único: sin eje, con la línea de detención de lado a lado). Medidas orientativas.
 const TAU = Math.PI * 2;
 const ARCEN = 0.5, SEMI = 0.1, PERIODO = 30, TRAZO = [2, 5.5];   // las mismas medidas que en suelo.js
 export const ACERA = 2.4;                                          // ancho de la acera junto al cruce
@@ -108,17 +111,41 @@ export function pintaCruce(ctx, g, B, lado, ppm, ox, oy, plano) {
   for (let q = 0; q < 4; q++) {
     if (!g.hay(q) || (g.tierra && g.tierra[q])) continue;
     const F = pts => pts.map(p => gira(p, q)), aL = g.aLin[q], sen = g.senal[q], conLinea = !!sen || !!g.sem;
+    const un = g.unico ? g.unico[q] : '', nw = carr[q] * w;      // un: 'llega' | 'sale' en una calle de sentido único; nw: donde acaban los carriles de coches
+    const cuadros = (pts) => { for (const [a, b] of pts) relleno(F([[a - 0.25, b - 0.25], [a + 0.25, b - 0.25], [a + 0.25, b + 0.25], [a - 0.25, b + 0.25]])); };
+    const bici = (a, b) => {      // dibujo de una bici, tumbada a lo largo del carril, con la rueda de delante hacia el cruce
+      for (const c of [a - 0.55, a + 0.55]) linea(F(arcoPts(c, b, 0.32, 0, TAU, 0.08)), 0.07, null, true);
+      linea(F([[a + 0.55, b], [a + 0.1, b + 0.3], [a - 0.45, b + 0.3], [a - 0.55, b], [a + 0.05, b], [a + 0.1, b + 0.3]]), 0.07);
+      linea(F([[a - 0.45, b + 0.3], [a - 0.35, b + 0.48]]), 0.07); linea(F([[a + 0.05, b + 0.42], [a + 0.28, b + 0.42]]), 0.07);
+    };
     const a0 = conLinea ? aL : g.caja[q] + 0.3;                       // dónde empiezan las líneas a lo largo
     // discontinua (2 m de trazo cada 7,5 m, siempre en los mismos sitios: así casa con el trozo que se repite en los brazos)
     const trazos = (b, desde) => { for (let a = Math.ceil(desde / 7.5) * 7.5; a < B.aFin; a += 7.5) linea(F([[a, b], [a + TRAZO[0], b]]), 0.15); };
     // eje: continuo los 20 m anteriores al cruce y discontinuo después
-    linea(F([[a0, 0], [a0 + 20, 0]]), 0.15); trazos(0, a0 + 20);
+    // (en una calle de sentido único no hay eje: es una separación de carriles más)
+    if (un) trazos(0, un === 'llega' ? a0 + 1 : g.caja[q] + 1); else { linea(F([[a0, 0], [a0 + 20, 0]]), 0.15); trazos(0, a0 + 20); }
     // separación entre carriles del mismo sentido
-    for (let j = 1; j < carr[q]; j++) { trazos(j * w, a0 + 1); trazos(-j * w, g.caja[q] + 1); }
+    for (let j = 1; j < carr[q]; j++) { trazos(j * w, un === 'sale' ? g.caja[q] + 1 : a0 + 1); trazos(-j * w, un === 'llega' ? a0 + 1 : g.caja[q] + 1); }
+    // carril bici: una línea continua lo separa de los coches; en el plano, de color; al atravesar el cruce, dos filas de cuadros (M-4.4)
+    if (g.bici && g.bici[q]) {
+      for (const sg of [1, -1]) {
+        const ini = sg > 0 ? a0 : g.caja[q] + 0.3;
+        if (plano) { relleno(F([[ini, sg * nw], [B.aFin, sg * nw], [B.aFin, sg * (nw + g.wb - 0.1)], [ini, sg * (nw + g.wb - 0.1)]]), 'rgb(150,80,68)'); ctx.fillStyle = marca; }
+        linea(F([[ini, sg * nw], [B.aFin, sg * nw]]), 0.15);
+        if (g.hay((q + 2) % 4)) for (let a = 0.5; a < g.caja[q] + 0.2; a += 1) cuadros([[a, sg * (nw + 0.1)], [a, sg * (nw + g.wb - 0.1)]]);
+        if (sg > 0) bici(aL + 7, nw + g.wb / 2);
+      }
+    }
     // línea transversal: de detención (continua) con stop o semáforo; de ceda el paso (discontinua) con ceda
-    if (conLinea) linea(F([[aL, 0.1], [aL, B.bBorde(q, aL, SEMI) - 0.05]]), 0.4, sen === 'ceda' && !g.sem ? [0.8, 0.4] : null);
-    for (let j = 0; j < carr[q]; j++) {
-      const b = w * (j + 0.5);
+    if (conLinea && un !== 'sale') linea(F([[aL, un === 'llega' ? -(hw[q] - 0.15) : 0.1], [aL, B.bBorde(q, aL, SEMI) - 0.05]]), 0.4, sen === 'ceda' && !g.sem ? [0.8, 0.4] : null);
+    // zona de espera adelantada: la línea de las bicis, por delante de la de los coches, y una bici pintada en cada carril
+    if (g.avanza && g.avanza[q] && un !== 'sale') {
+      linea(F([[g.aLinBici[q], 0.1], [g.aLinBici[q], B.bBorde(q, g.aLinBici[q], SEMI) - 0.05]]), 0.4);
+      for (let j = 0; j < carr[q]; j++) bici(g.aLinBici[q] + 2.6, w * (j + 0.5));
+    }
+    const filas = un === 'sale' ? [] : un === 'llega' ? [...Array(2 * carr[q]).keys()].map(j => -nw + w * (j + 0.5)) : [...Array(carr[q]).keys()].map(j => w * (j + 0.5));
+    for (let jj = 0; jj < filas.length; jj++) {
+      const b = filas[jj];      // (para las flechas: el primero es el carril de la izquierda y el último, el de la derecha)
       if (sen === 'stop') { // STOP pintado: se lee llegando (lo de abajo de las letras, del lado de quien llega)
         ctx.lineJoin = 'round';
         'STOP'.split('').forEach((ch, i) => {
@@ -131,18 +158,20 @@ export function pintaCruce(ctx, g, B, lado, ppm, ox, oy, plano) {
         linea(F([[aL + 5.1, b], [aL + 1.5, b + 0.6], [aL + 1.5, b - 0.6]]), 0.2, null, true);
         ctx.lineJoin = 'round';
       }
-      if (carr[q] > 1 && g.flechas !== false) { // flechas de selección de carril: de frente y, en los carriles de los lados, además hacia su lado
+      if (filas.length > 1 && g.flechas !== false) { // flechas de selección de carril: de frente y, en los carriles de los lados, además hacia su lado
         const p = aL + (sen ? 9 : 5);
         relleno(F([[p, b], [p + 1.9, b + 0.45], [p + 1.9, b + 0.09], [p + 5, b + 0.09], [p + 5, b - 0.09], [p + 1.9, b - 0.09], [p + 1.9, b - 0.45]]));
-        for (const sg of [j === 0 ? -1 : 0, j === carr[q] - 1 ? 1 : 0]) {
+        for (const sg of [jj === 0 ? -1 : 0, jj === filas.length - 1 ? 1 : 0]) {
           if (!sg || !g.hay((q + (sg > 0 ? 1 : 3)) % 4)) continue;
           relleno(F([[p + 3.9, b], [p + 3.5, b], [p + 2.9, b + sg * 0.5], [p + 3.3, b + sg * 0.5]]));
           relleno(F([[p + 3.7, b + sg * 0.45], [p + 2.3, b + sg * 0.45], [p + 3.0, b + sg * 1.1]]));
         }
       }
     }
+    // paso para ciclistas (M-4.4): dos filas de cuadros de lado a lado, en vez de las franjas
+    if (g.pasoBici && g.pasoBici[q]) for (let bb = -(hw[q] - 0.5); bb <= hw[q] - 0.49; bb += 1) cuadros([[g.aPaso[q] + 0.5, bb], [g.aPaso[q] + 3.5, bb]]);
     // paso de peatones: franjas de medio metro, a lo largo de la calle
-    if (g.paso[q]) for (let bb = -(hw[q] - 0.5); bb <= hw[q] - 0.49; bb += 1) relleno(F([[g.aPaso[q], bb - 0.25], [g.aPaso[q] + 4, bb - 0.25], [g.aPaso[q] + 4, bb + 0.25], [g.aPaso[q], bb + 0.25]]));
+    else if (g.paso[q]) for (let bb = -(hw[q] - 0.5); bb <= hw[q] - 0.49; bb += 1) relleno(F([[g.aPaso[q], bb - 0.25], [g.aPaso[q] + 4, bb - 0.25], [g.aPaso[q] + 4, bb + 0.25], [g.aPaso[q], bb + 0.25]]));
   }
 }
 
