@@ -7,8 +7,8 @@
 //   andarin(grupo, p, aspecto, { lleva, alCambiar }) → ponRuedas(avance, direccion, velocidad)
 //   jinete(grupo, p, { alCambiar }) → (avance, direccion, velocidad) → { fc, lean, pie, izq, der, mira, resp } para bici, patinete y moto
 import * as THREE from 'three';
-import { V3, huella, TAU, clamp, suave, ABAJO, EJE_Y } from './figuras_base.js?v=3ef31fdc13';
-import { HOM, alcanza, tronco, EJE_Z } from './gente.js?v=3ef31fdc13';
+import { V3, huella, TAU, clamp, suave, ABAJO, EJE_Y } from './figuras_base.js?v=a4ec4d849a';
+import { HOM, alcanza, tronco, EJE_Z } from './gente.js?v=a4ec4d849a';
 
 const PASO = 0.05, LEG = HOM.musl + HOM.pant, SUELA = 0.08, TALON = -0.055, PUNTA = 0.16, GRAV = 9.81, ATRAS = 0.065;      // ATRAS: cuánto antes del centro del apoyo pasa el cuerpo por encima del pie (en vueltas)
 const envuelve = a => a - TAU * Math.round(a / TAU), lerp = (a, b, f) => a + (b - a) * f;
@@ -184,7 +184,7 @@ function rastroRuedas(q, op) {
   if (V[EXTRA] < 0.1) { let j = EXTRA; while (j < N - 1 && V[j] < 0.12) j++; for (let k = 30; k > 14; k--) if (j - k > 0 && j < T0) mira[j - k] = 0.9; for (let k = 13; k > 1; k--) if (j - k > 0 && j < T0) mira[j - k] = -0.8; }      // antes de arrancar, un vistazo
   return { ...R, v, lean, th, pie: suaviza(pie, 2.4), izq: suaviza(izq, 2.6), der: suaviza(der, 2.6), mira: suaviza(mira, 2.4), cae: caida(q.sim, a), sem: huella(q.id + (q.esc && q.esc.id)) % 628 / 100 };
 }
-const OP = { ciclista: { brazo: true, mira: true }, patinete: { mira: true }, moto: { mira: true } };
+const OP = { ciclista: { brazo: true, mira: true }, patinete: { mira: true }, moto: { mira: true }, ciclomotor: { mira: true } };
 export function jinete(grupo, tipo, alCambiar) {
   let vista = null; const sale = { fc: 0, lean: 0, pie: 0, izq: 0, der: 0, mira: 0, resp: 0, v: 0, en: false };
   return (avance = 0, direccion = 0, vel, Lt = 1.8) => {

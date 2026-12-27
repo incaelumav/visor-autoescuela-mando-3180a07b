@@ -20,6 +20,8 @@ export const TIPOS_ESPECIALES = {
       rem: { L: 13.6, W: 2.55, H: 4.0, eng: 4.85, eje: 7.7, del: 1.6 } } },
   grua: { L: 12.4, W: 2.75, alto: true, nombre: 'Grúa autopropulsada', clase: 'vehiculo', vmax: 22.2, ejes: [3.35, 1.7, -2.35, -4.0], r: 0.67, frente: 5.0 },      // frente: hasta dónde llega el chasis; de ahí a L/2 sobresale la pluma
   hormigonera: { L: 9.4, W: 2.55, alto: true, nombre: 'Camión hormigonera', clase: 'vehiculo', vmax: 22.2, base: 'camion', adel: 1.8, ejes: [3.2, 1.35, -2.0, -3.36], r: 0.5 },
+  // camión rígido de caja cerrada, de dos ejes: el del permiso C (permisos.js)
+  rigido: { L: 9.2, W: 2.55, alto: true, nombre: 'Camión', clase: 'vehiculo', vmax: 25, base: 'camion', adel: 1.7, ejes: [3.1, -2.35], r: 0.5 },
   camion_ganado: { L: 10.4, W: 2.55, alto: true, nombre: 'Camión de ganado', clase: 'vehiculo', vmax: 22.2, base: 'camion', adel: 2.3, ejes: [3.7, -1.75, -3.1], r: 0.5 },
   tractor_remolque: { L: 4.5, W: 2.2, alto: true, nombre: 'Tractor con remolque de cuatro ejes', clase: 'vehiculo', vmax: 11.1, base: 'tractor', rem: { L: 8.6, W: 2.55, H: 3.75, eng: 2.35, del: -1.25, eje: 5.4, ejes: [1.95, 0.72, -2.0, -3.23], r: 0.52 } },
   cosechadora: { L: 8.2, W: 3.45, alto: true, nombre: 'Cosechadora con el cabezal en un carro', clase: 'vehiculo', vmax: 8.3, rem: { L: 6.6, W: 2.5, H: 1.75, eng: 4.2, del: -1.5, eje: 5.0, ejes: [2.2, -2.2], r: 0.36, alto: false } },
@@ -32,7 +34,7 @@ export const TIPOS_ESPECIALES = {
 // Para tramos.js: aceleración (m/s²), velocidad a la que van en autovía y en carretera (km/h) y lo que les afecta el viento
 export const DIN_ESPECIALES = {
   gondola: { acel: 0.4, vA: 60, vC: 50, viento: 0.4 }, casa: { acel: 0.6, vA: 60, vC: 45, viento: 0.8 }, pala: { acel: 0.35, vA: 60, vC: 40, viento: 0.9 }, tren: { acel: 0.45, vA: 90, vC: 80, viento: 0.6 }, grua: { acel: 0.7, vA: 80, vC: 70, viento: 0.5 },
-  hormigonera: { acel: 0.7, vA: 80, vC: 70, viento: 0.5 }, camion_ganado: { acel: 0.8, vA: 90, vC: 80, viento: 0.6 }, tractor_remolque: { acel: 0.4, vA: 25, vC: 25, viento: 0.5 }, cosechadora: { acel: 0.4, vA: 25, vC: 25, viento: 0.6 },
+  hormigonera: { acel: 0.7, vA: 80, vC: 70, viento: 0.5 }, camion_ganado: { acel: 0.8, vA: 90, vC: 80, viento: 0.6 }, rigido: { acel: 0.9, vA: 90, vC: 80, viento: 0.8 }, tractor_remolque: { acel: 0.4, vA: 25, vC: 25, viento: 0.5 }, cosechadora: { acel: 0.4, vA: 25, vC: 25, viento: 0.6 },
   bus_articulado: { acel: 0.9, vA: 80, vC: 80, viento: 1 }, piloto: { acel: 2.4, vA: 120, vC: 90, viento: 1 }, acompanamiento: { acel: 1.5, vA: 90, vC: 80, viento: 1.4 }, carruaje: { acel: 0.5, vA: 12, vC: 12, viento: 0.6 }, caballo: { acel: 3, vA: 6, vC: 6, viento: 0.3 },
 };
 export const LENTOS = ['tractor_remolque', 'cosechadora', 'carruaje'];
@@ -42,10 +44,10 @@ const corre = (v, d) => { v = copia(v); v.ojo[0] += d; for (const e of v.espejos
 // Visión orientativa. La cabina es la del modelo base, así que se corre lo mismo que ella; a cada uno se le suma lo que tapa su propio cuerpo.
 export function creaVisionEspeciales(VISION) {
   const r = {};
-  for (const t of ['gondola', 'casa', 'pala', 'hormigonera', 'camion_ganado', 'bus_articulado']) r[t] = corre(VISION[TIPOS_ESPECIALES[t].base], TIPOS_ESPECIALES[t].adel);
+  for (const t of ['gondola', 'casa', 'pala', 'hormigonera', 'camion_ganado', 'rigido', 'bus_articulado']) r[t] = corre(VISION[TIPOS_ESPECIALES[t].base], TIPOS_ESPECIALES[t].adel);
   r.tren = copia(VISION.camion); r.tractor_remolque = copia(VISION.tractor); r.piloto = copia(VISION.turismo); r.acompanamiento = copia(VISION.furgo);
   // lo que queda pegado detrás de un vehículo rígido alto no lo enseña ningún espejo
-  for (const t of ['hormigonera', 'camion_ganado', 'grua']) { const T = TIPOS_ESPECIALES[t]; (r[t] ||= { cerca: [] }).cerca.push([-T.L / 2 - 7, -T.L / 2, -T.W / 2, T.W / 2]); }
+  for (const t of ['hormigonera', 'camion_ganado', 'rigido', 'grua']) { const T = TIPOS_ESPECIALES[t]; (r[t] ||= { cerca: [] }).cerca.push([-T.L / 2 - 7, -T.L / 2, -T.W / 2, T.W / 2]); }
   // grúa: se conduce a la izquierda, bajo, y la pluma tapa la derecha y parte de delante
   r.grua = { ojo: [3.95, 0.86], alto: 2.35, perif: 100, pilares: [{ c: 40, w: 8 }, { c: -38, w: 17 }, { c: -72, w: 9 }],
     espejos: [{ n: 'izq', pos: [4.75, 1.58], alto: 2.3, dir: 170, semi: 12 }, { n: 'der', pos: [4.75, -1.58], alto: 2.3, dir: -168, semi: 13 }],

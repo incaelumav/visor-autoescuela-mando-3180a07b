@@ -4,7 +4,8 @@
 //   nota(P, t)              qué tal está pulsar en t: { ok, que: 'bien' | 'pronto' | 'tarde' | 'nada', d }
 //   quePudoVer(sim, yo, otro, t0, t1)      qué veía uno del otro en ese rato: tramos { t0, t1, z: 've' | 'espejo' | 'ciego' | 'tapado' } y quién lo tapaba
 //   implicados(sim, choque)  quién tiene algo que contar en un choque
-import { simula, estado, rects, queVe, VISION, DT } from './sim.js?v=3ef31fdc13';
+import { simula, estado, rects, queVe, VISION, DT } from './sim.js?v=a4ec4d849a';
+import { ahora } from './permisos.js?v=a4ec4d849a';      // la escena con el vehículo del permiso puesto; con el B, la de siempre
 const DATOS = ['atento', 'cede', 'cedeBici', 'cedePie', 'stop', 'ignora', 'mira', 'saltaRojo', 'saltaAgente', 'semaforo', 'reac', 'distancia', 'alcance', 'saltaVia'];
 export const PRONTO = 5;      // pulsar más de estos segundos antes del último útil es «demasiado pronto»: todavía no pasaba nada. DUDA PARA EL PROFESOR
 export const PIE = 1;         // lo que tarda el pie en llegar al freno (segundos)
@@ -13,7 +14,7 @@ export function frenada(esc) { const a = esc.ambiente, f = (esc.via && esc.via.f
 export const esMalo = (sim, yo) => sim.eventos.find(e => e.tipo === 'choque' && (e.id === yo || e.con === yo)) || null;
 export const simulaDesde = (esc, i, T, como) => { const w = varianteDesde(esc, i, T, como); return w && simula(esc, w); };
 export function varianteDesde(esc, i, T, como) {
-  const V = esc.variantes[i], yo = esc.yo, B = esc.variantes.find(q => q.ok), F = frenada(esc), rel = { t: 0 }; if (!B) return null;
+  const V = ahora(esc, i), yo = esc.yo, B = ahora(esc, esc.variantes.findIndex(q => q.ok)), F = frenada(esc), rel = { t: 0 }; if (!B) return null;
   const actores = V.actores.map(a => {
     if (a.id !== yo) return a; const b = B.actores.find(q => q.id === yo); if (!b) return a;
     if (como === 'freno') return { ...a, plan: a.plan, pedales: (t, v, auto) => (t < T ? auto : v > 0 ? -F : 0) };
@@ -22,7 +23,7 @@ export function varianteDesde(esc, i, T, como) {
   return { ...V, actores, finCon: undefined };
 }
 export function puntoError(esc, i) {
-  const V = esc.variantes[i], yo = esc.yo, a = V && V.actores.find(q => q.id === yo); if (!a || !esc.variantes.some(q => q.ok)) return null;
+  const V = ahora(esc, i), yo = esc.yo, a = V && V.actores.find(q => q.id === yo); if (!a || !esc.variantes.some(q => q.ok)) return null;
   const s0 = simula(esc, V), c = esMalo(s0, yo); if (!c || c.t < 2.2) return null; const A = s0.actores.find(q => q.d.id === yo); if (A.pie || A.libre) return null;
   const v0 = Math.abs(estado(s0, A, Math.max(0, c.t - 3)).v), vc = Math.max(...[3, 2, 1, 0.3].map(d => Math.abs(estado(s0, A, Math.max(0, c.t - d)).v))); if (Math.max(v0, vc) < 2.5) return null;      // parado o casi: frenar no arregla nada
   const evita = (T, como) => { const s = simulaDesde(esc, i, T, como); if (!s) return false; const x = esMalo(s, yo); if (x) return false; if (como === 'freno') { const q = s.actores.find(k => k.d.id === yo); return !s.eventos.some(e => e.id === yo && ['saleVia', 'vuelca'].includes(e.tipo)) && Math.abs(estado(s, q, Math.min(s.dur, c.t + 1)).s - estado(s, q, T).s) >= 0; } return s.dur >= c.t; };

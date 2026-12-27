@@ -41,18 +41,18 @@
 // con las geometrías compartidas entre todos los vehículos del mismo tipo.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { TIPOS, VISION } from './sim.js?v=3ef31fdc13';
-import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=3ef31fdc13';
-import { UNOCHE, TAU, clamp, suave, quieta, sinRayo, QID, ABAJO, EJE_Y, BL, _f1, _f2, _f3, _f4, _f5, _fq, AC, geoEsf, geoCapsula, geoCajaRed, matrizDe, Pieza, fig, matFig, mallaFig, mechon, cap, eli, campo, piel, entre, geoHuesos, mallaHuesos, hueso } from './figuras_base.js?v=3ef31fdc13';
-import { HOM, HU, ASPECTOS, ADULTOS, turno, aspectoDe, adivina, personaje, creaPersona, tronco, planta, alcanza, alCuerpo, piernaPlana, posa, hazBrazos, HUECO, EJE_Z, llevaEnLaMano, plano, _q1, _q2, _m1 } from './gente.js?v=3ef31fdc13';      // las personas
-import { andarin, jinete, sacaBrazo } from './andares.js?v=3ef31fdc13';      // cómo se mueven
-import { conNiveles, pideSimple, numeros, suelta } from './niveles.js?v=3ef31fdc13';
-import { TIPOS_REMOLQUES } from './tipos_remolques.js?v=3ef31fdc13';
-import { creaTranvia } from './tranvia.js?v=3ef31fdc13';
-import { fichaEspejos, espejosDe, cristalSuelto, hazInterior, geoCarcasa, geoPlaca, postura, matFondo, brazoRecto, rectoR, ovalo } from './espejos_fisicos.js?v=3ef31fdc13';      // los retrovisores, con la forma de cada modelo
-import { esDeAutopista, creaDeAutopista } from './vehiculos_autopista.js?v=3ef31fdc13';      // quitanieves, conservación y transporte especial
-import { creaConRemolque, esConRemolque, ponNocheRemolques } from './vehiculos_remolques.js?v=3ef31fdc13';
-import { creaEspecial, esEspecial, ponNocheEspeciales, repartoEspeciales } from './vehiculos_especiales.js?v=3ef31fdc13';      // góndola, pala, grúa, hormigonera, cosechadora, carruaje…
+import { TIPOS, VISION } from './sim.js?v=a4ec4d849a';
+import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=a4ec4d849a';
+import { UNOCHE, TAU, clamp, suave, quieta, sinRayo, QID, ABAJO, EJE_Y, BL, _f1, _f2, _f3, _f4, _f5, _fq, AC, geoEsf, geoCapsula, geoCajaRed, matrizDe, Pieza, fig, matFig, mallaFig, mechon, cap, eli, campo, piel, entre, geoHuesos, mallaHuesos, hueso } from './figuras_base.js?v=a4ec4d849a';
+import { HOM, HU, ASPECTOS, ADULTOS, turno, aspectoDe, adivina, personaje, creaPersona, tronco, planta, alcanza, alCuerpo, piernaPlana, posa, hazBrazos, HUECO, EJE_Z, llevaEnLaMano, plano, _q1, _q2, _m1 } from './gente.js?v=a4ec4d849a';      // las personas
+import { andarin, jinete, sacaBrazo } from './andares.js?v=a4ec4d849a';      // cómo se mueven
+import { conNiveles, pideSimple, numeros, suelta } from './niveles.js?v=a4ec4d849a';
+import { TIPOS_REMOLQUES } from './tipos_remolques.js?v=a4ec4d849a';
+import { creaTranvia } from './tranvia.js?v=a4ec4d849a';
+import { fichaEspejos, espejosDe, cristalSuelto, hazInterior, geoCarcasa, geoPlaca, postura, matFondo, brazoRecto, rectoR, ovalo } from './espejos_fisicos.js?v=a4ec4d849a';      // los retrovisores, con la forma de cada modelo
+import { esDeAutopista, creaDeAutopista } from './vehiculos_autopista.js?v=a4ec4d849a';      // quitanieves, conservación y transporte especial
+import { creaConRemolque, esConRemolque, ponNocheRemolques } from './vehiculos_remolques.js?v=a4ec4d849a';
+import { creaEspecial, esEspecial, ponNocheEspeciales, repartoEspeciales } from './vehiculos_especiales.js?v=a4ec4d849a';      // góndola, pala, grúa, hormigonera, cosechadora, carruaje…
 
 const RAD = Math.PI / 180, DL = THREE.DoubleSide;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -2242,6 +2242,64 @@ function figMoto(color, op) {
   return figura('moto', grupo, { ojo: ojoDe('moto'), espejos, cuadro: () => cuadro, ponRuedas, ponLuces, ponInterior: si => { p.cabeza.visible = !si; }, modelo: 'Motocicleta', clave: a.clave });
 }
 
+// ---------- Ciclomotor (escúter de 50): el del permiso AM ----------
+const CICLO = { fa: [0.63, 0.235], ra: [-0.6, 0.235], R: 0.235, pipa: [0.4, 0.86], incl: 0.44, cadera: [-0.2, 0.8], echado: 0.06, punho: [0.35, 0.99, 0.27] };
+function geosCiclo() {
+  return fig('ciclomotor', () => {
+    const M = CICLO, N = 0x16171a, H = 0x2a2c30, A = 0x9a9da2, P = new Pieza(), D = new Pieza(), col = (Q, g) => Q.pon(g, null, BL, AC.lacaT);
+    // carrocería: cola, plataforma para los pies y escudo que tapa las piernas
+    col(P, piel(campo([cap([-0.12, 0.52, 0], [-0.72, 0.66, 0], 0.15, 0.085, 0.08, [1, 1, 1.05]), cap([-0.1, 0.4, 0], [-0.4, 0.5, 0], 0.13, 0.12, 0.08)], (d, x, y) => plano(d, y - 0.715 - Math.max(0, -x - 0.45) * 0.2, 0.02)), [-0.86, 0.24, -0.22, 0.12, 0.8, 0.22], 0.028));
+    P.caja(0xffffff, AC.lacaT, [0.12, 0.27, 0], [0.52, 0.075, 0.36], 0.03); P.caja(N, AC.goma, [0.12, 0.312, 0], [0.46, 0.012, 0.31], 0.004); for (let i = 0; i < 5; i++) P.caja(0x24262a, AC.goma, [-0.06 + i * 0.09, 0.32, 0], [0.02, 0.008, 0.29], 0.003);
+    col(P, piel(campo([cap([0.4, 0.34, 0], [0.42, 0.56, 0], 0.05, 0.05, 0.08, [1, 1, 3.7]), cap([0.42, 0.56, 0], [0.37, 0.8, 0], 0.05, 0.045, 0.08, [1, 1, 3])]), [0.26, 0.24, -0.24, 0.54, 0.9, 0.24], 0.024));
+    P.caja(N, AC.plast, [0.345, 0.56, 0], [0.04, 0.42, 0.3], 0.02, [0, 0, 0.1], 3); P.caja(0x24262a, AC.plast, [0.33, 0.7, 0], [0.035, 0.1, 0.24], 0.015, [0, 0, 0.1]);
+    // asiento de una pieza, asidero, piloto y matrícula
+    P.pon(piel(campo([cap([-0.06, 0.735, 0], [-0.34, 0.735, 0], 0.045, 0.055, 0.05, [1, 1, 2.4]), cap([-0.38, 0.755, 0], [-0.66, 0.78, 0], 0.045, 0.035, 0.05, [1, 1, 2.4])]), [-0.74, 0.66, -0.18, 0.02, 0.85, 0.18], 0.026), null, N, AC.cuero);
+    P.capsula(A, AC.metal, [-0.62, 0.75, 0.13], [-0.8, 0.77, 0.09], 0.012); P.capsula(A, AC.metal, [-0.62, 0.75, -0.13], [-0.8, 0.77, -0.09], 0.012); P.capsula(A, AC.metal, [-0.8, 0.77, -0.09], [-0.8, 0.77, 0.09], 0.012);
+    P.capsula(N, AC.plast, [-0.76, 0.6, 0], [-0.88, 0.44, 0], 0.028, 0.02, 8, 2); P.caja(0xf2c81a, AC.plast, [-0.892, 0.46, 0], [0.012, 0.13, 0.11], 0.004, [0, 0, 0.2]);      // la placa del ciclomotor es amarilla
+    // motor en la rueda de atrás, variador, escape y amortiguador
+    P.caja(0x3a3d42, AC.hierro, [-0.42, 0.3, -0.12], [0.5, 0.16, 0.11], 0.05); P.tubo(0x4a4d52, AC.hierro, [-0.6, 0.27, -0.18], [-0.6, 0.27, -0.06], 0.1, 18); P.caja(0x2a2c30, AC.hierro, [-0.25, 0.32, 0], [0.22, 0.18, 0.2], 0.04);
+    P.capsula(0x3a3d42, AC.cromo, [-0.35, 0.24, 0.13], [-0.78, 0.31, 0.16], 0.04, 0.052); P.capsula(A, AC.metal, [-0.58, 0.3, 0.09], [-0.52, 0.6, 0.09], 0.022);
+    P.tubo(H, AC.hierro, [0.02, 0.24, -0.1], [0.06, 0.03, -0.16], 0.01, 6);
+    // dirección: horquilla, guardabarros, manillar carenado con faro, y retrovisores
+    for (const s of [-1, 1]) {
+      D.capsula(0xb8bcc2, AC.cromo, [0.52, 0.55, s * 0.08], [M.fa[0], M.fa[1], s * 0.08], 0.018); D.capsula(N, AC.goma, [M.punho[0], M.punho[1], s * 0.22], [M.punho[0], M.punho[1], s * 0.33], 0.018); D.capsula(A, AC.metal, [0.42, 0.985, s * 0.2], [0.41, 0.975, s * 0.31], 0.006);
+      D.capsula(N, AC.hierro, [0.36, 1, s * 0.2], [0.36, 1.16, s * 0.34], 0.006); D.pon(geoCarcasa(FORMA_CICLO(), { marco: 0.006, fondo: 0.04 }), posturaCiclo(s), N, AC.plast);
+    }
+    D.tubo(H, AC.hierro, [0.4, 0.86, 0], [0.53, 0.55, 0], 0.028, 10); D.caja(H, AC.hierro, [0.53, 0.55, 0], [0.06, 0.05, 0.2], 0.015);
+    col(D, piel(campo([cap([0.37, 0.98, -0.13], [0.37, 0.98, 0.13], 0.045, 0.045, 0.05), eli([0.42, 0.95, 0], [0.1, 0.09, 0.12], 0.05)]), [0.28, 0.84, -0.22, 0.56, 1.06, 0.22], 0.022)); D.caja(0x0d0e10, AC.plast, [0.345, 1.02, 0], [0.09, 0.02, 0.14], 0.008, [0, 0, 0.35]); D.tubo(0xb8bcc2, AC.cromo, [0.505, 0.95, 0], [0.512, 0.95, 0], 0.072, 24);
+    D.pon(new THREE.TorusGeometry(M.R + 0.03, 0.058, 6, 14, 1.8), matrizDe([M.fa[0], M.fa[1], 0], [1, 1, 1.1], [0, 0, 0.7]), BL, AC.lacaT);
+    const ejeM = new THREE.Matrix4().makeTranslation(M.pipa[0], M.pipa[1], 0).multiply(new THREE.Matrix4().makeRotationZ(M.incl)), inv = ejeM.clone().invert();
+    return { chasis: P.cierra(), direccion: D.cierra(inv), rueda: geoRuedaMoto(M.R, 0.055), ejeM, inv, ejeDel: V3(M.fa[0], M.fa[1], 0).applyMatrix4(inv) };
+  });
+}
+const FORMA_CICLO = () => ovalo(0.128, 0.1, 2.3), posturaCiclo = s => postura([0.36, 1.2, s * 0.36], [-1, 0.08, -s * 0.12]);      // espejos redondeados, con su carcasa
+function figCiclo(color, op) {
+  unidades();
+  const T = TIPOS_EXTRA.ciclomotor, V = VISION_EXTRA.ciclomotor, M = CICLO, a = aspectoDe('ciclomotor', adivina('ciclomotor', color, op.modelo), 1), G = geosCiclo(), m = matFig(color);
+  const grupo = new THREE.Group(), { tumba, giro } = montaDosRuedas(grupo, G.ejeM); mallaFig(G.chasis, m, tumba); mallaFig(G.direccion, m, giro);
+  const rt = mallaFig(G.rueda, m, tumba, M.ra[0], M.ra[1], 0), rd = mallaFig(G.rueda, m, giro, G.ejeDel.x, G.ejeDel.y, 0);
+  const viste = b => ({ ...b, clave: b.clave + 'c' }), p = creaPersona(viste(a), color, 'moto', undefined, 0x121214, { agarra: true }); tumba.add(p.cuerpo);
+  const brazos = hazBrazos(p, G.ejeM, M.punho, [0, -0.6, 1], 0.12, 0.05), espejos = {}, enGiro = (x, y, z) => V3(x, y, z).applyMatrix4(G.inv);
+  for (const e of V.espejos) { const s = e.n === 'izq' ? -1 : 1, d = cristalSuelto(e.n, FORMA_CICLO()), c = new THREE.Mesh(d.geo, matEspejo()); c.applyMatrix4(G.inv.clone().multiply(posturaCiclo(s))); c.translateZ(0.001); c.userData.espejo = d; c.name = 'espejo:' + e.n; giro.add(quieta(c)); espejos[e.n] = c; }
+  const L = hazLuces(), siempre = op.cruceSiempre !== false, del = [1, 0, 0], tras = [-1, 0, 0], lg = (x, y, z) => enGiro(x, y, z).toArray();
+  L.lente(giro, 'cruce', 'faro', lg(0.512, 0.965, 0), [0.018, 0.03, 0.055], 0.8, del); L.lente(giro, 'carretera', 'faro', lg(0.514, 0.92, 0), [0.018, 0.022, 0.045], 1.2, del); L.lente(giro, 'pos', 'posB', lg(0.505, 1.005, 0), [0.018, 0.01, 0.04], 0.3, del);
+  L.lente(tumba, 'pos', 'roja', [-0.79, 0.69, 0], [0.014, 0.018, 0.06], 0.4, tras); L.lente(tumba, 'freno', 'freno', [-0.8, 0.655, 0], [0.014, 0.02, 0.06], 0.9, tras);
+  for (const s of [-1, 1]) { const k = s < 0 ? 'intIzq' : 'intDer'; L.lente(giro, k, 'ambar', lg(0.47, 0.96, s * 0.13), [0.024, 0.02, 0.028], 0.5, [0.7, 0, s * 0.7]); L.lente(tumba, k, 'ambar', [-0.77, 0.67, s * 0.1], [0.024, 0.02, 0.026], 0.5, [-0.7, 0, s * 0.7]); }
+  const faros = hazFaros(grupo, 0.55, 0.92, [0], 0.45), marcha = jinete(grupo, 'ciclomotor', (esc, d) => cambiaPersona(grupo, p, esc, d, viste));
+  function ponRuedas(avance = 0, direccion = 0, vel) {      // los pies, en la plataforma; al pararse, el izquierdo al suelo
+    const q = marcha(avance, direccion, vel, T.L), w = suave(q.pie), r = -0.04 * w - q.lean;
+    giraRueda(rt, avance / M.R); giraRueda(rd, avance / M.R); tumba.rotation.x = r;
+    p.cuerpo.position.set(M.cadera[0] + 0.03 * w, M.cadera[1], -0.02 * w); p.cuerpo.rotation.set(0, 0, -M.echado); tronco(p, 0, 0, 0.04, 0, 0.1 * q.mira, -0.03 + 0.008 * q.resp, 0.003 * q.resp); p.cabeza.rotation.set(-r * 0.6, 0.75 * q.mira, M.echado * 0.75 + 0.02, 'ZYX');
+    ponPierna(p, p.pD, 0.12, 0.4, 0.12, 1, 0.1, 0.1, 0, -0.05); const g = delSuelo(r, 0.085, -0.34); ponPierna(p, p.pI, mz(0.12, 0.06, w), mz(0.4, g[0], w) + 0.04 * Math.sin(Math.PI * w), mz(-0.12, g[1], w), 1, 0.1 * (1 - w), -0.1 - 0.25 * w, 0, 0.05 + 0.2 * w);
+    const d = clamp(direccion || 0, -0.4, 0.4); giro.rotation.y = d; brazos(d, true);
+  }
+  function ponLuces(e = {}) { const cruce = !!e.cruce, carr = !!e.carretera; L.enciende('cruce', cruce || siempre); L.enciende('carretera', carr); L.enciende('pos', siempre || hayAlumbrado(e)); L.enciende('freno', !!e.freno); L.enciende('intIzq', !!e.intIzq); L.enciende('intDer', !!e.intDer); faros(cruce, carr); }
+  ponRuedas(0, 0, 0); ponLuces({});
+  // dónde va el cuadro (cuadro.js): sobre el manillar, mirando a quien conduce
+  const zC = V3(-0.5, 0.86, 0).normalize(), xC = V3(0, 1, 0).cross(zC).normalize(), cuadro = { en: giro, m: G.inv.clone().multiply(new THREE.Matrix4().makeBasis(xC, zC.clone().cross(xC), zC).setPosition(0.352, 1.042, 0)), c: [0, 0, 0], an: 0.125, caja: true };
+  return figura('ciclomotor', grupo, { cuadro: () => cuadro, ojo: ojoDe('ciclomotor'), espejos, ponRuedas, ponLuces, ponInterior: si => { p.cabeza.visible = !si; }, modelo: 'Ciclomotor', clave: a.clave });
+}
+
 // ---------- Cuadrúpedos: caballo (con su jinete), oveja y ciervo ----------
 // Cada animal es una sola piel esculpida, con huesos: 0 tronco, 1 cuello y cabeza, y dos por pata. El cuerpo se saca con celdas grandes
 // y la cabeza y las patas, más finas; como todas salen del mismo volumen, casan sin costura.
@@ -3135,11 +3193,11 @@ function figBomberos(color, op) {
   f.ponConductor = base.ponConductor; f.lejosConductor = base.lejosConductor; return f;
 }
 
-const FIGURAS = { peaton: figPeaton, ciclista: figCiclista, moto: figMoto, patinete: figPatinete, jinete: figJinete, tractor: figTractor,
+const FIGURAS = { peaton: figPeaton, ciclista: figCiclista, moto: figMoto, ciclomotor: figCiclo, patinete: figPatinete, jinete: figJinete, tractor: figTractor,
   ambulancia: figAmbulancia, policia: figPolicia, oveja: figOveja, ciervo: figCiervo,
   perro: figPerro, peaton_perro: figPeatonPerro, jabali: figJabali, vaca: figVaca, silla_ruedas: figSilla, bomberos: figBomberos };
 // Variantes que se pueden pedir con op.modelo en cada figura (la policía, además, cualquier turismo de MODELOS)
-export const VARIANTES = { peaton: Object.keys(ASPECTOS), ciclista: Object.keys(ASPECTOS), patinete: Object.keys(ASPECTOS), moto: Object.keys(ASPECTOS), jinete: Object.keys(CAPAS),
+export const VARIANTES = { peaton: Object.keys(ASPECTOS), ciclista: Object.keys(ASPECTOS), patinete: Object.keys(ASPECTOS), moto: Object.keys(ASPECTOS), ciclomotor: Object.keys(ASPECTOS), jinete: Object.keys(CAPAS),
   ciervo: ['macho', 'cierva'], oveja: ['blanca', 'negra'], ambulancia: ['blanca', 'amarilla'], tractor: [], policia: [],
   perro: Object.keys(PERROS), peaton_perro: Object.keys(ASPECTOS), jabali: [], vaca: Object.keys(VACAS), silla_ruedas: Object.keys(ASPECTOS), bomberos: [] };
 
@@ -3151,7 +3209,7 @@ const ENSERES = { hazRotativo, hazFaros, hazLuces, hazPaso, montaAnimal, geosCab
 {
   const oculta = (tipo, claves, nombre = c => c) => Object.defineProperty(MODELOS, tipo, { value: claves.map(clave => ({ clave, nombre: nombre(clave) })), enumerable: false }), adultos = Object.keys(ASPECTOS).filter(c => /^adulto[1-6]$/.test(c)), gira = (l, n) => [...l.slice(n), ...l.slice(0, n)];
   for (const [t, T] of Object.entries(TIPOS_REMOLQUES)) if (LISTAS[T.base]) oculta(t, T.base === 'turismo' ? ['tucson', 'duster', 'qashqai', 'peugeot_308', 'bmw_e90'] : LISTAS[T.base], c => CAT[c].nombre);
-  oculta('peaton', adultos); oculta('ciclista', gira(adultos, 2)); oculta('patinete', gira(adultos, 4)); oculta('moto', gira(adultos, 1)); oculta('moto_sidecar', gira(adultos, 1)); oculta('jinete', Object.keys(CAPAS));
+  oculta('peaton', adultos); oculta('ciclista', gira(adultos, 2)); oculta('patinete', gira(adultos, 4)); oculta('moto', gira(adultos, 1)); oculta('ciclomotor', gira(adultos, 3)); oculta('moto_sidecar', gira(adultos, 1)); oculta('jinete', Object.keys(CAPAS));
   repartoEspeciales(oculta, { CAPAS: Object.keys(CAPAS), VACAS: Object.keys(VACAS) });
   oculta('perro', Object.keys(PERROS)); oculta('peaton_perro', gira(adultos, 3)); oculta('vaca', Object.keys(VACAS)); oculta('silla_ruedas', gira(adultos, 5));
 }
@@ -3161,7 +3219,7 @@ const ENSERES = { hazRotativo, hazFaros, hazLuces, hazPaso, montaAnimal, geosCab
 // en la parte más alta posible del vehículo inmovilizado, visible en 360° y con 0,8 a 2 destellos por segundo; encendida, como mucho,
 // 0,4 del periodo, y apagada 0,1 s o más. Se crea la primera vez que se enciende.
 TL.v16 = { c: rgb(0xffa200, 2.4), halo: 0xffa000, op: 1, dia: 1 };
-const V16 = { hz: 1.25, on: 0.35 }, SITIO_V16 = {}, SIN_V16 = ['peaton', 'ciclista', 'moto', 'patinete', 'jinete', 'oveja', 'ciervo', 'moto_sidecar', 'perro', 'peaton_perro', 'jabali', 'vaca', 'silla_ruedas', 'caballo', 'carruaje'];
+const V16 = { hz: 1.25, on: 0.35 }, SITIO_V16 = {}, SIN_V16 = ['peaton', 'ciclista', 'moto', 'ciclomotor', 'patinete', 'jinete', 'oveja', 'ciervo', 'moto_sidecar', 'perro', 'peaton_perro', 'jabali', 'vaca', 'silla_ruedas', 'caballo', 'carruaje'];
 // Sitio ya calculado de cada modelo («modelo:tipo» → x, y, z): buscarlo con rayos paraba la página de 0,1 a 8 s la primera vez que se encendía.
 // Si se añade un modelo y no está aquí, se busca solo, una vez; para apuntarlo, leer la posición del grupo «v16».
 const SITIOS_V16 = {

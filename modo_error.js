@@ -1,8 +1,8 @@
 // modo_error.js — «¿Dónde estaba el error?»: se ve el choque, se rebobina y, a la segunda, cada uno pulsa «¡Ahora!» en el último momento en que aún se podía evitar.
 // Pulsan en su móvil, o el profesor en la pantalla (botón o barra espaciadora) o en el mando. Luego: la línea de tiempo con lo que ha pulsado cada uno y dos pasadas cortas,
 // frenando justo a tiempo y medio segundo tarde. El último segundo lo calcula la simulación (cuentas_modos.js); datos_error.js dice con qué escenas tiene sentido.
-import { puntoError, varianteDesde, esMalo, nota, PRONTO, PIE } from './cuentas_modos.js?v=3ef31fdc13';
-import { ERRORES } from './datos_error.js?v=3ef31fdc13';
+import { puntoError, varianteDesde, esMalo, nota, PRONTO, PIE } from './cuentas_modos.js?v=a4ec4d849a';
+import { ERRORES } from './datos_error.js?v=a4ec4d849a';
 const ESTILO = `
 #eAhora { position: absolute; left: 50%; bottom: 3vh; transform: translateX(-50%); font: 800 clamp(34px, 4.4vw, 84px) "Segoe UI", system-ui, sans-serif; padding: .28em 1.1em .36em; border-radius: 26px; border: 0; background: #ffb224; color: #14100a; pointer-events: auto; cursor: pointer; box-shadow: 0 6px 30px rgba(0,0,0,.5); } #eAhora:disabled { background: #3c4550; color: #c9d2da; } #eAhora[hidden], #eLinea[hidden], #eVuelve[hidden] { display: none; }
 #eLinea { position: absolute; left: 50%; bottom: 10.5vh; transform: translateX(-50%); width: min(1500px, 94vw); padding: 1.8vh 34px 2vh; border-radius: 18px; background: rgba(12,16,21,.92); font-size: clamp(16px, 1.4vw, 26px); } #eLinea h2 { margin: 0 0 .5em; font-size: 1.55em; line-height: 1.15; } #eLinea .eje { position: relative; height: 26px; border-radius: 13px; background: #3a434d; margin-top: var(--alto, 3.2em); } #eLinea .eje > i { position: absolute; top: 0; bottom: 0; } #eLinea .eje > i:first-child { border-radius: 13px 0 0 13px; }
@@ -11,7 +11,7 @@ const ESTILO = `
 export function creaError(K) {
   const { v, el, espera, C, boton, capa } = K, E = v.E; document.head.append(el('style', { textContent: ESTILO }));
   const bA = el('button', { id: 'eAhora', hidden: true, textContent: '¡Ahora!', onclick: () => pulsa(null) }), lin = el('div', { id: 'eLinea', hidden: true }), vuelve = el('div', { id: 'eVuelve', hidden: true, textContent: '◀◀ Rebobinando' }); capa.append(vuelve, lin, bA);
-  const punto = new Map(), P = (id, i) => { const k = id + ':' + i; if (!punto.has(k)) { const e = v.ESCENAS.find(q => q.id === id); punto.set(k, e ? puntoError(e, i) : null); } return punto.get(k); }, malas = e => e.variantes.map((q, i) => i).filter(i => !e.variantes[i].ok);
+  const punto = new Map(), P = (id, i) => { const k = id + ':' + i + ':' + (v.permiso || ''); if (!punto.has(k)) { const e = v.ESCENAS.find(q => q.id === id); punto.set(k, e ? puntoError(e, i) : null); } return punto.get(k); }, malas = e => e.variantes.map((q, i) => i).filter(i => !e.variantes[i].ok);
   let temp = null; const quitaVar = () => { if (temp) { const k = temp.esc.variantes.indexOf(temp.w); if (k >= 0) temp.esc.variantes.splice(k, 1); temp = null; } };
   let ap = new Map(), abierta = false, tMide = 0, k = 0;      // ap: número del alumno → segundo de la escena en que ha pulsado (null, el profesor)
   const cuantos = () => [...ap.keys()].filter(q => q != null).length;

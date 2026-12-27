@@ -21,12 +21,12 @@
 //    mover un cuerpo rígido con su ancho de vía, su centro de gravedad y el agarre del suelo (seccion). En llano y sobre asfalto, un turismo patina
 //    y no vuelca; con las ruedas clavadas en la tierra, sí. prueba_choques.mjs lo comprueba.  pierde: 'recto' = se sale sin volantazo.
 // PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA.
-import { estado, pos, TIPOS, DT, wrap } from './sim.js?v=3ef31fdc13';
-import { MASAS, FIJOS, hundido } from './choque.js?v=3ef31fdc13';
+import { estado, pos, TIPOS, DT, wrap } from './sim.js?v=a4ec4d849a';
+import { MASAS, FIJOS, hundido } from './choque.js?v=a4ec4d849a';
 
 const G = 9.81, hyp = Math.hypot, lim = (x, a, b) => Math.max(a, Math.min(b, x)), suave = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
 const PASO = 0.005, GUARDA = 0.01;            // paso de la cuenta y cada cuánto se guarda (en segundos)
-const DOS = ['moto', 'ciclista', 'patinete'], esPersona = t => ['peaton', 'peaton_perro', 'silla_ruedas'].includes(t) || t === 'jinete' || DOS.includes(t);
+const DOS = ['moto', 'ciclomotor', 'ciclista', 'patinete'], esPersona = t => ['peaton', 'peaton_perro', 'silla_ruedas'].includes(t) || t === 'jinete' || DOS.includes(t);
 // Rozamientos supuestos al resbalar tumbado. Una moto sobre asfalto: los ensayos publicados van de 0,3 a 0,6 (recopilación de segunda mano).
 export const ROCE = { motoTumbada: 0.4, motoTierra: 0.55, ropa: 0.6, ropaTierra: 0.7, chapa: 0.5, ruedaClavada: 2 };
 // Perfil que dibuja suelo_tramo.js fuera de lo pavimentado: metros desde el borde y altura (berma, cuneta y campo).
@@ -177,7 +177,7 @@ function choca(sim, ev) {
   // --- los cuerpos ---
   const C = sim.actores.map(a => {
     const e = estado(sim, a, t0), v = a.V[Math.min(kA, sim.nT - 1)] || 0, tipo = a.d.tipo, p0 = estado(sim, a, antes), p1 = estado(sim, a, Math.max(0, antes - DT)), mov = hyp(p0.x - p1.x, p0.y - p1.y) / DT, cr = Math.abs(v) > 0.2 && mov > 0.1 ? Math.atan2(p0.y - p1.y, p0.x - p1.x) : e.h + (v < 0 ? Math.PI : 0), an = (TIPOS[tipo] && TIPOS[tipo].clase) === 'animal';
-    const c = { a, id: a.d.id, tipo, x: e.x, y: e.y, h: e.h, L: a.T.L, W: a.T.W, vx: Math.cos(cr) * Math.abs(v), vy: Math.sin(cr) * Math.abs(v), w: 0, m: MASAS[tipo] || 1400, k2: (a.T.L ** 2 + a.T.W ** 2) / 12, persona: esPersona(tipo) || an, blando: an || (esPersona(tipo) && tipo !== 'moto'), sinCaer: tipo === 'jinete',
+    const c = { a, id: a.d.id, tipo, x: e.x, y: e.y, h: e.h, L: a.T.L, W: a.T.W, vx: Math.cos(cr) * Math.abs(v), vy: Math.sin(cr) * Math.abs(v), w: 0, m: MASAS[tipo] || 1400, k2: (a.T.L ** 2 + a.T.W ** 2) / 12, persona: esPersona(tipo) || an, blando: an || (esPersona(tipo) && tipo !== 'moto' && tipo !== 'ciclomotor'), sinCaer: tipo === 'jinete',
       libre: false, s: e.s, v: Math.abs(v), v0: v, sg: v < -0.05 ? -1 : 1, dv: 0, tG: null, T: [], mellas: [], rem: null, R: a.T.L / 2 };
     if (e.rem) { const R = a.T.rem; c.rem = { L: R.L, W: R.W, x: e.rem[0], y: e.rem[1], h: e.rem[2], k: R.L / 2 - R.del, eng: R.eng, eje: R.eje, hx: e.x - Math.cos(e.h) * R.eng, hy: e.y - Math.sin(e.h) * R.eng }; c.R = R.L + a.T.L; }
     c.cajas = c.rem ? [c, c.rem] : [c]; return c;
@@ -267,7 +267,7 @@ function choca(sim, ev) {
           const gir = c.sg < 0 ? Math.PI : 0, dh = lim(wrap(rumboVia(c) - c.h), -0.5, 0.5), v1 = Math.max(0, V - (c.frena ? (t > c.tG + 0.25 ? 0.9 * m * G : 1) : t > c.tG + (c.dv > 4 ? 0.35 : 0.7) ? Math.min(4.2, 0.8 * m * G) : 0.8) * PASO); c.w = 0; c.h += dh * Math.min(1, PASO * (g.tipo === 'tramo' ? 2.2 : 5)); c.s += V * PASO;
           const cr = Math.atan2(c.vy, c.vx), nc = cr + wrap(c.h + gir - cr) * Math.min(1, PASO * 5); c.vx = Math.cos(nc) * v1; c.vy = Math.sin(nc) * v1;
         } else {
-          const u = Math.cos(c.h), s = Math.sin(c.h), l = c.vx * u + c.vy * s, q = -c.vx * s + c.vy * u, ml = c.persona ? (c.tipo === 'moto' ? 0.45 : 0.6) : 0.7 * m, mt = c.persona ? ml : m, V1 = Math.max(V, 0.05), quita = PASO * G;
+          const u = Math.cos(c.h), s = Math.sin(c.h), l = c.vx * u + c.vy * s, q = -c.vx * s + c.vy * u, ml = c.persona ? (c.tipo === 'moto' || c.tipo === 'ciclomotor' ? 0.45 : 0.6) : 0.7 * m, mt = c.persona ? ml : m, V1 = Math.max(V, 0.05), quita = PASO * G;
           const l1 = l - quita * ml * l / V1, q1 = q - quita * mt * q / V1;
           c.vx = l1 * u - q1 * s; c.vy = l1 * s + q1 * u; if (V < quita) c.vx = c.vy = 0; c.s += Math.max(0, l * c.sg) * PASO;
           const fr = m * G * (c.persona ? 0.2 : 1.2) / c.k2 * PASO * (V < 0.05 ? 2 : 1); c.w = Math.abs(c.w) <= fr ? 0 : c.w - Math.sign(c.w) * fr;
@@ -328,7 +328,7 @@ function choca(sim, ev) {
   return sim;
 }
 // ¿Cae al suelo? A pie y los animales, siempre; en bici o patinete, si el empujón pasa de 5 km/h, y en moto, de 13 (supuestos). Un jinete no cae.
-const cae = c => !c.sinCaer && (c.tipo === 'moto' ? c.dv >= 13 : DOS.includes(c.tipo) ? c.dv >= 5 : true);
+const cae = c => !c.sinCaer && (c.tipo === 'moto' || c.tipo === 'ciclomotor' ? c.dv >= 13 : DOS.includes(c.tipo) ? c.dv >= 5 : true);
 // Estado con la misma forma que estado() de sim.js, a partir de [x, y, rumbo, velocidad, metros recorridos]
 function armado(sim, T, a, t, q, dado) {
   const e = estado(sim, a, Math.min(t, (sim.nT - 2) * DT));

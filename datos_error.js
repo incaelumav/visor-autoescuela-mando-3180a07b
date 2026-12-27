@@ -22,7 +22,7 @@ export const ERRORES = {
   'TJ-02': 1, 'TJ-03': 1, 'AC-01': 1, 'NV-01': 1, 'NV-03': 1, 'NV-07': 1, 'NV-09': 1, 'QM-01': 1, 'QM-02': 1, 'QM-05': 1,
   'QM-10': 1, 'MV-01': 1, 'MV-02': 1, 'MV-03': 1, 'SN-01': 1, 'SN-02': 1, 'SN-03': 1, 'SN-04': 1, 'SN-05': 1, 'SN-06': 1,
   'SN-07': 1, 'SN-09': 1, 'SN-10': 1, 'DR-01': 1, 'DR-05': 1, 'DR-06': 1, 'DR-07': 1, 'ME-01': 1, 'ME-03': 1, 'ME-08': 1,
-  'ME-09': 1, 'ME-12': 1, 'ME-13': 1,
+  'ME-09': 1, 'ME-12': 1, 'ME-13': 1, 'PE-02': 1, 'PE-05': 1, 'PE-13': 1, 'PE-42': 1, 'PE-54': 1,
 };
 // Las de «El mismo accidente, visto por todos»: los choques entre dos que tienen ojos (no contra un muro, una piedra o un coche vacío).
 export const VISTAS = {
@@ -47,5 +47,6 @@ export const VISTAS = {
   'IA-06': 1, 'TJ-02': 1, 'AC-01': 1, 'NV-01': 1, 'NV-07': 1, 'NV-09': 1, 'QM-01': 1, 'QM-02': 1, 'QM-05': 1, 'QM-10': 1,
   'MV-01': 1, 'MV-02': 1, 'MV-03': 1, 'MV-07': 1, 'MV-08': 1, 'SN-01': 1, 'SN-02': 1, 'SN-03': 1, 'SN-04': 1, 'SN-05': 1,
   'SN-06': 1, 'SN-07': 1, 'SN-09': 1, 'SN-10': 1, 'DR-01': 1, 'DR-05': 1, 'DR-06': 1, 'DR-07': 1, 'DR-11': 1, 'ME-01': 1,
-  'ME-12': 1, 'ME-13': 1, 'DG-09': 1, 'DG-10': 1,
+  'ME-12': 1, 'ME-13': 1, 'DG-09': 1, 'DG-10': 1, 'PE-02': 1, 'PE-05': 1, 'PE-13': 1, 'PE-32': 1, 'PE-34': 1, 'PE-42': 1,
+  'PE-52': 1, 'PE-53': 1, 'PE-54': 1,
 };

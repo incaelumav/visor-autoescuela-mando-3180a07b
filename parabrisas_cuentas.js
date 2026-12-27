@@ -10,7 +10,7 @@ export const LUNAS = {
   bus: { d: 0.86, inc: 84, w: 1.2, cint: 0.6, baja: 0.60, sube: 0.85, ejes: [[-1.05, 1.2], [0.02, 1.2]], peso: 2.2 },
   tractor: { d: 0.86, inc: 86, w: 0.70, cint: 0.8, baja: 0.75, sube: 0.40, ejes: [[0.02, 0.60]], peso: 2.2 },
 };
-const DE = { policia: 'turismo', ambulancia: 'furgo', conservacion: 'furgo', bomberos: 'camion', quitanieves: 'camion', especial: 'camion', tranvia: 'bus', autocar: 'bus' };
+const DE = { policia: 'turismo', ambulancia: 'furgo', conservacion: 'furgo', bomberos: 'camion', quitanieves: 'camion', especial: 'camion', tranvia: 'bus', autocar: 'bus', rigido: 'camion' };
 export function lunaDe(tipo, V) {      // null: quien no va detrás de un cristal (a pie, en bici, en moto, los animales)
   const n = DE[tipo] || tipo; if (LUNAS[n]) return LUNAS[n]; if (!V || !(V.pilares || []).length) return null;
   return V.alto > 2.1 ? LUNAS.camion : V.alto > 1.4 ? LUNAS.furgo : LUNAS.turismo;

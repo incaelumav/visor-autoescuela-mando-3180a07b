@@ -14,7 +14,7 @@
 //               detención; sale: para quien sale por ese brazo (d: metros desde la boca). Va en la escena, al lado de «cruce», no dentro.
 //               junto: true: en el mismo poste que el ceda el paso o el stop de ese brazo, debajo (sin d).
 //   glorieta:   igual (d: metros antes de la línea de ceda el paso; sale: para quien sale).
-import { CAT, FAMILIAS } from './senales_catalogo.js?v=3ef31fdc13';
+import { CAT, FAMILIAS } from './senales_catalogo.js?v=a4ec4d849a';
 export { CAT, FAMILIAS };
 const V = 1, AQUI = new URL('./senales/', import.meta.url).href;
 // Los colores del BOE son de pantalla (rojo y azul puros); aquí, los de una chapa de verdad.

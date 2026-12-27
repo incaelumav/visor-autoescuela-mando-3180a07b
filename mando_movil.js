@@ -12,7 +12,8 @@
 import { abreCanal, limpiaSala, salaBonita, VERSION } from "./canal.js?v=11";      // con número, para que no se mezcle un canal.js viejo guardado con un mando nuevo
 import { prepara as preparaLineas, pinta as pintaLineas } from "./plano_lineas.js?v=10";      // el plano llega en líneas y se dibuja aquí, a la escala que se mira
 import { creaHojaModos } from "./mando_modos.js?v=1";      // los modos de clase
-const VERSION_MANDO = 24;                                            // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
+import { creaHojaTaller } from "./mando_taller.js?v=1";      // el Taller
+const VERSION_MANDO = 26;                                            // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
 { const q = document.getElementById("ver"); if (q) q.textContent = "v" + VERSION_MANDO; }      // a la vista en la cabecera: así se sabe qué programa tiene cargado el móvil
 // Un QR o un enlace del mando de OTRO visor (el del BMW): en vez de quedarse en esta página con su código (enlazaría, pero con las opciones cambiadas),
 // se abre la página de ese mando. Solo dentro de esta misma web.
@@ -147,7 +148,7 @@ function inicia() {
     marc: [], bucle: "no", tramo: null, fotos: [], aj: { ...AJ0 }, reglas: [], frenos: [],
     R: 20, R0: 12, lim: { polMin: 0.02, polMax: 1.54, rMin: 2.5, rMax: 420 }, rotulo: "", rotMal: false, res: "", resMal: false, marcas: [], choque: -1, favs: null, golpe: null, mia: null, vent: null, metros: "", fijos: [], suelo: "", titulo: "", norma: "", fuente: "", frente: 0 };
   const cam = { az: 0.6, pol: 0.9, r: 80, tx: 0, tz: 0 }, T = { x: 0, s: 0, dur: 1, play: false }, pos = new Map();      // pos: vehículo -> [id, x, z, giro, y lo mismo del remolque]
-  let cat = [], grupos = [], enlazado = false, fase = "buscando", textoEstado = "Buscando la pantalla…", versionVisor = VERSION_MANDO, ida = 0, miaCam = 0, mapa = null, mapaL = null, losa = null, mapaZ = null, mapaFondo = "", avisado = false;
+  let permisos = [], soloPerm = false, avisoP = "", cat = [], grupos = [], enlazado = false, fase = "buscando", textoEstado = "Buscando la pantalla…", versionVisor = VERSION_MANDO, ida = 0, miaCam = 0, mapa = null, mapaL = null, losa = null, mapaZ = null, mapaFondo = "", avisado = false;
   const ecos = new Map(); let nPing = 0;
   const elEstado = $("estado"), dentro = () => S.modo === "dentro" || S.modo === "retro", escena = () => cat.find((e) => e.id === S.esc);      // por los retrovisores también se va dentro: los gestos giran la cabeza
   const ZONA = { directo: "#2e9d57", espejo: "#3a6fd8", ciego: "#c63b3b", tapado: "#7c838d" };      // cómo ve el conductor elegido a cada vehículo (los colores del visor)
@@ -204,7 +205,7 @@ function inicia() {
     if (m.t === "estado" && m.esc === undefined && (m.puede || m.obj)) { abreOtroMando(); return; }      // es el visor del BMW o el del flycase
     if (m.t === "pong") { const t0 = ecos.get(m.n); if (t0) { ida = performance.now() - t0; ecos.delete(m.n); pintaEstado(); } return; }
     if (m.t === "cat") {
-      cat = lista(m.escenas).filter((e) => e && typeof e === "object" && Array.isArray(e.variantes)); grupos = lista(m.grupos).filter((q) => q && typeof q === "object"); senF = lista(m.senales).filter(Array.isArray); versionVisor = m.v; nCat++; pintaNombre();
+      cat = lista(m.escenas).filter((e) => e && typeof e === "object" && Array.isArray(e.variantes)); grupos = lista(m.grupos).filter((q) => q && typeof q === "object"); senF = lista(m.senales).filter(Array.isArray); permisos = lista(m.permisos).filter((q) => q && typeof q === "object" && typeof q.id === "string"); versionVisor = m.v; nCat++; pintaNombre();
       if (m.v > VERSION_MANDO && window.top === window) {      // la pantalla es más nueva: este programa se vuelve a cargar solo, una vez por versión, sin perder el enlace
         let ya = true; try { ya = sessionStorage.getItem("mandovial.sube") === String(m.v); sessionStorage.setItem("mandovial.sube", String(m.v)); } catch (err) { /* sin almacén: no se intenta */ }
         if (!ya) { tostada("Poniendo el mando al día…", "", 4000); location.replace(location.pathname + "?sala=" + sala + (via === "bc" ? "&via=bc" : "") + "&v=" + m.v); return; }
@@ -214,6 +215,7 @@ function inicia() {
     }
     if (m.t === "modosLista") { modos.lista(m); return; }
     if (m.t === "senLista") { senL = lista(m.l).map((f) => lista(f).filter((q) => Array.isArray(q) && typeof q[0] === "string").map((q) => [q[0], texto(q[1])])); if (hojaViva === "senales") pintaSenales(); if (fan && fan.fSen != null && !fan.gesto) { fan.items = itemsFam(fan.fSen); fan.sobre = -1; pintaFan(); } return; }
+    if (m.t === "tallerLista") { hojaT.lista(m); return; }
     if (m.t === "senFicha") { if (hojaViva === "senFicha" && m.f && m.f.cod === senPide) pintaFicha(m.f); return; }
     if (m.t === "t") { T.x = +m.x || 0; T.s = +m.s || 0; T.dur = +m.dur || 1; const p = !!m.play; if (p !== T.play) { T.play = p; botones(); } pintaTiempo(); return; }
     if (m.t === "pos") { mueve(m); if (typeof m.fr === "number") S.frente = m.fr; pinta(); return; }
@@ -234,6 +236,8 @@ function inicia() {
       if (S.esc !== antes) { mapa = mapaL = losa = null; cola = null; aMano = false; ajusta = true; midiendo = null; sigueV = S.suelo === "tramo"; vistaLista = false; apuntaReciente(S.esc);      // en una carretera se corren cientos de metros: el plano sigue al vehículo
         if (hojaViva === "desf") abreDesf(); else if (hojaViva === "nombres") abreNombres(); }      // otra escena: otro plano
       if (quien !== "todos" && !actor(quien)) quien = "todos";
+      S.ta = m.ta && typeof m.ta === "object" ? m.ta : null; S.rx = m.rx; S.hayTa = m.hayTa; hojaT.refresca();
+      S.permiso = texto(m.permiso); S.permisoNo = texto(m.permisoNo); { const k = S.permisoNo && S.permiso !== "B" ? S.permiso + S.esc : ""; if (k !== avisoP) { avisoP = k; if (k) tostada(S.permisoNo + " Se ve con su vehículo de siempre.", "", 5000); } }
       pintaNombre(); avisaInfo(); pintaSenal(); refrescaEnEsc();
       pintaMarcas(); pintaMitades(); botones(); rehaceFan();
       if (hojaViva === "info") abreInfo(); else if (hojaViva === "norma") abreNorma(); else if (hojaViva === "escenas") refrescaEscenas(); else if (hojaViva === "aj") refrescaAjustes(); else if (hojaViva === "tiempo") refrescaTiempo(); else if (hojaViva === "luna") refrescaLuna(); else if (hojaViva === "golpe") refrescaGolpe();
@@ -245,7 +249,7 @@ function inicia() {
   // La cabecera: el nombre de la escena (número y nombre corto) y, a su lado, la «i». El texto de lo que pasa en cada instante ya no va en pantalla:
   // sale al tocar la «i», que da un latido corto cada vez que el texto cambia.
   const bInfo = $("bInfo"); let rotVisto = "", tLate = 0;
-  function pintaNombre() { $("nombre").textContent = S.esc ? nomEsc(escena()) || S.titulo || S.esc : ""; }
+  function pintaNombre() { $("nombre").textContent = S.ta ? "Taller: " + texto(S.ta.t) : S.esc ? nomEsc(escena()) || S.titulo || S.esc : ""; }
   function avisaInfo() {
     bInfo.hidden = !S.esc; bInfo.classList.toggle("mal", !!S.rotMal); if (S.rotulo === rotVisto) return; rotVisto = S.rotulo;
     if (S.rotulo && hojaViva !== "info") { bInfo.classList.remove("late"); void bInfo.offsetWidth; bInfo.classList.add("late"); clearTimeout(tLate); tLate = setTimeout(() => bInfo.classList.remove("late"), 1500); }      // el latido dura poco más de un segundo
@@ -645,16 +649,18 @@ function inicia() {
   // Los grupos, en el orden en que los manda el visor, cada uno con sus escenas; las que no digan grupo (o digan uno que no está) van aparte, al final.
   const CORTO_G = { cruces: "Cruces", senales: "Stop, ceda y semáforos", estrechos: "Estrechos", bicis: "Bicis y motos", urgencias: "Urgencias", carriles: "Carriles", incorporaciones: "Cambios de carril", adelantar: "Adelantar", autovia: "Autovía", giros: "Giros y marcha atrás", estacionar: "Estacionar", choques: "Choques", frenada: "Frenada", fisica: "Viento, agua y carga", lentos: "Lentos y parados", visibilidad: "Ver y ser visto", remolques: "Remolques", temario: "Agente, tren y más" };      // en las casillas del menú y en las pestañas de la lista caben dos líneas cortas; el nombre entero va en la lista
   const nomG = (g) => CORTO_G[g.id] || g.nombre || g.id;
+  // «Con este permiso»: solo las escenas que se ofrecen con el vehículo elegido (e.pm viene del visor). Con el coche valen todas.
+  const conPermiso = () => permisos.length > 0 && !!S.permiso && S.permiso !== "B", vale = (e) => !soloPerm || !conPermiso() || typeof e.pm !== "string" || e.pm.split(" ").includes(S.permiso);
   function porGrupos() {
-    const l = grupos.map((q) => ({ g: q, e: cat.filter((e) => e.grupo === q.id) })).filter((q) => q.e.length), resto = cat.filter((e) => e.grupo !== "catalogo" && !grupos.some((q) => q.id === e.grupo));      // los casos de una señal (catalogo) tienen su propio menú
+    const l = grupos.map((q) => ({ g: q, e: cat.filter((e) => e.grupo === q.id && vale(e)) })).filter((q) => q.e.length), resto = cat.filter((e) => vale(e) && e.grupo !== "catalogo" && !grupos.some((q) => q.id === e.grupo));      // los casos de una señal (catalogo) tienen su propio menú
     if (resto.length) l.push({ g: { id: "", nombre: l.length ? "Otras" : "Escenas" }, e: resto });
-    const de = (ids) => ids.map((id) => cat.find((e) => e.id === id)).filter(Boolean), pon = (id, nombre, ids) => { const e = de(ids); if (e.length) l.unshift({ g: { id, nombre }, e }); };
+    const de = (ids) => ids.map((id) => cat.find((e) => e.id === id)).filter((e) => e && vale(e)), pon = (id, nombre, ids) => { const e = de(ids); if (e.length) l.unshift({ g: { id, nombre }, e }); };
     pon(REC, "Recientes", recientes); pon(FAV, "Favoritos", S.favs || []); pon(MIA, "Mi clase", S.mia || []); return l;
   }
   // Con muchas escenas (180 en 19 grupos) no se pintan todas: arriba, una pestaña por grupo (se abre por el de la escena puesta) y un buscador
   // que mira en todos los grupos a la vez. Lo que cuenta el visor solo repinta la lista si cambia algo de lo que enseña, y nunca la casilla de buscar.
   let escG = "", escQ = "", escCaja = null, escVisto = "", nCat = 0;
-  const llano = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(), huellaE = () => JSON.stringify([nCat, S.esc, S.iVar, S.favs, S.mia, escG === REC ? recientes : 0]);
+  const llano = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(), huellaE = () => JSON.stringify([nCat, S.esc, S.iVar, S.favs, S.mia, S.permiso, soloPerm, escG === REC ? recientes : 0]);
   function abreEscenas(g, busca) {
     montaHoja("escenas", "Escenas"); escCaja = null; escQ = "";
     if (!cat.length) { cuerpo.append(el("p", { textContent: enlazado ? "El visor todavía no ha mandado las escenas." : "Todavía no hay enlace con la pantalla." })); return; }
@@ -671,6 +677,7 @@ function inicia() {
     if (escG !== "*todas" && escG !== "*grupos" && !gs.some((q) => q.g.id === escG)) escG = "*todas";      // se ha quitado la última favorita, por ejemplo
     const abre = (id) => { escG = id; escQ = ""; const b = cuerpo.querySelector("input"); if (b) b.value = ""; pintaEscenas(); cuerpo.scrollTop = 0; const p = chips.querySelector('[aria-pressed="true"]'); if (p) p.scrollIntoView({ inline: "center", block: "nearest" }); }, tarjetas = escG === "*grupos" && !pal.length;
     chips.hidden = gs.length < 2; if (gs.length > 1) for (const [id, n, m] of [["*grupos", "Grupos", ""], ["*todas", "Todas", cat.filter((e) => e.grupo !== "catalogo").length], ...(tarjetas ? [] : gs.map((q) => [q.g.id, (q.g.id === FAV ? "★ " : q.g.id === MIA ? "✓ " : "") + nomG(q.g), q.e.length]))]) chips.append(pulsa((n + " " + m).trim(), () => abre(id), !pal.length && id === escG));
+    if (conPermiso()) { const q = permisos.find((p) => p.id === S.permiso), b = pulsa((soloPerm ? "✓ " : "") + "Con este permiso (" + (q ? q.nombre.toLowerCase() : S.permiso) + ")", () => { soloPerm = !soloPerm; pintaEscenas(); }, soloPerm); b.style.margin = "0 0 8px"; escCaja.append(b); }
     if (tarjetas) {      // una tarjeta por grupo, con su dibujo; marcada, la de la escena que está puesta
       const mia = escena(), r = el("div", { className: "tarjetas" }); escCaja.append(r);
       for (const q of gs) { const b = el("button", { type: "button", className: "tarjeta" + (especial(q.g.id) ? " mias" : "") + (!especial(q.g.id) && mia && q.e.includes(mia) ? " puesta" : "") }); b.innerHTML = icoDe(icoGrupo(q.g)); b.append(el("span", { textContent: q.g.nombre || q.g.id }), el("small", { textContent: q.e.length + (q.e.length === 1 ? " escena" : " escenas") })); b.addEventListener("click", () => abre(q.g.id)); r.append(b); }
@@ -685,12 +692,19 @@ function inicia() {
         const vs = e.variantes.map((v, i) => [v, i]), bien = vs.filter(([v]) => v.ok), mal = vs.filter(([v]) => !v.ok);
         for (let k = 0; k < Math.max(bien.length, mal.length); k++) fila.append(bien[k] ? boton(...bien[k]) : el("span"), mal[k] ? boton(...mal[k]) : el("span"));
         const tit = [el("b", { textContent: e.n ? e.n + " · " : "" }), e.titulo || e.corto || "", el("small", { textContent: e.id })];
+        if (conPermiso() && typeof e.pm === "string" && !e.pm.split(" ").includes(S.permiso)) tit.push(el("small", { textContent: " · no se ofrece con este permiso", style: "color:#ffcf7a" }));
         const lados = [...(S.mia ? [botonMia(e, q.g.id === MIA)] : []), ...(S.favs ? [estrella(e, q.g.id === FAV)] : [])];
         escCaja.append(lados.length ? el("h3", { style: "display:flex;align-items:center;gap:8px" }, el("span", { style: "flex:1;min-width:0" }, ...tit), ...lados) : el("h3", {}, ...tit), fila);
       }
     }
     if (!hay) escCaja.append(el("p", { textContent: "Ninguna escena con «" + escQ.trim() + "»." }));
     const dif = altoFav ? cuerpo.scrollHeight - altoFav : 0; altoFav = 0; cuerpo.scrollTop = Math.max(0, y + dif); chips.scrollLeft = xC;
+  }
+  const hojaT = creaHojaTaller({ el, pulsa, cuerpo, chips, montaHoja, cierraHoja, S, manda: (m) => canal.manda(m), viva: () => (hoja.hidden ? "" : hojaViva) });      // las guías del Taller (mando_taller.js)
+  function abrePermiso() {
+    montaHoja("permiso", "Permisos"); for (const q of permisos) { const h = el("h3", { style: "display:flex;align-items:center;gap:8px" }); h.innerHTML = '<span style="width:28px;height:28px;flex:none">' + icoDe(ICO["p_" + q.id] ? "p_" + q.id : "p_B") + "</span>"; h.append(el("span", { textContent: q.corto + " · " + q.nombre + (q.id === S.permiso ? " (puesto)" : "") })); cuerpo.append(h, el("p", { textContent: q.lin })); }
+    if (S.permisoNo) cuerpo.append(el("h3", { textContent: "Esta escena" }), el("p", { textContent: S.permisoNo + " Se ve con su vehículo de siempre." }));
+    cuerpo.append(el("p", { textContent: "Reglamento General de Conductores, art. 4 (BOE). " + AVISO }));
   }
   // ---------- Señales ----------
   // Las familias llegan con el catálogo; los nombres se piden la primera vez que se abre el menú y los dibujos los pinta el propio teléfono con senales.js, que baja solo
@@ -997,6 +1011,7 @@ function inicia() {
     momento: '<path d="M4 5l9 7-9 7zM16 5v14M20 5v14"/>', escSig: '<path d="M4 5l7 7-7 7zM12 5l7 7-7 7zM21 5v14"/>', lupa: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>', pizarra: '<path d="M3 5h18v11H3zM8 21l4-5 4 5M7 9h6M7 12h9"/>', ventana: '<rect x="3" y="4" width="18" height="16" rx="2"/><rect x="12" y="11" width="7" height="6" rx="1"/>', nieve: '<path d="M12 3v18M4.2 7.500l15.600 9M19.800 7.500l-15.600 9"/>',
     senal: '<path d="M12 2.500l8.500 14.500h-17z"/><path d="M12 7.500v4.500M12 14.300v.1M12 17v5"/>',
     g_malestado: '<path d="M12 2.5l1.7 3.4 3.8-.9.1 3.9 3.5 1.7-2.3 3.1 1.6 3.5-3.8.8-.8 3.8-3.4-1.8-3.1 2.3-1.6-3.5-3.9-.1.9-3.8L2 12.5l3-2.4-1-3.7 3.9-.2z"/><path d="M12 8v5M12 16.2v.3"/>',
+    g_permisos: '<rect x="2.5" y="5" width="19" height="14" rx="2.2"/><circle cx="8" cy="10.6" r="2.1"/><path d="M4.8 16c.6-1.9 1.8-2.8 3.2-2.8s2.6 .9 3.2 2.8M14.2 9.5h4.3M14.2 12.5h4.3M14.2 15.5h2.5"/>',
     g_despues: '<path d="M4 16l1.5-5h9l1.5 5M3 16h14v3H3zM6 19v2M14 19v2M20 5v6M17 8h6"/>',
     g_cristal: '<path d="M2.500 18L6.500 6h11l4 12z"/><path d="M12 8.500c1.600 2 2.400 3.100 2.400 4.300a2.400 2.400 0 0 1-4.800 0c0-1.200.800-2.300 2.400-4.300z"/>', g_solbajo: '<path d="M7.500 17a4.500 4.500 0 0 1 9 0M2 17h20M7 21h10M12 6.500v3M4.600 10l2 1.900M19.400 10l-2 1.900"/><path d="M9 3h6"/>', g_ahora: '<path d="M3 15.500v-3l2.500-.8L8 7.500h8l2.500 4.200 2.500.8v3z"/><circle cx="7.500" cy="16" r="1.700"/><circle cx="16.500" cy="16" r="1.700"/><path d="M8.500 4.500a5 5 0 0 1 7 0M9 20.500h6"/>', g_conductor: '<circle cx="12" cy="7" r="3.500"/><path d="M4.500 21a7.500 7.500 0 0 1 15 0"/><path d="M9 21a3 3 0 0 1 6 0"/>', amanecer: '<path d="M6 17a6 6 0 0 1 12 0M2 17h20M5 21h14M12 7V2M9.500 4.500L12 2l2.500 2.500"/>',
     g_largos: '<path d="M1.5 9.5h13V14h-13zM16 9h3.2l3.3 3v3H16zM14.5 13H16"/><path d="M4 9.5 6 6h4.5l2 3.5"/><circle cx="4.5" cy="16.5" r="1.7"/><circle cx="9" cy="16.5" r="1.7"/><circle cx="19" cy="17" r="1.8"/>',
@@ -1029,6 +1044,7 @@ function inicia() {
     g_peatones: '<path d="M3 20l3-16M9 20l1.5-16M15 20L13.5 4M21 20L18 4"/>',
     g_semaforos: '<rect x="8" y="2" width="8" height="20" rx="3"/><circle cx="12" cy="7" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="17" r="1.6"/>',
     g_adelantamientos: '<path d="M6 21V9a4 4 0 0 1 8 0v3a4 4 0 0 0 4 4M16 13l2 3-3 1"/>',
+    taller: '<path d="M14.500 6.500a4.500 4.500 0 0 1 5.800-4l-2.800 2.800.6 2.600 2.600.6 2.800-2.800a4.500 4.500 0 0 1-5.900 5.600L8 21a2.300 2.300 0 0 1-3.300-3.300l9.900-9.600z" transform="translate(-1.500 .5)"/>', rayosx: '<path d="M3 15l2-5 3-3h8l3 3 2 5v3H3z" stroke-dasharray="2.500 2"/><circle cx="7" cy="17" r="2.500"/><circle cx="17" cy="17" r="2.500"/>',
     g_senales: '<path d="M8.5 3h7L20 7.5v7L15.5 19h-7L4 14.5v-7z"/><path d="M12 19v3M8.5 11h7"/>',
     g_estrechos: '<path d="M5 2v6l4 4v10M19 2v6l-4 4v10"/>',
     g_bicis: '<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M10 9l3 7M9 7h3"/>',
@@ -1044,6 +1060,8 @@ function inicia() {
     g_frenada: '<path d="M4 17a8 8 0 1 1 16 0M12 17l4-6M3 20h18"/>',
     g_fisica: '<path d="M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/>',
     g_visibilidad: '<path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>',
+    // los vehículos de cada permiso (los mismos dibujos que ICONO_PERMISO de permisos.js)
+    p_AM: '<circle cx="6" cy="16.4" r="2.6"/><circle cx="18.5" cy="16.4" r="2.6"/><path d="M8.600 16.200h5.900l2.500-8.700h-2.500M6 13.800c0-2 1.500-3 3.500-3h2.500M5.500 10.800h5"/>', p_A: '<circle cx="5" cy="15.8" r="3.2"/><circle cx="19" cy="15.8" r="3.2"/><path d="M5 15.800l4.500-5h6l3.500 5M9.500 10.800l2.500 5H8.200M15.500 10.800L14 6.500h3M6.500 9.300h4"/>', p_B: '<circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M5 17H2.500v-4l2-1 2.500-4.500h7.500L18 12l3.500 1v4H19M9 17h6M5 12h12.500M11 7.500V12"/>', p_BR: '<circle cx="4.5" cy="17.3" r="1.7"/><circle cx="11" cy="17.3" r="1.7"/><circle cx="19" cy="17.3" r="1.7"/><path d="M6.200 17.300h3.100M2.800 17.300H1.500v-3.300L3 13l1.500-3h5l2.500 3.200 1.500.8v3.300h-.8M13.500 16.500h2v-5h7v5.800h-1.800M17.300 17.300h-1.800v-.8"/>', p_C: '<circle cx="6" cy="17" r="2"/><circle cx="18" cy="17" r="2"/><path d="M4 17H1.500V5.500h13V17M8 17h8M14.500 8.500h4l3.500 4V17h-2M17 8.500v4h5"/>', p_CR: '<circle cx="3.5" cy="17.5" r="1.5"/><circle cx="7" cy="17.5" r="1.5"/><circle cx="15" cy="17.5" r="1.5"/><circle cx="21" cy="17.5" r="1.5"/><path d="M2 17.500H.8V6h13v9.500H5M8.500 17.500h5M13.800 9.500h.1M15.500 15.500v-7h4l3.300 3.800v5.200h-.3M16.500 17.500h3M19 8.500v3.800h3.800"/>', p_D: '<circle cx="6" cy="17" r="2"/><circle cx="17.5" cy="17" r="2"/><path d="M4 17H2V6a1.500 1.500 0 0 1 1.500-1.500h17A1.500 1.500 0 0 1 22 6v11h-2.500M8 17h7.500M2 11h20M7 4.500V11M12 4.500V11M17 4.500V11"/>',
     semaforo: '<rect x="8" y="2.5" width="8" height="19" rx="3"/><circle cx="12" cy="7" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="17" r="1.6"/>', escena: '<path d="M8 3L4 21M16 3l4 18M12 4v3M12 10.5v3M12 17v3"/>' });
   const icoDe = (k) => (ICO[k] ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ICO[k] + "</svg>" : "");
   const ab = $("abanico"); let fan = null;
@@ -1144,6 +1162,8 @@ function inicia() {
       ...(S.enClase === undefined ? [] : [{ t: "Pantalla de clase", i: "plano", puesto: !!S.enClase, h: () => canal.manda({ t: "modoClase", si: !S.enClase }) }]), ...(S.mia && escena() ? [{ t: "En mi clase", i: "pizarra", puesto: enMia(S.esc), h: () => ponMia(S.esc) }] : [])] });
     // La clase juega (sala.js de la pantalla): lanzar la pregunta, cerrar respuestas y pasar al siguiente caso, sin volver a la mesa.
     if (S.clase) l.push({ t: "Juego", i: "momento", sub: () => [{ t: "Modos de clase", i: "pizarra", cierra: true, h: () => (S.modos ? modos.abreModo() : modos.abreModos()) }].concat([["Seguir", "sigue", "sigue"], ["Preguntar esta escena", "ysi", "una"], ["Conducir esta escena", "conducir", "conduce"], ["Llegar vivos: mi clase", "pizarra", "hoy"], ["Llegar vivos: al azar", "todos", "azar"], ["Ver el código", "lupa", "abre"], ["Salir del juego", "retro", "salir"]].map(([t, i, q]) => ({ t, i, h: fija({ t: "sala", q }) }))) });
+    // Permiso: qué vehículo llevas tú. La escena sigue en el mismo segundo y con la misma cámara.
+    if (permisos.length) l.push({ t: "Permiso", i: ICO["p_" + S.permiso] ? "p_" + S.permiso : "p_B", puesto: conPermiso(), sub: () => [...permisos.map((q) => ({ t: q.corto + " · " + q.nombre, i: ICO["p_" + q.id] ? "p_" + q.id : "p_B", puesto: S.permiso === q.id, h: fija({ t: "permiso", p: q.id }) })), { t: "Qué deja llevar", i: "norma", cierra: true, h: abrePermiso }, { t: "Escenas con él", i: "lista", apagado: !conPermiso(), cierra: true, h: () => { soloPerm = true; abreEscenas(); } }] });
     // Vista: una sola cosa marcada a la vez. «Fijar posición» sigue al vehículo desde donde se está mirando; "respira" cuando se ha movido la vista a mano.
     l.push({ t: "Vista", i: "vista", sub: () => [uno("modo", "Libre", "girar", { t: "modo", m: "libre" }, "libre"), uno("modo", "Desde arriba", "arriba", { t: "modo", m: "planta" }, "planta"),
       { t: "Seguir", i: "seguir", puesto: seg() && S.lado !== "fijo", sub: () => [["F", "De frente", "#ffb224"], ["T", "Por detrás", "#b48cff"], ["D", "Lado derecho", "#ff6b6b"], ["I", "Lado izquierdo", "#3fd6d0"], ["A", "Desde arriba", "#e8edf2"]].map(([e, t, col]) => ({ t, rot: e, col, puesto: seg() && S.lado === e, h: fija({ t: "lado", l: e }) })) },      // las letras y los colores de la bola
@@ -1163,6 +1183,8 @@ function inicia() {
       ...(S.cristal ? [{ t: "Parabrisas", i: "g_cristal", puesto: !!S.cristal.mano, cierra: true, h: abreLuna }] : []), { t: "Brillo y luces", i: "calidad", cierra: true, h: abreAjustes }] });
     else l.push({ t: "Ambiente", i: "sol", sub: () => [...(lista(S.ambs).length ? S.ambs : ["dia", "atardecer", "noche", "niebla"]).map((a) => { const [n, i] = NOM_AMB[a] || [String(a)[0].toUpperCase() + String(a).slice(1), "sol"]; return uno("amb", n, i, { t: "amb", a }, a); }),
       { t: "Ajustes", i: "ajustes", cierra: true, h: abreAjustes }] });
+    if (S.hayTa) l.push({ t: "Taller", i: "taller", puesto: !!S.ta, cierra: true, h: () => hojaT.abre() });      // guías del coche paso a paso
+    if (S.rx !== undefined && !S.ta) l.push({ t: "Rayos X", i: "rayosx", puesto: !!S.rx, h: () => canal.manda({ t: "rayos", v: !S.rx }) });
     l.push({ t: "Ver", i: "zonas", sub: () => [
       { t: "Zonas de visión", i: "zonas", puesto: !!S.zonas, sub: () => [...paraQuien(), pon("zonas", "Encendidas", "zonas"), pon("zDel", "Delante", "zDel"), pon("zLat", "Lados", "zLat"), pon("zTras", "Detrás", "zTras")] },
       { t: "Trayectorias", i: "rutas", puesto: !!S.rutas, sub: () => cadaUno("ruta") },

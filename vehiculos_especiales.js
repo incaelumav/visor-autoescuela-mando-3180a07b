@@ -6,8 +6,8 @@
 // piezas de vehiculos_remolques.js (cantos redondeados, luces, placas sin número). Sin marcas ni rótulos de empresas.
 // Delante = +X, izquierda = −Z, arriba = +Y. Luces: las mismas claves que vehiculos.js. V-2 (ámbar): op.rotativo o la luz «rotativo».
 import * as THREE from 'three';
-import { TIPOS_ESPECIALES } from './tipos_especiales.js?v=3ef31fdc13';
-import { Obra, CUBOS, geoPiel, rectRed, montaObra, suaviza, NEGRO, GOMA, ZINC, ACERO, ALU, BLANCO, VIDRIO, ROJO, AMBAR } from './vehiculos_remolques.js?v=3ef31fdc13';
+import { TIPOS_ESPECIALES } from './tipos_especiales.js?v=a4ec4d849a';
+import { Obra, CUBOS, geoPiel, rectRed, montaObra, suaviza, NEGRO, GOMA, ZINC, ACERO, ALU, BLANCO, VIDRIO, ROJO, AMBAR } from './vehiculos_remolques.js?v=a4ec4d849a';
 
 const PI = Math.PI, TAU = PI * 2, DL = THREE.DoubleSide, V3 = (x, y, z) => new THREE.Vector3(x, y, z), lim = (x, a, b) => Math.max(a, Math.min(b, x)), giro = a => Math.atan2(Math.sin(a), Math.cos(a));
 const quieta = o => { o.matrixAutoUpdate = false; o.updateMatrix(); return o; };
@@ -317,6 +317,28 @@ HAZ.hormigonera = (color, op, creaVehiculo, T) => {
   const { v } = cabeza('hormigonera', color, op, creaVehiculo, { corta: { x0: -0.02, xs: 0.4, ys: 1.35 } }), g = v.grupo, m = monta('hormigonera', P => dibHormigonera(P, T), color, g), cu = new THREE.Group(), gira = new THREE.Group(); cu.position.set(-1.42, 2.62, 0); cu.rotation.z = -0.2; g.add(cu); cu.add(gira); gira.name = 'cuba'; monta('cuba', dibCuba, color, gira);
   const r = ruedasDe(g, [...par(T.ejes[1], T.W / 2 - 0.2, T.r, 0.31, { dir: 0.62 }), ...doble(T.ejes[2], T.W, T.r), ...doble(T.ejes[3], T.W, T.r)]);
   return junta(v, [m, r, { ponRuedas() { gira.rotation.x = performance.now() / 1000 * 0.55 % TAU; } }], ambar(g, op, [[1.8 + 1.7, 3.36, -0.55]]));      // la cuba gira siempre: el hormigón no puede pararse
+};
+
+// ---------- Camión rígido de caja cerrada (permiso C) ----------
+function dibRigido(P, T) {
+  const x1 = -T.L / 2, x2 = 2.0, L = x2 - x1 - 0.04, xc = (x1 + x2) / 2, W = T.W, W2 = W / 2, G = 0x25272b, y0 = 1.14, y1 = 3.72, H = y1 - y0, B = 0xf0f1ee;
+  for (const s of [-1, 1]) P.caja('laca', G, xc + 0.35, 0.98, s * 0.42, 7.2, 0.24, 0.09, 0.015); ejesDe(P, T.ejes.slice(1), T.r, W, T.r); for (const x of T.ejes.slice(1)) alas(P, x, W2 - 0.34, T.r, 0.62);
+  P.caja('laca', 0x3a3d42, xc, y0 - 0.02, 0, L, 0.14, W - 0.04, 0.02); P.caja('laca', B, xc, (y0 + y1) / 2 + 0.05, 0, L, H, W, 0.035);      // suelo y caja
+  for (const s of [-1, 1]) {
+    for (const y of [y0 + 0.1, y1 + 0.02]) P.caja('metal', 0xb9bdc1, xc, y, s * (W2 - 0.005), L, 0.09, 0.03, 0.008); for (const x of [x1 + 0.05, x2 - 0.07]) P.caja('metal', 0xb9bdc1, x, (y0 + y1) / 2 + 0.05, s * (W2 - 0.012), 0.09, H, 0.05, 0.02);
+    P.caja('pinta', 0xffffff, xc, y0 + 0.52, s * (W2 + 0.002), L - 0.24, 0.3, 0.006, 0.002); P.marcado(0xf0f0ea, 'z', s, x1 + 0.2, x2 - 0.2, y0 + 0.02, s * (W2 + 0.012));      // franja del color de la cabina
+    P.caja('metal', ALU, 0.15, 0.55, s * (W2 - 0.04), 2.6, 0.1, 0.03, 0.01); P.caja('metal', ALU, 0.15, 0.82, s * (W2 - 0.04), 2.6, 0.1, 0.03, 0.01); for (const x of [1.1, 0.1, -0.9]) P.caja('laca', G, x, 0.8, s * (W2 - 0.08), 0.06, 0.62, 0.05, 0.01);      // defensa lateral
+    P.caja('metal', 0xd7dadc, x1 + 0.0, (y0 + y1) / 2 + 0.05, s * (W2 / 2 - 0.01), 0.035, H - 0.12, W2 - 0.09, 0.012); P.tubo('metal', 0x8d9296, [x1 - 0.035, y0 + 0.1, s * 0.22], [x1 - 0.035, y1 - 0.05, s * 0.22], 0.017, 8); P.caja('metal', 0x6d7277, x1 - 0.045, 1.9, s * 0.22, 0.03, 0.05, 0.22, 0.01);      // dos puertas con su falleba
+    for (const y of [1.45, 2.2, 2.95, 3.5]) P.caja('metal', 0x8d9296, x1 - 0.02, y, s * (W2 - 0.05), 0.03, 0.06, 0.14, 0.008);
+    P.luz('pos', x1 + 0.0, 3.78, s * 1.1, 0.12, 0.05, 0.25); P.luz('pos', x2 + 0.0, 3.78, s * 1.1, 0.12, 0.05, 0.22, 1, 'posB'); P.cinta(ROJO, x1 - 0.02, s * (W2 - 0.03), y0 + 0.1, y1 - 0.1);
+  }
+  for (const [a, b] of [[1.3, 0.85], [0.3, 0.7]]) P.caja('mate', 0x1b1d20, a, 0.78, a > 1 ? -0.92 : 0.95, b, 0.48, 0.5, 0.05); P.caja('metal', 0x9a9fa4, 0.2, 0.78, -0.95, 0.9, 0.48, 0.5, 0.08);
+  P.caja('laca', 0x24262a, x1 + 0.07, 0.6, 0, 0.12, 0.16, 2.44, 0.02); P.trasera(x1, 0.78, W2 - 0.05, { h: 0.12, yTri: 0.17, zTri: 0.16 }); P.marcado(ROJO, 'x', -1, -W2 + 0.1, W2 - 0.1, y0 + 0.02, x1 - 0.02);
+}
+HAZ.rigido = (color, op, creaVehiculo, T) => {
+  const { v, base } = cabeza('rigido', color, op, creaVehiculo, { corta: { x0: -0.02, xs: 0.4, ys: 1.35 } }), g = v.grupo; let cu = null;
+  if (base.cuadro) v.cuadro = () => { const s = base.cuadro(); if (s && (!cu || cu.de !== s)) cu = { ...s, en: base.grupo, de: s }; return s ? cu : null; };      // el cuadro, en la cabina (que va más adelante que en el articulado)
+  const m = monta('rigido', P => dibRigido(P, T), color, g), r = ruedasDe(g, doble(T.ejes[1], T.W, T.r)); return junta(v, [m, r]);
 };
 
 // ---------- Camión de ganado ----------

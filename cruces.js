@@ -20,7 +20,7 @@
 //    tengan verde o preferencia (art. 69); ellos pueden pasar en rojo o sin prioridad, pero muy despacio y solo cuando
 //    los demás se han parado o les dejan (art. 67.2). Sin señales (urgencia: false) son un vehículo más. Quien va a pie
 //    no baja a la calzada mientras se acerca uno (art. 122.5).
-import { DT, TIPOS, velCalle, avisaConTiempo, pos, rects, preparaRemolque, remolque, largoRem, medDe, esquinas, solapan } from './sim.js?v=3ef31fdc13';
+import { DT, TIPOS, velCalle, avisaConTiempo, pos, rects, preparaRemolque, remolque, largoRem, medDe, esquinas, solapan } from './sim.js?v=a4ec4d849a';
 
 const hyp = Math.hypot;
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
@@ -259,7 +259,7 @@ export function creaRutaLibre(g, f) {
 // posible (desvio: metros que se aparta del dibujo). Si empieza en el borde, llega circulando por ese brazo; si no, arranca parado ahí
 // (llega: false). Si no acaba en un borde, se queda parado al final (queda: true). maniobra: arranca, da marcha atrás, se queda o vuelve
 // por donde vino: cede a todos. sRef: dónde empieza lo dibujado. Lo demás, como creaRutaCruce y creaRuta (sim.js).
-const RADIO = { turismo: 5, furgo: 6, bus: 9.5, camion: 8, bomberos: 8, moto: 2.5, ciclista: 1.5, patinete: 1.2, tractor: 4.5 };
+const RADIO = { turismo: 5, furgo: 6, bus: 9.5, camion: 8, bomberos: 8, moto: 2.5, ciclomotor: 2, ciclista: 1.5, patinete: 1.2, tractor: 4.5 };
 export function creaRutaTraza(g, d, tipo) {
   const R = d.radio || RADIO[tipo] || 5, cr = g.tipo === 'cruce', ds = 0.25, PI = Math.PI, giraA = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
   const brazo = (x, y) => { let m = null; for (let q = 0; q < 4; q++) { if (cr && !g.hay(q)) continue; const a = DIRS[q][0] * x + DIRS[q][1] * y; if (!m || a > m.a) m = { q, a, b: -DIRS[q][1] * x + DIRS[q][0] * y }; } return m; };
@@ -759,6 +759,7 @@ export function simulaCruce(esc, variante, desf = {}) {
       if (dStop < 0.15) a.a = -Math.min(3, a.v / DT);
       else { const nec = a.v * a.v / (2 * dStop); if (nec > 1.6) a.a = Math.max(-6.5, Math.min(a.a, -nec)); }
     }
+    if (d.din) a.a = Math.max(-FMAX * d.din.fr, Math.min(d.din.ac, a.a));
     a.v = Math.max(0, a.v + a.a * DT);
     if (limite - a.s < 0.3 && limite - a.s > 1e-4 && a.v < 0.3 && vd > 0.2) { a.v = 0.3; a.a = 0; }      // los últimos centímetros, muy despacio, hasta el punto justo
     a.s += a.v * DT; if (a.s >= limite) { a.s = limite; a.v = 0; }
@@ -979,6 +980,7 @@ export function simulaCruce(esc, variante, desf = {}) {
         else { const nec = a.v * a.v / (2 * dStop); if (nec > 1.0) a.a = Math.max(-FMAX, Math.min(a.a, -nec)); }
       }
       if (d.pedales) a.a = d.pedales(t, a.v, a.a, vTraza);      // lo conduce una persona (conduce.js): el recorrido es el suyo; el gas y el freno, de quien conduce
+      if (d.din) a.a = Math.max(-FMAX * d.din.fr, Math.min(d.din.ac, a.a));      // el vehículo de otro permiso frena y acelera a su manera (permisos.js)
       const s1 = a.s; a.v = Math.max(0, a.v + a.a * DT); a.s += a.v * DT;
       // sucesos
       const una = (n, cond, ex) => { if (cond && !a.ev[n]) { a.ev[n] = 1; evento(t, n, a, ex); } };

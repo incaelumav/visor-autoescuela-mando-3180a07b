@@ -4,7 +4,7 @@
 //   escenaSenal('SE-R-205') → la escena, con la misma forma que las demás (o null)       CON_CASO: los códigos que tienen caso propio
 // Normas comprobadas en el Reglamento General de Circulación consolidado (con lo que cambió el 1/7/2025 y el 1/10/2026) y en el catálogo del Real Decreto 465/2025.
 // PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA.
-import { CAT } from './senales_catalogo.js?v=3ef31fdc13';
+import { CAT } from './senales_catalogo.js?v=a4ec4d849a';
 const AZUL = 0x2f6fde, ROJO = 0xd6453a, VERDE = 0x3aa655, NARANJA = 0xe08a1e, BLANCO = 0xe9e9ee, FUENTE = 'Catálogo oficial de señales (Real Decreto 465/2025) y Reglamento General de Circulación';
 const O = (id, tipo, x = {}) => ({ id, nombre: id, tipo, color: { B: ROJO, C: VERDE, D: BLANCO }[id] || NARANJA, ...x });
 const YO = (tipo, x) => ({ id: 'A', nombre: 'A (tú)', tipo: tipo || 'turismo', color: AZUL, ...x });

@@ -1,13 +1,13 @@
 // sim.js — motor de escenas de la línea autoescuela. Sin three.js: sirve igual en el navegador y en Node.
 // Plano: x al este, y al norte, en metros. Ángulos en radianes, positivos en sentido contrario a las agujas del reloj.
 // Las escenas de glorieta (esc.glorieta) se resuelven aquí; las de cruce (esc.cruce), en cruces.js. geomDe() y simula() valen para las dos.
-import { geomCruce, simulaCruce, creaRutaTraza, ordenesDe, velOrden, paraOrden } from './cruces.js?v=3ef31fdc13';
-import { geomTramo, simulaTramo } from './tramos.js?v=3ef31fdc13';
-import { apuntaPilar } from './pilar.js?v=3ef31fdc13';
-import { derrapaDespues, estadoSuelto } from './derrapes_sim.js?v=3ef31fdc13';
-import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=3ef31fdc13';
-import { TIPOS_REMOLQUES, creaVisionRemolques } from './tipos_remolques.js?v=3ef31fdc13';
-import { TIPOS_ESPECIALES, creaVisionEspeciales } from './tipos_especiales.js?v=3ef31fdc13';
+import { geomCruce, simulaCruce, creaRutaTraza, ordenesDe, velOrden, paraOrden } from './cruces.js?v=a4ec4d849a';
+import { geomTramo, simulaTramo } from './tramos.js?v=a4ec4d849a';
+import { apuntaPilar } from './pilar.js?v=a4ec4d849a';
+import { derrapaDespues, estadoSuelto } from './derrapes_sim.js?v=a4ec4d849a';
+import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=a4ec4d849a';
+import { TIPOS_REMOLQUES, creaVisionRemolques } from './tipos_remolques.js?v=a4ec4d849a';
+import { TIPOS_ESPECIALES, creaVisionEspeciales } from './tipos_especiales.js?v=a4ec4d849a';
 export const DT = 0.05;
 // Segundos que el intermitente va encendido antes de empezar a moverse. El art. 109.1 del Reglamento General de Circulación pide «antelación suficiente»,
 // sin dar una cifra: tres segundos es criterio nuestro (PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA).
@@ -429,6 +429,7 @@ function simulaSin(esc, variante, desf) {
         else { const nec = a.v * a.v / (2 * dStop); if (nec > 1.0) a.a = Math.max(-6.5, Math.min(a.a, -nec)); }
       }
       if (d.pedales) a.a = d.pedales(t, a.v, a.a, vTraza);      // lo conduce una persona (conduce.js): el recorrido es el suyo; el gas y el freno, de quien conduce
+      if (d.din) a.a = Math.max(-6.5 * d.din.fr, Math.min(d.din.ac, a.a));      // el vehículo de otro permiso frena y acelera a su manera (permisos.js)
       const s1 = a.s; a.v = Math.max(0, a.v + a.a * DT); a.s += a.v * DT;
       // sucesos
       const una = (n, cond, ex) => { if (cond && !a.ev[n]) { a.ev[n] = 1; evento(t, n, a, ex); } };

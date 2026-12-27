@@ -130,8 +130,8 @@ export const PERFILES = {
   tesla3: P({ forma: 'tesla', motor: '', W: 1024, H: 640, ac: '#f2f5fa' }), furgon: P({ motor: 'furgo', rm: 5, roja: 4.2, vm: 200 }), man_tgx: P({ forma: 'camion', motor: 'camion', rm: 2.5, roja: 2.0, vm: 125 }), bus_urbano: P({ forma: 'camion', motor: 'bus', rm: 3, roja: 2.3, vm: 125 }),
   bomberos: P({ forma: 'camion', motor: 'camion', rm: 2.5, roja: 2.0, vm: 125 }), tractor: P({ forma: 'tractor', motor: 'tractor', rm: 3, roja: 2.5, W: 768, H: 384 }), moto: P({ forma: 'moto', motor: 'moto', rm: 12, roja: 10.5, W: 768, H: 384 }),
 };
-const POR_TIPO = { turismo: 'turismo', furgo: 'furgon', camion: 'man_tgx', bus: 'bus_urbano', tractor: 'tractor', moto: 'moto', ambulancia: 'furgon', policia: 'turismo', bomberos: 'bomberos' };
-export function perfilDe(tipo, clave) { return PERFILES[clave] || PERFILES[POR_TIPO[tipo] || (/^moto/.test(tipo) ? 'moto' : /^turismo/.test(tipo) ? 'turismo' : /quitanieves|especial|camion|gondola/.test(tipo) ? 'man_tgx' : /tractor|cosech/.test(tipo) ? 'tractor' : /furgo|conserv/.test(tipo) ? 'furgon' : '')] || null; }
+const POR_TIPO = { turismo: 'turismo', furgo: 'furgon', camion: 'man_tgx', rigido: 'man_tgx', bus: 'bus_urbano', tractor: 'tractor', moto: 'moto', ambulancia: 'furgon', policia: 'turismo', bomberos: 'bomberos' };
+export function perfilDe(tipo, clave) { return PERFILES[clave] || PERFILES[POR_TIPO[tipo] || (/^(moto|ciclomotor)/.test(tipo) ? 'moto' : /^turismo/.test(tipo) ? 'turismo' : /quitanieves|especial|camion|gondola/.test(tipo) ? 'man_tgx' : /tractor|cosech/.test(tipo) ? 'tractor' : /furgo|conserv/.test(tipo) ? 'furgon' : '')] || null; }
 
 // ---------- Dibujo del cuadro ----------
 const A0 = 135, A1 = 405;      // de abajo a la izquierda a abajo a la derecha (grados)

@@ -10,6 +10,7 @@ export const TIPOS_EXTRA = {
   peaton: { L: 0.5, W: 0.5, alto: false, nombre: 'Peatón', clase: 'persona', vmax: 1.6 },                  // andando; a la carrera, unos 3
   ciclista: { L: 1.8, W: 0.6, alto: false, nombre: 'Ciclista', clase: 'dosRuedas', vmax: 7 },              // 25 km/h
   moto: { L: 2.1, W: 0.8, alto: false, nombre: 'Motocicleta', clase: 'dosRuedas', vmax: 33.3 },            // 120 km/h
+  ciclomotor: { L: 1.8, W: 0.7, alto: false, nombre: 'Ciclomotor', clase: 'dosRuedas', vmax: 12.5 },      // 45 km/h: su tope (RGC, art. 48.1.e)
   patinete: { L: 1.2, W: 0.5, alto: false, nombre: 'Patinete eléctrico', clase: 'dosRuedas', vmax: 6.9 },  // 25 km/h: su tope legal
   jinete: { L: 2.4, W: 0.8, alto: true, nombre: 'Jinete a caballo', clase: 'animal', vmax: 1.8 },          // al paso; al trote, unos 4
   tractor: { L: 4.5, W: 2.2, alto: true, nombre: 'Tractor', clase: 'vehiculo', vmax: 11.1 },               // 40 km/h
@@ -42,6 +43,9 @@ export const VISION_EXTRA = {
   // el casco integral recorta algo los lados; dos retrovisores pequeños en el manillar
   moto: { ojo: [0.17, 0], alto: 1.53, perif: 95, pilares: [],
     espejos: [{ n: 'izq', pos: [0.45, 0.41], alto: 1.16, dir: 172, semi: 9 }, { n: 'der', pos: [0.45, -0.41], alto: 1.16, dir: -172, semi: 9 }], cerca: [] },
+  // ciclomotor: se va más erguido que en la moto y los espejos quedan algo más atrás
+  ciclomotor: { ojo: [0.02, 0], alto: 1.5, perif: 95, pilares: [],
+    espejos: [{ n: 'izq', pos: [0.36, 0.36], alto: 1.2, dir: 172, semi: 9 }, { n: 'der', pos: [0.36, -0.36], alto: 1.2, dir: -172, semi: 9 }], cerca: [] },
   // cabina centrada sobre el eje trasero: los dos montantes de delante, el tubo de escape (a la derecha del capó) y el suelo que tapa el morro
   tractor: { ojo: [-0.7, 0], alto: 2.32, perif: 100, pilares: [{ c: 37, w: 5 }, { c: -37, w: 5 }, { c: -14.6, w: 6 }],
     espejos: [{ n: 'izq', pos: [0.2, 1.05], alto: 2.0, dir: 170, semi: 12 }, { n: 'der', pos: [0.2, -1.05], alto: 2.0, dir: -169, semi: 13 }],

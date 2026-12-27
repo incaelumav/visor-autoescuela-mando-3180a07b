@@ -5,13 +5,13 @@
 //  · FÍSICA: aritmética con supuestos sencillos (choque sin rebote, pesos típicos, distancias de parada del cuerpo). ORIENTATIVA.
 //  · RIESGO PARA LAS PERSONAS: solo cifras publicadas por la DGT o la OMS, con su cita (FUENTES). No se interpola ni se inventa ninguna.
 // PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA.
-import { estado, TIPOS } from './sim.js?v=3ef31fdc13';
+import { estado, TIPOS } from './sim.js?v=a4ec4d849a';
 
 const G = 9.81, KMH = 3.6, hyp = Math.hypot;
 
 // Pesos típicos, en kg, con conductor (supuestos nuestros para las cuentas; no son de ninguna ficha técnica).
 export const MASAS = {
-  turismo: 1400, furgo: 2600, bus: 14000, camion: 26000, moto: 280, ciclista: 90, patinete: 95, peaton: 75, jinete: 600,
+  turismo: 1400, furgo: 2600, bus: 14000, camion: 26000, rigido: 12000, ciclomotor: 170, moto: 280, ciclista: 90, patinete: 95, peaton: 75, jinete: 600,
   tractor: 6000, ambulancia: 3300, policia: 1700, oveja: 60, ciervo: 120,
   perro: 28, jabali: 90, vaca: 650, peaton_perro: 75, silla_ruedas: 95, bomberos: 14000, tranvia: 30000, quitanieves: 18000, conservacion: 2800, especial: 45000,      // la silla, manual y con la persona; el de bomberos, una autobomba urbana con agua
   // con remolque: vehículo + remolque con algo de carga (supuestas, como las demás; no son masas máximas autorizadas)
@@ -19,7 +19,7 @@ export const MASAS = {
   furgo_remolque: 3200, furgo_caballos: 4100, bus_remolque: 15500, moto_sidecar: 420,
 };
 const claseDe = tipo => (TIPOS[tipo] && TIPOS[tipo].clase) || 'vehiculo';
-const esPersona = tipo => ['peaton', 'ciclista', 'patinete', 'moto', 'jinete', 'peaton_perro', 'silla_ruedas'].includes(tipo);     // quien no lleva carrocería que lo proteja
+const esPersona = tipo => ['peaton', 'ciclista', 'patinete', 'moto', 'ciclomotor', 'jinete', 'peaton_perro', 'silla_ruedas'].includes(tipo);     // quien no lleva carrocería que lo proteja
 const aPie = tipo => claseDe(tipo) === 'persona';                         // a pie, con su perro o en silla de ruedas
 const esAnimal = tipo => claseDe(tipo) === 'animal';
 
@@ -57,7 +57,7 @@ function ladoDe(e, ox, oy) {
   return { ang, lado, del, izq };
 }
 const NOMBRE_TIPO = (a, b, la, lb) => {
-  if (esPersona(b.tipo) || esPersona(a.tipo)) { const p = aPie(b.tipo) || !esPersona(a.tipo) ? b : a; return aPie(p.tipo) ? 'Atropello' : 'Golpe a ' + ({ ciclista: 'un ciclista', patinete: 'un patinete', moto: 'una moto', jinete: 'un jinete' })[p.tipo]; }
+  if (esPersona(b.tipo) || esPersona(a.tipo)) { const p = aPie(b.tipo) || !esPersona(a.tipo) ? b : a; return aPie(p.tipo) ? 'Atropello' : 'Golpe a ' + ({ ciclista: 'un ciclista', patinete: 'un patinete', moto: 'una moto', ciclomotor: 'un ciclomotor', jinete: 'un jinete' })[p.tipo]; }
   if (esAnimal(a.tipo) || esAnimal(b.tipo)) return 'Golpe contra un animal';
   if (la === 'delante' && lb === 'delante') return 'Choque frontal';
   if ((la === 'delante' && lb === 'detras') || (la === 'detras' && lb === 'delante')) return 'Alcance por detrás';
@@ -127,14 +127,14 @@ function cuentaCoche(r, cint) {
 function cuentaCuerpo(r, o, vRel) {
   const va = o.v < 1 ? 'estaba <b>parado</b>' : `iba a <b>${km(o.v)} km/h</b>`, solo = ' No lleva carrocería que le proteja: el golpe lo recibe su cuerpo.';
   if (o.fijo) return `Iba a <b>${km(r.v)} km/h</b> y da contra ${o.nombre}.${solo}`;
-  if ((r.animal && !r.persona) || aPie(r.tipo)) return `Le da ${o.tipo === 'ciclista' ? 'una bici' : o.tipo === 'patinete' ? 'un patinete' : o.tipo === 'moto' ? 'una moto' : 'un vehículo'} que ${va}.${r.animal ? '' : solo}`;
+  if ((r.animal && !r.persona) || aPie(r.tipo)) return `Le da ${o.tipo === 'ciclista' ? 'una bici' : o.tipo === 'patinete' ? 'un patinete' : o.tipo === 'moto' ? 'una moto' : o.tipo === 'ciclomotor' ? 'un ciclomotor' : 'un vehículo'} que ${va}.${r.animal ? '' : solo}`;
   if (aPie(o.tipo)) return `Iba a <b>${km(r.v)} km/h</b> y le da a ${o.tipo === 'silla_ruedas' ? 'una persona en silla de ruedas' : 'una persona que va a pie'}. También puede caer.`;
   return `${r.v < 1 ? 'Estaba <b>parado</b>' : `Iba a <b>${km(r.v)} km/h</b>`} y el otro vehículo ${va}. Se dan a <b>${km(vRel)} km/h</b>.${solo}`;
 }
 // El bulto suelto: hacia dónde se va depende de por dónde llega el golpe
 const bulto = (r, kg) => ({ id: r.id, kg, v: r.dv, caida: r.caida, txt: r.dv < 4 ? `Un bulto suelto de ${kg} kg apenas se mueve.` : `Un bulto suelto de ${kg} kg ` + (r.lado === 'detras' ? 'se va hacia atrás, contra el respaldo, y después puede salir hacia delante.'
   : `sigue como iba${r.lado === 'delante' ? '' : ' y se va hacia el lado del golpe'}: puede dar a quien vaya dentro a unos ${km(r.dv)} km/h, como si le cayera desde ${r.caida.toFixed(1).replace('.', ',')} m.`) });
-const NOTAS_CASCO = { moto: [FUENTES.casco, FUENTES.equipoMoto], ciclista: [FUENTES.cascoBici], patinete: [FUENTES.cascoPatinete] };
+const NOTAS_CASCO = { moto: [FUENTES.casco, FUENTES.equipoMoto], ciclomotor: [FUENTES.casco, FUENTES.equipoMoto], ciclista: [FUENTES.cascoBici], patinete: [FUENTES.cascoPatinete] };
 // Las notas de quien va dentro. rs: los vehículos del golpe.
 function notasDentro(rs, op) {
   const n = [FUENTES.cinturon]; if (op.cinturon === false) n.push(FUENTES.cinturonNorma);

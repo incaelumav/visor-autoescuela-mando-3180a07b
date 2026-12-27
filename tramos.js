@@ -24,11 +24,11 @@
 //  · en poblado, con carriles delimitados, pasar por la derecha a otro no se apunta como «adelantaDerecha» (82.3);
 //  · pasos de peatones: se deja pasar al peatón (65.1).
 // Los números de física (frenada según el firme, empuje del viento) son ilustrativos, no un cálculo exacto.
-import { DT, TIPOS, AVISO, pos, esquinas, solapan, wrap, preparaRemolque } from './sim.js?v=3ef31fdc13';   // (solo se usan dentro de funciones: sim.js importa este archivo)
+import { DT, TIPOS, AVISO, pos, esquinas, solapan, wrap, preparaRemolque } from './sim.js?v=a4ec4d849a';   // (solo se usan dentro de funciones: sim.js importa este archivo)
 
-import { TIPOS_ESPECIALES, DIN_ESPECIALES, LENTOS } from './tipos_especiales.js?v=3ef31fdc13';
-import { geomFrenado, preparaEstado, pasoEstado, sigueEstado, creaCargas, pasoCargas } from './malestado_sim.js?v=3ef31fdc13';      // frenos calientes, lecho de grava y carga suelta
-import { creaDerrame, gotea, pasoDerrape, apunta, remDe } from './derrapes_sim.js?v=3ef31fdc13';      // aceite, tijera y coletazo
+import { TIPOS_ESPECIALES, DIN_ESPECIALES, LENTOS } from './tipos_especiales.js?v=a4ec4d849a';
+import { geomFrenado, preparaEstado, pasoEstado, sigueEstado, creaCargas, pasoCargas } from './malestado_sim.js?v=a4ec4d849a';      // frenos calientes, lecho de grava y carga suelta
+import { creaDerrame, gotea, pasoDerrape, apunta, remDe } from './derrapes_sim.js?v=a4ec4d849a';      // aceite, tijera y coletazo
 const G = 9.81, hyp = Math.hypot, PI = Math.PI;
 const lim = (x, a, b) => Math.max(a, Math.min(b, x));
 const sstep = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -65,7 +65,7 @@ const DIN = {
   ...DIN_ESPECIALES,
   furgo: { acel: 1.5, vA: 90, vC: 80, viento: 1.4 }, ambulancia: { acel: 1.8, vA: 120, vC: 90, viento: 1.4 },
   bus: { acel: 1.0, vA: 100, vC: 90, viento: 1.1 }, camion: { acel: 0.7, vA: 90, vC: 80, viento: 0.5 },
-  tractor: { acel: 0.6, vA: 40, vC: 40, viento: 0.5 }, moto: { acel: 3.0, vA: 120, vC: 90, viento: 1.6 },
+  tractor: { acel: 0.6, vA: 40, vC: 40, viento: 0.5 }, moto: { acel: 3.0, vA: 120, vC: 90, viento: 1.6 }, ciclomotor: { acel: 1.2, vA: 45, vC: 45, viento: 1.8 },
   ciclista: { acel: 0.6, vA: 25, vC: 25, viento: 2 }, patinete: { acel: 0.8, vA: 25, vC: 25, viento: 2 },
   peaton: { acel: 1.5, vA: 5, vC: 5, viento: 0 }, jinete: { acel: 0.6, vA: 8, vC: 8, viento: 0.5 },
   oveja: { acel: 1.5, vA: 4, vC: 4, viento: 0 }, ciervo: { acel: 3, vA: 30, vC: 30, viento: 0 },
@@ -583,7 +583,7 @@ export function simulaTramo(esc, variante, desf = {}) {
 
   const A = variante.actores.map(d0 => {
     const d = !TIPOS[d0.tipo] && d0.reserva && TIPOS[d0.reserva] ? { ...d0, tipo: d0.reserva } : d0;
-    const T = medidasDe(d.tipo), din = DIN[d0.tipo] || DIN[d.tipo] || DIN.turismo, dir = d.sentido === -1 ? -1 : 1;
+    const T = medidasDe(d.tipo), din = d0.din ? { ...(DIN[d0.tipo] || DIN.turismo), acel: d0.din.ac } : DIN[d0.tipo] || DIN[d.tipo] || DIN.turismo, dir = d.sentido === -1 ? -1 : 1;
     const tope = Math.min(g.vmax, g.auto ? din.vA : din.vC), parado = !!d.parado;
     const vel = parado ? 0 : (d.vel ?? tope) / 3.6, v0 = parado || d.camino ? 0 : (d.v ?? d.vel ?? tope) / 3.6;
     const a = { d, T, din, dir, vel, v: v0, a: 0, u: (d.u ?? 0) - dir * v0 * ((d.t0 || 0) + (desf[d.id] || 0)), carril: d.carril ?? 1, orilla: d.orilla || 0, derFijo: d.der ?? null,
@@ -900,7 +900,7 @@ export function simulaTramo(esc, variante, desf = {}) {
         }
         if (a.orden.every(o => o.hecha)) a.tOrd = t;
       }
-      if (!d.exceso) ctl.v0 = Math.min(ctl.v0, g.vmax / 3.6);
+      if (!d.exceso) ctl.v0 = Math.min(ctl.v0, Math.min(g.vmax, d.vMax ?? 1e9) / 3.6);      // vMax: el límite propio del vehículo, si es menor que el de la vía (permisos.js)
       if (ctl.saliendo) ctl.v0 = Math.min(ctl.v0, Math.max(a.v, Math.min(...ctl.saliendo.map(o => o.v))));      // mientras avisa no acelera hacia el que va a adelantar: acelera al salir
       const pA = a.u * a.dir, atento = d.atento !== false;
       // me están adelantando (art. 86): no acelero, me ciño a la derecha y, si hay peligro, aflojo
@@ -947,7 +947,7 @@ export function simulaTramo(esc, variante, desf = {}) {
         una(t, a, 'entraTunel', pA + a.Lf > e0); una(t, a, 'saleTunel', pA - a.Lr > e1);
         una(t, a, 'adelantaTunel', den && !!a.adel && a.adel.fase === 2 && (a.dir > 0 ? g.n[0] : g.n[1]) === 1);
         if (den && a.v > 5 && !a.adel) { let h = 1e9; for (const j of A) if (j !== a && !j.fin && j.dir === a.dir && !j.libre && j.v > 5 && Math.abs(latDe(j) - latDe(a)) < a.W2 + j.W2) { const x = (j.u - a.u) * a.dir - j.Lr - a.Lf; if (x > -1) h = Math.min(h, x); }
-          const pesado = a.d.tipo === 'camion' || a.d.tipo === 'bus'; una(t, a, 'pegado', h < (pesado ? 150 : 100) && h < (pesado ? 6 : 4) * a.v * 0.9, { m: Math.round(h) }); }
+          const pesado = a.d.tipo === 'camion' || a.d.tipo === 'bus' || a.d.tipo === 'rigido'; una(t, a, 'pegado', h < (pesado ? 150 : 100) && h < (pesado ? 6 : 4) * a.v * 0.9, { m: Math.round(h) }); }
       }
       // paso de un solo carril (estrechamiento u obra que corta un carril): quién pasa
       const enVia = typeof a.carril === 'number' || a.carril === 'contrario';      // quien va por un apartadero, una parada o el arcén no entra en la cuenta
@@ -1019,7 +1019,7 @@ export function simulaTramo(esc, variante, desf = {}) {
           else { const nec = a.v * a.v / (2 * dist); if (nec > bConf * 0.75) acc = Math.min(acc, -nec); }
         }
         if (ctl.aFija != null) acc = Math.min(acc, ctl.aFija);
-        acc = lim(acc, -aLim * (d.goma ?? 1), a.din.acel); if (d.pedales) acc = lim(d.pedales(t, a.v, acc, 99), -aLim, a.din.acel);      // lo conduce una persona (conduce.js)
+        acc = lim(acc, -aLim * (d.goma ?? 1) * (d.din ? d.din.fr : 1), a.din.acel); if (d.pedales) acc = lim(d.pedales(t, a.v, acc, 99), -aLim, a.din.acel);      // lo conduce una persona (conduce.js)
         if (a.fre || g.frenado) acc = pasoEstado(a, acc, g, t, k, una, aLim);      // la cuesta, el motor, los frenos calientes y la grava
         if (a.v <= 0 && acc < 0) acc = 0;
       }
@@ -1099,7 +1099,7 @@ export function simulaTramo(esc, variante, desf = {}) {
           const R = g.reservado, dentroR = a.u >= R.u0 && a.u <= R.u1 && !g.enPasoReservado(a.u) && Math.abs(a.der - (g.lat0 + (g.N - R.carril + 0.5) * g.w)) < g.w / 2 - 0.3 && a.v > 1.4;
           a.tRes = dentroR ? (a.tRes || 0) + DT : 0; una(t, a, 'porReservado', a.tRes > 1);
         }
-        una(t, a, 'exceso', a.v * 3.6 > g.vmax * 1.03 + 1 || (!!g.arcenMotos && a.d.tipo === 'moto' && a.dir > 0 && a.der > g.bordeDer(a.u, 1) && a.v * 3.6 > 32), { kmh: Math.round(a.v * 3.6) });
+        una(t, a, 'exceso', a.v * 3.6 > Math.min(g.vmax, a.d.vMax ?? 1e9) * 1.03 + 1 || (!!g.arcenMotos && a.d.tipo === 'moto' && a.dir > 0 && a.der > g.bordeDer(a.u, 1) && a.v * 3.6 > 32), { kmh: Math.round(a.v * 3.6) });
         if (a.v > 0.5) a.movido = true;
         una(t, a, 'para', a.movido && a.v < 0.05 && a.acc <= 0 && !a.atras);
       }
