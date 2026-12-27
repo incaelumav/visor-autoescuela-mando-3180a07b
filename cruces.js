@@ -20,7 +20,7 @@
 //    tengan verde o preferencia (art. 69); ellos pueden pasar en rojo o sin prioridad, pero muy despacio y solo cuando
 //    los demás se han parado o les dejan (art. 67.2). Sin señales (urgencia: false) son un vehículo más. Quien va a pie
 //    no baja a la calzada mientras se acerca uno (art. 122.5).
-import { DT, TIPOS, velCalle, avisaConTiempo, pos, rects, preparaRemolque, remolque, esquinas, solapan } from './sim.js?v=85cd2dcccf';
+import { DT, TIPOS, velCalle, avisaConTiempo, pos, rects, preparaRemolque, remolque, esquinas, solapan } from './sim.js?v=9329d656f8';
 
 const hyp = Math.hypot;
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
@@ -809,7 +809,7 @@ export function simulaCruce(esc, variante, desf = {}) {
       const r = a.ru, d = a.d, prio = urg(a);
       let vd = 99;
       for (let q = 0; q <= 40; q += 2) vd = Math.min(vd, Math.sqrt(vlim(a, a.s + q) ** 2 + 2 * b * q));
-      let dStop = 1e9;
+      const vTraza = vd; let dStop = 1e9;
       const para = (sp) => { if (a.s <= sp + 0.3) { dStop = Math.min(dStop, sp - a.s); vd = Math.min(vd, Math.sqrt(2 * 1.5 * Math.max(0, sp - a.s)) + 0.3); } };
       a.espera = false; a.ret = null;
       const enLinea = a.s <= a.sStop + 0.3;
@@ -974,6 +974,7 @@ export function simulaCruce(esc, variante, desf = {}) {
         if (dStop < 0.15) a.a = -Math.min(3, a.v / DT);
         else { const nec = a.v * a.v / (2 * dStop); if (nec > 1.0) a.a = Math.max(-6.5, Math.min(a.a, -nec)); }
       }
+      if (d.pedales) a.a = d.pedales(t, a.v, a.a, vTraza);      // lo conduce una persona (conduce.js): el recorrido es el suyo; el gas y el freno, de quien conduce
       const s1 = a.s; a.v = Math.max(0, a.v + a.a * DT); a.s += a.v * DT;
       // sucesos
       const una = (n, cond, ex) => { if (cond && !a.ev[n]) { a.ev[n] = 1; evento(t, n, a, ex); } };

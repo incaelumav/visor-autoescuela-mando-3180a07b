@@ -39,13 +39,16 @@
 // con las geometrías compartidas entre todos los vehículos del mismo tipo.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { TIPOS, VISION } from './sim.js?v=85cd2dcccf';
-import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=85cd2dcccf';
-import { conNiveles, pideSimple, numeros, suelta } from './niveles.js?v=85cd2dcccf';
-import { TIPOS_REMOLQUES } from './tipos_remolques.js?v=85cd2dcccf';
-import { creaTranvia } from './tranvia.js?v=85cd2dcccf';
-import { esDeAutopista, creaDeAutopista } from './vehiculos_autopista.js?v=85cd2dcccf';      // quitanieves, conservación y transporte especial
-import { creaConRemolque, esConRemolque, ponNocheRemolques } from './vehiculos_remolques.js?v=85cd2dcccf';
+import { TIPOS, VISION } from './sim.js?v=9329d656f8';
+import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=9329d656f8';
+import { UNOCHE, TAU, clamp, suave, quieta, sinRayo, QID, ABAJO, EJE_Y, BL, _f1, _f2, _f3, _f4, _f5, _fq, AC, geoEsf, geoCapsula, geoCajaRed, matrizDe, Pieza, fig, matFig, mallaFig, mechon, cap, eli, campo, piel, entre, geoHuesos, mallaHuesos, hueso } from './figuras_base.js?v=9329d656f8';
+import { HOM, HU, ASPECTOS, ADULTOS, turno, aspectoDe, adivina, personaje, creaPersona, tronco, planta, alcanza, alCuerpo, piernaPlana, posa, hazBrazos, HUECO, EJE_Z, llevaEnLaMano, plano, _q1, _q2, _m1 } from './gente.js?v=9329d656f8';      // las personas
+import { andarin, jinete, sacaBrazo } from './andares.js?v=9329d656f8';      // cómo se mueven
+import { conNiveles, pideSimple, numeros, suelta } from './niveles.js?v=9329d656f8';
+import { TIPOS_REMOLQUES } from './tipos_remolques.js?v=9329d656f8';
+import { creaTranvia } from './tranvia.js?v=9329d656f8';
+import { esDeAutopista, creaDeAutopista } from './vehiculos_autopista.js?v=9329d656f8';      // quitanieves, conservación y transporte especial
+import { creaConRemolque, esConRemolque, ponNocheRemolques } from './vehiculos_remolques.js?v=9329d656f8';
 
 const RAD = Math.PI / 180, DL = THREE.DoubleSide;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -128,7 +131,7 @@ function texHalo() {
 let NOCHE = 1, BRUMA = 0;
 // haces volumétricos: casi nada a pleno sol, sutiles de noche y marcados con niebla
 const fVol = () => 0.008 + 0.06 * NOCHE + BRUMA * (0.07 + 0.13 * NOCHE);
-const UVOL = { value: 0.068 }, UNOCHE = { value: 1 };
+const UVOL = { value: 0.068 };
 const fHalo = tl => TL[tl].dia + (1 - TL[tl].dia) * NOCHE, fHaz = () => 0.04 + 0.96 * NOCHE;
 const matHalo = tl => mat('halo' + tl, () => {
   const m = new THREE.SpriteMaterial({ map: texHalo(), color: TL[tl].halo, transparent: true, opacity: TL[tl].op * fHalo(tl), blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
@@ -1772,239 +1775,8 @@ function monta(pl, color) {
 // Personas y animales se esculpen por código (campo) y llevan huesos: una sola piel que se dobla (mallaHuesos).
 // Cada figura son pocas mallas con las geometrías compartidas entre todas las de su misma variante; un solo material por color
 // (el acabado —mate, piel, metal— va apuntado vértice a vértice).
-const TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
-const suave = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
-const quieta = o => { o.matrixAutoUpdate = false; o.updateMatrix(); return o; };
-const sinRayo = o => { o.raycast = () => {}; return o; };
-const QID = new THREE.Quaternion(), ABAJO = V3(0, -1, 0), EJE_Y = V3(0, 1, 0), BL = [1, 1, 1];
-const _f1 = V3(0, 0, 0), _f2 = V3(0, 0, 0), _f3 = V3(0, 0, 0), _f4 = V3(0, 0, 0), _f5 = V3(0, 0, 0), _fq = new THREE.Quaternion();
 TL.azul = { c: [0.3, 0.55, 2.4], halo: 0x2f6bff, op: 1, dia: 0.9 };        // V-1: destellos azules
 TL.rotativo = { c: rgb(0xffa000, 1.8), halo: 0xff9800, op: 1, dia: 0.9 };  // V-2: rotativo ámbar
-
-// ---------- Volúmenes redondeados que se funden en una malla ----------
-// Acabado de cada pieza: [cuánto la tiñe el color de la figura (0 o 1), rugosidad, metal]
-const AC = {
-  mate: [0, 0.82, 0], piel: [0, 0.6, 0], tela: [0, 0.92, 0], telaT: [1, 0.9, 0], cuero: [0, 0.5, 0], pelo: [0, 0.78, 0], lana: [0, 1, 0],
-  goma: [0, 0.93, 0], plast: [0, 0.48, 0], plastT: [1, 0.45, 0], metal: [0, 0.34, 1], cromo: [0, 0.12, 1], hierro: [0, 0.6, 0.7],
-  laca: [0, 0.28, 0.1], lacaT: [1, 0.28, 0.15], visera: [0, 0.06, 0.5], hueso: [0, 0.65, 0],
-};
-const _geoEsf = {};
-const geoEsf = fina => _geoEsf[fina ? 1 : 0] || (_geoEsf[fina ? 1 : 0] = fina ? new THREE.SphereGeometry(1, 18, 12) : new THREE.SphereGeometry(1, 10, 7));
-// Cápsula a lo largo de −Y: de (0, 0, 0), con radio ra, a (0, −L, 0), con radio rb. Las tapas redondas tapan las articulaciones.
-function geoCapsula(L, ra, rb, lados) {
-  const p = [], n = 3;
-  for (let i = 0; i <= n; i++) { const t = -Math.PI / 2 + i / n * Math.PI / 2; p.push(new THREE.Vector2(Math.max(1e-4, rb * Math.cos(t)), -L + rb * Math.sin(t))); }
-  for (let i = 0; i <= n; i++) { const t = i / n * Math.PI / 2; p.push(new THREE.Vector2(Math.max(1e-4, ra * Math.cos(t)), ra * Math.sin(t))); }
-  return new THREE.LatheGeometry(p, lados);
-}
-// Caja de cantos redondos (radio r), centrada. n (impar): cortes por cara; con 3 el canto es un chaflán suavizado, con 5 se redondea de verdad.
-function geoCajaRed(sx, sy, sz, r, n = 3) {
-  if (n < 2) return new THREE.BoxGeometry(sx, sy, sz);      // piezas menudas: caja sencilla
-  const g = new THREE.BoxGeometry(2, 2, 2, n, n, n), P = g.attributes.position, N = g.attributes.normal, c = 1 / n, v = new THREE.Vector3();
-  r = Math.min(r, sx / 2, sy / 2, sz / 2);
-  const ix = sx / 2 - r, iy = sy / 2 - r, iz = sz / 2 - r, t = a => Math.sign(a) * Math.max(0, (Math.abs(a) - c) / (1 - c));
-  for (let i = 0; i < P.count; i++) {
-    const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
-    v.set(t(x), t(y), t(z)).normalize();
-    P.setXYZ(i, Math.sign(x) * ix + v.x * r, Math.sign(y) * iy + v.y * r, Math.sign(z) * iz + v.z * r); N.setXYZ(i, v.x, v.y, v.z);
-  }
-  return g;
-}
-const matrizDe = (c, s, giro) => new THREE.Matrix4().compose(V3(c[0], c[1], c[2]), giro ? new THREE.Quaternion().setFromEuler(new THREE.Euler(giro[0], giro[1], giro[2])) : QID, s ? V3(s[0], s[1], s[2]) : V3(1, 1, 1));
-class Pieza {
-  constructor() { this.l = []; }
-  pon(geo, matriz, color, ac) { this.l.push({ geo, matriz: matriz || new THREE.Matrix4(), color: rgb(color), ac: ac || AC.mate }); return this; }
-  // elipsoide: centro, semiejes y, si hace falta, giro [x, y, z] en radianes
-  esfera(color, ac, c, s, giro, fina) { return this.pon(geoEsf(fina), matrizDe(c, typeof s === 'number' ? [s, s, s] : s, giro), color, ac); }
-  // trozo de arriba de un elipsoide (hasta el ángulo "hasta" desde el polo), con el polo echado hacia atrás "incl" radianes
-  casquete(color, ac, c, s, incl, hasta) { return this.pon(new THREE.SphereGeometry(1, 14, 7, 0, TAU, 0, hasta), matrizDe(c, s).multiply(new THREE.Matrix4().makeRotationZ(incl)), color, ac); }
-  // cápsula de a a b con radios ra y rb; aplasta: factor de su grosor a lo ancho (eje Z de la figura, si la cápsula va en el plano XY)
-  capsula(color, ac, a, b, ra, rb = ra, lados = 10, aplasta = 1) {
-    const A = V3(a[0], a[1], a[2]), d = V3(b[0], b[1], b[2]).sub(A), L = d.length();
-    const m = new THREE.Matrix4().compose(A, new THREE.Quaternion().setFromUnitVectors(ABAJO, d.normalize()), V3(1, 1, aplasta));
-    return this.pon(geoCapsula(L, ra, rb, lados), m, color, ac);
-  }
-  // cilindro recto con tapas, de a a b
-  tubo(color, ac, a, b, r, lados = 8) {
-    const A = V3(a[0], a[1], a[2]), d = V3(b[0], b[1], b[2]).sub(A), L = d.length();
-    const m = new THREE.Matrix4().compose(A.addScaledVector(d, 0.5), new THREE.Quaternion().setFromUnitVectors(EJE_Y, d.clone().normalize()), V3(r, L, r));
-    return this.pon(new THREE.CylinderGeometry(1, 1, 1, lados), m, color, ac);
-  }
-  caja(color, ac, c, t, r, giro, n = 3) { return this.pon(geoCajaRed(t[0], t[1], t[2], r, n), matrizDe(c, null, giro), color, ac); }
-  // aro en el plano XY (eje Z): R radio del aro, r radio del tubo
-  toro(color, ac, c, R, r, giro, lados = 8, arco = 28, ang = TAU) { return this.pon(new THREE.TorusGeometry(R, r, lados, arco, ang), matrizDe(c, null, giro), color, ac); }
-  // perfil [[radio, altura], ...] de abajo arriba, girado alrededor de Y
-  torno(color, ac, perfil, matriz, lados = 16) { return this.pon(new THREE.LatheGeometry(perfil.map(p => new THREE.Vector2(p[0], p[1])), lados), matriz, color, ac); }
-  // una geometría ya fundida (con sus colores y acabados); tinte: color fijo para lo que iba teñido
-  hecha(geo, matriz, tinte) { this.l.push({ geo, matriz: matriz || new THREE.Matrix4(), hecha: true, tinte: tinte == null ? null : rgb(tinte) }); return this; }
-  // previa: matriz que se aplica a todo antes de fundir
-  cierra(previa) {
-    let n = 0;
-    for (const p of this.l) n += p.geo.index ? p.geo.index.count : p.geo.attributes.position.count;
-    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), fg = new Float32Array(n * 3);
-    const v = new THREE.Vector3(), nm = new THREE.Matrix3(), M = new THREE.Matrix4();
-    let k = 0;
-    for (const p of this.l) {
-      const g = p.geo, P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, F = g.attributes.fig, ix = g.index, num = ix ? ix.count : P.count;
-      if (previa) M.multiplyMatrices(previa, p.matriz); else M.copy(p.matriz);
-      nm.getNormalMatrix(M);
-      const inv = M.determinant() < 0;      // pieza en espejo: se cambia el sentido de los triángulos
-      for (let i = 0; i < num; i++, k += 3) {
-        const r = i % 3, ii = inv && r ? i - r + (3 - r) : i, j = ix ? ix.getX(ii) : ii;
-        v.fromBufferAttribute(P, j).applyMatrix4(M); pos[k] = v.x; pos[k + 1] = v.y; pos[k + 2] = v.z;
-        v.fromBufferAttribute(N, j).applyMatrix3(nm).normalize(); nor[k] = v.x; nor[k + 1] = v.y; nor[k + 2] = v.z;
-        if (p.hecha) {
-          const t = F.getX(j), q = p.tinte && t > 0 ? p.tinte : BL;
-          col[k] = C.getX(j) * q[0]; col[k + 1] = C.getY(j) * q[1]; col[k + 2] = C.getZ(j) * q[2];
-          fg[k] = q === BL ? t : 0; fg[k + 1] = F.getY(j); fg[k + 2] = F.getZ(j);
-        } else { col[k] = p.color[0]; col[k + 1] = p.color[1]; col[k + 2] = p.color[2]; fg[k] = p.ac[0]; fg[k + 1] = p.ac[1]; fg[k + 2] = p.ac[2]; }
-      }
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    geo.setAttribute('fig', new THREE.BufferAttribute(fg, 3));
-    geo.computeBoundingBox(); geo.computeBoundingSphere();
-    return geo;
-  }
-}
-const FIG = {};      // geometrías ya fundidas, por clave
-const fig = (clave, crea) => FIG[clave] || (FIG[clave] = crea());
-// Material de las figuras: el color de cada vértice, teñido donde toque con el color de la figura, y su acabado (rugosidad y metal)
-// piel: true → para las mallas con huesos (el mismo aspecto; va aparte para que three.js no recompile al alternar).
-// La tela lleva trama y arrugas finas, la lana y el pelo su relieve: ruido sacado de la posición en reposo, sin texturas; de lejos se funde.
-// PRENDA: cremalleras, botones, bolsillos, costuras y gastado de cada ropa se dibujan con cuentas sobre la postura en reposo, sin texturas ni triángulos.
-const PRENDA = { sudadera: 1, camisa: 2, camiseta: 3, chaqueta: 4, vaquero: 5, pantalon: 6, maillot: 7, cuero: 8, rayas: 9 }, conPrenda = (ac, p) => [ac[0] + 2 * (PRENDA[p] || 0), ac[1], ac[2]];
-const GLSL_PRENDA = `
-float ln(float d, float w, float px) { return (1.0 - smoothstep(w, w + max(px, 0.0008), abs(d))) * clamp(w * 2.6 / px, 0.0, 1.0); }
-float seg(vec2 p, vec2 a, vec2 b) { vec2 u = p - a, v = b - a; return length(u - v * clamp(dot(u, v) / dot(v, v), 0.0, 1.0)); }
-float marco(vec2 p, vec2 c, vec2 h) { vec2 q = abs(p - c) - h; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0); }
-void prenda(float n, vec3 p, float px, inout vec3 col, inout float alto) {
-  float az = abs(p.z), t = (az - 0.178) * 0.435 - (p.y - 0.478) * 0.9004, mg = step(0.186, az) * step(p.y, 0.5), del = step(0.0, p.x), cu = (1.0 - mg), o = 0.0, cl = 0.0; vec3 base = col;
-  if (n < 5.0 || n > 6.5) { col *= 1.0 - 0.3 * cu * smoothstep(0.03, 0.0, abs(az - 0.172)) * smoothstep(0.42, 0.34, p.y) * smoothstep(0.1, 0.2, p.y); col *= 0.9 + 0.1 * smoothstep(-0.08, 0.12, p.y); }
-  if (n < 1.5) {
-    float rib = max(cu * smoothstep(-0.03, -0.034, p.y), mg * smoothstep(0.478, 0.482, t)); float r = sin((mg > 0.5 ? atan(p.x, az - 0.178 - t * 0.435) * 26.0 : (az + p.x * 0.6) * 520.0)); col *= 1.0 - rib * (0.12 + 0.1 * r * smoothstep(0.004, 0.0015, px)); alto += rib * 0.0008 * r;
-    o = max(del * cu * ln(p.z, 0.0035, px) * step(p.y, 0.53), del * cu * ln(seg(vec2(az, p.y), vec2(0.06, 0.115), vec2(0.105, -0.005)), 0.0022, px)); o = max(o, 0.6 * cu * ln(p.y + 0.032, 0.0015, px));
-    cl = del * cu * ln(p.z - 0.034 - 0.006 * sin(p.y * 30.0), 0.0018, px) * step(0.36, p.y) * step(p.y, 0.5) + del * cu * ln(p.z + 0.036 - 0.005 * sin(p.y * 26.0), 0.0018, px) * step(0.33, p.y) * step(p.y, 0.5);
-  } else if (n < 2.5) {
-    o = 0.55 * del * cu * max(ln(p.z - 0.0165, 0.001, px), ln(p.z + 0.0165, 0.001, px)); o = max(o, 0.6 * del * cu * ln(marco(vec2(p.z, p.y), vec2(-0.078, 0.33), vec2(0.036, 0.042)), 0.0012, px)); o = max(o, 0.5 * mg * ln(t - 0.475, 0.0014, px));
-    float b = fract((p.y + 0.03) / 0.082) - 0.5; cl = del * cu * (1.0 - smoothstep(0.0042, 0.0042 + max(px, 0.001), length(vec2(p.z, b * 0.082)))) * clamp(0.012 / px, 0.0, 1.0) * step(p.y, 0.53); col *= 1.0 + 0.09 * sin(p.z * 700.0) * smoothstep(0.004, 0.0015, px);
-  } else if (n < 3.5 || n > 8.5) {
-    o = 0.45 * max(cu * ln(p.y + 0.055, 0.001, px), mg * ln(t - 0.168, 0.001, px)); if (n > 8.5) { float f = smoothstep(0.012, 0.012 + max(px, 0.001), abs(fract(p.y / 0.058) - 0.5) * 0.058 + 0.0) ; col = mix(col, vec3(0.74, 0.73, 0.7), (1.0 - f) * step(p.y, 0.44) * step(-0.02, p.y)); }
-  } else if (n < 4.5) {
-    float w = mix(0.02, 0.062, smoothstep(-0.05, 0.5, p.y)), en = del * cu * (1.0 - smoothstep(w, w + max(px, 0.0012), az)); vec3 den = vec3(0.5, 0.5, 0.48) * (0.93 + 0.07 * sin(p.y * 60.0 + p.z * 40.0)); col = mix(col, den * (0.62 + 0.38 * smoothstep(w, w - 0.02, az)), en); alto -= en * 0.004;
-    o = del * cu * max(ln(az - w - 0.002, 0.003, px), 0.7 * ln(seg(vec2(az, p.y), vec2(w + 0.004, 0.4), vec2(w + 0.05, 0.47)), 0.0016, px)); o = max(o, del * cu * ln(seg(vec2(az, p.y), vec2(0.075, 0.09), vec2(0.128, 0.075)), 0.0028, px)); o = max(o, 0.6 * mg * ln(t - 0.485, 0.0015, px)); o = max(o, 0.4 * cu * (1.0 - del) * ln(p.z, 0.001, px));
-  } else if (n < 6.5) {
-    float zc = az - 0.088, vq = step(n, 5.5); if (vq > 0.5) { float g = del * exp(-zc * zc / 0.0012) * (0.75 * exp(-pow((p.y + 0.22) / 0.13, 2.0)) + 0.45 * exp(-pow((p.y + 0.44) / 0.09, 2.0))); col = mix(col, col * 1.9 + 0.035, g); col *= 0.94 + 0.12 * sin((p.x + p.z) * 900.0) * smoothstep(0.003, 0.001, px); }
-    float lat = step(0.12, az) + step(p.y, -0.12) * step(0.0, zc); o = 0.55 * clamp(lat, 0.0, 1.0) * ln(p.x - 0.004, 0.0012, px); o = max(o, del * 0.6 * ln(length(vec2(az - 0.15, p.y - 0.07)) - 0.075, 0.0016, px) * step(p.y, 0.062)); o = max(o, del * 0.5 * ln(p.z - 0.018, 0.0012, px) * step(-0.07, p.y)); o = max(o, 0.6 * ln(p.z, 0.0012, px) * step(-0.1, p.y));
-    o = max(o, (1.0 - del) * 0.6 * ln(marco(vec2(az, p.y), vec2(0.078, -0.045), vec2(0.036, 0.042)), 0.0014, px)); if (vq < 0.5) o = max(o, 0.35 * del * ln(zc, 0.0012, px) * step(p.y, -0.08)); o = max(o, 0.6 * ln(p.y + 0.8, 0.0014, px));
-    float ci = smoothstep(0.045, 0.047, p.y); col = mix(col, vec3(0.035, 0.018, 0.009), ci); col = mix(col, vec3(0.55), ci * del * (1.0 - smoothstep(0.019, 0.02, max(az, abs(p.y - 0.064) * 1.2)))); o *= 1.0 - ci;
-  } else if (n < 7.5) {
-    float pa = cu * smoothstep(0.112, 0.112 + max(px, 0.001), az - 0.03 * p.y) * step(p.y, 0.36) + mg * smoothstep(0.158, 0.16, t); col = mix(col, vec3(0.012, 0.013, 0.016), clamp(pa, 0.0, 1.0)); o = del * cu * ln(p.z, 0.002, px) * step(p.y, 0.55); o = max(o, 0.7 * (1.0 - del) * cu * step(-0.03, p.y) * step(p.y, 0.1) * max(max(ln(p.y - 0.098, 0.002, px), ln(az - 0.045, 0.0015, px)), 0.0));
-    cl = cu * (1.0 - del) * ln(p.y + 0.042, 0.005, px); cl = max(cl, cu * del * ln(p.y - 0.33, 0.009, px));
-  } else {
-    float ho = mg * smoothstep(0.1, 0.098, t); col *= 1.0 + 0.9 * ho; o = max(del * cu * ln(p.z - 0.012, 0.003, px), 0.8 * cu * ln(p.y - 0.36 - 0.05 * az, 0.0018, px)); o = max(o, mg * max(ln(t - 0.1, 0.0018, px), ln(t - 0.24, 0.0016, px))); cl = mg * ln(t - 0.17, 0.011, px) * 0.9; cl = max(cl, 0.8 * cu * ln(p.y - 0.3, 0.007, px) * step(0.05, az));
-  }
-  col = mix(col, base * 0.22, o * 0.85); col = mix(col, vec3(0.72), cl); alto -= 0.0025 * o * smoothstep(0.006, 0.002, px);
-}`;
-const matFig = (color, piel, cara, tras) => mat((tras ? 'tras:' : '') + (cara ? 'cara:' + cara.clave + ':' : piel ? 'figP' : 'fig') + color, () => {
-  const tinte = new THREE.Color(color), lienzo = cara ? pintaCara(cara) : null;
-  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.8, metalness: 0 });
-  m.onBeforeCompile = sh => {
-    sh.uniforms.uTinte = { value: tinte }; if (lienzo) sh.uniforms.uCara = { value: lienzo };
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 fig;\nvarying vec3 vFig;\nvarying vec3 vFp;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vFig = fig; vFp = position;');
-    sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>
-varying vec3 vFig; varying vec3 vFp;
-uniform vec3 uTinte;
-float fgH(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-float fgN(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(mix(fgH(i), fgH(i + vec3(1,0,0)), f.x), mix(fgH(i + vec3(0,1,0)), fgH(i + vec3(1,1,0)), f.x), f.y), mix(mix(fgH(i + vec3(0,0,1)), fgH(i + vec3(1,0,1)), f.x), mix(fgH(i + vec3(0,1,1)), fgH(i + vec3(1,1,1)), f.x), f.y), f.z); }
-float fgAlto = 0.0, fgOjo = 0.0;` + (lienzo ? 'uniform sampler2D uCara;' : '') + GLSL_PRENDA)
-      .replace('#include <color_fragment>', `#include <color_fragment>
-  float fPr = floor(vFig.x * 0.5 + 0.01); diffuseColor.rgb *= mix(vec3(1.0), uTinte, vFig.x - 2.0 * fPr);
-  { float px = length(fwidth(vFp)), r = vFig.y;
-    if (r > 0.96) { float c = 1.0 - smoothstep(0.004, 0.03, px); fgAlto = c * (0.011 * fgN(vFp * 34.0) + 0.0022 * fgN(vFp * 85.0)); diffuseColor.rgb *= 0.72 + 0.42 * mix(0.5, fgN(vFp * 34.0), c); }
-    else if (r > 0.87) { float c = 1.0 - smoothstep(0.002, 0.016, px); fgAlto = c * 0.0034 * fgN(vFp * vec3(17.0, 30.0, 17.0)); diffuseColor.rgb *= 1.0 + 0.16 * (1.0 - smoothstep(0.0006, 0.004, px)) * (fgN(vFp * 520.0) - 0.5) + 0.1 * (fgN(vFp * 9.0) - 0.5); }
-    else if (r > 0.75 && r < 0.8) { float c = 1.0 - smoothstep(0.001, 0.01, px); diffuseColor.rgb *= 0.66 + 0.46 * mix(0.5, fgN(vFp * vec3(60.0, 22.0, 190.0)), c) + 0.24 * mix(0.5, fgN(vFp * vec3(150.0, 30.0, 520.0)), 1.0 - smoothstep(0.0008, 0.004, px)); fgAlto = c * 0.0012 * fgN(vFp * vec3(60.0, 22.0, 190.0)); }
-    if (fPr > 0.5) prenda(fPr, vFp, px, diffuseColor.rgb, fgAlto);
-  }` + (lienzo ? GLSL_CARA : ''))
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(min(1.0, vFig.y), 0.12, fgOjo);')
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n  metalnessFactor = vFig.z;')
-      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-  if (vFig.y > 0.75) { vec3 sx = dFdx(vViewPosition), sy = dFdy(vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1); vec3 gr = sign(dt) * (dFdx(fgAlto) * r1 + dFdy(fgAlto) * r2); normal = normalize(max(abs(dt), 1e-9) * normal + gr); }`)
-      // La piel no es una pared: la luz entra y sale por otro lado, así que la parte en sombra se aclara y el borde de la sombra se funde. Solo multiplica
-      // la luz que hay (de noche no brilla sola).
-      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-  if (vFig.y > 0.57 && vFig.y < 0.63 && vFig.z < 0.05) {
-    reflectedLight.indirectDiffuse *= vec3(1.4, 1.45, 1.5);
-#if NUM_DIR_LIGHTS > 0
-    { float w = dot(normal, directionalLights[0].direction); reflectedLight.directDiffuse += BRDF_Lambert(diffuseColor.rgb) * directionalLights[0].color * vec3(1.0, 0.82, 0.72) * 0.6 * max(0.0, (max(0.0, w + 0.45) / 1.45 - max(0.0, w))); }
-#endif
-  }`);
-  };
-  // tras: quien va sentado detrás de una luna tintada. Lo que el cristal se come se le devuelve aquí, y de noche le llega algo de la luz de la calle y del cuadro
-  if (tras) { const antes = m.onBeforeCompile; m.onBeforeCompile = sh => { antes(sh); sh.uniforms.uNoche = UNOCHE; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNoche;').replace('#include <opaque_fragment>', 'outgoingLight = outgoingLight * 1.45 + diffuseColor.rgb * uNoche * vec3(0.27, 0.23, 0.175) * (0.55 + 0.45 * max(0.0, normal.z));\n#include <opaque_fragment>'); }; }
-  m.customProgramCacheKey = () => (tras ? 'tras' : '') + (lienzo ? 'cara' : 'fig');
-  return m;
-});
-// La cara va pintada en un lienzo por aspecto y proyectada de frente sobre la piel esculpida: ojos, cejas, labios, barba, arrugas y rubor. Los rasgos (mandíbula,
-// nariz, ojos…) cambian de una persona a otra; el esculpido sigue los mismos números.
-const RASGOS = {
-  a0: { j: 1.04, na: 1, oj: 1, la: 1, ce: 1.15, barba: 0.55, iris: 0x4a2f1a }, a1: { j: 0.86, na: 0.86, oj: 1.1, la: 1.3, ce: 0.75, iris: 0x5f7f8c, mujer: 1 }, a2: { j: 0.98, na: 1.1, oj: 0.96, la: 0.9, ce: 1.05, barba: 0.2, iris: 0x4f5a3a },
-  a3: { j: 0.88, na: 0.95, oj: 1.12, la: 1.45, ce: 0.8, iris: 0x2a1910, mujer: 1 }, a4: { j: 1.02, na: 1.15, oj: 0.94, la: 0.85, ce: 1.1, barba: 0.85, edad: 0.65, iris: 0x4a3a28 }, a5: { j: 0.85, na: 0.84, oj: 1.12, la: 1.25, ce: 0.85, iris: 0x3d2a18, mujer: 1 },
-  nino: { j: 0.88, na: 0.7, oj: 1.22, la: 1, ce: 0.6, iris: 0x4a2f1a, nino: 1 }, mayor: { j: 0.98, na: 1.2, oj: 0.9, la: 0.75, ce: 1.05, edad: 1, iris: 0x5a6a72 },
-};
-const rasgosDe = a => RASGOS[a.clave] || RASGOS[a.clave.slice(0, 2)] || RASGOS.a2, CARA = { z: 0.09, y0: -0.125, alto: 0.225 };
-const GLSL_CARA = `
-  if (vFig.y > 0.55 && vFig.y < 0.65) {
-    vec2 q = vec2(vFp.z, vFp.y - 0.135), w = vec2((q.x + 0.09) / 0.18, (q.y + 0.125) / 0.225); float de = smoothstep(0.012, 0.04, vFp.x) * step(0.0, w.y);
-    diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(uCara, w).rgb, de); fgOjo = de * (1.0 - smoothstep(0.8, 1.05, length(vec2((abs(q.x) - 0.031) / 0.0135, (q.y - 0.0015) / 0.0046))));
-  }`;
-function pintaCara(a) {
-  const R = rasgosDe(a), k = 2700, cv = document.createElement('canvas'); cv.width = Math.round(CARA.z * 2 * k); cv.height = Math.round(CARA.alto * k);
-  const c = cv.getContext('2d'), X = z => (z + CARA.z) * k, Y = y => (CARA.y0 + CARA.alto - y) * k, hx = v => '#' + new THREE.Color(v).getHexString(), mz = (p, q, t) => hx(new THREE.Color(p).lerp(new THREE.Color(q), t)), pielC = hx(a.piel), edad = R.edad || 0;
-  let sem = huella(a.clave); const az = () => (sem = Math.imul(sem ^ sem >>> 15, 2246822519) + 0x9e3779b9 >>> 0) / 4294967296;
-  const vel = (x, y, rx, ry, col, al) => { c.save(); c.translate(X(x), Y(y)); c.scale(rx * k, ry * k); const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, col); g.addColorStop(1, col + '00'); c.globalAlpha = al; c.fillStyle = g; c.fillRect(-1, -1, 2, 2); c.restore(); };
-  const curva = (p, an, col, al, cierra) => { c.beginPath(); c.moveTo(X(p[0]), Y(p[1])); for (let i = 2; i < p.length; i += 4) c.quadraticCurveTo(X(p[i]), Y(p[i + 1]), X(p[i + 2]), Y(p[i + 3])); c.globalAlpha = al; if (cierra) { c.fillStyle = col; c.fill(); } else { c.lineWidth = an * k; c.lineCap = 'round'; c.strokeStyle = col; c.stroke(); } c.globalAlpha = 1; };
-  const osc = mz(a.piel, 0x2a0f08, 0.62), rojo = mz(a.piel, 0xa02a20, 0.55), pelo = hx(a.calvo ? 0x9a9894 : new THREE.Color(a.pelo).multiplyScalar(a.pelo === 0x9a7542 ? 0.55 : 0.85));
-  c.fillStyle = pielC; c.fillRect(0, 0, cv.width, cv.height);
-  for (let i = 0; i < 1400; i++) { c.globalAlpha = 0.05 * az(); c.fillStyle = az() < 0.5 ? osc : rojo; const r = (0.0003 + 0.0012 * az()) * k; c.beginPath(); c.arc(az() * cv.width, az() * cv.height, r, 0, 7); c.fill(); } c.globalAlpha = 1;
-  vel(0, 0.075, 0.07, 0.04, '#fff1dc', 0.1); vel(0, -0.03, 0.018, 0.02, rojo, 0.16); vel(0, -0.12, 0.06, 0.03, osc, 0.14); vel(0, -0.047, 0.02, 0.006, osc, 0.16); vel(0, -0.078, 0.02, 0.006, osc, 0.17);
-  for (const s of [-1, 1]) {
-    vel(s * 0.043, -0.032, 0.03, 0.024, rojo, R.nino ? 0.26 : 0.17); vel(s * 0.05, -0.07, 0.024, 0.04, osc, 0.08 + 0.12 * edad); vel(s * 0.03, 0.006, 0.026, 0.015, osc, 0.19); vel(s * 0.016, 0.004, 0.009, 0.013, osc, 0.16); vel(s * 0.031, -0.0115, 0.02, 0.006, osc, 0.14 + 0.25 * edad);
-    vel(s * 0.0075, -0.0425, 0.0048, 0.0032, '#1c0a06', 0.75); vel(s * 0.0165, -0.034, 0.004, 0.009, osc, 0.4);
-    curva([s * 0.017, -0.03, s * 0.027, -0.043, s * 0.0285, -0.058], 0.0016, osc, R.nino ? 0.05 : 0.14 + 0.4 * edad);
-    if (edad) { for (let i = 0; i < 3; i++) curva([s * 0.0495, 0.003 - i * 0.0035, s * 0.057, 0.0035 - i * 0.006, s * 0.064, 0.007 - i * 0.0085], 0.0008, osc, 0.4 * edad); curva([s * 0.019, -0.009, s * 0.031, -0.0155, s * 0.044, -0.008], 0.0009, osc, 0.4 * edad); curva([s * 0.005, 0.017, s * 0.007, 0.023, s * 0.006, 0.03], 0.0009, osc, 0.4 * edad); }
-  }
-  if (edad) for (let i = 0; i < 3; i++) curva([-0.042, 0.042 + i * 0.011, 0, 0.047 + i * 0.012 + (az() - 0.5) * 0.004, 0.042, 0.041 + i * 0.011], 0.0009, osc, 0.38 * edad);
-  // barba: pelos cortos y, debajo, su sombra
-  if (R.barba) {
-    const zona = (z, y) => { const w = Math.abs(z), boca = w < 0.025 && y > -0.074 && y < -0.052 ? 0 : 1, big = y > -0.053 && y < -0.045 && w < 0.03 ? 1 : 0, j = y < -0.05 - 0.4 * Math.max(0, 0.03 - w) + 0.55 * Math.max(0, w - 0.036) && y > -0.116 ? 1 : 0; return Math.max(big, j) * boca; };
-    for (let i = 0; i < 15000 * R.barba + 3000; i++) { const z = (az() - 0.5) * 0.165, y = -0.122 + az() * 0.1; if (!zona(z, y)) continue; c.globalAlpha = 0.16 + 0.42 * R.barba * az(); c.strokeStyle = pelo; c.lineWidth = 1.1; const l = (0.0012 + 0.003 * R.barba * az()) * k; c.beginPath(); c.moveTo(X(z), Y(y)); c.lineTo(X(z) + (z * 14 + az() - 0.5) * l * 0.7, Y(y) + l); c.stroke(); } c.globalAlpha = 1;
-  }
-  // arranque del pelo: la raíz se adivina en la piel, sin un corte seco
-  if (!a.calvo) for (let i = 0; i < 1500; i++) { const z = (az() - 0.5) * 0.15, y = 0.071 + 0.021 * az() - 0.02 * Math.max(0, Math.abs(z) - 0.045) / 0.03; c.globalAlpha = 0.1 + 0.35 * az(); c.strokeStyle = pelo; c.lineWidth = 1.3; c.beginPath(); c.moveTo(X(z), Y(y)); c.lineTo(X(z + (az() - 0.5) * 0.004), Y(y + 0.006)); c.stroke(); } c.globalAlpha = 1;
-  // labios
-  const l = 0.0225 * (R.mujer ? 1.02 : 1) * (R.nino ? 0.85 : 1), g = 0.0052 * R.la, cL = mz(a.piel, R.mujer ? 0x9c2f33 : 0x8e4038, R.mujer ? 0.6 : 0.42), yb = -0.0615;
-  curva([-l, yb, -l * 0.5, yb + g * 0.9, -0.004, yb + g * 1.25, 0, yb + g * 0.85, 0.004, yb + g * 1.25, l * 0.5, yb + g * 0.9, l, yb, 0, yb - 0.002, -l, yb], 0, cL, 0.85, true); curva([-l, yb, 0, yb + 0.001, l, yb, l * 0.55, yb - g * 1.8, 0, yb - g * 1.75, -l * 0.55, yb - g * 1.8, -l, yb], 0, mz(new THREE.Color(cL), 0xffffff, 0.1), 0.85, true);
-  curva([-l * 1.04, yb + 0.0006, -l * 0.4, yb - 0.0012, 0, yb - 0.0002, l * 0.4, yb - 0.0012, l * 1.04, yb + 0.0006], 0.0011, '#3a130f', 0.8); vel(0, yb - g * 0.95, 0.009, 0.0022, '#ffffff', 0.22);
-  // ojos y cejas
-  for (const s of [-1, 1]) {
-    const x = s * 0.031, o = R.oj, w = 0.0148 * Math.min(1.08, o), up = 0.0062 * o, ab = 0.0045 * o, y = 0.0015, P = [x - w, y - 0.0006, x - w * 0.45, y + up * 1.25, x + w * 0.1, y + up, x + w * 0.7, y + up * 0.8, x + w, y - 0.0002, x + w * 0.4, y - ab * 1.3, x, y - ab, x - w * 0.6, y - ab * 0.95, x - w, y - 0.0006];
-    curva(P, 0.0022, osc, 0.45); c.save(); c.beginPath(); c.moveTo(X(P[0]), Y(P[1])); for (let i = 2; i < P.length; i += 4) c.quadraticCurveTo(X(P[i]), Y(P[i + 1]), X(P[i + 2]), Y(P[i + 3])); c.clip();
-    c.fillStyle = '#d9d2ca'; c.fillRect(X(x - 0.02), Y(y + 0.01), 0.04 * k, 0.02 * k); vel(x - s * w, y, 0.004, 0.004, '#b5605a', 0.8);
-    const ir = 0.0063 * (R.nino ? 1.04 : 1), G = c.createRadialGradient(X(x), Y(y + 0.0004), 0, X(x), Y(y + 0.0004), ir * k); G.addColorStop(0, hx(R.iris)); G.addColorStop(0.72, mz(R.iris, 0xffffff, 0.12)); G.addColorStop(0.9, mz(R.iris, 0x000000, 0.6)); G.addColorStop(1, mz(R.iris, 0x000000, 0.8)); c.fillStyle = G; c.beginPath(); c.arc(X(x), Y(y + 0.0004), ir * k, 0, 7); c.fill();
-    c.fillStyle = '#050404'; c.beginPath(); c.arc(X(x), Y(y + 0.0004), 0.0028 * k, 0, 7); c.fill(); c.fillStyle = '#ffffff'; c.globalAlpha = 0.9; c.beginPath(); c.arc(X(x + 0.0019), Y(y + 0.0025), 0.0011 * k, 0, 7); c.fill(); c.globalAlpha = 1;
-    vel(x, y + up * 0.95, w, 0.0038, '#1a0c08', 0.62); c.restore();
-    curva([x - w, y - 0.0006, x - w * 0.45, y + up * 1.25, x + w * 0.1, y + up, x + w * 0.7, y + up * 0.8, x + w, y - 0.0002], R.mujer ? 0.0018 : 0.0012, '#160c09', 0.9); if (R.mujer) curva([x + s * w * 0.8, y + 0.0015, x + s * w, y + 0.002, x + s * w * 1.22, y + 0.0042], 0.0011, '#160c09', 0.8);
-    curva([x - w * 0.95, y + 0.0035, x, y + up * 2.1, x + w * 0.98, y + 0.003], 0.001, osc, 0.55);
-    for (let i = 0; i < 230; i++) { const t = az(), zx = 0.0125 + 0.037 * t, yy = 0.0185 + (R.mujer ? 0.0085 : 0.0055) * Math.sin(Math.min(1, t * 1.35) * 2.2) - 0.0045 * t * t, gr = 0.0042 * R.ce * (1 - 0.72 * t) * (0.55 + 0.45 * Math.min(1, t * 6)); c.globalAlpha = 0.55 + 0.4 * az(); c.strokeStyle = pelo; c.lineWidth = 1.5; const px = X(s * zx), py = Y(yy + (az() - 0.5) * gr * 1.5); c.beginPath(); c.moveTo(px, py); c.lineTo(px + s * 0.0042 * k * (0.5 + t), py - 0.0028 * k * (1 - 1.5 * t)); c.stroke(); } c.globalAlpha = 1;
-  }
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
-}
-const mallaFig = (geo, m, padre, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; if (padre) padre.add(o); return o; };
 
 // ---------- Paso: de lo que avanza la figura, a qué velocidad va ----------
 // Devuelve una función (avance, velocidad?) → { ds: metros desde la última llamada, v: m/s, dt }. Si no se le da la velocidad la
@@ -2022,8 +1794,6 @@ function hazPaso(vTope) {
     return { ds, v, dt };
   };
 }
-// Cuánto se tumba en la curva un vehículo de dos ruedas: del giro de dirección que da el visor (atan(0,62 · L · curvatura)) y la velocidad
-const tumbaDe = (direccion, v, L) => Number.isFinite(direccion) ? clamp(Math.atan(v * v * Math.tan(direccion) / (0.62 * L) / 9.81), -0.6, 0.6) : 0;
 
 // ---------- Luces de las figuras ----------
 const geoLente = tl => fig('lente:' + tl, () => une([{ geo: new THREE.SphereGeometry(1, 12, 8).toNonIndexed(), matriz: new THREE.Matrix4(), color: TL[tl].c }]));
@@ -2145,348 +1915,6 @@ function hazRotativo(padre, base, c, encendido) {
   return { pon, anima };
 }
 
-// ---------- Escultor: volúmenes orgánicos (cuerpos, ropa, animales) ----------
-// Un cuerpo se describe con formas sencillas que se funden unas con otras (campo de distancias) y se saca de ahí una sola piel lisa,
-// con la normal exacta en cada punto. Formas: { t: 'c', a, b, ra, rb } cápsula cónica; { t: 'e', c, r, g } elipsoide (g: giro en Z).
-// k: cuánto se funde con lo anterior (m); resta: true quita en vez de poner; esc: [x, y, z] achata una cápsula alrededor de su centro.
-const cap = (a, b, ra, rb = ra, k = 0.03, esc) => ({ t: 'c', a, b, ra, rb, k, esc }), eli = (c, r, k = 0.03, g = 0) => ({ t: 'e', c, r, k, g });
-function campo(formas, extra) {
-  const F = formas.map(f => {
-    if (f.t === 'e') {
-      const [cx, cy, cz] = f.c, [rx, ry, rz] = f.r, co = Math.cos(f.g || 0), se = Math.sin(f.g || 0);
-      return { k: f.k, resta: f.resta, d: (x, y, z) => {
-        x -= cx; y -= cy; z -= cz; const X = (x * co + y * se) / rx, Y = (-x * se + y * co) / ry, Z = z / rz, k0 = Math.sqrt(X * X + Y * Y + Z * Z);
-        if (k0 < 1e-4) return -Math.min(rx, ry, rz);
-        const a = X / rx, b = Y / ry, c = Z / rz; return k0 * (k0 - 1) / Math.sqrt(a * a + b * b + c * c);
-      } };
-    }
-    const e = f.esc || [1, 1, 1], m = f.a.map((v, i) => (v + f.b[i]) / 2), A = f.a.map((v, i) => (v - m[i]) / e[i]), B = f.b.map((v, i) => (v - m[i]) / e[i]), D = B.map((v, i) => v - A[i]), l2 = D[0] * D[0] + D[1] * D[1] + D[2] * D[2] || 1e-9, me = Math.min(...e);
-    return { k: f.k, resta: f.resta, d: (x, y, z) => {
-      x = (x - m[0]) / e[0] - A[0]; y = (y - m[1]) / e[1] - A[1]; z = (z - m[2]) / e[2] - A[2];
-      const t = Math.min(1, Math.max(0, (x * D[0] + y * D[1] + z * D[2]) / l2)); x -= D[0] * t; y -= D[1] * t; z -= D[2] * t;
-      return (Math.sqrt(x * x + y * y + z * z) - f.ra - (f.rb - f.ra) * t) * me;
-    } };
-  });
-  return (x, y, z) => {
-    let d = 1e3;
-    for (const f of F) {
-      const e = f.resta ? -f.d(x, y, z) : f.d(x, y, z), k = f.k;
-      if (f.resta) { const h = Math.max(k - Math.abs(d - e), 0) / k; d = Math.max(d, e) + h * h * k / 4; }
-      else { const h = Math.max(k - Math.abs(d - e), 0) / k; d = Math.min(d, e) - h * h * k / 4; }
-    }
-    return extra ? extra(d, x, y, z) : d;
-  };
-}
-// Piel de un campo f dentro de la caja [x0, y0, z0, x1, y1, z1], con celdas de h metros → geometría con índice
-function piel(f, caja, h) {
-  const [x0, y0, z0] = caja, n = [0, 1, 2].map(i => Math.ceil((caja[i + 3] - caja[i]) / h) + 1), [nx, ny, nz] = n, V = new Float32Array(nx * ny * nz), B = 4, en = (i, j, k) => (k * ny + j) * nx + i;
-  for (let k = 0; k < nz; k += B) for (let j = 0; j < ny; j += B) for (let i = 0; i < nx; i += B) {      // por bloques: los que quedan lejos de la piel no se calculan punto a punto
-    const d = f(x0 + (i + 1.5) * h, y0 + (j + 1.5) * h, z0 + (k + 1.5) * h), lejos = Math.abs(d) > h * 6.5;
-    for (let c = k; c < Math.min(nz, k + B); c++) for (let b = j; b < Math.min(ny, j + B); b++) for (let a = i; a < Math.min(nx, i + B); a++) V[en(a, b, c)] = lejos ? d : f(x0 + a * h, y0 + b * h, z0 + c * h);
-  }
-  const idx = new Int32Array(nx * ny * nz).fill(-1), pos = [], nor = [], tri = [], e = h * 0.25;
-  const AR = []; for (let a = 0; a < 8; a++) for (const b of [1, 2, 4]) if (!(a & b)) AR.push([a, a | b]);
-  for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
-    const v = []; let neg = 0; for (let c = 0; c < 8; c++) { const w = V[en(i + (c & 1), j + (c >> 1 & 1), k + (c >> 2 & 1))]; v.push(w); if (w < 0) neg++; }
-    if (!neg || neg === 8) continue;
-    let sx = 0, sy = 0, sz = 0, m = 0;
-    for (const [a, b] of AR) { if ((v[a] < 0) === (v[b] < 0)) continue; const t = v[a] / (v[a] - v[b]); sx += (a & 1) + ((b & 1) - (a & 1)) * t; sy += (a >> 1 & 1) + ((b >> 1 & 1) - (a >> 1 & 1)) * t; sz += (a >> 2 & 1) + ((b >> 2 & 1) - (a >> 2 & 1)) * t; m++; }
-    let x = x0 + (i + sx / m) * h, y = y0 + (j + sy / m) * h, z = z0 + (k + sz / m) * h, gx, gy, gz;
-    for (let r = 0; r < 2; r++) {      // se arrima a la piel de verdad y se apunta la normal
-      gx = f(x + e, y, z) - f(x - e, y, z); gy = f(x, y + e, z) - f(x, y - e, z); gz = f(x, y, z + e) - f(x, y, z - e); const l = Math.hypot(gx, gy, gz) || 1; gx /= l; gy /= l; gz /= l;
-      if (r) break; const d = Math.max(-h * 0.6, Math.min(h * 0.6, f(x, y, z) / Math.max(0.3, l / (2 * e)))); x -= gx * d; y -= gy * d; z -= gz * d;
-    }
-    idx[en(i, j, k)] = pos.length / 3; pos.push(x, y, z); nor.push(gx, gy, gz);
-  }
-  const cara = (a, b, c, d, inv) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (inv) tri.push(a, c, b, a, d, c); else tri.push(a, b, c, a, c, d); };
-  for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
-    const s = V[en(i, j, k)] < 0;
-    if (j && k && s !== V[en(i + 1, j, k)] < 0) cara(idx[en(i, j - 1, k - 1)], idx[en(i, j, k - 1)], idx[en(i, j, k)], idx[en(i, j - 1, k)], !s);
-    if (i && k && s !== V[en(i, j + 1, k)] < 0) cara(idx[en(i - 1, j, k - 1)], idx[en(i - 1, j, k)], idx[en(i, j, k)], idx[en(i, j, k - 1)], !s);
-    if (i && j && s !== V[en(i, j, k + 1)] < 0) cara(idx[en(i - 1, j - 1, k)], idx[en(i, j - 1, k)], idx[en(i, j, k)], idx[en(i - 1, j, k)], !s);
-  }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nor), 3)); g.setIndex(tri);
-  return g;
-}
-const entre = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
-// Junta partes en una geometría con huesos. Cada parte: { geo, m (matriz), color (o función (x, y, z) → [color, acabado]), ac, pesos: índice
-// de hueso o función (x, y, z) → [[hueso, peso], …] } o { hecha: geometría de Pieza ya cerrada, m, pesos }.
-function geoHuesos(partes) {
-  let nv = 0, ni = 0; for (const p of partes) { const g = p.geo || p.hecha; nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
-  const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3), fg = new Float32Array(nv * 3), si = new Uint16Array(nv * 4), sw = new Float32Array(nv * 4), ix = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
-  const v = new THREE.Vector3(), nm = new THREE.Matrix3(), I = new THREE.Matrix4(); let o = 0, q = 0;
-  for (const p of partes) {
-    const g = p.geo || p.hecha, P = g.attributes.position, N = g.attributes.normal, M = p.m || I, inv = M.determinant() < 0; nm.getNormalMatrix(M);
-    const fijo = p.geo && typeof p.color !== 'function' ? [rgb(p.color), p.ac || AC.mate] : null;
-    for (let i = 0; i < P.count; i++) {
-      const k = o + i, a = k * 3; v.fromBufferAttribute(P, i).applyMatrix4(M); const x = v.x, y = v.y, z = v.z; pos[a] = x; pos[a + 1] = y; pos[a + 2] = z;
-      v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); nor[a] = v.x; nor[a + 1] = v.y; nor[a + 2] = v.z;
-      if (p.hecha) { const C = g.attributes.color, G = g.attributes.fig; col[a] = C.getX(i); col[a + 1] = C.getY(i); col[a + 2] = C.getZ(i); fg[a] = G.getX(i); fg[a + 1] = G.getY(i); fg[a + 2] = G.getZ(i); }
-      else { const [c, ac] = fijo || (r => [rgb(r[0]), r[1]])(p.color(x, y, z)); col[a] = c[0]; col[a + 1] = c[1]; col[a + 2] = c[2]; fg[a] = ac[0]; fg[a + 1] = ac[1]; fg[a + 2] = ac[2]; }
-      if (typeof p.pesos === 'function') p.pesos(x, y, z).filter(w => w[1] > 0.004).sort((A, B) => B[1] - A[1]).slice(0, 4).forEach((w, j, l) => { const s = l.reduce((t, u) => t + u[1], 0); si[k * 4 + j] = w[0]; sw[k * 4 + j] = w[1] / s; });
-      else { si[k * 4] = p.pesos || 0; sw[k * 4] = 1; }
-    }
-    const n = g.index ? g.index.count : P.count; for (let i = 0; i < n; i++) { const r = i % 3, t = inv && r ? i - r + 3 - r : i; ix[q + i] = o + (g.index ? g.index.getX(t) : t); }
-    o += P.count; q += n;
-  }
-  const G = new THREE.BufferGeometry(), at = (n, a, k) => G.setAttribute(n, new THREE.BufferAttribute(a, k));
-  at('position', pos, 3); at('normal', nor, 3); at('color', col, 3); at('fig', fg, 3); at('skinIndex', si, 4); at('skinWeight', sw, 4); G.setIndex(new THREE.BufferAttribute(ix, 1)); G.computeBoundingBox(); G.computeBoundingSphere();
-  return G;
-}
-// Malla con huesos: la piel es común a todas las figuras iguales y cada una lleva los suyos. inversas: la postura en la que se esculpió.
-// Se elige con el ratón por su caja (rápido) y al copiarla (las «capturas de momentos») sale una malla suelta congelada en su postura.
-function mallaHuesos(geo, m, padre, huesos, inversas, radio, centro, semi = [radio * 0.4, radio, radio * 0.3]) {
-  const o = new THREE.SkinnedMesh(geo, m); o.name = 'cuerpo'; o.castShadow = true; padre.add(o); o.bind(new THREE.Skeleton(huesos, inversas), new THREE.Matrix4());
-  o.boundingSphere = new THREE.Sphere(V3(centro[0], centro[1], centro[2]), radio); o.userData.sinAbollar = true;
-  const mi = new THREE.Matrix4(), r = new THREE.Ray(), p = V3(0, 0, 0), cj = new THREE.Box3(V3(...centro.map((v, i) => v - semi[i])), V3(...centro.map((v, i) => v + semi[i])));
-  o.raycast = (ray, l) => { r.copy(ray.ray).applyMatrix4(mi.copy(o.matrixWorld).invert()); if (!r.intersectBox(cj, p)) return; const q = p.clone().applyMatrix4(o.matrixWorld), d = ray.ray.origin.distanceTo(q); if (d >= ray.near && d <= ray.far) l.push({ distance: d, point: q, object: o }); };
-  o.clone = () => {
-    const g = new THREE.BufferGeometry(), n = geo.attributes.position.count, a = new Float32Array(n * 3), v = new THREE.Vector3();
-    padre.updateWorldMatrix(true, true); o.skeleton.update(); for (let i = 0; i < n; i++) { v.fromBufferAttribute(geo.attributes.position, i); o.applyBoneTransform(i, v); a[i * 3] = v.x; a[i * 3 + 1] = v.y; a[i * 3 + 2] = v.z; }
-    g.setAttribute('position', new THREE.BufferAttribute(a, 3)); g.setAttribute('color', geo.attributes.color); g.setAttribute('fig', geo.attributes.fig); g.setIndex(geo.index); g.computeVertexNormals();
-    const c = new THREE.Mesh(g, o.material); c.name = 'cuerpo'; return c;
-  };
-  return o;
-}
-const hueso = (padre, x, y, z) => { const b = new THREE.Bone(); b.position.set(x, y, z); if (padre) padre.add(b); return b; };
-
-// ---------- Personas ----------
-// Adulto de 1,74 m. El cuerpo tiene el origen en el centro de las caderas (x delante, y arriba, z a su derecha). Es una sola piel con
-// huesos (ropa, manos y calzado, esculpidos con el escultor) y, aparte, la cabeza. Huesos: 0 tronco; por cada lado, brazo y antebrazo;
-// muslo, pierna y pie. Cada hueso tiene el origen en su articulación y cuelga hacia −Y.
-const HOM = { cadera: 0.92, musl: 0.42, pant: 0.42, zCad: 0.088, hombroY: 0.478, hombroZ: 0.178, brazo: 0.28, ante: 0.26, cuelloY: 0.565, craneo: 0.135 };
-const PIELES = [0xcf9f82, 0xcb9a7d, 0xd8ae92, 0x7f553d, 0xb98a70], PELOS = [0x2b1d14, 0x15110f, 0x5e3f25, 0x9a7542, 0x8d8d8b];
-const PANTALONES = [0x2c3b57, 0x26282c, 0x6c5c47, 0x3c4651, 0x1c2942], ZAPATOS = [0x1b1b1d, 0x5a3a22, 0xd8d8d4], CASCOS = [0xe9e9e6, 0x202226, 0xc8281e, 0x2a5ab0];
-// Aspectos: piel, pelo (corto o melena), manga corta o larga, pantalón, calzado y talla. Los adultos se van turnando; el niño y
-// la persona mayor solo salen si se piden.
-const ASPECTOS = {};
-for (let i = 0; i < 6; i++) {
-  ASPECTOS['adulto' + (i + 1)] = { clave: 'a' + i, nombre: 'adulto', piel: PIELES[i % 5], pelo: PELOS[(i * 2 + 1) % 5], pant: PANTALONES[(i * 3) % 5], zap: ZAPATOS[i % 3], casco: CASCOS[i % 4],
-    melena: i % 2 === 1, manga: i % 3 === 0, talla: [1, 0.95, 1.03, 0.93, 0.98, 1.01][i], zancada: 1, encorva: 0, capucha: i === 0 || i === 3, mochila: i === 4 ? 0x30343c : null };
-}
-['sudadera', 'camiseta', 'chaqueta', 'sudadera', 'camisa', 'chaqueta'].forEach((r, i) => Object.assign(ASPECTOS['adulto' + (i + 1)], { ropa: r, piernas: i % 2 ? 'pantalon' : 'vaquero', manga: r === 'sudadera' || r === 'chaqueta' }));
-ASPECTOS.nino = { ...ASPECTOS.adulto3, clave: 'nino', nombre: 'niño', talla: 0.72, cabezon: 1.18, pant: 0x2c3b57, zap: 0xd8d8d4, melena: false, mochila: 0xc2452d, infantil: true, ropa: 'rayas', piernas: 'vaquero', manga: false };
-ASPECTOS.mayor = { ...ASPECTOS.adulto1, clave: 'mayor', nombre: 'persona mayor', pelo: 0xc4c4c2, talla: 0.94, zancada: 0.78, encorva: 0.15, pant: 0x4a4640, manga: true, melena: false, capucha: false, calvo: true, ropa: 'chaqueta', piernas: 'pantalon' };
-// Solo si se piden: persona ciega con su bastón blanco, y quien anda mirando el móvil con los cascos puestos (extra: lo que lleva; lo dibuja figPeaton)
-ASPECTOS.baston = { ...ASPECTOS.adulto6, clave: 'baston', nombre: 'persona ciega con bastón blanco', extra: 'baston', zancada: 0.88 };
-ASPECTOS.movil = { ...ASPECTOS.adulto4, clave: 'movil', nombre: 'adulto con el móvil', extra: 'movil' };
-const TURNO_FIG = {};
-const turno = (tipo, n) => (TURNO_FIG[tipo] = (TURNO_FIG[tipo] ?? -1) + 1) % n;
-function aspectoDe(tipo, pedido, salto = 0) { return ASPECTOS[pedido] || ASPECTOS['adulto' + ((turno(tipo, 6) + salto) % 6 + 1)]; }
-
-// Se esculpe con los brazos algo abiertos (para que no se peguen al cuerpo): ABRE radianes desde la vertical
-const ABRE = 0.45, HU = { tronco: 0, brI: 1, anI: 2, brD: 3, anD: 4, muI: 5, paI: 6, piI: 7, muD: 8, paD: 9, piD: 10, maI: 11, maD: 12 };      // las manos solo llevan hueso propio en quien agarra algo (un manillar)
-const enBrazo = (s, t, x = 0, u = 0) => [x, HOM.hombroY - t * Math.cos(ABRE) + u * Math.sin(ABRE), s * (HOM.hombroZ + t * Math.sin(ABRE) + u * Math.cos(ABRE))];      // t: a lo largo del brazo; x: hacia delante; u: hacia fuera
-function inversasPersona(manos) {
-  return fig('huesos:persona' + (manos ? 'M' : ''), () => {
-    const H = HOM, l = [new THREE.Matrix4()], g = s => new THREE.Matrix4().makeRotationX(-s * ABRE);
-    for (const s of [-1, 1]) { const h = tras(0, H.hombroY, s * H.hombroZ).multiply(g(s)); l.push(h, h.clone().multiply(tras(0, -H.brazo, 0))); }
-    for (const s of [-1, 1]) l.push(tras(0, 0, s * H.zCad), tras(0, -H.musl, s * H.zCad), tras(0, -H.musl - H.pant, s * H.zCad));
-    if (manos) for (const s of [-1, 1]) l.push(tras(0, H.hombroY, s * H.hombroZ).multiply(g(s)).multiply(tras(0, -H.brazo - H.ante, 0)));
-    return l.map(m => m.invert());
-  });
-}
-function pesosTorso(x, y, z) {
-  const s = z < 0 ? -1 : 1, az = Math.abs(z) - HOM.hombroZ, t = az * Math.sin(ABRE) - (y - HOM.hombroY) * Math.cos(ABRE), b = entre(-0.045, 0.075, t) * entre(-0.075, 0.01, az) * entre(-0.17, -0.08, az * Math.cos(ABRE) + (y - HOM.hombroY) * Math.sin(ABRE)), a = b * entre(-0.04, 0.04, t - HOM.brazo), i = s < 0 ? HU.brI : HU.brD;
-  const m = entre(0.06, -0.07, y) * (x < 0 ? 0.92 : 0.7) * (1 - b), d = entre(-0.05, 0.05, z);
-  return [[0, 1 - b - m], [i, b - a], [i + 1, a], [HU.muI, m * (1 - d)], [HU.muD, m * d]].filter(w => w[1] > 0.004);
-}
-function pesosPierna(x, y, z) {
-  const m = entre(0.06, -0.12, y - Math.abs(x) * 0.25), d = entre(-0.03, 0.03, z), p = entre(0.045, -0.045, y + HOM.musl);
-  return [[0, 1 - m], [HU.muI, m * (1 - d) * (1 - p)], [HU.paI, m * (1 - d) * p], [HU.muD, m * d * (1 - p)], [HU.paD, m * d * p]];
-}
-const plano = (d, e, k = 0.012) => { const h = Math.max(k - Math.abs(d - e), 0) / k; return Math.max(d, e) + h * h * k / 4; };      // corta con el canto matado
-// Arrugas de la tela: ondas suaves que se marcan en codos, rodillas, cintura y bajos
-const arruga = (x, y, z, f, a) => a * Math.sin(y * f + Math.sin(x * f * 0.45 + z * f * 0.3) * 1.6) * (0.55 + 0.45 * Math.sin(x * f * 0.4 - z * f * 0.55 + 1.3));
-
-// Geometrías de una persona con un aspecto. casco: 'bici' | 'moto' | 'hipica' | nada. ropa: color fijo de la ropa de arriba (si no, la tiñe
-// el color de la figura). guantes: color de las manos. o: { agarra: manos cerradas, corto: pantalón corto, botas: color, cuero: ropa de piel }
-function geosPersona(a, casco, ropa, guantes, o = {}) {
-  return fig('per:' + [a.clave, casco, ropa, guantes, !!o.agarra, !!o.corto, o.botas, !!o.cuero].join(':'), () => {
-    const H = HOM, f = !!a.melena, deCiclista = casco === 'bici' && !!o.corto, pr = o.cuero ? 'cuero' : deCiclista ? 'maillot' : a.ropa === 'chaqueta' && casco === 'hipica' ? 'camisa' : a.ropa, cT = ropa ?? BL, aT = conPrenda(ropa == null ? AC.telaT : o.cuero ? AC.cuero : AC.tela, pr), larga = !deCiclista && (a.manga || o.cuero || a.larga), partes = [];
-    const g = o.cuero ? 0.012 : 0;      // la ropa de cuero abulta más
-    // --- ropa de arriba: tronco y mangas en una pieza
-    const alto = larga ? H.brazo + H.ante - 0.012 : 0.185, F = [
-      cap([-0.004, -0.13, 0], [-0.002, 0.08, 0], f ? 0.19 : 0.186 + g * 0.6, f ? 0.162 : 0.166, 0.06, [0.77, 1, 1]), eli([0.006, 0.15, 0], [f ? 0.092 : 0.108 + g, 0.15, f ? 0.128 : 0.145], 0.09), eli([0.002, 0.34, 0], [0.112 + g, 0.17, f ? 0.142 : 0.158], 0.1),
-      eli([-0.03, 0.4, 0], [0.09, 0.13, f ? 0.13 : 0.148], 0.07), cap([-0.014, 0.5, -0.03], [-0.012, 0.452, -0.135], 0.058, 0.052, 0.06), cap([-0.014, 0.5, 0.03], [-0.012, 0.452, 0.135], 0.058, 0.052, 0.06), cap([-0.02, 0.5, 0], [-0.012, 0.565, 0], 0.075, 0.062, 0.05),
-    ];
-    if (f) for (const s of [-1, 1]) F.push(eli([0.075, 0.345, s * 0.066], [0.052, 0.058, 0.056], 0.045)); else for (const s of [-1, 1]) F.push(eli([0.058, 0.4, s * 0.066], [0.05, 0.05, 0.07], 0.06));
-    for (const s of [-1, 1]) {
-      F.push(cap(enBrazo(s, 0.012, 0, -0.012), enBrazo(s, 0.15), 0.05 + g * 0.6, 0.047 + g, 0.05), cap(enBrazo(s, 0.12), enBrazo(s, H.brazo), 0.046 + g, 0.042 + g * 0.8, 0.03));
-      if (larga) F.push(cap(enBrazo(s, H.brazo), enBrazo(s, alto), 0.045 + g * 0.8, 0.034 + g * 0.5, 0.03)); else F.push(cap(enBrazo(s, 0.13), enBrazo(s, 0.2), 0.0485, 0.0505, 0.02));
-    }
-    if (a.capucha && !casco) F.push(cap([-0.085, 0.515, -0.06], [-0.085, 0.515, 0.06], 0.045, 0.045, 0.03), cap([-0.03, 0.55, 0.0], [-0.09, 0.53, 0], 0.075, 0.06, 0.03));
-    if (o.cuero) F.push(cap([-0.02, 0.53, 0], [-0.012, 0.59, 0], 0.072, 0.066, 0.02));
-    const bajo = f ? -0.05 : -0.075;
-    const camisa = campo(F, (d, x, y, z) => {
-      const t = (Math.abs(z) - H.hombroZ) * Math.sin(ABRE) - (y - H.hombroY) * Math.cos(ABRE), brazo = Math.abs(z) > 0.19 ? 1 : 0, codo = Math.exp(-(((t - H.brazo) / 0.07) ** 2)) * brazo, cint = Math.exp(-(((y - 0.06) / 0.09) ** 2)) * (1 - brazo);
-      d += arruga(x, brazo ? t : y, z, 95, 0.0022 * (larga ? codo * 1.6 : 0) + 0.002 * cint);
-      d = plano(d, bajo - y); if (Math.abs(z) > 0.184 + Math.max(0, 0.3 - y) * 0.2) d = plano(d, t - alto); return plano(d, (y - 0.575) - (x < 0 ? 0.012 : -0.012) + Math.abs(x) * 0.1);
-    });
-    partes.push({ geo: piel(camisa, [-0.2, bajo - 0.03, -0.62, 0.2, 0.63, 0.62], 0.0385), color: cT, ac: aT, pesos: pesosTorso });
-    // --- pantalón
-    const largoP = o.corto ? -0.36 : -H.musl - H.pant + (o.botas != null ? 0.105 : 0.02), P = [eli([-0.008, 0.02, 0], [0.104, 0.1, f ? 0.158 : 0.148], 0.05)], v = o.botas != null ? -0.012 : 0;
-    for (const s of [-1, 1]) {
-      const z = s * H.zCad; P.push(eli([-0.045, -0.045, s * 0.068], [0.074, 0.082, 0.072], 0.05), cap([0.002, -0.03, z], [0.006, -H.musl, z], 0.0805, 0.061 + v * 0.3, 0.035));
-      if (o.corto) P.push(cap([0.004, -0.25, z], [0.004, -0.4, z], 0.078, 0.072, 0.02)); else P.push(cap([0.004, -H.musl, z], [-0.004, -H.musl - H.pant, z], 0.059 + v * 0.3, 0.05 + v * 0.6, 0.03), eli([-0.022, -0.53, z], [0.05 + v * 0.4, 0.1, 0.052 + v * 0.4], 0.04));
-    }
-    const pantalon = campo(P, (d, x, y, z) => {
-      const rod = Math.exp(-(((y + H.musl) / 0.07) ** 2)), baj = o.botas != null || o.corto ? 0 : Math.exp(-(((y + 0.8) / 0.055) ** 2)), ing = Math.exp(-(((y + 0.06) / 0.06) ** 2));
-      d += arruga(x, y, z, 88, 0.0028 * rod + 0.004 * baj + 0.0022 * ing); return plano(plano(d, largoP - y), y - 0.085);
-    });
-    partes.push({ geo: piel(pantalon, [-0.17, largoP - 0.03, -0.24, 0.17, 0.11, 0.24], 0.042), color: a.pant, ac: o.cuero ? AC.cuero : o.corto || o.botas != null ? AC.tela : conPrenda(AC.tela, a.piernas), pesos: pesosPierna });
-    for (const s of [-1, 1]) {
-      const z = s * H.zCad, iB = s < 0 ? HU.brI : HU.brD, iP = s < 0 ? HU.paI : HU.paD, T = H.brazo + H.ante;
-      // --- piel de las piernas, con pantalón corto (y calcetín)
-      if (o.corto) partes.push({ geo: piel(campo([cap([0.004, -0.3, z], [0.004, -H.musl - 0.02, z], 0.058, 0.05, 0.03), cap([0.004, -H.musl - 0.02, z], [-0.004, -0.83, z], 0.048, 0.033, 0.03), eli([-0.024, -0.52, z], [0.043, 0.09, 0.043], 0.04)]), [-0.09, -0.87, z - 0.08, 0.08, -0.22, z + 0.08], 0.022),
-        color: (x, y) => (y < -0.73 ? [0xe4e4e0, AC.tela] : [a.piel, AC.piel]), pesos: pesosPierna });
-      // --- antebrazo, si la manga es corta
-      if (!larga) partes.push({ geo: piel(campo([cap(enBrazo(s, 0.14), enBrazo(s, H.brazo), 0.043, 0.038, 0.03), cap(enBrazo(s, H.brazo), enBrazo(s, T), 0.038, 0.027, 0.03), eli(enBrazo(s, H.brazo + 0.06), [0.04, 0.05, 0.038], 0.04)]), [-0.07, -0.09, s < 0 ? -0.52 : 0.17, 0.07, 0.42, s < 0 ? -0.17 : 0.52], 0.026), color: a.piel, ac: AC.piel, pesos: pesosTorso });
-      // --- mano: la palma mira al cuerpo; abierta y relajada, o cerrada alrededor de un puño
-      const q = (t, x, u = 0) => enBrazo(s, T + t, x, u), M = [cap(q(-0.03, 0), q(0.02, 0), 0.027, 0.026, 0.02)];
-      if (o.agarra) { M.push(cap(q(0.03, -0.018), q(0.075, -0.016), 0.021, 0.022, 0.015), cap(q(0.03, 0.02), q(0.075, 0.022), 0.021, 0.022, 0.015)); for (let i = 0; i < 4; i++) { const x = -0.032 + i * 0.0215; M.push(cap(q(0.085, x, 0.006), q(0.098, x, -0.024), 0.0115, 0.011, 0.006), cap(q(0.098, x, -0.024), q(0.068, x, -0.04), 0.011, 0.0105, 0.006)); } M.push(cap(q(0.035, 0.036, -0.008), q(0.072, 0.03, -0.04), 0.013, 0.011, 0.01)); }
-      else { M.push(cap(q(0.03, -0.018), q(0.08, -0.022), 0.017, 0.015, 0.015), cap(q(0.03, 0.016), q(0.08, 0.022), 0.018, 0.015, 0.015)); for (let i = 0; i < 4; i++) { const x = -0.03 + i * 0.02, l = [0.05, 0.066, 0.072, 0.062][i]; M.push(cap(q(0.085, x), q(0.085 + l * 0.55, x * 0.95, -0.01), 0.0105, 0.0098, 0.006), cap(q(0.085 + l * 0.55, x * 0.95, -0.01), q(0.085 + l, x * 0.9, -0.028), 0.0098, 0.0085, 0.004)); } M.push(cap(q(0.028, 0.03, -0.004), q(0.066, 0.05, -0.016), 0.0135, 0.0115, 0.01), cap(q(0.066, 0.05, -0.016), q(0.095, 0.05, -0.026), 0.0112, 0.009, 0.006)); }
-      const c0 = q(-0.05, -0.07, -0.06), c1 = q(0.17, 0.08, 0.05), lo = i => Math.min(c0[i], c1[i]) - 0.03, hi = i => Math.max(c0[i], c1[i]) + 0.03;
-      partes.push({ geo: piel(campo(M), [-0.06, lo(1), lo(2), 0.075, hi(1), hi(2)], 0.016), color: guantes ?? a.piel, ac: guantes != null ? AC.cuero : AC.piel, pesos: o.agarra ? (x, y, z) => { const t = (Math.abs(z) - H.hombroZ) * Math.sin(ABRE) - (y - H.hombroY) * Math.cos(ABRE), w = entre(-0.03, 0.02, t - T); return [[iB + 1, 1 - w], [s < 0 ? HU.maI : HU.maD, w]]; } : iB + 1 });
-      // --- calzado: suela y zapatilla (o bota)
-      const yT = -H.musl - H.pant, suela = o.botas != null ? 0x101012 : a.zap === 0xd8d8d4 ? 0xe9e9e6 : a.zap === 0x1b1b1d ? 0xd9d9d6 : 0x2a1c12, K = [eli([0.075, yT - 0.038, z + s * 0.004], [0.115, 0.036, 0.046], 0.02), eli([0.0, yT - 0.028, z], [0.07, 0.046, 0.039], 0.03), cap([-0.008, yT - 0.02, z], [-0.01, yT + (o.botas != null ? 0.12 : 0.012), z], 0.044, o.botas != null ? 0.052 : 0.043, 0.03)];
-      const zapato = campo(K, (d, x, y) => { const e = y - yT; if (e < -0.055) d = Math.min(d, 1) - 0.004; return plano(plano(d, -0.08 - e), e - (o.botas != null ? 0.13 : 0.03 - Math.max(0, x) * 0.2)); });
-      partes.push({ geo: piel(zapato, [-0.09, yT - 0.1, z - 0.07, 0.21, yT + (o.botas != null ? 0.15 : 0.05), z + 0.07], 0.0235), color: (x, y) => (y < yT - 0.056 ? [suela, AC.goma] : [o.botas ?? a.zap, AC.cuero]), pesos: o.botas != null ? (x, y) => { const w = entre(0.02, 0.07, y - yT); return [[iP + 1, 1 - w], [iP, w]]; } : iP + 1 });
-    }
-    // --- complementos: mochila, cinturón
-    const X = new Pieza();
-    if (a.mochila != null && !o.cuero) {
-      const m = a.mochila, e = a.infantil ? 1.12 : 1;
-      partes.push({ geo: piel(campo([eli([-0.185, 0.3, 0], [0.085 * e, 0.19 * e, 0.135 * e], 0.03), cap([-0.17, 0.42, -0.06], [-0.17, 0.42, 0.06], 0.075, 0.075, 0.04), cap([-0.245, 0.22, -0.05], [-0.245, 0.22, 0.05], 0.05 * e, 0.05 * e, 0.03)], (d, x) => plano(d, x + 0.085)), [-0.33, 0.06, -0.19, -0.07, 0.56, 0.19], 0.045), color: m, ac: AC.tela, pesos: 0 });
-      for (const s of [-1, 1]) { const p = [[-0.09, 0.53, 0.085], [-0.01, 0.563, 0.09], [0.075, 0.5, 0.095], [0.118, 0.4, 0.1], [0.1, 0.27, 0.125], [0.02, 0.17, 0.162], [-0.09, 0.15, 0.14]]; for (let i = 0; i < 6; i++) X.capsula(0x1d1f23, AC.tela, [p[i][0], p[i][1], s * p[i][2]], [p[i + 1][0], p[i + 1][1], s * p[i + 1][2]], 0.016, 0.016, 4); }
-    }
-    // cuello de la camiseta, y cinturón que asoma
-    if (!o.cuero && !(a.capucha && !casco)) X.pon(new THREE.TorusGeometry(1, 0.13, 5, 14), new THREE.Matrix4().compose(V3(-0.012, 0.556, 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0.16, 0, 'XYZ')), V3(0.06, 0.058, 0.05)), pr === 'chaqueta' ? 0xd2d2ce : ropa ?? 0xdadada, ropa == null && pr !== 'chaqueta' ? AC.telaT : AC.tela);
-    if (X.l.length) partes.push({ hecha: X.cierra(), pesos: 0 });
-    return { cuerpo: geoHuesos(partes), cabeza: geoCabeza(a, casco) };
-  });
-}
-// Cabeza (origen en la base del cuello): cara, orejas, ojos, cejas, labios y pelo o casco
-function geoCabeza(a, casco) {
-  const cy = HOM.craneo, f = !!a.melena, partes = [], X = new Pieza();
-  if (casco !== 'moto') {
-    const R = rasgosDe(a), j = R.j, na = R.na, mn = R.nino ? 0.011 : 0, F = [eli([-0.014, cy + 0.02, 0], [0.098, 0.093, 0.077], 0.02), eli([0.024, cy - 0.032, 0], [0.064, 0.084, 0.0545 * j], 0.04), eli([0.056 - mn * 0.4, cy - 0.093 + mn, 0], [0.025 * j, 0.0185, 0.0225 * j], 0.03), cap([0.0, cy - 0.066, -0.045 * j], [0.046, cy - 0.092 + mn, -0.015 * j], 0.016, 0.0145, 0.03), cap([0.0, cy - 0.066, 0.045 * j], [0.046, cy - 0.092 + mn, 0.015 * j], 0.016, 0.0145, 0.03),
-      eli([R.mujer || R.nino ? 0.07 : 0.074, cy + 0.022, 0], [0.018, 0.011, 0.046], 0.02), eli([0.056, cy - 0.019, -0.04], [0.02, 0.0135, 0.0165], 0.03), eli([0.056, cy - 0.019, 0.04], [0.02, 0.0135, 0.0165], 0.03),
-      ...[-1, 1].map(s => ({ ...eli([0.1, cy + 0.001, s * 0.032], [0.02, 0.012, 0.019], 0.014), resta: true })), ...[-1, 1].map(s => eli([0.0775, cy + 0.0015, s * 0.031], [0.0118, 0.0112, 0.0142], 0.005)),
-      cap([0.087, cy + 0.006, 0], [0.09 + 0.0145 * na, cy - 0.031, 0], 0.0062, 0.0092 * (0.6 + 0.4 * na), 0.011), ...[-1, 1].map(s => eli([0.091, cy - 0.036, s * 0.0095 * (0.7 + 0.3 * na)], [0.009, 0.007, 0.0066], 0.006)), eli([0.0835, cy - 0.0575, 0], [0.0088, 0.0052 * (0.6 + 0.4 * R.la), 0.0205], 0.011), eli([0.0815, cy - 0.0665, 0], [0.009, 0.0055 * (0.6 + 0.4 * R.la), 0.0175], 0.014),
-      cap([-0.022, 0.085, 0], [-0.016, -0.03, 0], f ? 0.041 : 0.049, f ? 0.047 : 0.057, 0.022)];
-    partes.push({ geo: piel(campo(F, (d, x, y, z) => plano(d, -0.035 - y)), [-0.13, -0.05, -0.1, 0.13, cy + 0.13, 0.1], 0.0128), color: a.piel, ac: AC.piel, pesos: 0 });
-    for (const s of [-1, 1]) {
-      X.esfera(a.piel, AC.piel, [-0.008, cy - 0.008, s * 0.077], [0.019, 0.031, 0.009], [0, s * 0.35, 0.15]);
-      X.esfera(rgb(a.piel, 0.62), AC.piel, [0.0, cy - 0.006, s * 0.083], [0.0105, 0.019, 0.0055], [0, s * 0.35, 0.15]);
-    }
-  }
-  const hebras = (d, x, y, z) => d + 0.0022 * Math.sin(z * 240 + Math.sin(y * 40) * 1.5) * entre(-0.02, 0.04, cy + 0.12 - y);
-  const MELENA = [eli([-0.045, cy - 0.02, 0], [0.078, 0.11, 0.09], 0.05), cap([-0.06, cy - 0.06, 0], [-0.062, 0.0, 0], 0.07, 0.05, 0.03, [0.8, 1, 1.15])], cuelga = () => partes.push({ geo: piel(campo([eli([-0.045, cy - 0.02, 0], [0.078, 0.11, 0.09], 0.03), cap([-0.06, cy - 0.06, 0], [-0.062, 0.0, 0], 0.07, 0.05, 0.03, [0.8, 1, 1.15])], (d, x, y, z) => plano(hebras(d, x, y, z), x - 0.03 + Math.max(0, 0.02 - y) * 0.6)), [-0.16, -0.09, -0.13, 0.06, cy + 0.1, 0.13], 0.0155), color: a.pelo, ac: AC.pelo, pesos: 0 });
-  if (casco === 'moto') {      // integral, del color de la moto: calota, mentonera, hueco y pantalla oscura
-    const c = campo([eli([-0.006, cy + 0.012, 0], [0.142, 0.138, 0.121], 0.02), eli([0.035, cy - 0.06, 0], [0.108, 0.07, 0.102], 0.05), cap([0.06, cy - 0.085, -0.05], [0.06, cy - 0.085, 0.05], 0.052, 0.052, 0.05), { ...eli([0.13, cy + 0.008, 0], [0.09, 0.05, 0.13], 0.012), resta: true }], (d, x, y) => plano(d, cy - 0.142 - y));
-    partes.push({ geo: piel(c, [-0.18, cy - 0.17, -0.15, 0.18, cy + 0.18, 0.15], 0.0165), color: (x, y, z) => (y < cy - 0.128 ? [0x141518, AC.goma] : [BL, AC.lacaT]), pesos: 0 });
-    partes.push({ geo: piel(campo([eli([-0.004, cy + 0.006, 0], [0.1435, 0.139, 0.1225], 0.02)], (d, x, y) => plano(plano(d, Math.abs(y - cy - 0.004) - 0.056, 0.006), 0.012 - x, 0.006)), [-0.01, cy - 0.075, -0.135, 0.16, cy + 0.085, 0.135], 0.0165), color: 0x07090d, ac: AC.visera, pesos: 0 });
-    X.capsula(0x1b1c1f, AC.tela, [-0.012, 0.03, 0], [-0.016, -0.03, 0], 0.062, 0.064, 10);
-    for (const s of [-1, 1]) X.esfera(0x1b1c1f, AC.plast, [0.02, cy + 0.012, s * 0.119], [0.018, 0.018, 0.008]);
-  } else if (casco === 'bici') {
-    const r = [-0.006, cy + 0.036, 0];
-    partes.push({ geo: piel(campo([eli(r, [0.135, 0.098, 0.1], 0.02, -0.12)], (d, x, y, z) => { d = plano(d, r[1] - 0.012 + x * 0.12 - y); const surco = Math.min(Math.abs(Math.abs(z) - 0.034), Math.abs(z) > 0.05 ? Math.abs(Math.abs(z) - 0.066) : 1); return surco < 0.0075 && y > cy + 0.07 && Math.abs(x) < 0.1 ? d + 0.011 : d; }), [-0.16, cy, -0.12, 0.15, cy + 0.15, 0.12], 0.0115), color: (x, y, z) => { const u = Math.min(Math.abs(Math.abs(z) - 0.034), Math.abs(Math.abs(z) - 0.066)); return u < 0.008 && y > cy + 0.07 && Math.abs(x) < 0.105 ? [0x131416, AC.plast] : [a.casco, AC.plast]; }, pesos: 0 });
-    for (const s of [-1, 1]) X.capsula(0x16171a, AC.tela, [0.02, cy + 0.02, s * 0.083], [0.032, cy - 0.105, s * 0.02], 0.004, 0.004, 5);
-    if (f) cuelga(); else partes.push({ geo: piel(campo([eli([-0.028, cy - 0.005, 0], [0.09, 0.07, 0.081], 0.02)], (d, x, y, z) => plano(hebras(d, x, y, z), x - 0.02 + (cy - y) * 0.3)), [-0.13, cy - 0.09, -0.1, 0.05, cy + 0.08, 0.1], 0.0155), color: a.pelo, ac: AC.pelo, pesos: 0 });
-  } else if (casco === 'hipica') {
-    partes.push({ geo: piel(campo([eli([-0.004, cy + 0.03, 0], [0.122, 0.106, 0.098], 0.02), eli([0.105, cy + 0.034, 0], [0.06, 0.011, 0.062], 0.012)], (d, x, y) => plano(d, cy + 0.012 - y)), [-0.15, cy, -0.12, 0.18, cy + 0.15, 0.12], 0.0135), color: 0x17171a, ac: AC.tela, pesos: 0 });
-    for (const s of [-1, 1]) X.capsula(0x101113, AC.cuero, [0.015, cy + 0.02, s * 0.084], [0.03, cy - 0.105, s * 0.02], 0.004, 0.004, 5);
-    if (f) cuelga(); else partes.push({ geo: piel(campo([eli([-0.028, cy - 0.01, 0], [0.09, 0.07, 0.081], 0.02)], (d, x, y, z) => plano(hebras(d, x, y, z), x - 0.02)), [-0.13, cy - 0.09, -0.1, 0.05, cy + 0.08, 0.1], 0.0155), color: a.pelo, ac: AC.pelo, pesos: 0 });
-  } else {
-    // pelo: una capa algo mayor que el cráneo, recortada por la línea del nacimiento
-    const base = campo([eli([-0.018, cy + 0.024, 0], a.calvo ? [0.1, 0.092, 0.081] : [0.106, 0.105, 0.0845], 0.02), eli([-0.034, cy - 0.03, 0], [0.08, 0.075, 0.073], 0.03), ...(f ? MELENA : [])], (d, x, y, z) => {
-      if (f) { const r = plano(hebras(d, x, y, z), cy + 0.063 + 0.024 * entre(0.03, 0.09, x) * (1 - 0.5 * entre(0.02, 0.05, Math.abs(z - 0.02))) - y - 0.2 * Math.max(0, 0.012 - x) * 12); return plano(r, -0.045 + 0.35 * Math.max(0, Math.abs(z) - 0.05) - y); }
-      const linea = cy - 0.085 + 0.062 * entre(-0.07, -0.015, x) + 0.075 * entre(-0.004, 0.034, x) + 0.024 * entre(0.03, 0.09, x) * (1 - 0.5 * entre(0.02, 0.05, Math.abs(z - 0.012))); d = plano(hebras(d, x, y, z) + 0.0095 * (1 - entre(0.0, 0.045, y - linea)), linea - y); return a.calvo ? plano(d, y - cy - 0.055 - Math.max(0, -x) * 0.25) : d;
-    });
-    partes.push({ geo: piel(base, [-0.16, f ? -0.07 : cy - 0.12, -0.13, 0.12, cy + 0.15, 0.13], 0.0185), color: a.pelo, ac: AC.pelo, pesos: 0 });
-    if (!a.calvo) partes.push({ hecha: mechonesPelo(a, base, cy), pesos: 0 });
-  }
-  if (X.l.length) partes.push({ hecha: X.cierra(), pesos: 0 });
-  const g = geoHuesos(partes); g.deleteAttribute('skinIndex'); g.deleteAttribute('skinWeight'); return g;
-}
-// Mechones sueltos sobre el volumen del pelo: salen de la coronilla (corto) o de la raya (melena), siguen la cabeza y acaban en punta donde empieza la
-// piel, así que el borde queda deshilachado y el perfil, irregular. f: el volumen; se busca su superficie en cada dirección desde el centro del cráneo.
-function mechonesPelo(a, f, cy) {
-  let s0 = huella('pelo' + a.clave); const az = () => (s0 = Math.imul(s0 ^ s0 >>> 15, 2246822519) + 0x9e3779b9 >>> 0) / 4294967296, P = new Pieza(), C = V3(-0.018, cy + 0.012, 0), larga = !!a.melena;
-  const sup = (u, alza) => { let b = -1; for (let r = 0.2; r > 0.05; r -= 0.006) if (f(C.x + u.x * r, C.y + u.y * r, C.z + u.z * r) < 0) { b = r; break; } if (b < 0) return null; const r = b + 0.003 + alza; return V3(C.x + u.x * r, C.y + u.y * r, C.z + u.z * r); };
-  const tono = () => rgb(a.pelo).map((q => v => v * q)(0.62 + 0.75 * az())), pon = (dirs, ancho, alza) => {
-    const pts = [], U = []; for (let i = 0; i < dirs.length; i++) { const p = sup(dirs[i], alza * Math.sin(Math.PI * (0.15 + 0.75 * i / (dirs.length - 1)))); if (!p) break; pts.push(p); U.push(dirs[i]); }
-    if (pts.length < 3) return; if (pts.length < dirs.length || !larga) { const l = pts[pts.length - 1], k = pts[pts.length - 2]; pts.push(l.clone().addScaledVector(l.clone().sub(k), 0.55).addScaledVector(U[U.length - 1], -0.004)); }
-    mechon(P, pts, ancho, U[U.length >> 1].clone(), tono(), AC.pelo, 4);
-  };
-  if (!larga) {
-    const K = V3(-0.42, 0.9, 0.12).normalize(), lado = az() < 0.5 ? -1 : 1;
-    for (let i = 0; i < 74; i++) {      // peinado desde la coronilla; por delante, algo de lado
-      const y = 1 - 1.28 * ((i + 0.5) / 74), h = Math.sqrt(1 - y * y), an = i * 2.39996 + 0.3 * az(), u = V3(Math.cos(an) * h, y, Math.sin(an) * h), t = u.clone().sub(K); t.addScaledVector(u, -t.dot(u)); if (t.lengthSq() < 1e-4) t.set(1, 0, 0); t.normalize();
-      if (u.x > 0.2) t.add(V3(0, 0.1, lado * 0.55)).addScaledVector(u, 0).normalize(); const largo = 0.42 + 0.3 * az(), D = []; for (let j = 0; j < 5; j++) D.push(u.clone().addScaledVector(t, largo * j / 4).add(V3(0, 0, 0.05 * Math.sin(i + j))).normalize());
-      pon(D, 0.021 + 0.011 * az(), 0.0015 + 0.0035 * az());
-    }
-  } else {
-    const raya = 0.12;
-    for (let i = 0; i < 70; i++) {      // de la raya hacia los lados y abajo, rodeando la cara
-      const s = i % 2 ? 1 : -1, q = (i >> 1) / 34, x0 = 0.72 - 1.5 * q, fi0 = 0.32 + q * 2.35 + 0.1 * (az() - 0.5), D = [], fin = 1.75 + 0.75 * az(); for (let j = 0; j < 7; j++) {
-        const t = j / 6, fi = fi0 + (q < 0.45 ? (0.95 - 1.2 * q) * Math.min(1, t * 1.5) : 0.1 * t) + 0.03 * Math.sin(i * 1.7 + j), po = 0.1 + fin * t, w = Math.min(1, t * 2.2); D.push(V3(Math.cos(fi) * Math.sin(po), Math.cos(po), s * Math.abs(Math.sin(fi)) * Math.sin(po)).lerp(V3(x0, 0.9, raya + s * 0.06), 1 - w).normalize()); }
-      pon(D, 0.024 + 0.012 * az(), 0.002 + 0.004 * az());
-    }
-  }
-  return P.cierra();
-}
-function creaPersona(a, color, casco, ropa, guantes, o) {
-  const G = geosPersona(a, casco, ropa, guantes, o), m = matFig(color), H = HOM, huesos = [];
-  const cuerpo = new THREE.Group(); cuerpo.name = 'persona';
-  const b = (padre, x, y, z) => { const h = hueso(padre, x, y, z); huesos.push(h); return h; };
-  b(cuerpo, 0, 0, 0);
-  const brazo = s => { const br = b(cuerpo, 0, H.hombroY, s * H.hombroZ); return { brazo: br, ante: b(br, 0, -H.brazo, 0) }; }, bI = brazo(-1), bD = brazo(1);
-  const pierna = s => { const muslo = b(cuerpo, 0, 0, s * H.zCad), pant = b(muslo, 0, -H.musl, 0); return { muslo, pant, pie: b(pant, 0, -H.pant, 0) }; }, pI = pierna(-1), pD = pierna(1);
-  if (o && o.agarra) for (const l of [bI, bD]) l.mano = b(l.ante, 0, -H.ante, 0);
-  const cabeza = mallaFig(G.cabeza, casco === 'moto' ? m : matFig(0xffffff, false, a), cuerpo, 0, H.cuelloY, 0); cabeza.userData.sinAbollar = true; cabeza.raycast = () => {};
-  if (a.cabezon) cabeza.scale.setScalar(a.cabezon);
-  const malla = mallaHuesos(G.cuerpo, matFig(color, true), cuerpo, huesos, inversasPersona(!!(o && o.agarra)), 1.05, [0, -0.1, 0]);
-  return { cuerpo, malla, cabeza, pI, pD, bI, bD, mat: m };
-}
-// Deja la planta del pie con la inclinación «ang» (0 = plana, negativo = de puntillas) en las coordenadas de quien lleva el cuerpo
-const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), EJE_Z = V3(0, 0, 1);
-function planta(p, pr, ang = 0, abre = 0) { _q1.copy(p.cuerpo.quaternion).multiply(pr.muslo.quaternion).multiply(pr.pant.quaternion).invert(); pr.pie.quaternion.copy(_q1).multiply(_q2.setFromAxisAngle(EJE_Z, ang)); if (abre) pr.pie.quaternion.multiply(_q2.setFromAxisAngle(EJE_Y, abre)); }
-// Dobla una extremidad de dos tramos (arriba, con el origen en la articulación, y abajo, hija suya) para que la punta llegue a
-// "meta". Todo en las coordenadas del padre de "arriba". codo: hacia dónde saca el codo o la rodilla.
-function alcanza(arriba, abajo, la, lb, meta, codo) {
-  const o = arriba.position, n = _f1.subVectors(meta, o);
-  const d = clamp(n.length(), Math.abs(la - lb) + 1e-3, (la + lb) * 0.999); n.normalize();
-  const cosA = clamp((la * la + d * d - lb * lb) / (2 * la * d), -1, 1), sinA = Math.sqrt(1 - cosA * cosA);
-  const m = _f2.copy(codo).addScaledVector(n, -codo.dot(n));
-  if (m.lengthSq() < 1e-8) m.set(1, 0, 0).addScaledVector(n, -n.x);
-  m.normalize();
-  const u = _f3.copy(n).multiplyScalar(cosA).addScaledVector(m, sinA);      // hacia dónde va el tramo de arriba
-  arriba.quaternion.setFromUnitVectors(ABAJO, u);
-  const l = _f4.copy(n).multiplyScalar(d).addScaledVector(u, -la).normalize();      // del codo a la punta
-  abajo.quaternion.setFromUnitVectors(ABAJO, l.applyQuaternion(_fq.copy(arriba.quaternion).invert()));
-}
-// Un punto (o una dirección) del vehículo, en las coordenadas del cuerpo de la persona
-const alCuerpo = (cuerpo, v, esDir) => { if (!esDir) v.sub(cuerpo.position); return v.applyQuaternion(_fq.copy(cuerpo.quaternion).invert()); };
-// Pierna en el plano de la marcha (pedalear): la cadera en (hx, hy), el tobillo en (tx, ty); giroPadre: lo que va echado el cuerpo
-function piernaPlana(pr, hx, hy, tx, ty, giroPadre) {
-  const la = HOM.musl, lb = HOM.pant, dx = tx - hx, dy = ty - hy, d = clamp(Math.hypot(dx, dy), 0.05, (la + lb) * 0.999);
-  const psi = Math.atan2(dy, dx), am = psi + Math.acos(clamp((la * la + d * d - lb * lb) / (2 * la * d), -1, 1));      // rumbo del muslo: la rodilla, por delante
-  const ap = Math.atan2(d * Math.sin(psi) - la * Math.sin(am), d * Math.cos(psi) - la * Math.cos(am));
-  pr.muslo.rotation.z = am + Math.PI / 2 - giroPadre;
-  pr.pant.rotation.z = ap - am;
-}
-// Brazos y piernas quietos donde se diga: metas y codos en coordenadas del vehículo → { [-1]: [x, y, z], 1: [...] } o una función de lado
-function posa(p, cual, meta, codo, pie = 0) {
-  const H = HOM, la = cual === 'brazo' ? H.brazo : H.musl, lb = cual === 'brazo' ? H.ante : H.pant;
-  for (const s of [-1, 1]) {
-    const e = cual === 'brazo' ? (s < 0 ? p.bI : p.bD) : (s < 0 ? p.pI : p.pD), arriba = cual === 'brazo' ? e.brazo : e.muslo, abajo = cual === 'brazo' ? e.ante : e.pant;
-    const mt = meta(s), cd = codo(s);
-    alcanza(arriba, abajo, la, lb, alCuerpo(p.cuerpo, _f5.set(mt[0], mt[1], mt[2])), alCuerpo(p.cuerpo, V3(cd[0], cd[1], cd[2]), true));
-    if (cual !== 'brazo') planta(p, e, pie, -s * 0.1);
-  }
-}
 // Lo que devuelven todas las figuras: lo mismo que un vehículo
 function figura(tipo, grupo, o) {
   grupo.name = 'vehiculo:' + tipo;
@@ -2497,62 +1925,24 @@ const ojoDe = (tipo, e = 1) => { const V = VISION_EXTRA[tipo]; return V3(V.ojo[0
 const hayAlumbrado = e => !!(e.pos || e.cruce || e.carretera || e.nieblaDel || e.nieblaTras);
 
 // ---------- Peatón ----------
-// Anda desde los pies: el que apoya va clavado al suelo (retrocede justo lo que avanza el cuerpo) y rueda del talón a la punta; el otro pasa por el aire;
-// la rodilla y la cadera salen de ahí. f = fase (una vuelta = dos pasos), A = 0 parado … 1 andando, Z = lo que avanza en una vuelta (en metros de la
-// figura sin escalar), corre = 0 andando … 1 corriendo.
-const _pie = { x: 0, y: 0, ang: 0, apoya: false }, TALON = -0.055, PUNTA = 0.16, SUELA = 0.08;
-function sitioPie(u, Z, duty, corre) {
-  const D = duty * Z, del = D * 0.45, a0 = 0.3 * (1 - 0.7 * corre), a1 = -0.62;
-  const rueda = (x, a) => { const p = a > 0 ? TALON : PUNTA, c = Math.cos(a), s = Math.sin(a); _pie.x = x + p - p * c - SUELA * s; _pie.y = SUELA * c - p * s; _pie.ang = a; };
-  if (u < duty) { const w = u / duty; _pie.apoya = true; rueda(del - D * w, w < 0.16 ? a0 * (1 - suave(w / 0.16)) : w > 0.55 ? a1 * suave((w - 0.55) / 0.52) : 0); return _pie; }
-  const w = (u - duty) / (1 - duty), k = suave(w); rueda(del - D, a1 * suave(0.45 / 0.52)); const x1 = _pie.x, y1 = _pie.y, an = _pie.ang; rueda(del, a0);
-  _pie.apoya = false; _pie.y = y1 + (_pie.y - y1) * k + (0.035 + 0.2 * corre) * Math.sin(Math.PI * Math.min(1, w * 1.08)) ** 1.5; _pie.x = x1 + (_pie.x - x1) * (0.35 * w + 0.65 * k); _pie.ang = an + (a0 - an) * suave(w * 1.25); return _pie;
-}
-function anda(p, f, A, Z, e, encorva, corre = 0) {
-  const H = HOM, L = (H.musl + H.pant) * (0.999 - 0.011 * A), duty = 0.62 - 0.25 * corre, echa = 0.035 * A + encorva + 0.1 * corre * A, l = [[p.pI, p.bD, 1, f / TAU], [p.pD, p.bI, -1, f / TAU + 0.5]];
-  let alto = H.cadera - 0.012 * A + corre * A * 0.03;
-  for (const [pr,,, g] of l) {
-    const u = ((g % 1) + 1) % 1, q = sitioPie(u, Z, duty, corre); pr._x = q.x * A; pr._y = SUELA + (q.y - SUELA) * A; pr._ang = q.ang * A; pr._cad = pr._x * 0.1; pr._u = u;      // la cadera acompaña un poco a la pierna
-    if (q.apoya) alto = Math.min(alto, pr._y + Math.sqrt(Math.max(0.2, L * L - (pr._x - pr._cad) ** 2)));
-  }
-  p.cuerpo.position.y = alto * e; p.cuerpo.rotation.z = -echa; p.cabeza.rotation.z = echa * 0.8;
-  const co = Math.cos(echa), si = Math.sin(echa);
-  for (const [pr, br, lado] of l) {
-    pr.muslo.position.x = pr._cad; pr.muslo.rotation.x = lado * 0.03 * A;
-    piernaPlana(pr, 0, 0, pr._x - pr._cad * co, pr._y - alto + pr._cad * si, -echa);
-    const s = Math.cos(TAU * (pr._u - 0.04)), amp = 0.36 + 0.3 * corre;      // cada brazo acompaña a la pierna contraria
-    br.brazo.rotation.set(-lado * (0.1 + 0.05 * corre), 0, A * (amp * s + 0.06 - 0.12 * corre) + echa * 0.7); br.ante.rotation.z = 0.12 + A * (0.2 + 0.16 * s + 1.15 * corre);
-    planta(p, pr, pr._ang, lado * 0.1);
-  }
-}
-// Lo que lleva en la mano derecha quien va a pie: 'baston' (blanco, barre el suelo de lado a lado, al ritmo del paso) o 'movil' (lo mira, con los cascos puestos).
-// Devuelve la función que recoloca el brazo y la cosa en cada postura.
-function llevaEnLaMano(que, p, grupo, e) {
-  const M = (c, r, em) => new THREE.MeshStandardMaterial({ color: c, roughness: r, ...(em ? { emissive: em, emissiveIntensity: 0.9 } : {}) }), pon = (geo, m, padre) => { const o = new THREE.Mesh(geo, m); o.castShadow = true; o.userData.sinAbollar = true; padre.add(o); return o; }, G = new THREE.Group(); G.name = que; grupo.add(G);
-  const brazo = (x, y, z, codo) => alcanza(p.bD.brazo, p.bD.ante, HOM.brazo, HOM.ante, alCuerpo(p.cuerpo, _f5.set(x * e, y * e, z * e)).divideScalar(e), alCuerpo(p.cuerpo, codo, true));
-  if (que === 'baston') {
-    const L = 1.22, bl = M(0xf6f6f2, 0.35), ne = M(0x17181a, 0.8), palo = pon(new THREE.CylinderGeometry(0.0075, 0.0085, L - 0.2, 10), bl, G), puno = pon(new THREE.CylinderGeometry(0.0145, 0.0125, 0.24, 12), ne, G), bola = pon(new THREE.SphereGeometry(0.02, 14, 10), bl, G); palo.position.y = -L / 2 - 0.05; puno.position.y = -0.03; bola.position.y = -L + 0.01;
-    const a = V3(0, 0, 0), d = V3(0, 0, 0);
-    return f => { const y = 0.98, z = 0.13, dz = 0.36 * Math.sin(f); brazo(0.3, y, z, V3(-0.7, -0.7, 0.35)); a.set(0.34 * e, y * e, z * e); d.set(Math.sqrt(Math.max(0.01, L * L - (a.y - 0.03) ** 2 - dz * dz)), 0.03 - a.y, dz); G.position.copy(a); G.quaternion.setFromUnitVectors(ABAJO, d.normalize()); };
-  }
-  const tel = pon(new THREE.BoxGeometry(0.009, 0.15, 0.074), M(0x15171b, 0.35), G), pan = pon(new THREE.PlaneGeometry(0.066, 0.138), M(0xbfd6ff, 0.4, 0x9fc0ff), tel); pan.position.x = -0.0052; pan.rotation.y = -Math.PI / 2; pan.castShadow = false;
-  const neg = M(0x1c1d21, 0.6), aro = pon(new THREE.TorusGeometry(0.108, 0.0085, 8, 30, Math.PI), neg, p.cabeza); aro.rotation.y = Math.PI / 2; aro.position.set(-0.012, 0.135, 0); for (const s of [-1, 1]) { const c = pon(new THREE.CylinderGeometry(0.036, 0.034, 0.03, 20), neg, p.cabeza); c.rotation.x = Math.PI / 2; c.position.set(-0.012, 0.125, s * 0.1); }
-  return () => { brazo(0.27, 1.16, 0.09, V3(-0.25, -1, 0.3)); G.position.set(0.32 * e, 1.24 * e, 0.075 * e); G.rotation.z = -0.55; p.cabeza.rotation.z -= 0.42; };
+// Al pasar a otra escena, la misma figura puede ser otra persona (personaje, en gente.js): se viste de nuevo y se rehacen sus versiones ligeras
+function cambiaPersona(grupo, p, esc, d, como = a => a, hecho) {
+  const k = personaje(esc, d), a = k && como(ASPECTOS[k]); if (!a || p.a.clave === a.clave) return; p.viste(a); if (grupo.userData.ponDetalle) { grupo.userData.ponDetalle = null; conNiveles(grupo); } if (hecho) hecho(a);
 }
 function figPeaton(color, op) {
-  const a = aspectoDe('peaton', op.modelo), e = a.talla;
-  const grupo = new THREE.Group(), p = a.extra ? creaPersona(a, color, undefined, undefined, undefined, { agarra: true }) : creaPersona(a, color), lleva = a.extra ? llevaEnLaMano(a.extra, p, grupo, e) : null;
-  p.cuerpo.scale.setScalar(e); grupo.add(p.cuerpo);
-  const paso = hazPaso(4);
-  let fase = 0;
-  function ponRuedas(avance = 0, direccion = 0, vel) {
-    const m = paso(avance, vel), corre = suave((m.v / e - 1.9) / 0.9), zanc = clamp(0.66 + 0.5 * m.v / e, 0.72, 2.5) * e * a.zancada;
-    fase += m.ds / zanc * TAU;
-    anda(p, fase, suave(m.v / 0.35), zanc / e, e, a.encorva, corre); if (lleva) lleva(fase);
-  }
+  const a = aspectoDe('peaton', adivina('peaton', color, op.modelo)), ojo = ojoDe('peaton', a.talla);
+  const grupo = new THREE.Group(), p = a.extra ? creaPersona(a, color, undefined, undefined, undefined, { agarra: true }) : creaPersona(a, color), lleva = a.extra ? llevaEnLaMano(a.extra, p, grupo, a.talla) : null;
+  p.cuerpo.scale.setScalar(a.talla); grupo.add(p.cuerpo);
+  const ponRuedas = andarin(grupo, p, a, { lleva, alCambiar: (esc, d) => cambiaPersona(grupo, p, esc, d, undefined, b => { p.cuerpo.scale.setScalar(b.talla); ojo.copy(ojoDe('peaton', b.talla)); }) });
   ponRuedas(0, 0, 0);
-  return figura('peaton', grupo, { ojo: ojoDe('peaton', e), ponRuedas, ponInterior: si => { p.cabeza.visible = !si; }, modelo: 'Peatón (' + a.nombre + ')', clave: a.clave });
+  // al que baja de un coche con chaleco se lo ponen nada más crearlo (agente.js): debajo, un jersey justo que no asome
+  queueMicrotask(() => { const j = ASPECTOS[op.modelo + ':justo']; if (j && !/j$/.test(p.a.clave) && p.cuerpo.children.some(x => x.material && x.material.emissive && x.material.emissive.getHex() === 0xc8ee10)) { p.viste(j); if (grupo.userData.ponDetalle) { grupo.userData.ponDetalle = null; conNiveles(grupo); } } });
+  return figura('peaton', grupo, { ojo, ponRuedas, ponInterior: si => { p.cabeza.visible = !si; }, modelo: 'Peatón (' + a.nombre + ')', clave: a.clave });
 }
+// Lleva el tobillo a un punto del vehículo, con la rodilla hacia «rod» y el pie inclinado «ang»
+function ponPierna(p, pr, x, y, z, rx, ry, rz, ang, abre = 0) { alcanza(pr.muslo, pr.pant, HOM.musl, HOM.pant, alCuerpo(p.cuerpo, _f5.set(x, y, z)), alCuerpo(p.cuerpo, V3(rx, ry, rz), true)); planta(p, pr, ang, abre); }
+// Un punto del suelo (en el grupo) visto desde lo que se inclina «r»
+const delSuelo = (r, y, z) => [y * Math.cos(r) + z * Math.sin(r), z * Math.cos(r) - y * Math.sin(r)], mz = (a, b, w) => a + (b - a) * w;
 
 // ---------- Bicicleta y ciclista ----------
 // ra, fa: ejes trasero y delantero; bb: eje de pedalier; s: nudo del sillín; ht, hb: pipa de dirección (arriba y abajo);
@@ -2614,53 +2004,35 @@ function montaDosRuedas(grupo, ejeM, incl) {
   const giro = new THREE.Group(); giro.name = 'direccion'; eje.add(giro);
   return { tumba, giro };
 }
-// Lleva las manos a los puños del manillar. punho: [x, y, z a un lado], el centro de la empuñadura con la dirección recta; codo: hacia dónde lo saca; cae: lo
-// que baja la mano respecto a la horizontal (rad). El hueco del puño cerrado queda en el eje de la empuñadura, con los nudillos delante y el pulgar por dentro;
-// la muñeca sale de ahí, y el giro se reparte entre la muñeca y el antebrazo.
-const _m1 = new THREE.Matrix4(), _qm = new THREE.Quaternion(), _qa = new THREE.Quaternion(), _hx = V3(0, 0, 0), _hy = V3(0, 0, 0), _hz = V3(0, 0, 0), HUECO = [0.004, -0.074, 0.026];
-function hazBrazos(p, ejeM, punho, codo, cae = 0.35, abre = 0.12) {
-  const inv = ejeM.clone().invert(), loc = [-1, 1].map(s => V3(punho[0], punho[1], s * punho[2]).applyMatrix4(inv));
-  let ult = 9;
-  return dir => {
-    if (Math.abs(dir - ult) < 0.004) return;
-    ult = dir;
-    [-1, 1].forEach((s, i) => {
-      const e = s < 0 ? p.bI : p.bD;
-      _hx.set(-Math.sin(abre), 0, -s * Math.cos(abre)).applyAxisAngle(EJE_Y, dir);      // de los nudillos del meñique al índice: hacia el centro del manillar
-      _hy.set(-Math.cos(cae), Math.sin(cae), 0).applyAxisAngle(EJE_Y, dir); _hy.addScaledVector(_hx, -_hy.dot(_hx)).normalize(); _hz.crossVectors(_hx, _hy);
-      _qm.setFromRotationMatrix(_m1.makeBasis(_hx, _hy, _hz));      // la mano, en coordenadas del vehículo
-      const w = _f5.set(HUECO[0], HUECO[1], -s * HUECO[2]).applyQuaternion(_qm).negate().add(V3(0, 0, 0).copy(loc[i]).applyAxisAngle(EJE_Y, dir).applyMatrix4(ejeM));
-      alcanza(e.brazo, e.ante, HOM.brazo, HOM.ante, alCuerpo(p.cuerpo, w), alCuerpo(p.cuerpo, V3(codo[0], codo[1], s * codo[2]), true));
-      _qa.copy(p.cuerpo.quaternion).multiply(e.brazo.quaternion).multiply(e.ante.quaternion).invert().multiply(_qm);      // de la mano respecto al antebrazo
-      let g = 2 * Math.atan2(_qa.y, _qa.w); if (g > Math.PI) g -= TAU; else if (g < -Math.PI) g += TAU; g *= 0.55;
-      e.ante.quaternion.multiply(_q2.setFromAxisAngle(EJE_Y, g)); e.mano.quaternion.setFromAxisAngle(EJE_Y, -g).multiply(_qa);
-    });
-  };
-}
 function figCiclista(color, op) {
   unidades();
-  const T = TIPOS_EXTRA.ciclista, B = BICI, a = aspectoDe('ciclista', op.modelo, 2), k = turno('bici', COLBICI.length), G = geosBici(k), m = matFig(color);
+  const T = TIPOS_EXTRA.ciclista, B = BICI, a = aspectoDe('ciclista', adivina('ciclista', color, op.modelo), 2), k = turno('bici', COLBICI.length), G = geosBici(k), m = matFig(color);
   const grupo = new THREE.Group(), { tumba, giro } = montaDosRuedas(grupo, G.ejeM);
-  mallaFig(G.cuadro, m, tumba); mallaFig(G.direccion, m, giro);
+  const cuadro = mallaFig(G.cuadro, m, tumba), manillar = mallaFig(G.direccion, m, giro);
   const rt = mallaFig(G.rueda, m, tumba, B.ra[0], B.ra[1], 0), rd = mallaFig(G.rueda, m, giro, G.ejeDel.x, G.ejeDel.y, 0), bielas = mallaFig(G.bielas, m, tumba, B.bb[0], B.bb[1], 0);
-  const p = creaPersona(a, color, 'bici', undefined, undefined, { agarra: true, corto: k % 2 === 0 });
-  p.cuerpo.position.set(B.cadera[0], B.cadera[1], 0); p.cuerpo.rotation.z = -B.echado; p.cabeza.rotation.z = B.echado * 0.75; tumba.add(p.cuerpo);
+  const ropa = { agarra: true, corto: huella(a.clave) % 3 === 0 }, p = creaPersona(a, color, 'bici', undefined, undefined, ropa); tumba.add(p.cuerpo);      // uno de cada tres, con ropa de ciclista
   const brazos = hazBrazos(p, G.ejeM, B.punho, [0, -0.8, 0.9], 0.45, 0.24);
   const L = hazLuces();
   L.lente(tumba, 'pos', 'posB', [0.447, 0.78, 0], [0.012, 0.022, 0.022], 0.5, [1, 0, 0]);
   L.lente(tumba, 'pos', 'roja', [-0.27, 0.865, 0], [0.012, 0.02, 0.02], 0.42, [-1, 0, 0]);
   const charco = sinRayo(new THREE.Mesh(U.suelo, matHaz('niebla'))); charco.position.set(4.2, 0.03, 0); charco.scale.set(7, 1, 3.6); charco.visible = false; charco.renderOrder = 1; grupo.add(quieta(charco));
-  const paso = hazPaso(T.vmax * 1.6);
-  let tumbado = 0;
+  const marcha = jinete(grupo, 'ciclista', (esc, d) => {
+    const bk = huella('bici' + esc.id + d.id) % COLBICI.length, g = geosBici(bk); cuadro.geometry = g.cuadro; manillar.geometry = g.direccion; bielas.geometry = g.bielas;
+    cambiaPersona(grupo, p, esc, d, b => { ropa.corto = huella(b.clave) % 3 === 0; return b; });
+  });
+  // Pedalea, deja las bielas a nivel al frenar, se inclina en la curva, saca el brazo y, al pararse, baja del sillín y apoya el pie derecho
   function ponRuedas(avance = 0, direccion = 0, vel) {
-    const mv = paso(avance, vel), fc = avance / 5 * TAU;      // una vuelta de pedal cada 5 m
-    giraRueda(rt, avance / B.R); giraRueda(rd, avance / B.R); bielas.rotation.z = -fc;
-    for (const [pr, a0] of [[p.pD, 0], [p.pI, Math.PI]]) {     // cada tobillo, encima y algo detrás de su pedal
-      const an = a0 - fc;
-      piernaPlana(pr, B.cadera[0], B.cadera[1], B.bb[0] + B.biela * Math.cos(an) - 0.1, B.bb[1] + B.biela * Math.sin(an) + 0.095, -B.echado); planta(p, pr, -0.12 - 0.12 * Math.cos(an));
+    const q = marcha(avance, direccion, vel, T.L), w = suave(q.pie), fc = q.fc, ped = clamp(q.v / 3, 0, 1) * (1 - w), ch = B.echado - 0.17 * w - 0.08 * Math.max(q.izq, q.der), r = 0.075 * w - q.lean;
+    giraRueda(rt, avance / B.R); giraRueda(rd, avance / B.R); bielas.rotation.z = -fc; tumba.rotation.x = r;
+    p.cuerpo.position.set(mz(B.cadera[0], -0.075, w), mz(B.cadera[1], 0.9, w), 0.035 * w); p.cuerpo.rotation.set(0, 0, -ch);
+    tronco(p, 0.03 * ped * Math.sin(fc), 0, 0.12, 0.022 * ped * Math.sin(fc), 0.12 * q.mira + 0.03 * ped * Math.sin(fc), -0.08 + 0.008 * q.resp, 0.003 * q.resp);
+    p.cabeza.rotation.set(-r * 0.6, 0.85 * q.mira, ch * 0.8 + 0.04, 'ZYX');
+    for (const [pr, a0, s] of [[p.pD, 0, 1], [p.pI, Math.PI, -1]]) {     // cada tobillo, encima y algo detrás de su pedal; el derecho, al suelo si está parado
+      const an = a0 - fc, x = B.bb[0] + B.biela * Math.cos(an) - 0.1, y = B.bb[1] + B.biela * Math.sin(an) + 0.095, z = s * 0.118;
+      if (s > 0 && w > 0) { const g = delSuelo(r, 0.082, 0.3); ponPierna(p, pr, mz(x, -0.03, w), mz(y, g[0], w) + 0.05 * Math.sin(Math.PI * w), mz(z, g[1], w), 1, 0, 0.12 * w, -(0.12 + 0.12 * Math.cos(an)) * (1 - w), -0.15 * w); }
+      else ponPierna(p, pr, x, y, z, 1, 0, s * 0.02, -0.12 - 0.12 * Math.cos(an));
     }
-    const d = clamp(direccion || 0, -0.45, 0.45); giro.rotation.y = d; brazos(d);
-    tumbado += (tumbaDe(direccion, mv.v, T.L) - tumbado) * Math.min(1, mv.dt * 6); tumba.rotation.x = -tumbado;
+    const d = clamp(direccion || 0, -0.45, 0.45); giro.rotation.y = d; brazos(d, true); sacaBrazo(p, -1, q.izq); sacaBrazo(p, 1, q.der);
   }
   function ponLuces(e = {}) { const on = hayAlumbrado(e); L.enciende('pos', on); charco.visible = on; }
   ponRuedas(0, 0, 0); ponLuces({});
@@ -2696,13 +2068,11 @@ function figPatinete(color, op) {
   unidades();
   // modelo 'adulto4+adulto1': dos personas en un patinete (que no se puede), y sin casco ninguna de las dos
   const dos = String(op.modelo || '').split('+'), va2 = dos.length > 1;
-  const T = TIPOS_EXTRA.patinete, Q = va2 ? { ...PATIN, cadera: [0.06, 1.02] } : PATIN, a = aspectoDe('patinete', va2 ? dos[0] : op.modelo, 4), G = geosPatinete(), m = matFig(color);
+  const T = TIPOS_EXTRA.patinete, Q = va2 ? { ...PATIN, cadera: [0.06, 1.02] } : PATIN, a = aspectoDe('patinete', va2 ? dos[0] : adivina('patinete', color, op.modelo), 4), G = geosPatinete(), m = matFig(color);
   const grupo = new THREE.Group(), { tumba, giro } = montaDosRuedas(grupo, G.ejeM);
   mallaFig(G.tabla, m, tumba); mallaFig(G.direccion, m, giro);
   const rt = mallaFig(G.rueda, m, tumba, -Q.xr, Q.R, 0), rd = mallaFig(G.rueda, m, giro, G.ejeDel.x, G.ejeDel.y, 0);
   const p = creaPersona(a, color, va2 ? undefined : 'bici', undefined, undefined, { agarra: true });
-  p.cuerpo.position.set(Q.cadera[0], Q.cadera[1], 0); p.cuerpo.rotation.z = -Q.echado; p.cabeza.rotation.z = Q.echado * 0.6;
-  posa(p, 'pierna', s => (s < 0 ? [0.1, 0.228, -0.02] : [-0.15, 0.228, 0.025]), () => [1, 0, 0]);      // un pie delante del otro, sobre la tabla
   tumba.add(p.cuerpo);
   if (va2) {      // quien va detrás: de pie en la punta de la tabla y cogido a la cintura del que conduce
     const o = creaPersona(aspectoDe('patinete', dos[1], 2), 0x4a5568); o.cuerpo.name = 'acompanante'; o.cuerpo.position.set(-0.25, 1.02, 0); o.cuerpo.rotation.z = -0.05;
@@ -2714,13 +2084,14 @@ function figPatinete(color, op) {
   L.lente(tumba, 'pos', 'roja', [-0.572, 0.19, 0], [0.012, 0.016, 0.03], 0.38, [-1, 0, 0]);
   L.lente(tumba, 'freno', 'freno', [-0.574, 0.215, 0], [0.012, 0.012, 0.03], 0.6, [-1, 0, 0]);
   const charco = sinRayo(new THREE.Mesh(U.suelo, matHaz('niebla'))); charco.position.set(3.6, 0.03, 0); charco.scale.set(6, 1, 3.2); charco.visible = false; charco.renderOrder = 1; grupo.add(quieta(charco));
-  const paso = hazPaso(T.vmax * 1.6);
-  let tumbado = 0;
-  function ponRuedas(avance = 0, direccion = 0, vel) {
-    const mv = paso(avance, vel);
-    giraRueda(rt, avance / Q.R); giraRueda(rd, avance / Q.R);
-    const d = clamp(direccion || 0, -0.4, 0.4); giro.rotation.y = d; brazos(d);
-    tumbado += (tumbaDe(direccion, mv.v, T.L) * 0.7 - tumbado) * Math.min(1, mv.dt * 6); tumba.rotation.x = -tumbado;
+  const marcha = jinete(grupo, 'patinete', (esc, d) => { if (!va2) cambiaPersona(grupo, p, esc, d); });
+  function ponRuedas(avance = 0, direccion = 0, vel) {      // un pie delante del otro, sobre la tabla; al pararse, el de atrás va al suelo
+    const q = marcha(avance, direccion, vel, T.L), w = suave(q.pie), r = 0.055 * w - q.lean * 0.7;
+    giraRueda(rt, avance / Q.R); giraRueda(rd, avance / Q.R); tumba.rotation.x = r;
+    p.cuerpo.position.set(Q.cadera[0] - 0.02 * w, mz(Q.cadera[1] - 0.012, 0.945, w), 0.05 * w); p.cuerpo.rotation.set(0, 0, -Q.echado);
+    tronco(p, 0.03 * w, 0.18, 0, -0.03 * w, 0.2 * q.mira, 0.008 * q.resp, 0.003 * q.resp); p.cabeza.rotation.set(-r * 0.5, 0.9 * q.mira, Q.echado * 0.8, 'ZYX');
+    ponPierna(p, p.pI, 0.1, 0.228, -0.02, 1, 0, -0.1, 0, 0.1); const g = delSuelo(r, 0.082, 0.24); ponPierna(p, p.pD, mz(-0.15, -0.1, w), mz(0.228, g[0], w) + 0.06 * Math.sin(Math.PI * w), mz(0.025, g[1], w), 1, 0, 0.12, 0, -0.35 + 0.2 * w);
+    const d = clamp(direccion || 0, -0.4, 0.4); giro.rotation.y = d; brazos(d, true);
   }
   function ponLuces(e = {}) { const on = hayAlumbrado(e); L.enciende('pos', on); L.enciende('freno', !!e.freno); charco.visible = on; }
   ponRuedas(0, 0, 0); ponLuces({});
@@ -2789,14 +2160,12 @@ function geosMoto() {
 }
 function figMoto(color, op) {
   unidades();
-  const T = TIPOS_EXTRA.moto, V = VISION_EXTRA.moto, M = MOTO, a = aspectoDe('moto', op.modelo, 1), G = geosMoto(), m = matFig(color);
+  const T = TIPOS_EXTRA.moto, V = VISION_EXTRA.moto, M = MOTO, a = aspectoDe('moto', adivina('moto', color, op.modelo), 1), G = geosMoto(), m = matFig(color);
   const grupo = new THREE.Group(), { tumba, giro } = montaDosRuedas(grupo, G.ejeM);
   mallaFig(G.chasis, m, tumba); mallaFig(G.direccion, m, giro);
   const rt = mallaFig(G.rt, m, tumba, M.ra[0], M.ra[1], 0), rd = mallaFig(G.rd, m, giro, G.ejeDel.x, G.ejeDel.y, 0);
   // motorista: de cuero negro, con guantes y casco integral del color de la moto
-  const p = creaPersona({ ...a, clave: a.clave + 'm', pant: 0x1a1b1e, zap: 0x121214 }, color, 'moto', 0x1d1e21, 0x121214, { agarra: true, botas: 0x131315, cuero: true });
-  p.cuerpo.position.set(M.cadera[0], M.cadera[1], 0); p.cuerpo.rotation.z = -M.echado; p.cabeza.rotation.z = M.echado * 0.7;
-  posa(p, 'pierna', s => [-0.15, 0.46, s * 0.21], s => [1, 0.2, s * 0.15]);
+  const deCuero = b => ({ ...b, clave: b.clave + 'm', pant: 0x1a1b1e, zap: 0x121214 }), p = creaPersona(deCuero(a), color, 'moto', 0x1d1e21, 0x121214, { agarra: true, botas: 0x131315, cuero: true });
   tumba.add(p.cuerpo);
   const brazos = hazBrazos(p, G.ejeM, M.punho, [0, -0.5, 1], 0.2, 0.05);
   // retrovisores: el cristal mira hacia atrás aunque la dirección vaya echada
@@ -2819,13 +2188,13 @@ function figMoto(color, op) {
     L.lente(tumba, k, 'ambar', [-0.8, 0.8, s * 0.14], [0.028, 0.02, 0.028], 0.5, [-0.7, 0, s * 0.7]);
   }
   const faros = hazFaros(grupo, 0.72, 0.9, [0], 0.6);
-  const paso = hazPaso(T.vmax * 1.5);
-  let tumbado = 0;
-  function ponRuedas(avance = 0, direccion = 0, vel) {
-    const mv = paso(avance, vel);
-    giraRueda(rt, avance / M.Rt); giraRueda(rd, avance / M.Rd);
-    const d = clamp(direccion || 0, -0.35, 0.35); giro.rotation.y = d; brazos(d);
-    tumbado += (tumbaDe(direccion, mv.v, T.L) - tumbado) * Math.min(1, mv.dt * 6); tumba.rotation.x = -tumbado;
+  const marcha = jinete(grupo, 'moto', (esc, d) => cambiaPersona(grupo, p, esc, d, deCuero));
+  function ponRuedas(avance = 0, direccion = 0, vel) {      // al pararse, el pie izquierdo al suelo (con sidecar no hace falta, ni se tumba)
+    const q = marcha(avance, direccion, vel, T.L), side = !!(grupo.parent && /sidecar/.test(grupo.parent.name)), w = side ? 0 : suave(q.pie), r = side ? 0 : -0.045 * w - q.lean, ch = M.echado - 0.16 * w;
+    giraRueda(rt, avance / M.Rt); giraRueda(rd, avance / M.Rd); tumba.rotation.x = r;
+    p.cuerpo.position.set(M.cadera[0] + 0.03 * w, M.cadera[1], -0.02 * w); p.cuerpo.rotation.set(0, 0, -ch); tronco(p, 0, 0, 0.1, 0, 0.1 * q.mira, -0.06 + 0.008 * q.resp, 0.003 * q.resp); p.cabeza.rotation.set(-r * 0.6, 0.75 * q.mira, ch * 0.75 + 0.04, 'ZYX');
+    ponPierna(p, p.pD, -0.15, 0.46, 0.21, 1, 0.2, 0.15, 0, -0.1); const g = delSuelo(r, 0.085, -0.34); ponPierna(p, p.pI, mz(-0.15, 0.02, w), mz(0.46, g[0], w) + 0.04 * Math.sin(Math.PI * w), mz(-0.21, g[1], w), 1, 0.2 * (1 - w), -0.15 - 0.25 * w, 0, 0.1 + 0.15 * w);
+    const d = clamp(direccion || 0, -0.35, 0.35); giro.rotation.y = d; brazos(d, true);
   }
   function ponLuces(e = {}) {
     const cruce = !!e.cruce, carr = !!e.carretera;
@@ -2908,19 +2277,6 @@ const CAPAS = {
 };
 const CABALLO = { dx: 0.47, dz: 0.13, dla: 0.5, dlb: 0.5, tx: -0.5, tz: 0.135, tla: 0.55, tlb: 0.52, tr1: -0.28, tr2: 0.36, cuello: [0.55, 1.38], cadera: [-0.03, 1.6] };
 const mezclaRgb = (a, b, t) => { a = rgb(a); b = rgb(b); return a.map((v, i) => v + (b[i] - v) * t); };
-// Un mechón: cinta de sección triangular que sigue la curva pts y acaba en punta. fuera: hacia dónde da el lomo del mechón.
-function mechon(C, pts, ancho, fuera, color, ac, n = 5) {
-  const cu = new THREE.CatmullRomCurve3(pts), pos = [], nor = [], ix = [], T = V3(0, 0, 0), L = V3(0, 0, 0), O = V3(0, 0, 0), p = V3(0, 0, 0), q = V3(0, 0, 0);
-  for (let i = 0; i <= n; i++) {
-    const t = i / n, w = ancho * (0.6 + 0.4 * Math.min(1, t * 3)) * (1 - 0.88 * Math.max(0, (t - 0.45) / 0.55) ** 1.4) * 0.5; cu.getPoint(t, p); cu.getTangent(t, T); L.crossVectors(T, fuera).normalize(); O.crossVectors(L, T).normalize();
-    for (const [a, b, c] of [[-1, 0, 0.55], [1, 0, 0.55], [0, 0.62, 1]]) { pos.push(p.x + L.x * a * w + O.x * b * w, p.y + L.y * a * w + O.y * b * w, p.z + L.z * a * w + O.z * b * w); q.copy(L).multiplyScalar(a * 0.8).addScaledVector(O, c).normalize(); nor.push(q.x, q.y, q.z); }
-    if (i) { const o = (i - 1) * 3; for (const [a, b] of [[0, 2], [2, 1], [1, 0]]) ix.push(o + a, o + 3 + a, o + b, o + b, o + 3 + a, o + 3 + b); }
-  }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  const A = V3(...pos.slice(0, 3)), B = V3(...pos.slice(9, 12)), D = V3(...pos.slice(6, 9)), N = B.clone().sub(A).cross(D.clone().sub(A)), M = V3(nor[0] + nor[6], nor[1] + nor[7], nor[2] + nor[8]);
-  if (N.dot(M) < 0) for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; }
-  g.setIndex(ix); return C.pon(g, null, color, ac);
-}
 function geosCaballo(clave) {
   return fig('caballo:' + clave, () => {
     const c = CAPAS[clave], K = CABALLO, pe = AC.pelo, patas = hazPatas(K, PASO4, 0.95, 0.75);
@@ -3159,7 +2515,8 @@ function figPerro(color, op) {
 }
 // Quien pasea al perro: la persona va detrás y el perro delante, a su derecha; la correa cuelga de la mano derecha al collar
 function figPeatonPerro(color, op) {
-  const a = aspectoDe('peaton_perro', op.modelo, 1), e = a.talla, grupo = new THREE.Group(), due = new THREE.Group(), p = creaPersona(a, color, undefined, undefined, undefined, { agarra: true }), paso = hazPaso(4), claves = Object.keys(PERROS), P = hazPerro(claves[turno('perroCorrea', 3)]);
+  const a = aspectoDe('peaton_perro', adivina('peaton_perro', color, op.modelo), 1);
+  let e = a.talla; const grupo = new THREE.Group(), due = new THREE.Group(), p = creaPersona(a, color, undefined, undefined, undefined, { agarra: true }), paso = hazPaso(4), ojo = ojoDe('peaton_perro', 1), claves = Object.keys(PERROS), P = hazPerro(claves[turno('perroCorrea', 3)]);
   due.position.set(-0.6, 0, -0.2); p.cuerpo.scale.setScalar(e); due.add(p.cuerpo); P.grupo.position.set(0.38, 0, 0.24); grupo.add(due, P.grupo);
   const N = 14, L = 5, ix = [], g = new THREE.BufferGeometry(), pos = new Float32Array((N + 1) * L * 3), nor = new Float32Array((N + 1) * L * 3), col = new Float32Array((N + 1) * L * 3), fg = new Float32Array((N + 1) * L * 3), rojo = rgb(0xa3231f);
   for (let i = 0; i <= N; i++) for (let j = 0; j < L; j++) { const k = (i * L + j) * 3; col.set(rojo, k); fg.set(AC.tela, k); if (i < N) { const b = (j + 1) % L, o = i * L; ix.push(o + j, o + L + j, o + b, o + b, o + L + j, o + L + b); } }
@@ -3175,14 +2532,13 @@ function figPeatonPerro(color, op) {
     }
     g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true;
   }
-  let fase = 0;
+  const camina = andarin(due, p, a, { alCambiar: (esc, d) => cambiaPersona(grupo, p, esc, d, undefined, b => { e = b.talla; p.cuerpo.scale.setScalar(e); }) });
   function ponRuedas(avance = 0, direccion = 0, vel) {
-    const m = paso(avance, vel), corre = suave((m.v / e - 1.9) / 0.9), zanc = clamp(0.66 + 0.5 * m.v / e, 0.72, 2.5) * e * a.zancada; fase += m.ds / zanc * TAU;
-    anda(p, fase, suave(m.v / 0.35), zanc / e, e, a.encorva, corre); P.anda(m);
-    const y = mano.y * e + 0.012 * Math.sin(2 * fase); alcanza(p.bD.brazo, p.bD.ante, HOM.brazo, HOM.ante, alCuerpo(p.cuerpo, _f5.set(mano.x, y, mano.z)).divideScalar(e), alCuerpo(p.cuerpo, V3(-0.6, -0.8, 0.35), true)); tiende();
+    const m = paso(avance, vel), w = camina(avance, direccion, vel); P.anda(m);
+    const y = mano.y * e + 0.012 * Math.sin(4 * Math.PI * w.F); alcanza(p.bD.brazo, p.bD.ante, HOM.brazo, HOM.ante, alCuerpo(p.cuerpo, _f5.set(mano.x, y, mano.z)).divideScalar(e), alCuerpo(p.cuerpo, V3(-0.6, -0.8, 0.35), true)); tiende();
   }
   ponRuedas(0, 0, 0);
-  return figura('peaton_perro', grupo, { ojo: ojoDe('peaton_perro', 1), ponRuedas, ponInterior: si => { p.cabeza.visible = !si; }, modelo: 'Peatón con perro (' + a.nombre + ')', clave: a.clave });
+  return figura('peaton_perro', grupo, { ojo, ponRuedas, ponInterior: si => { p.cabeza.visible = !si; }, modelo: 'Peatón con perro (' + a.nombre + ')', clave: a.clave });
 }
 
 // Jabalí adulto: 80 cm a la cruz, el cuarto delantero mucho más fuerte que el trasero, cabeza en cuña y crin en el lomo
@@ -3301,7 +2657,7 @@ const geosSilla = () => fig('silla', () => {
   return { cuadro: P.cierra(), rueda: D.cierra(), loca: F.cierra(), horquilla: H.cierra() };
 });
 function figSilla(color, op) {
-  const S = SILLA, a = aspectoDe('silla_ruedas', op.modelo, 3), G = geosSilla(), m = matFig(color), grupo = new THREE.Group(), paso = hazPaso(3), rued = [], locas = [];
+  const S = SILLA, a = aspectoDe('silla_ruedas', adivina('silla_ruedas', color, op.modelo), 3), G = geosSilla(), m = matFig(color), grupo = new THREE.Group(), rued = [], locas = [];
   mallaFig(G.cuadro, m, grupo);
   for (const s of [-1, 1]) {
     const r = new THREE.Group(); r.position.set(S.xr, S.R, s * S.z); r.rotation.x = -s * 0.035; if (s < 0) r.scale.z = -1; grupo.add(r); rued.push(mallaFig(G.rueda, m, r));
@@ -3309,14 +2665,15 @@ function figSilla(color, op) {
   }
   const p = creaPersona(a, color, undefined, undefined, undefined, { agarra: true }); p.cuerpo.position.set(S.cadera[0], S.cadera[1], 0); grupo.add(p.cuerpo);
   posa(p, 'pierna', s => [0.44, 0.215, s * 0.1], () => [0.5, 1, 0]);
+  const marcha = jinete(grupo, 'silla', (esc, d) => cambiaPersona(grupo, p, esc, d));
   let av = 0, viva = 0; const T0 = 1.95, ARCO = 1.15, CICLO = ARCO * S.R * 2.6;      // del aro (rad): por dónde lo coge, cuánto lo acompaña y cada cuántos metros empuja
   function ponRuedas(avance = 0, direccion = 0, vel) {
-    const mv = paso(avance, vel); av += mv.ds; viva += (suave(mv.v / 0.25) - viva) * Math.min(1, mv.dt * 6);
+    const q = marcha(avance, direccion, vel); av = avance; viva = suave(q.v / 0.25);      // según el instante de la escena, no el reloj
     for (const r of rued) r.rotation.z = -av / S.R; const d = clamp((direccion || 0) * 1.6, -0.9, 0.9); for (const q of locas) { q.h.rotation.y = d; q.l.rotation.z = -av / S.r; }
     const u = ((av / CICLO) % 1 + 1) % 1, emp = ARCO * S.R / CICLO; let th, sube = 0, w = 0;
     if (u < emp) { w = u / emp; th = T0 - ARCO * w; } else { w = (u - emp) / (1 - emp); th = T0 - ARCO + ARCO * suave(w); sube = 0.055 * Math.sin(Math.PI * w); w = 1 - suave(w); }
     th = T0 - ARCO * 0.45 + (th - T0 + ARCO * 0.45) * viva; const r = S.aro + 0.062 + sube * viva, echa = 0.05 + 0.13 * w * viva;
-    p.cuerpo.rotation.z = -echa; p.cabeza.rotation.z = echa * 0.8;
+    p.cuerpo.rotation.z = -echa; tronco(p, 0, 0, 0, 0, 0.15 * q.mira, 0.008 * q.resp, 0.003 * q.resp); p.cabeza.rotation.set(0, 0.8 * q.mira, echa * 0.8, 'ZYX');
     posa(p, 'pierna', s => [0.44, 0.215, s * 0.1], () => [0.5, 1, 0]);
     posa(p, 'brazo', s => [S.xr + Math.cos(th) * r, S.R + Math.sin(th) * r, s * (S.z + 0.035 + sube * 0.4)], s => [-1, 0.1, s * 0.75]);
   }
@@ -3752,7 +3109,7 @@ export const VARIANTES = { peaton: Object.keys(ASPECTOS), ciclista: Object.keys(
 // Listas de reparto que no son coches sueltos: el coche que lleva remolque y las figuras con variantes. No salen al recorrer MODELOS, pero quien
 // reparte modelos por actor (app.js) las encuentra y así cada actor lleva siempre el mismo aspecto.
 {
-  const oculta = (tipo, claves, nombre = c => c) => Object.defineProperty(MODELOS, tipo, { value: claves.map(clave => ({ clave, nombre: nombre(clave) })), enumerable: false }), adultos = Object.keys(ASPECTOS).filter(c => c.startsWith('adulto')), gira = (l, n) => [...l.slice(n), ...l.slice(0, n)];
+  const oculta = (tipo, claves, nombre = c => c) => Object.defineProperty(MODELOS, tipo, { value: claves.map(clave => ({ clave, nombre: nombre(clave) })), enumerable: false }), adultos = Object.keys(ASPECTOS).filter(c => /^adulto[1-6]$/.test(c)), gira = (l, n) => [...l.slice(n), ...l.slice(0, n)];
   for (const [t, T] of Object.entries(TIPOS_REMOLQUES)) if (LISTAS[T.base]) oculta(t, T.base === 'turismo' ? ['tucson', 'duster', 'qashqai', 'peugeot_308', 'bmw_e90'] : LISTAS[T.base], c => CAT[c].nombre);
   oculta('peaton', adultos); oculta('ciclista', gira(adultos, 2)); oculta('patinete', gira(adultos, 4)); oculta('moto', gira(adultos, 1)); oculta('moto_sidecar', gira(adultos, 1)); oculta('jinete', Object.keys(CAPAS));
   oculta('perro', Object.keys(PERROS)); oculta('peaton_perro', gira(adultos, 3)); oculta('vaca', Object.keys(VACAS)); oculta('silla_ruedas', gira(adultos, 5));

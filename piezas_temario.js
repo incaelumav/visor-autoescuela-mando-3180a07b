@@ -12,17 +12,17 @@
 //   real:   [{ que: 'agua' | 'piedras' | 'talud' | 'humo' | 'granizo' | 'rueda' | 'sol' | 'camino', … }]         riada, desprendimiento, incendio…: ver piezas_carretera_real.js
 //   detalles: [{ que: 'gravilla' | 'tapa' | 'bache', … }]                                                           lo que hay en el suelo y tira a una moto: ver piezas_dosruedas.js
 //   placas: [{ u, s: 1 | -1 (para quién es), fuera: metros del borde, tipos: ['R-101', 'R-301:10', …] }]                           señales que no tiene suelo_tramo.js
-import { taller } from './piezas_util.js?v=85cd2dcccf';
-import { creaAgente, creaPersonaQueAnda } from './agente.js?v=85cd2dcccf';
-import { montaPasoNivel } from './paso_nivel.js?v=85cd2dcccf';
-import { montaTunel } from './tunel.js?v=85cd2dcccf';
-import { montaPortico, montaFlecha, montaCebra } from './piezas_luces.js?v=85cd2dcccf';
-import { montaDerrapes, hayDerrapes } from './piezas_derrapes.js?v=85cd2dcccf';
-import { creaEfectos } from './efectos.js?v=85cd2dcccf';
-import { montaAutopista } from './piezas_autopista.js?v=85cd2dcccf';
-import { montaMarcas } from './piezas_marcas.js?v=85cd2dcccf';
-import { montaDetalles } from './piezas_dosruedas.js?v=85cd2dcccf';
-import { montaReal } from './piezas_carretera_real.js?v=85cd2dcccf';
+import { taller } from './piezas_util.js?v=9329d656f8';
+import { creaAgente, creaPersonaQueAnda } from './agente.js?v=9329d656f8';
+import { montaPasoNivel } from './paso_nivel.js?v=9329d656f8';
+import { montaTunel } from './tunel.js?v=9329d656f8';
+import { montaPortico, montaFlecha, montaCebra } from './piezas_luces.js?v=9329d656f8';
+import { montaDerrapes, hayDerrapes } from './piezas_derrapes.js?v=9329d656f8';
+import { creaEfectos } from './efectos.js?v=9329d656f8';
+import { montaAutopista } from './piezas_autopista.js?v=9329d656f8';
+import { montaMarcas } from './piezas_marcas.js?v=9329d656f8';
+import { montaDetalles } from './piezas_dosruedas.js?v=9329d656f8';
+import { montaReal } from './piezas_carretera_real.js?v=9329d656f8';
 
 export function creaPiezas(sim, esc, variante, THREE, VEH) {
   const g = sim.g, v = variante || {}, agente = v.agente || esc.agente, gente = v.gente || esc.gente, placas = v.placas || esc.placas, porticos = v.porticos || esc.porticos, vial = [...(esc.vial || []), ...(v.vial || [])], pintadas = [...(esc.pintadas || []), ...(v.pintadas || [])], detalles = [...(esc.detalles || []), ...(v.detalles || [])], real = [...(esc.real || []), ...(v.real || [])];

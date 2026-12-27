@@ -16,7 +16,7 @@ import { REPETIDOR } from "./repetidor.js";
 
 // Direcciones del repetidor (ver repetidor.js). Se piden una vez al servicio de Metered; si no hay cuenta puesta, o no contesta en 4 s, se sigue sin repetidor.
 let hielo;
-function pideRepetidor() {
+export function pideRepetidor() {
   if (hielo === undefined) hielo = (async () => {
     const app = String(REPETIDOR.app || "").trim().toLowerCase(), clave = String(REPETIDOR.clave || "").trim();
     if (!/^[a-z0-9-]{2,60}$/.test(app) || !/^[A-Za-z0-9_-]{8,120}$/.test(clave)) return null;
@@ -36,8 +36,8 @@ function pideRepetidor() {
 export const VERSION = 1;                                            // se manda en el saludo: el visor local y el mando publicado pueden no ir a la par
 
 // Biblioteca de PeerJS, con la versión fijada y su huella: si el archivo de la CDN cambiara, el navegador no lo carga.
-const PEERJS_URL = "https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js";
-const PEERJS_SRI = "sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu";
+export const PEERJS_URL = "https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js";
+export const PEERJS_SRI = "sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu";
 
 // ---------- Código de sala ----------
 // 12 letras y cifras al azar (sin las que se confunden: 0 y o, 1, i y l). Son unos 59 bits: no se adivina probando.

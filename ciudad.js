@@ -16,9 +16,9 @@
 // vehículo no se hunde nada. Las zonas de visión no salen de aquí (sim.js): por eso las fachadas van a 7 m del bordillo y las esquinas en
 // chaflán, y desde la línea de detención no tapan nada que las zonas den por visto.
 import * as THREE from 'three';
-import { ESCENAS } from './escenas.js?v=85cd2dcccf';
-import { geomDe } from './sim.js?v=85cd2dcccf';
-import { atlasPlantas, textura, comun, bosque, siembra, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=85cd2dcccf';
+import { ESCENAS } from './escenas.js?v=9329d656f8';
+import { geomDe } from './sim.js?v=9329d656f8';
+import { atlasPlantas, textura, comun, bosque, siembra, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=9329d656f8';
 
 const TAU = Math.PI * 2;
 const ARCEN = 0.5, BORD = 0.25;                    // las de suelo.js
@@ -736,6 +736,7 @@ export function montaCiudad(pl, c) {
     if (postes.length) {
       const n = postes.length, lz = lienzo(128, 128), x = lz.getContext('2d'), g = x.createRadialGradient(64, 64, 2, 64, 64, 64); g.addColorStop(0, 'rgba(255,214,150,0.85)'); g.addColorStop(0.35, 'rgba(255,205,140,0.4)'); g.addColorStop(1, 'rgba(255,200,130,0)'); x.fillStyle = '#000'; x.fillRect(0, 0, 128, 128); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
       const mL = new THREE.MeshBasicMaterial({ map: tex(lz, true), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, color: 0x8a7048, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }); mats.push(mL);
+      mL.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', THREE.ShaderChunk.fog_fragment.replace('fogColor', 'vec3( 0.0 )')); }; mL.customProgramCacheKey = () => 'ciudad-charco';      // suma luz: con la niebla se apaga, no se vuelve del color de la niebla
       const g1 = new THREE.SphereGeometry(0.17, 7, 4), g2 = new THREE.PlaneGeometry(15, 15).rotateX(-Math.PI / 2), luz = new THREE.InstancedMesh(g1, M.lente, n), mancha = new THREE.InstancedMesh(g2, mL, n); geos.push(g1, g2);
       luz.name = 'ciudad-farolas-luz'; mancha.name = 'ciudad-charcos-luz'; mancha.renderOrder = 1; mancha.visible = false; for (const o of [luz, mancha]) { o.raycast = sinRayo; o.frustumCulled = false; grupo.add(o); } detalle.push(luz); grupo.userData.charcos = mancha;
       postes.forEach(([o, id], i) => {
@@ -875,11 +876,12 @@ export function montaCiudad(pl, c) {
   }
   const base = grupo.updateMatrixWorld; grupo.updateMatrixWorld = function (f) { paso(); base.call(this, f); };
 
-  function ponAmbiente(a) {
-    const noche = a === 'noche', gris = a === 'niebla' || a === 'lluvia';
-    mFach.emissiveIntensity = noche ? (pl.g.farolas ? 0.3 : 0.7) : gris ? 0.35 : 0; mLejos.emissiveIntensity = noche ? 0.65 : gris ? 0.25 : 0;
+  function ponAmbiente(a, T) {      // T: como en suelo.js
+    const noche = a === 'noche', gris = T ? T.tapado : a === 'niebla' || a === 'lluvia' ? 1 : 0;
+    mFach.emissiveIntensity = noche ? (pl.g.farolas ? 0.3 : 0.7) : 0.35 * gris; mLejos.emissiveIntensity = noche ? 0.65 : 0.25 * gris;
     uCuarto.value.set(...({ noche: [0.015, 1], atardecer: [0.3, 0.75], niebla: [0.3, 0.45], lluvia: [0.25, 0.5], nieve: [0.35, 0.35] }[a] || [0.42, 0.1]));
-    uH.value = a === 'lluvia' ? 1 : a === 'niebla' ? 0.45 : 0; if (grupo.userData.charcos) grupo.userData.charcos.visible = noche && !baja;
+    if (T && !noche) uCuarto.value.set(0.42 - 0.16 * gris, 0.1 + 0.4 * gris);
+    uH.value = T ? T.mojado : a === 'lluvia' ? 1 : a === 'niebla' ? 0.45 : 0; if (grupo.userData.charcos) grupo.userData.charcos.visible = noche && !baja;
   }
   function libera() {
     vivo = false; grupo.traverse(o => { if (o.isInstancedMesh || o.isBatchedMesh) o.dispose(); });

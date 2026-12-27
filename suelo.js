@@ -20,13 +20,13 @@
 //  · Los árboles cercanos son mallas con hojas en tarjetas; los lejanos, carteles con la foto de esos mismos árboles
 //    sacada al arrancar (render a textura).
 import * as THREE from 'three';
-import { creaRuta } from './sim.js?v=85cd2dcccf';
-import { calculaCruce, pintaCruce, pintaDesgasteCruce, ACERA } from './suelo_cruce.js?v=85cd2dcccf';
-import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=85cd2dcccf';
-import { planCiudad, montaCiudad } from './ciudad.js?v=85cd2dcccf';
-import { atlasPlantas, textura, comun, bosque, modeloArbol, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=85cd2dcccf';
-import { visteNieve } from './nieve.js?v=85cd2dcccf';
-import { creaSenales, placasDe, esSenal } from './senales.js?v=85cd2dcccf';
+import { creaRuta } from './sim.js?v=9329d656f8';
+import { calculaCruce, pintaCruce, pintaDesgasteCruce, ACERA } from './suelo_cruce.js?v=9329d656f8';
+import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=9329d656f8';
+import { planCiudad, montaCiudad } from './ciudad.js?v=9329d656f8';
+import { atlasPlantas, textura, comun, bosque, modeloArbol, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=9329d656f8';
+import { visteNieve } from './nieve.js?v=9329d656f8';
+import { creaSenales, placasDe, esSenal } from './senales.js?v=9329d656f8';
 
 const TAU = Math.PI * 2, RAD = Math.PI / 180;
 const LIENZO = 2048;        // lado del lienzo «plano» de depuración (userData.lienzo)
@@ -652,7 +652,7 @@ export function creaSuelo(g, renderer, op = {}) {
     corteza: std({ color: 0x5c4a38 }),
     hojas: std({ color: 0xffffff, vertexColors: true, roughness: 0.72, side: THREE.DoubleSide, alphaTest: 0.4 }),   // sin alphaToCoverage: deja huecos de transparencia en el lienzo
     cartel: std({ color: 0xffffff, alphaTest: 0.5, vertexColors: true }),
-    hierbajo: std({ color: 0xffffff, alphaTest: 0.4 }),
+    hierbajo: std({ color: 0xffffff, alphaTest: 0.4, transparent: true, forceSinglePass: true }),      // con los transparentes: así la oclusión (oclusion.js) no hace una mancha oscura de cada mata
     pared: std({ color: 0xe6e0d2, roughness: 0.92, emissive: 0xffffff, emissiveIntensity: 0 }),
     tejado: std({ color: 0xa5583a, roughness: 0.85, side: THREE.DoubleSide }),
     chapa: std({ color: 0xffffff, roughness: 0.7, side: THREE.DoubleSide, vertexColors: true }),          // naves: chapa lacada
@@ -1116,14 +1116,14 @@ export function creaSuelo(g, renderer, op = {}) {
 
   // --- ambiente ---
   let ambiente = 'dia';
-  function ponAmbiente(amb) {
+  function ponAmbiente(amb, T) {      // T: la hora y el tiempo por separado, con cantidades (amb.paraSuelo de ambiente.js); sin él, solo el nombre, como antes
     ambiente = amb === 'noche' || amb === 'niebla' ? amb : 'dia';
     const noche = ambiente === 'noche';
-    M.lente.emissiveIntensity = noche ? (CI ? 2.6 : 6) : ambiente === 'niebla' ? 1.2 : 0;
+    M.lente.emissiveIntensity = noche ? (CI ? 2.6 : 6) : T ? 1.2 * T.niebla : ambiente === 'niebla' ? 1.2 : 0;
     M.pared.emissiveIntensity = noche ? 1.6 : 0;
-    if (ciudad) ciudad.ponAmbiente(amb);
-    U.uFrio.value = amb === 'dia' ? 1 : 0;      // el sol de día es cálido: sin compensarlo el asfalto salía marrón
-    U.uHumedo.value = amb === 'lluvia' ? 1 : ambiente === 'niebla' ? 0.5 : 0;
+    if (ciudad) ciudad.ponAmbiente(amb, T);
+    U.uFrio.value = T ? T.frio : amb === 'dia' ? 1 : 0;      // el sol de día es cálido: sin compensarlo el asfalto salía marrón
+    U.uHumedo.value = T ? T.mojado : amb === 'lluvia' ? 1 : ambiente === 'niebla' ? 0.5 : 0;
   }
 
   // --- lo que llega después: texturas, árboles, desgaste y máscara fina ---

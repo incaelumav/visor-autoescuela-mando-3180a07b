@@ -2,13 +2,22 @@
 // reflejos del entorno, bruma, farolas con cono de luz y postproceso (rayos de sol, resplandor y revelado).
 //
 //   const amb = creaAmbiente(renderer, scene, cam);
-//   amb.pon('dia' | 'atardecer' | 'noche' | 'niebla' | 'lluvia' | 'nieve')   → Promise (el cielo se baja la primera vez)
+//   La hora y el tiempo van por separado: la hora es 'dia' | 'atardecer' | 'noche'; el tiempo, { lluvia, granizo, niebla, nieve }, cada uno de 0 a 1 y combinables.
+//   amb.pon(hora, { lluvia: 0.4, … }, solAz)   → Promise (el cielo se baja la primera vez). solAz: rumbo del sol, en grados, como «az»
+//   amb.pon('lluvia')               atajo de siempre: 'niebla', 'lluvia', 'nieve' y 'granizo' son de día y con la cantidad de costumbre (0,6)
+//   amb.pon({ hora, tiempo })       lo mismo en un objeto (lo que devuelve amb.puesto)
+//   amb.tiempo({ lluvia: 0.8 })     cambia solo cantidades, en vivo: ni prepara sombreadores ni para la página. Lo que no se nombra se queda como estaba
+//   amb.puesto                      { hora, tiempo }   ·   amb.entiende(x): cualquiera de las formas de arriba → { hora, tiempo }, o null si no se conoce
+//   amb.alCambiar = () => {}        se llama cada vez que cambian la luz o el tiempo (app.js avisa al suelo y a los vehículos)
+//   amb.paraSuelo()                 → [nombre, T] para suelo.ponAmbiente(nombre, T). T: { hora, mojado, tapado, frio, lluvia, granizo, niebla, nieve }
+//   amb.altoDe = (x, z) => y        altura del suelo, para que las gotas y las piedras den en la calzada también en cuesta
+//   amb.oclusion(si)                sombra de los rincones (oclusion.js); amb.oc es el módulo
 //   amb.ponFarolas([{x, y, z}])     luminarias: una luz y un cono volumétrico por cada una
 //   amb.tamano(ancho, alto, pr)     al cambiar el tamaño de la ventana o la nitidez
-//   amb.calidad(n)                  2 alta · 1 media (sin rayos de sol, sombras de 2048) · 0 baja (sin postproceso ni sombras)
+//   amb.calidad(n)                  2 alta · 1 media (sin rayos de sol, sombras de 2048) · 0 baja (sin postproceso, oclusión ni sombras)
 //   amb.sombras(n)                  pide rehacer las sombras durante n fotogramas (se rehacen solo cuando algo se mueve)
 //   amb.pinta()                     dibuja la vista principal en pantalla
-//   amb.datos                       { noche, bruma, nombre } del ambiente puesto (para las luces de los vehículos)
+//   amb.datos                       { noche, bruma, nombre, mojado, nieve } del ambiente puesto (para las luces de los vehículos)
 //   amb.sol                         la luz direccional (sol o luna)
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -16,32 +25,62 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { creaLluvia } from './lluvia.js?v=85cd2dcccf';
-import { ponTecho } from './techo.js?v=85cd2dcccf';
-import { visteNieve, ponNieve, creaNevada } from './nieve.js?v=85cd2dcccf';
+import { creaLluvia } from './lluvia.js?v=9329d656f8';
+import { creaGranizo } from './granizo.js?v=9329d656f8';
+import { recogeLuces, ponSuelo, creaHaces } from './luz_gotas.js?v=9329d656f8';
+import { creaCieloTiempo } from './cielo_tiempo.js?v=9329d656f8';
+import { creaOclusion } from './oclusion.js?v=9329d656f8';
+import { ponTecho } from './techo.js?v=9329d656f8';
+import { visteNieve, ponNieve, ponGranizo, ponTono, creaNevada } from './nieve.js?v=9329d656f8';
 
 const RAD = Math.PI / 180;
 // az: de dónde viene el sol en el plano de three (grados; 0 = +X, 90 = +Z). El cielo se gira para que su sol caiga ahí.
 // sol/env/fondo: fuerza de la luz directa, de la luz del cielo y brillo del fondo. niebla: densidad. expo: exposición.
 // hemi/colCielo/colSuelo: relleno del cielo en las sombras. horizonte: cuánto toma la bruma el color real del horizonte de la foto (0-1).
 // bloom: [fuerza, radio, umbral]. rayos: fuerza de los rayos de sol. farola: luz de cada luminaria. cono: su cono volumétrico.
-export const AMBIENTES = {
+const HORAS = {
   dia: { nombre: 'Día', cielo: 'kloofendal_48d_partly_cloudy_puresky', az: 55, sol: 4.1, colSol: 0xffe8c8, env: 0.6, fondo: 1.0, niebla: 0.0006, colNiebla: 0xb0c6de, horizonte: 0.6,
     expo: 0.95, bloom: [0.14, 0.5, 1.1], rayos: 0.2, farola: 0, cono: 0, noche: 0, bruma: 0.04, hemi: 0.95, colCielo: 0xfff0dc, colSuelo: 0x94867a },
   atardecer: { nombre: 'Atardecer', cielo: 'qwantani_sunset_puresky', az: 205, sol: 3.6, colSol: 0xffa868, env: 1.0, fondo: 0.95, niebla: 0.001, colNiebla: 0xc9ab94, horizonte: 0.4,
     expo: 1.0, bloom: [0.22, 0.7, 1.05], rayos: 0.3, farola: 14, cono: 0.25, noche: 0.5, bruma: 0.3, hemi: 0.2, colCielo: 0x9fb0e0, colSuelo: 0x5a4a3c },
   noche: { nombre: 'Noche', cielo: 'qwantani_night_puresky', az: 120, sol: 0.9, colSol: 0xb4c6ff, env: 0.35, fondo: 0.18, niebla: 0.0024, colNiebla: 0x0a101b,
     expo: 0.9, bloom: [0.55, 0.75, 0.95], rayos: 0, farola: 33, cono: 0.55, noche: 1, bruma: 0.4, hemi: 0.5, colCielo: 0x8fa8e8, colSuelo: 0x1e2430 },
-  // con niebla no se ven las nubes: el fondo es liso, del color de la niebla
-  niebla: { nombre: 'Niebla', cielo: 'kloofendal_overcast_puresky', az: 55, sol: 0.35, colSol: 0xe9eef5, env: 0.85, fondo: 0.9, liso: true, niebla: 0.014, colNiebla: 0xb4b9bf,
-    expo: 0.95, bloom: [0.55, 0.9, 0.75], rayos: 0, farola: 16, cono: 1, noche: 0.45, bruma: 1, hemi: 0 },
-  // lluvia: 1 = caen gotas (no en calidad baja). mojado: brillo del asfalto; el suelo lo lee en scene.userData.mojado o en amb.datos.mojado
-  lluvia: { nombre: 'Lluvia', cielo: 'kloofendal_overcast_puresky', az: 55, sol: 0.45, colSol: 0xdfe7f0, env: 0.75, fondo: 0.65, niebla: 0.006, colNiebla: 0x8f989f, horizonte: 0.6,
-    expo: 0.92, bloom: [0.4, 0.8, 0.85], rayos: 0, farola: 0, cono: 0, noche: 0.3, bruma: 0.5, hemi: 0, lluvia: 1, mojado: 1 },
-  // nieve: 1 = campo, arcenes y aceras blancos, calzada con nieve pisada y copos (ver nieve.js)
-  nieve: { nombre: 'Nieve', cielo: 'kloofendal_overcast_puresky', az: 55, sol: 0.55, colSol: 0xe6ecf5, env: 0.6, fondo: 0.85, niebla: 0.0065, colNiebla: 0xb9c0c8, horizonte: 0.35,
-    expo: 0.9, bloom: [0.2, 0.6, 1.3], rayos: 0, farola: 0, cono: 0, noche: 0.15, bruma: 0.5, hemi: 0, nieve: 1 },
 };
+// Cómo queda cada hora con cada tiempo en la cantidad de costumbre (TIPICO). Entre 0 y esa cantidad se mezcla con la hora despejada; por encima crecen la
+// niebla y lo que cae. tinte: color de las nubes; env: cuánto alumbra el cielo cubierto (con ese mismo color); fondo: brillo de las nubes. Lo demás, como en HORAS.
+const TIPICO = 0.6, CUBIERTO = 'kloofendal_overcast_puresky';
+const CON = {
+  dia: {
+    lluvia: { sol: 0.45, colSol: 0xdfe7f0, env: 0.75, fondo: 0.65, niebla: 0.006, colNiebla: 0x8f989f, horizonte: 0.6, expo: 0.92, bloom: [0.4, 0.8, 0.85], cono: 0, noche: 0.3, bruma: 0.5, hemi: 0 },
+    granizo: { sol: 0.4, colSol: 0xdce4f0, env: 0.7, fondo: 0.55, niebla: 0.005, colNiebla: 0x868e98, horizonte: 0.6, expo: 0.92, bloom: [0.35, 0.8, 0.9], cono: 0, noche: 0.3, bruma: 0.4, hemi: 0 },
+    niebla: { sol: 0.35, colSol: 0xe9eef5, env: 0.85, fondo: 0.9, niebla: 0.014, colNiebla: 0xb4b9bf, horizonte: 0, expo: 0.95, bloom: [0.55, 0.9, 0.75], cono: 1, noche: 0.45, bruma: 1, hemi: 0 },
+    nieve: { sol: 0.55, colSol: 0xe6ecf5, env: 0.6, fondo: 0.85, niebla: 0.0065, colNiebla: 0xb9c0c8, horizonte: 0.35, expo: 0.9, bloom: [0.2, 0.6, 1.3], cono: 0, noche: 0.15, bruma: 0.5, hemi: 0 },
+  },
+  atardecer: {
+    lluvia: { sol: 0.45, colSol: 0xffc9a4, tinte: [0.95, 0.76, 0.7], env: 0.42, fondo: 0.42, niebla: 0.007, colNiebla: 0x6d6360, horizonte: 0.5, expo: 1, bloom: [0.4, 0.8, 0.9], farola: 20, cono: 0.45, noche: 0.6, bruma: 0.6, hemi: 0.1 },
+    granizo: { sol: 0.4, colSol: 0xffc9a4, tinte: [0.9, 0.76, 0.74], env: 0.4, fondo: 0.36, niebla: 0.006, colNiebla: 0x655e5e, horizonte: 0.5, expo: 1, bloom: [0.35, 0.8, 0.95], farola: 20, cono: 0.35, noche: 0.6, bruma: 0.5, hemi: 0.1 },
+    niebla: { sol: 0.35, colSol: 0xffd0ac, tinte: [0.95, 0.8, 0.72], env: 0.55, fondo: 0.6, niebla: 0.015, colNiebla: 0x968a83, horizonte: 0, expo: 0.98, bloom: [0.55, 0.9, 0.8], farola: 22, cono: 1, noche: 0.6, bruma: 1, hemi: 0.1 },
+    nieve: { sol: 0.5, colSol: 0xffcfae, tinte: [0.95, 0.82, 0.78], env: 0.42, fondo: 0.5, niebla: 0.0075, colNiebla: 0x8a8181, horizonte: 0.35, expo: 0.95, bloom: [0.3, 0.7, 1.1], farola: 18, cono: 0.35, noche: 0.55, bruma: 0.5, hemi: 0.08 },
+  },
+  noche: {
+    lluvia: { sol: 0.2, colSol: 0xa9b8e0, tinte: [0.7, 0.82, 1.1], env: 0.13, fondo: 0.035, niebla: 0.0075, colNiebla: 0x0b0e14, horizonte: 0, expo: 0.92, bloom: [0.55, 0.8, 0.95], farola: 33, cono: 0.75, noche: 1, bruma: 0.7, hemi: 0.25 },
+    granizo: { sol: 0.2, colSol: 0xa9b8e0, tinte: [0.72, 0.82, 1.05], env: 0.13, fondo: 0.035, niebla: 0.006, colNiebla: 0x0b0e14, horizonte: 0, expo: 0.92, bloom: [0.5, 0.8, 0.98], farola: 33, cono: 0.65, noche: 1, bruma: 0.6, hemi: 0.25 },
+    niebla: { sol: 0.12, colSol: 0xa9b8e0, tinte: [0.8, 0.85, 1], env: 0.14, fondo: 0.04, niebla: 0.016, colNiebla: 0x15181d, horizonte: 0, expo: 0.92, bloom: [0.6, 0.9, 0.9], farola: 33, cono: 1.15, noche: 1, bruma: 1, hemi: 0.25 },
+    nieve: { sol: 0.3, colSol: 0xb4c6ff, tinte: [0.8, 0.88, 1.05], env: 0.12, fondo: 0.05, niebla: 0.0085, colNiebla: 0x11151c, horizonte: 0, expo: 0.88, bloom: [0.4, 0.75, 1.1], farola: 22, cono: 0.55, noche: 1, bruma: 0.6, hemi: 0.25 },
+  },
+};
+export const TIEMPOS = ['lluvia', 'granizo', 'niebla', 'nieve'];
+// niebla que añade cada tiempo cuando pasa de la cantidad de costumbre a la máxima: con la niebla a tope se ve a unos 50 m
+const DE_MAS = { lluvia: 0.0065, granizo: 0.005, niebla: 0.021, nieve: 0.014 };
+// Los nombres que entienden las escenas y el mando: las tres horas y, de día, cada tiempo en su cantidad de costumbre
+export const AMBIENTES = Object.fromEntries([...['dia', 'atardecer', 'noche'].map(h => [h, { nombre: HORAS[h].nombre, hora: h, tiempo: {} }]), ...TIEMPOS.map(k => [k, { nombre: { lluvia: 'Lluvia', granizo: 'Granizo', niebla: 'Niebla', nieve: 'Nieve' }[k], hora: 'dia', tiempo: { [k]: TIPICO } }])]);
+const lim01 = x => Math.max(0, Math.min(1, +x || 0)), completo = t => Object.fromEntries(TIEMPOS.map(k => [k, lim01(t && t[k])]));
+export function entiende(a, b) {
+  if (typeof a === 'string') { const q = AMBIENTES[a]; return q ? { hora: q.hora, tiempo: completo({ ...q.tiempo, ...b }) } : null; }
+  return a && HORAS[a.hora] ? { hora: a.hora, tiempo: completo({ ...a.tiempo, ...b }) } : null;
+}
+// Nombre corto de lo puesto: el de siempre si es una hora despejada o un solo tiempo de día; si no, la hora
+export const nombreCorto = q => { const l = TIEMPOS.filter(k => q.tiempo[k] > 0.05); return q.hora === 'dia' && l.length === 1 ? l[0] : q.hora; };
 
 // luz media de la mitad de arriba de cada cielo (medida sobre la foto HDR)
 const LUZCIELO = { kloofendal_48d_partly_cloudy_puresky: 0.465, qwantani_sunset_puresky: 1.075, qwantani_night_puresky: 0.774, kloofendal_overcast_puresky: 1.222 };
@@ -193,13 +232,14 @@ export function creaAmbiente(renderer, scene, cam) {
       const hdr = new THREE.DataTexture(k.luz, k.W, k.H, THREE.RGBAFormat, THREE.HalfFloatType, THREE.EquirectangularReflectionMapping, undefined, undefined, THREE.LinearFilter, THREE.LinearFilter); hdr.flipY = true; hdr.needsUpdate = true;
       if (!pmListo) { pmListo = true; pmrem.compileEquirectangularShader(); await espera(); }
       renderer.initTexture(hdr); await espera(); const env = pmrem.fromEquirectangular(hdr).texture; await espera(); hdr.dispose();
-      return { fondo, env, dir: new THREE.Vector3(...k.dir), hor: k.hor && new THREE.Color(...k.hor), subido: false };
+      let plano = null;      // la foto para el cielo cubierto, sin esfera ni reducciones (la muestra cielo_tiempo.js)
+      return { plano: () => plano || (plano = Object.assign(new THREE.Texture(k.img), { flipY: false, colorSpace: THREE.SRGBColorSpace, generateMipmaps: false, minFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, needsUpdate: true })), fondo, env, dir: new THREE.Vector3(...k.dir), hor: k.hor && new THREE.Color(...k.hor), subido: false };
     });
   }
   // En ratos libres se van bajando y descodificando los demás cielos, sin tocar la tarjeta: prepararlos del todo daba un tirón (en un ordenador con memoria de sobra; en el móvil, solo el que se pida).
   function adelanta() {
     if (matchMedia('(pointer: coarse)').matches || (navigator.deviceMemory || 8) < 8 || navigator.connection?.saveData) return;
-    const faltan = [...new Set(Object.values(AMBIENTES).map(a => a.cielo))].filter(n => !cielos[n] && !bajados[n]); if (!faltan.length) return;
+    const faltan = [...new Set([CUBIERTO, ...Object.values(HORAS).map(a => a.cielo)])].filter(n => !cielos[n] && !bajados[n]); if (!faltan.length) return;
     (window.requestIdleCallback || (f => setTimeout(f, 200)))(() => { const n = faltan[0]; baja(n).then(() => setTimeout(adelanta, 1500)).catch(() => { delete bajados[n]; }); }, { timeout: 8000 });
   }
   let adelantado = false;
@@ -223,20 +263,67 @@ export function creaAmbiente(renderer, scene, cam) {
   // Ajustes a mano (de 0 a 2; 1 = como viene el ambiente): brillo general, niebla, farolas y sol.
   const aj = { brillo: 1, niebla: 1, farolas: 1, sol: 1 };
   function aplicaFarolas() {
-    const c = AMBIENTES[A.actual] || AMBIENTES.dia, mas = Math.max(0, aj.farolas - 1);
-    const f = c.farola > 0 ? c.farola * aj.farolas : 24 * mas, k = c.cono > 0 ? c.cono * Math.min(1.6, aj.farolas) : 0.3 * mas;   // de día están apagadas: por encima de 1 se encienden
+    const mas = Math.max(0, aj.farolas - 1), dia = A.hora === 'dia';
+    const f = P.farola > 0 ? P.farola * aj.farolas : 24 * mas, k = P.cono > 0 ? P.cono * Math.min(1.6, aj.farolas) : 0.3 * mas;   // de día están apagadas: por encima de 1 se encienden
     for (const l of focos) { l.intensity = f; l.visible = f > 0; }
-    mCono.uniforms.uFuerza.value = k * 0.16; if (conos) conos.visible = k > 0;
+    mCono.uniforms.uFuerza.value = k * 0.16; if (conos) conos.visible = k > 0.002 && (!dia || k > 0.02);
   }
   function aplicaAj() {
-    const c = AMBIENTES[A.actual] || AMBIENTES.dia;
-    scene.fog.density = c.niebla * Math.min(1, aj.niebla) + Math.max(0, aj.niebla - 1) * 0.02;   // por encima de 1 se añade niebla aunque el ambiente no la traiga
-    renderer.toneMappingExposure = c.expo * (0.25 + 0.75 * aj.brillo);
-    sol.intensity = (nivel === 0 ? c.sol * 1.1 : c.sol) * aj.sol;
-    aplicaFarolas(); sucias = Math.max(sucias, 30);
+    scene.fog.density = P.niebla * Math.min(1, aj.niebla) + Math.max(0, aj.niebla - 1) * 0.02;   // por encima de 1 se añade niebla aunque el ambiente no la traiga
+    renderer.toneMappingExposure = P.expo * (0.25 + 0.75 * aj.brillo);
+    sol.intensity = (nivel === 0 ? P.sol * 1.1 : P.sol) * aj.sol;
+    aplicaFarolas();
   }
 
-  let nivel = 2, sucias = 60, turno = 0, gotas = null;
+  // ---------- la hora y el tiempo, mezclados ----------
+  // P: los números que valen ahora mismo. va: cuánto hay de cada tiempo; meta: a cuánto se ha pedido (llega en un par de décimas, para que el dedo no dé saltos).
+  const va = completo(), meta = completo(), colA = new THREE.Color(), colB = new THREE.Color(), pesos = {};
+  const P = { sol: 0, env: 0, fondo: 0, niebla: 0, expo: 1, rayos: 0, farola: 0, cono: 0, noche: 0, bruma: 0, hemi: 0, bloom: [0, 0, 1], colSol: new THREE.Color(), colNiebla: new THREE.Color(), colCielo: new THREE.Color(), colSuelo: new THREE.Color(), tapado: 0, nubes: new THREE.Color(), envNubes: new THREE.Color(), nieblaCielo: 0 };
+  const NUM = ['sol', 'expo', 'rayos', 'farola', 'cono', 'noche', 'bruma', 'hemi'];
+  let horizA = null, horizB = null, envHora = null;
+  function mezcla() {
+    const c = HORAS[A.hora], T = CON[A.hora]; let W = 0, resto = 1, s = 0;
+    for (const k of TIEMPOS) { const a = va[k]; pesos[k] = 1 - (1 - Math.min(1, a / TIPICO)) ** 2.2; resto *= 1 - pesos[k]; s += pesos[k]; } W = 1 - resto;
+    const de = (n, sin = 0) => { let v = 0; for (const k of TIEMPOS) v += (T[k][n] ?? sin) * pesos[k]; return s ? v / s : 0; };      // media de lo que hay, según lo que pesa cada uno
+    for (const n of NUM) P[n] = c[n] * (1 - W) + de(n) * W;
+    for (let i = 0; i < 3; i++) { let v = 0; for (const k of TIEMPOS) v += T[k].bloom[i] * pesos[k]; P.bloom[i] = c.bloom[i] * (1 - W) + (s ? v / s : 0) * W; }
+    for (const k of TIEMPOS) { P.bruma = Math.max(P.bruma, T[k].bruma * pesos[k]); P.cono = Math.max(P.cono, T[k].cono * pesos[k]); }      // con lluvia y niebla a la vez manda la niebla
+    P.niebla = c.niebla; for (const k of TIEMPOS) { const a = va[k]; P.niebla += (T[k].niebla - c.niebla) * Math.min(1, a / TIPICO) ** 1.4 + DE_MAS[k] * Math.max(0, (a - TIPICO) / (1 - TIPICO)) ** 1.2; }
+    P.nieblaCielo = (P.niebla - c.niebla) * 0.12; { const a = va.niebla; P.nieblaCielo += (T.niebla.niebla - c.niebla) * Math.min(1, a / TIPICO) ** 1.4 * 1.6 + DE_MAS.niebla * Math.max(0, a - TIPICO); }      // la lluvia y la nieve dejan ver las nubes; la niebla, no
+    const suma = (dst, f) => { dst.setRGB(0, 0, 0); if (s) for (const k of TIEMPOS) if (pesos[k]) { f(T[k], colB); dst.r += colB.r * pesos[k] / s; dst.g += colB.g * pesos[k] / s; dst.b += colB.b * pesos[k] / s; } return dst; };
+    const tinte = (q, x) => { const v = q.tinte || [1, 1, 1]; return x.setRGB(v[0], v[1], v[2]); };
+    P.colSol.setHex(c.colSol).lerp(suma(colA, (q, x) => x.setHex(q.colSol)), W);
+    P.colCielo.setHex(c.colCielo); P.colSuelo.setHex(c.colSuelo);
+    P.colNiebla.setHex(c.colNiebla); if (c.horizonte && horizA) P.colNiebla.lerp(colA.copy(horizA).multiplyScalar(c.fondo), c.horizonte);      // color real del horizonte de la foto
+    const hB = horizB || colNubes; P.colNiebla.lerp(suma(colA, (q, x) => { const n = x.setHex(q.colNiebla), r = n.r, g = n.g, b = n.b, h = q.horizonte, v = q.tinte || [1, 1, 1]; x.setRGB(r + (hB.r * v[0] * q.fondo - r) * h, g + (hB.g * v[1] * q.fondo - g) * h, b + (hB.b * v[2] * q.fondo - b) * h); }), Math.min(1, W * 1.1));
+    suma(P.nubes, (q, x) => tinte(q, x).multiplyScalar(q.fondo)); suma(P.envNubes, (q, x) => tinte(q, x).multiplyScalar(q.env));
+    P.tapado = W; P.env = c.env * (1 - W); P.fondo = c.fondo;
+    P.mojado = Math.min(1, (1 - (1 - Math.min(1, va.lluvia / TIPICO)) ** 2) + 0.6 * pesos.granizo); P.humedo = Math.max(P.mojado, 0.5 * pesos.niebla);
+  }
+  const colNubes = new THREE.Color(0.36, 0.38, 0.41);      // el horizonte cubierto, mientras no llega la foto
+  function ponEntorno() {      // la luz que da el cielo
+    const c = HORAS[A.hora];
+    if (!envHora) { scene.environmentIntensity = c.env * LUZCIELO[c.cielo] / (cieloPuesto ? LUZCIELO[cieloPuesto] : 0.45); return; }      // 0,45: el cielo liso que pone app.js al arrancar
+    if (P.tapado > 0.001 && ct.listo) { scene.environment = ct.mezcla(envHora, P.env, P.envNubes.clone().multiplyScalar(P.tapado)); scene.environmentIntensity = 1; }
+    else { scene.environment = envHora; const n = P.envNubes, k = (n.r + n.g + n.b) / 3 * P.tapado * LUZCIELO[CUBIERTO] / LUZCIELO[c.cielo]; scene.environmentIntensity = P.env + k; }
+  }
+  let traidas = false;
+  function traeNubes() {      // la foto del cielo cubierto, solo cuando hace falta
+    if (traidas) return; traidas = true; const lista = ct.prepara();
+    cielo(CUBIERTO).then(async k => { renderer.initTexture(k.plano()); await espera(); await lista; horizB = k.hor; ct.nubes(k.plano(), k.env, k.hor); aplica(); }).catch(e => { traidas = false; delete cielos[CUBIERTO]; console.warn('ambiente: no ha llegado el cielo cubierto', e); });
+  }
+  function aplica() {
+    mezcla(); if (P.tapado > 0) traeNubes();
+    A.actual = nombreCorto({ hora: A.hora, tiempo: meta });
+    A.datos = { noche: P.noche, bruma: P.bruma, nombre: AMBIENTES[A.actual].nombre, mojado: P.mojado, nieve: Math.min(1, va.nieve / TIPICO) };
+    scene.userData.mojado = P.mojado; ponPrecipitacion(); ponNieve(va.nieve / TIPICO); ponGranizo(va.granizo * 1.05); ponTono(1 - 0.5 * P.noche ** 2);
+    scene.fog.color.copy(P.colNiebla); hemi.intensity = P.hemi; hemi.color.copy(P.colCielo); hemi.groundColor.copy(P.colSuelo); sol.color.copy(P.colSol); pRayos.uniforms.uColor.value.copy(P.colSol);
+    pBloom.strength = P.bloom[0]; pBloom.radius = P.bloom[1]; pBloom.threshold = P.bloom[2];
+    ct.pon({ cubre: P.tapado, tinte: P.nubes, niebla: P.nieblaCielo, color: P.colNiebla }); if (scene.background && scene.background.isColor) scene.background.copy(P.colNiebla);
+    ponEntorno(); aplicaAj(); if (A.alCambiar) A.alCambiar();
+  }
+
+  let nivel = 2, sucias = 60, turno = 0;
   // Sombras de los faros (calidad alta, de noche): las dan los dos vehículos más cercanos a la vista, para que su luz no atraviese al de delante.
   const conSombra = [], pCam = new THREE.Vector3(); let vezFocos = 0;
   function sombrasFaros(ya) {
@@ -251,69 +338,71 @@ export function creaAmbiente(renderer, scene, cam) {
   }
   // al entrar o salir un vehículo se reparten en el acto, antes de que se preparen los sombreadores de la escena (cambiar luego cuántas sombras hay los rehace todos)
   for (const s of ['childadded', 'childremoved']) scene.addEventListener(s, e => { if (e.child.userData.actor != null && nivel >= 2 && A.datos.noche > 0.7) sombrasFaros(true); });
-  // La lluvia y los copos se crean una vez y luego solo se enseñan o se esconden: soltarlos y rehacerlos en cada cambio obligaba a preparar otra vez
-  // sus sombreadores (y dejaba a medias la preparación de la escena, con la imagen en negro).
-  let lluvia = null, nevada = null;
-  function ponLluvia(f) {      // f: 0 = no llueve. En calidad baja no caen gotas
-    const si = f > 0 && nivel > 0; if (si && !lluvia) lluvia = creaLluvia(scene, { gotas: 5000, salpicaduras: 900 });
-    if (lluvia) { lluvia.fuerza(si ? f : 0); if (nivel >= 2) lluvia.cantidad(5000, 900); else lluvia.cantidad(2200, 350); }
-    if (si) gotas = lluvia; else if (gotas === lluvia) gotas = null;
+  // La lluvia, el granizo y los copos se crean la primera vez y luego solo se enseñan o se esconden: soltarlos y rehacerlos en cada cambio obligaba a preparar
+  // otra vez sus sombreadores (y dejaba a medias la preparación de la escena, con la imagen en negro). Cambiar la cantidad es cambiar cuántos se dibujan.
+  const cae = { lluvia: null, granizo: null, nieve: null, haces: null }, CREA = { lluvia: () => creaLluvia(scene), granizo: () => creaGranizo(scene), nieve: () => creaNevada(scene) };
+  const PARTE = { lluvia: [0, 0.44, 1], granizo: [0, 0.5, 1], nieve: [0.18, 0.5, 1] };      // según la calidad; en baja solo caen unos pocos copos
+  function ponPrecipitacion() {
+    for (const k in CREA) { const f = va[k], q = PARTE[k][nivel]; if (f > 0 && q && !cae[k]) cae[k] = CREA[k](); if (cae[k]) cae[k].cantidad(f, q); }
+    if (!cae.haces && nivel > 0 && P.noche > 0.4 && va.lluvia + va.granizo + va.nieve > 0) cae.haces = creaHaces(scene);
   }
-  function ponCopos(f) {
-    if (f > 0 && !nevada) nevada = creaNevada(scene, { copos: 5000 });
-    if (nevada) { nevada.fuerza(f); nevada.cantidad([900, 2500, 5000][nivel]); }
-    if (f > 0) gotas = nevada; else if (gotas === nevada) gotas = null;
+  // Unos segundos después de abrir, en un ordenador, se dejan hechos y con sus sombreadores: así el primer toque a un deslizador no da un tirón.
+  async function preparaTiempo() {
+    const pausa = ms => new Promise(r => setTimeout(r, ms)), compila = g => { const de = renderer.getRenderTarget(); renderer.setRenderTarget(comp.readBuffer); try { return renderer.compileAsync(g, cam, scene).catch(() => {}); } finally { renderer.setRenderTarget(de); } };
+    for (const k of ['lluvia', 'granizo', 'nieve', 'haces']) { if (nivel === 0) return; if (!cae[k]) { cae[k] = k === 'haces' ? creaHaces(scene) : CREA[k](); if (k !== 'haces') cae[k].cantidad(0); await compila(cae[k].grupo); } await pausa(400); }
+    traeNubes();
+  }
+  function muevePrecipitacion(dt) {
+    if (va.lluvia + va.granizo + va.nieve <= 0) { if (cae.haces) cae.haces.grupo.visible = false; return; }
+    const n = recogeLuces(scene, focos, cam, P.noche); ponSuelo(A.altoDe, cam.position.x, cam.position.z);
+    for (const k in CREA) if (cae[k] && cae[k].grupo.visible) cae[k].pinta(dt);
+    if (cae.haces) { if (nivel > 0 && P.noche > 0.4) cae.haces.pinta(dt, n[0], n[1], va.lluvia, va.granizo, va.nieve, nivel >= 2 ? 1 : 0.5); else cae.haces.grupo.visible = false; }
   }
   // Todo suelo se viste para la nieve al entrar, aunque no nieve: hacerlo la primera vez que nevaba obligaba a preparar otra vez todos los sombreadores.
   // Como cambian de materiales cuando les llegan las texturas, se repasan de vez en cuando: los primeros segundos y mientras nieva.
   let vezNieve = 0, vigila = 0;
-  function vigilaNieve() { if (!AMBIENTES[A.actual].nieve && performance.now() > vigila) return; if (vezNieve++ % 60 === 0) for (const o of scene.children) if (o.userData.actor == null && !o.isLight) visteNieve(o); }
+  function vigilaNieve() { if (!(va.nieve || va.granizo) && performance.now() > vigila) return; if (vezNieve++ % 60 === 0) for (const o of scene.children) if (o.userData.actor == null && !o.isLight) visteNieve(o); }
   scene.addEventListener('childadded', e => { if (e.child.userData.actor == null && !e.child.isLight) { visteNieve(e.child); vigila = performance.now() + 12000; vezNieve = 1; } });
+  const ct = creaCieloTiempo(renderer, scene), oc = creaOclusion(renderer, scene, cam); let antesT = performance.now();
   const vSol = new THREE.Vector3(), eje = new THREE.Vector3(0, 1, 0);
   const A = {
-    sol, actual: 'dia', datos: { noche: 0, bruma: 0, nombre: 'Día', mojado: 0 }, comp,
-    libera() { for (const x of [lluvia, nevada]) if (x) x.libera(); lluvia = nevada = gotas = null; },      // quita la lluvia y la nieve y suelta su memoria
-    pon(nombre, solAz) {      // solAz (opcional): rumbo del sol para esta escena, en grados, como «az»
-      const c = AMBIENTES[nombre] || AMBIENTES.dia; A.actual = AMBIENTES[nombre] ? nombre : 'dia'; A.datos = { noche: c.noche, bruma: c.bruma, nombre: c.nombre, mojado: c.mojado || 0, nieve: c.nieve || 0 };
-      scene.userData.mojado = c.mojado || 0; ponLluvia(c.lluvia || 0);
-      ponNieve(c.nieve || 0); ponCopos(c.nieve || 0); vezNieve = 0; vigilaNieve(); sombrasFaros(true);
+    sol, hora: 'dia', actual: 'dia', datos: { noche: 0, bruma: 0, nombre: 'Día', mojado: 0 }, comp, oc, altoDe: null, alCambiar: null, entiende, P,
+    libera() { for (const k in cae) if (cae[k]) { cae[k].libera(); cae[k] = null; } ct.libera(); oc.libera(); },      // quita lo que cae y suelta su memoria
+    get puesto() { return { hora: A.hora, tiempo: { ...meta } }; },
+    paraSuelo() { return [A.hora === 'dia' ? A.actual : 'noche', { hora: A.hora, mojado: P.humedo, tapado: P.tapado, frio: A.hora === 'dia' ? 1 - P.tapado : 0, ...pesos }]; },
+    tiempo(t) { let otro = false; for (const k of TIEMPOS) if (t && t[k] != null) { const v = lim01(t[k]); if (v !== meta[k]) { meta[k] = v; otro = true; } } return otro; },
+    oclusion(si) { oc.pon(si); },
+    pon(a, b, solAz) {      // ver arriba. También vale lo de antes: pon(nombre, solAz)
+      if (typeof b === 'number') { solAz = b; b = undefined; }
+      const q = entiende(a, b) || entiende('dia'), c = HORAS[q.hora]; A.hora = q.hora; A.solAz = solAz; Object.assign(meta, q.tiempo); Object.assign(va, q.tiempo);
       const miTurno = ++turno;
-      // lo que no depende del cielo se pone ya
-      scene.fog.color.setHex(c.colNiebla);
-      // Mientras se baja su cielo (la primera vez, varios segundos si la conexión es lenta) no se puede quedar puesto el de antes: la noche salía
-      // con el cielo de día a toda luz. Va un fondo liso y la luz del entorno que haya, llevada a la fuerza del ambiente nuevo.
-      if (cieloPuesto !== c.cielo || c.liso) { scene.background = new THREE.Color(c.colNiebla); scene.backgroundIntensity = 1; }
-      scene.environmentIntensity = c.env * LUZCIELO[c.cielo] / (cieloPuesto ? LUZCIELO[cieloPuesto] : 0.45);      // 0,45: el cielo liso que pone app.js al arrancar
-      hemi.intensity = c.hemi; hemi.color.setHex(c.colCielo || 0x9fb4ff); hemi.groundColor.setHex(c.colSuelo || 0x20242c);
-      sol.color.setHex(c.colSol);
-      pBloom.strength = c.bloom[0]; pBloom.radius = c.bloom[1]; pBloom.threshold = c.bloom[2];
-      aplicaAj(); sucias = 90;
+      // Lo que no depende del cielo se pone ya. Mientras se baja el de esta hora (la primera vez, varios segundos si la conexión es lenta) no se puede quedar puesto
+      // el de antes: la noche salía con el cielo de día a toda luz. Va un fondo liso y la luz del entorno que haya, llevada a la fuerza de la hora nueva.
+      if (cieloPuesto !== c.cielo) { scene.background = new THREE.Color(c.colNiebla); scene.backgroundIntensity = 1; envHora = null; horizA = null; }
+      aplica(); vezNieve = 0; vigilaNieve(); sombrasFaros(true); sucias = 90;
       return cielo(c.cielo).then(async k => {
         if (miTurno !== turno) return;
-        if (!k.subido && !c.liso) { k.subido = true; renderer.initTexture(k.fondo); await espera(); if (miTurno !== turno) return; }
-        if (!adelantado) { adelantado = true; setTimeout(adelanta, 6000); }
+        if (!k.subido) { k.subido = true; renderer.initTexture(k.fondo); await espera(); if (miTurno !== turno) return; }
+        if (!adelantado) { adelantado = true; setTimeout(adelanta, 6000); if (!matchMedia('(pointer: coarse)').matches && !navigator.connection?.saveData) setTimeout(preparaTiempo, 3500); }
         // se gira el cielo para que su sol venga del rumbo pedido
         const azCielo = Math.atan2(k.dir.z, k.dir.x), giro = (solAz ?? c.az) * RAD - azCielo;
         vSol.copy(k.dir).applyAxisAngle(eje, -giro); A.dirSol = vSol.clone();
-        scene.background = c.liso ? new THREE.Color(c.colNiebla) : k.fondo; scene.environment = k.env; cieloPuesto = c.cielo;
-        scene.backgroundRotation.set(0, -giro, 0); scene.environmentRotation.set(0, -giro, 0);
-        if (c.horizonte && k.hor) scene.fog.color.setHex(c.colNiebla).lerp(k.hor.clone().multiplyScalar(c.fondo), c.horizonte);
-        scene.backgroundIntensity = c.fondo; scene.environmentIntensity = c.env;
+        scene.background = k.fondo; envHora = k.env; horizA = k.hor; cieloPuesto = c.cielo;
+        scene.backgroundRotation.set(0, -giro, 0); scene.environmentRotation.set(0, -giro, 0); ct.gira(giro); scene.backgroundIntensity = c.fondo;
         const alt = Math.max(vSol.y, 0.2), dS = new THREE.Vector3(vSol.x, alt, vSol.z).normalize();
-        A.dS = dS.clone(); ponSombra(foco.x, foco.z, medio);
-        pRayos.uniforms.uColor.value.setHex(c.colSol);
+        A.dS = dS.clone(); ponSombra(foco.x, foco.z, medio); aplica();
         sucias = 90;
       }).catch(e => { console.warn('ambiente: no ha llegado el cielo', c.cielo, e); delete cielos[c.cielo]; });      // sin cielo se queda con el fondo liso; la próxima vez se vuelve a pedir
     },
     ponFarolas, aj,
-    ajusta(o) { for (const k in aj) if (typeof o[k] === 'number' && isFinite(o[k])) aj[k] = Math.max(0, Math.min(2, o[k])); aplicaAj(); },
-    tamano(w, h, pr) { comp.setPixelRatio(pr); comp.setSize(w, h); pRayos.uniforms.uAspecto.value = w / h; },
+    ajusta(o) { for (const k in aj) if (typeof o[k] === 'number' && isFinite(o[k])) aj[k] = Math.max(0, Math.min(2, o[k])); aplicaAj(); sucias = Math.max(sucias, 4); },
+    tamano(w, h, pr) { comp.setPixelRatio(pr); comp.setSize(w, h); pRayos.uniforms.uAspecto.value = w / h; oc.tamano(Math.floor(w * pr), Math.floor(h * pr)); },
     calidad(n) {
       nivel = scene.userData.nivel = n; sombrasFaros(true); const m = n >= 2 ? 4096 : 2048;
       renderer.shadowMap.enabled = n > 0; sol.castShadow = n > 0;
       if (sol.shadow.mapSize.x !== m) { sol.shadow.mapSize.set(m, m); if (sol.shadow.map) { sol.shadow.map.dispose(); sol.shadow.map = null; } }
       scene.traverse(o => { if (o.material) for (const x of [].concat(o.material)) x.needsUpdate = true; });
-      sucias = 90; A.pon(A.actual);
+      oc.calidad(n); sucias = 90; aplica();
     },
     sombras(n = 30) { sucias = Math.max(sucias, n); },
     // En una carretera larga la acción se va lejos del centro: las sombras de la vista amplia (105 m a cada lado) se llevan adonde se mira; de cerca siguen a la cámara (sigueVista).
@@ -330,14 +419,17 @@ export function creaAmbiente(renderer, scene, cam) {
       for (const o of scene.children) { const d = o.userData; if (d.ponDetalle && o.visible) d.ponDetalle(cam.position.distanceTo(o.position), nivel, pxm); if (d.techo) techo = d.techo; }
       ponTecho(techo);      // túnel de la escena: dentro no llueve ni nieva
       vigilaNieve();
-      if (gotas) gotas.pinta(performance.now() / 1000);
+      const ahora = performance.now(), dt = Math.min(0.1, (ahora - antesT) / 1000); antesT = ahora; let mueve = false;
+      for (const k of TIEMPOS) if (va[k] !== meta[k]) { mueve = true; const f = meta[k] - va[k]; va[k] = Math.abs(f) < 0.004 ? meta[k] : va[k] + f * (1 - Math.exp(-dt / 0.09)); }
+      if (mueve) aplica();
+      ct.pinta(dt); muevePrecipitacion(dt);
       if (sucias > 0 && nivel > 0) { renderer.shadowMap.needsUpdate = true; sucias--; }
       if (nivel === 0) { renderer.setRenderTarget(null); renderer.clear(); renderer.render(scene, cam); return; }
       // rayos de sol: dónde cae el sol en pantalla
-      const c = AMBIENTES[A.actual]; let f = 0;
-      if (c.rayos > 0 && nivel >= 2 && A.dirSol) {
+      let f = 0;
+      if (P.rayos > 0.002 && nivel >= 2 && A.dirSol) {
         const p = vSol.copy(A.dirSol).multiplyScalar(1000).add(cam.position).project(cam);
-        if (p.z < 1) { f = c.rayos * THREE.MathUtils.smoothstep(2.0 - Math.max(Math.abs(p.x), Math.abs(p.y)), 0.2, 1.0); pRayos.uniforms.uSol.value.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5); }
+        if (p.z < 1) { f = P.rayos * THREE.MathUtils.smoothstep(2.0 - Math.max(Math.abs(p.x), Math.abs(p.y)), 0.2, 1.0); pRayos.uniforms.uSol.value.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5); }
       }
       pRayos.uniforms.uFuerza.value = f; pRayos.enabled = f > 0.001;
       comp.render();

@@ -9,9 +9,9 @@
 // una bandeja de casillas con submenús. En el centro, la franja de acercar y alejar. A los lados del plano, los botones del tiempo.
 // El mando no guarda nada suyo: pide cosas al visor y dibuja lo que el visor le cuenta. Los mensajes están descritos en enlace_mando.js
 // y, lo que cambió desde la versión 6 (luces por vehículo, marcadores, capturas, medidas, grupos de escenas, «Mi clase», plano con tren y túnel…), en PROTOCOLO_mando_v6.md.
-import { abreCanal, limpiaSala, salaBonita, VERSION } from "./canal.js?v=10";      // con número, para que no se mezcle un canal.js viejo guardado con un mando nuevo
+import { abreCanal, limpiaSala, salaBonita, VERSION } from "./canal.js?v=11";      // con número, para que no se mezcle un canal.js viejo guardado con un mando nuevo
 import { prepara as preparaLineas, pinta as pintaLineas } from "./plano_lineas.js?v=10";      // el plano llega en líneas y se dibuja aquí, a la escala que se mira
-const VERSION_MANDO = 17;                                            // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
+const VERSION_MANDO = 18;                                            // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
 { const q = document.getElementById("ver"); if (q) q.textContent = "v" + VERSION_MANDO; }      // a la vista en la cabecera: así se sabe qué programa tiene cargado el móvil
 // Un QR o un enlace del mando de OTRO visor (el del BMW): en vez de quedarse en esta página con su código (enlazaría, pero con las opciones cambiadas),
 // se abre la página de ese mando. Solo dentro de esta misma web.
@@ -226,7 +226,7 @@ function inicia() {
       const antes = S.esc, frente = S.frente;
       Object.assign(S, m, { frente, actores: lista(m.actores).filter((a) => a && typeof a === "object"), marcas: lista(m.marcas), de: cosa(m.de), des: cosa(m.des), lim: m.lim && typeof m.lim === "object" ? m.lim : S.lim,
         lado: texto(m.lado), mirar: texto(m.mirar), espejo: texto(m.espejo), espejos: lista(m.espejos), regula: Array.isArray(m.regula) ? m.regula : null, marc: lista(m.marc), bucle: texto(m.bucle) || "no", tramo: Array.isArray(m.tramo) && m.tramo.length >= 2 ? m.tramo : null,
-        fotos: lista(m.fotos), aj: { ...AJ0, ...cosa(m.aj) }, reglas: lista(m.reglas), frenos: lista(m.frenos).filter((f) => f && typeof f === "object"), rotulo: texto(m.rotulo), res: texto(m.res),
+        fotos: lista(m.fotos), aj: { ...AJ0, ...cosa(m.aj) }, hora: texto(m.hora), tiempo: cosa(m.tiempo), ocl: m.ocl, reglas: lista(m.reglas), frenos: lista(m.frenos).filter((f) => f && typeof f === "object"), rotulo: texto(m.rotulo), res: texto(m.res),
         clase: m.clase && typeof m.clase === "object" ? m.clase : null, favs: Array.isArray(m.favs) ? m.favs : null, golpe: m.golpe && typeof m.golpe === "object" && m.golpe.a && m.golpe.b ? m.golpe : null,
         mia: Array.isArray(m.mia) ? m.mia : null, vent: Array.isArray(m.vent) ? m.vent : null, metros: texto(m.metros), fijos: lista(m.fijos), suelo: texto(m.suelo), sen: m.sen && typeof m.sen === "object" && typeof m.sen.cod === "string" ? m.sen : null, enEsc: lista(m.enEsc).filter((q) => Array.isArray(q) && typeof q[0] === "string"), volver: m.volver ? 1 : 0 });      // un visor antiguo no los manda: null, y no se enseñan
       if (S.esc !== antes) { mapa = mapaL = losa = null; cola = null; aMano = false; ajusta = true; midiendo = null; sigueV = S.suelo === "tramo"; vistaLista = false; apuntaReciente(S.esc);      // en una carretera se corren cientos de metros: el plano sigue al vehículo
@@ -234,7 +234,7 @@ function inicia() {
       if (quien !== "todos" && !actor(quien)) quien = "todos";
       pintaNombre(); avisaInfo(); pintaSenal(); refrescaEnEsc();
       pintaMarcas(); pintaMitades(); botones(); rehaceFan();
-      if (hojaViva === "info") abreInfo(); else if (hojaViva === "norma") abreNorma(); else if (hojaViva === "escenas") refrescaEscenas(); else if (hojaViva === "aj") refrescaAjustes(); else if (hojaViva === "golpe") refrescaGolpe();
+      if (hojaViva === "info") abreInfo(); else if (hojaViva === "norma") abreNorma(); else if (hojaViva === "escenas") refrescaEscenas(); else if (hojaViva === "aj") refrescaAjustes(); else if (hojaViva === "tiempo") refrescaTiempo(); else if (hojaViva === "golpe") refrescaGolpe();
       pinta();
     }
   }
@@ -811,7 +811,25 @@ function inicia() {
     cuerpo.append(el("div", { className: "fila", style: "margin-top:8px" }, pulsa("Todo como estaba previsto", () => { canal.manda({ t: "desfCero" }); setTimeout(() => { if (hojaViva === "desf") abreDesf(); }, 450); })));
   }
   // Ajustes del ambiente: cuatro deslizadores de 0 a 2 (en el centro, 1, como viene). Mientras se arrastra se manda con calma, como mucho una vez cada 90 ms.
-  const AJUSTES = [["brillo", "Brillo general"], ["niebla", "Niebla"], ["farolas", "Farolas"], ["sol", "Sol"]], pct = (v) => Math.round(v * 100) + " %"; let ajEl = {};
+  const AJUSTES = [["brillo", "Brillo general"], ["farolas", "Farolas"], ["sol", "Sol"]], pct = (v) => Math.round(v * 100) + " %"; let ajEl = {};
+  // Cuánto llueve, graniza, hay de niebla o nieva: de nada a mucho, a cualquier hora y mezclando los que se quiera. En la pantalla cambia mientras se arrastra.
+  const TIEMPOS = [["lluvia", "Lluvia"], ["granizo", "Granizo"], ["niebla", "Niebla"], ["nieve", "Nieve"]], pctT = (v) => v > 0.005 ? Math.round(v * 100) + " %" : "nada"; let tiEl = {};
+  function abreTiempo() {
+    montaHoja("tiempo", "Lluvia, granizo, niebla y nieve"); tiEl = {};
+    for (const [k, nombre] of TIEMPOS) {
+      const v0 = entre(num(S.tiempo[k], 0), 0, 1), r = el("input", { type: "range", min: 0, max: 1, step: 0.05, value: v0 }), o = el("output", { textContent: pctT(v0) }), q = tiEl[k] = { r, o, toca: 0 }; let tE = 0, ult = 0; r.setAttribute("aria-label", "Cantidad de " + nombre.toLowerCase());
+      const manda = () => { clearTimeout(tE); tE = 0; ult = performance.now(); canal.manda({ t: "tiempo", q: { [k]: +(+r.value).toFixed(2) } }); };
+      r.addEventListener("input", () => { q.toca = performance.now(); o.textContent = pctT(+r.value); if (!tE) tE = setTimeout(manda, Math.max(0, 90 - (performance.now() - ult))); });
+      r.addEventListener("change", () => { q.toca = performance.now(); manda(); });
+      cuerpo.append(el("div", { className: "talla ancha" }, el("span", { textContent: nombre }), r, o));
+    }
+    cuerpo.append(el("p", { textContent: "Solo cambia lo que se ve: las distancias de frenado son las del firme de cada escena." }));
+    cuerpo.append(el("div", { className: "fila", style: "margin-top:8px" }, pulsa("Despejado", () => { canal.manda({ t: "tiempo", q: DESPEJA }); for (const k in tiEl) { tiEl[k].r.value = 0; tiEl[k].o.textContent = pctT(0); tiEl[k].toca = 0; } }), pulsa("Listo", cierraHoja)));
+  }
+  const DESPEJA = { lluvia: 0, granizo: 0, niebla: 0, nieve: 0 };
+  function refrescaTiempo() {
+    const a = performance.now(); for (const k in tiEl) { const q = tiEl[k], v = entre(num(S.tiempo[k], 0), 0, 1); if (a - q.toca > 700 && document.activeElement !== q.r) { q.r.value = v; q.o.textContent = pctT(v); } }
+  }
   function abreAjustes() {
     montaHoja("aj", "Ajustes del ambiente"); ajEl = {};
     cuerpo.append(el("p", { textContent: "Para dejar la luz a tu gusto en la pantalla grande. En el centro (100 %), como viene." }));
@@ -961,6 +979,7 @@ function inicia() {
     faro: '<path d="M10 5a7 7 0 0 0 0 14c3 0 3-14 0-14z"/><path d="M14 8h6M14 12h7M14 16h6"/>', sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>',
     atardecer: '<path d="M5 17a7 7 0 0 1 14 0M2 17h20M5 21h14M12 3v4M4.5 9.5l2 2M19.5 9.5l-2 2"/>', luna: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>', niebla: '<path d="M4 8h16M2 12h14M8 16h14M5 20h12"/>',
     zonas: '<path d="M4 12l15-7v14z"/><circle cx="4" cy="12" r="1.6"/>', rutas: '<path d="M5 20c0-8 14-8 14-16"/><path d="M16 4h3v3"/>', nombres: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.4"/>',
+    granizo: '<path d="M7 14a4 4 0 0 1 0-8 5.5 5.5 0 0 1 10.500 1.500A3.500 3.500 0 0 1 17 14"/><circle cx="8" cy="18" r="1.300"/><circle cx="12.500" cy="20" r="1.300"/><circle cx="16.500" cy="17.500" r="1.300"/>',
     lluvia: '<path d="M7 14a4 4 0 0 1 0-8 5.5 5.5 0 0 1 10.5 1.5A3.5 3.5 0 0 1 17 14M8 17l-1 3M12.5 17l-1 3M17 17l-1 3"/>', norma: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6"/>', reloj: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>', calidad: '<path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/>',
     intIzq: '<path d="M11 5l-7 7 7 7v-4h9V9h-9z"/>', intDer: '<path d="M13 5l7 7-7 7v-4H4V9h9z"/>', emerg: '<path d="M12 3L2 20h20z"/><path d="M12 9.5L7.2 17h9.6z"/>', freno: '<circle cx="12" cy="12" r="6"/><path d="M4.5 6a9 9 0 0 0 0 12M19.5 6a9 9 0 0 1 0 12M12 9v3.5M12 15h.01"/>',
     atrasR: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9.5 16V8h3a2.3 2.3 0 0 1 0 4.6h-3M12.5 12.6l2.5 3.4"/>', arriba: '<rect x="8" y="3" width="8" height="18" rx="3"/><path d="M8 9h8M8 16h8"/>', seguir: '<circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',
@@ -1094,6 +1113,8 @@ function inicia() {
     // Modo clase: los mismos tres pasos que la barra de la pantalla. La bandeja no se cierra, para poder ir tocando.
     if (S.clase) l.push({ t: "Clase", i: "pizarra", sub: () => [{ t: "Anterior", i: "retro", h: fija({ t: "clase", q: "ant" }) }, { t: "Siguiente momento", i: "sigue", h: fija({ t: "clase", q: "mom" }) }, { t: "Siguiente escena", i: "avanza", h: fija({ t: "clase", q: "esc" }) }, { t: "Letra grande", i: "nombres", puesto: !!S.letra, h: () => canal.manda({ t: "letra", si: !S.letra }) },
       ...(S.enClase === undefined ? [] : [{ t: "Pantalla de clase", i: "plano", puesto: !!S.enClase, h: () => canal.manda({ t: "modoClase", si: !S.enClase }) }]), ...(S.mia && escena() ? [{ t: "En mi clase", i: "pizarra", puesto: enMia(S.esc), h: () => ponMia(S.esc) }] : [])] });
+    // La clase juega (sala.js de la pantalla): lanzar la pregunta, cerrar respuestas y pasar al siguiente caso, sin volver a la mesa.
+    if (S.clase) l.push({ t: "Juego", i: "momento", sub: () => [["Seguir", "sigue", "sigue"], ["Preguntar esta escena", "ysi", "una"], ["Conducir esta escena", "conducir", "conduce"], ["Llegar vivos: mi clase", "pizarra", "hoy"], ["Llegar vivos: al azar", "todos", "azar"], ["Ver el código", "lupa", "abre"], ["Salir del juego", "retro", "salir"]].map(([t, i, q]) => ({ t, i, h: fija({ t: "sala", q }) })) });
     // Vista: una sola cosa marcada a la vez. «Fijar posición» sigue al vehículo desde donde se está mirando; "respira" cuando se ha movido la vista a mano.
     l.push({ t: "Vista", i: "vista", sub: () => [uno("modo", "Libre", "girar", { t: "modo", m: "libre" }, "libre"), uno("modo", "Desde arriba", "arriba", { t: "modo", m: "planta" }, "planta"),
       { t: "Seguir", i: "seguir", puesto: seg() && S.lado !== "fijo", sub: () => [["F", "De frente", "#ffb224"], ["T", "Por detrás", "#b48cff"], ["D", "Lado derecho", "#ff6b6b"], ["I", "Lado izquierdo", "#3fd6d0"], ["A", "Desde arriba", "#e8edf2"]].map(([e, t, col]) => ({ t, rot: e, col, puesto: seg() && S.lado === e, h: fija({ t: "lado", l: e }) })) },      // las letras y los colores de la bola
@@ -1107,7 +1128,10 @@ function inicia() {
     // Luces: primero para quién y, en el mismo sitio, las luces y las señales (intermitentes, emergencia, freno y marcha atrás).
     l.push({ t: "Luces", i: "faro", sub: () => [...paraQuien(), pon("sin", "Sin luces", "sinLuz"), pon("auto", "Automáticas", "luzAuto"), pon("pos", "Posición", "luzPos"), pon("cruce", "Cortas", "luzCorta"), pon("carretera", "Largas", "faro"), pon("nieblaDel", "Antiniebla del.", "luzNieD"), pon("nieblaTras", "Antiniebla tras.", "luzNieT"),
       pon("intIzq", "Interm. izq.", "intIzq"), pon("intDer", "Interm. der.", "intDer"), pon("emerg", "Emergencia", "emerg"), pon("freno", "Freno", "freno"), pon("atras", "Marcha atrás", "atrasR")] });
-    l.push({ t: "Ambiente", i: "sol", sub: () => [...(lista(S.ambs).length ? S.ambs : ["dia", "atardecer", "noche", "niebla"]).map((a) => { const [n, i] = NOM_AMB[a] || [String(a)[0].toUpperCase() + String(a).slice(1), "sol"]; return uno("amb", n, i, { t: "amb", a }, a); }),
+    if (S.hora) l.push({ t: "Ambiente", i: "sol", sub: () => [...["dia", "atardecer", "noche"].map((a) => uno("hora", NOM_AMB[a][0], NOM_AMB[a][1], { t: "hora", h: a }, a)),      // la hora por un lado y el tiempo por otro
+      ...TIEMPOS.map(([k, n]) => ({ t: n, i: k, puesto: S.tiempo[k] > 0.005, h: fija({ t: "amb", a: k }) })), { t: "Cantidad", i: "ajustes", cierra: true, h: abreTiempo }, { t: "Despejado", i: "quitar", apagado: !TIEMPOS.some(([k]) => S.tiempo[k] > 0.005), h: fija({ t: "tiempo", q: DESPEJA }) },
+      { t: "Brillo y luces", i: "calidad", cierra: true, h: abreAjustes }] });
+    else l.push({ t: "Ambiente", i: "sol", sub: () => [...(lista(S.ambs).length ? S.ambs : ["dia", "atardecer", "noche", "niebla"]).map((a) => { const [n, i] = NOM_AMB[a] || [String(a)[0].toUpperCase() + String(a).slice(1), "sol"]; return uno("amb", n, i, { t: "amb", a }, a); }),
       { t: "Ajustes", i: "ajustes", cierra: true, h: abreAjustes }] });
     l.push({ t: "Ver", i: "zonas", sub: () => [
       { t: "Zonas de visión", i: "zonas", puesto: !!S.zonas, sub: () => [...paraQuien(), pon("zonas", "Encendidas", "zonas"), pon("zDel", "Delante", "zDel"), pon("zLat", "Lados", "zLat"), pon("zTras", "Detrás", "zTras")] },
@@ -1122,7 +1146,7 @@ function inicia() {
       { t: "Capturas", i: "fotos", puesto: S.fotos.length > 0, sub: () => [{ t: "Capturar momento", i: "fotos", h: fija({ t: "foto" }) }, ...S.fotos.slice(0, 20).map((s, k) => ({ t: coma(s, 2) + " s", rot: String(k + 1), h: fija({ t: "fotoIr", i: k }) })), { t: "Quitar capturas", i: "borrar", apagado: !S.fotos.length, h: fija({ t: "fotoQuita", i: -1 }) }] }] });
     l.push({ t: "¿Y si…?", i: "ysi", cierra: true, h: abreDesf });      // adelantar o retrasar la llegada de cada vehículo
     l.push({ t: "Medir", i: "medida", puesto: S.reglas.length > 0, sub: () => [{ t: "Entre dos puntos", i: "medida", cierra: true, h: empiezaMedir }, { t: "Quitar medidas", i: "borrar", apagado: !S.reglas.length, h: fija({ t: "reglaQuita", i: -1 }) }] });
-    l.push({ t: "Calidad", i: "calidad", sub: () => [["auto", "Automática"], ["2", "Alta"], ["1", "Media"], ["0", "Baja"]].map(([c, t]) => uno("cal", t, "calidad", { t: "cal", q: c }, c)) });
+    l.push({ t: "Calidad", i: "calidad", sub: () => [["auto", "Automática"], ["2", "Alta"], ["1", "Media"], ["0", "Baja"]].map(([c, t]) => uno("cal", t, "calidad", { t: "cal", q: c }, c)).concat(S.ocl === undefined ? [] : [{ t: "Sombra en rincones", i: "zonas", puesto: !!S.ocl, h: () => { canal.manda({ t: "ocl", v: S.ocl ? 0 : 1 }); rehaceFan(); } }]) });
     l.push({ t: "Plano", i: "plano", puesto: grande(), h: () => planoGrande(!grande()) });
     if (S.golpe) l.push({ t: "El golpe", i: "golpe", cierra: true, h: abreGolpe });      // solo si la escena acaba en golpe
     l.push({ t: "Norma", i: "norma", cierra: true, h: abreNorma });
@@ -1131,7 +1155,7 @@ function inicia() {
       { t: "Este mando", i: "enlace", cierra: true, h: () => { location.replace(location.pathname + "?sala=" + sala + (via === "bc" ? "&via=bc" : "") + "&v=" + Date.now()); } }] });
     l.push({ t: "Enlace", i: "enlace", cierra: true, h: abreEnlace }); return l;
   }
-  const NOM_AMB = { dia: ["Día", "sol"], atardecer: ["Atardecer", "atardecer"], noche: ["Noche", "luna"], niebla: ["Niebla", "niebla"], lluvia: ["Lluvia", "lluvia"], nieve: ["Nieve", "nieve"] };
+  const NOM_AMB = { dia: ["Día", "sol"], atardecer: ["Atardecer", "atardecer"], noche: ["Noche", "luna"], niebla: ["Niebla", "niebla"], lluvia: ["Lluvia", "lluvia"], granizo: ["Granizo", "granizo"], nieve: ["Nieve", "nieve"] };
   const NOM_ESPEJO = { izq: "Izquierdo", int: "Interior", der: "Derecho" };
 
   let pedido = false; function pinta() { if (pedido) return; pedido = true; requestAnimationFrame(() => { pedido = false; pintaPlano(); pintaBola(); }); }

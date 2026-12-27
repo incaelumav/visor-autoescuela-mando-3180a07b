@@ -1,12 +1,12 @@
 // sim.js — motor de escenas de la línea autoescuela. Sin three.js: sirve igual en el navegador y en Node.
 // Plano: x al este, y al norte, en metros. Ángulos en radianes, positivos en sentido contrario a las agujas del reloj.
 // Las escenas de glorieta (esc.glorieta) se resuelven aquí; las de cruce (esc.cruce), en cruces.js. geomDe() y simula() valen para las dos.
-import { geomCruce, simulaCruce, creaRutaTraza, ordenesDe, velOrden, paraOrden } from './cruces.js?v=85cd2dcccf';
-import { geomTramo, simulaTramo } from './tramos.js?v=85cd2dcccf';
-import { apuntaPilar } from './pilar.js?v=85cd2dcccf';
-import { derrapaDespues, estadoSuelto } from './derrapes_sim.js?v=85cd2dcccf';
-import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=85cd2dcccf';
-import { TIPOS_REMOLQUES, creaVisionRemolques } from './tipos_remolques.js?v=85cd2dcccf';
+import { geomCruce, simulaCruce, creaRutaTraza, ordenesDe, velOrden, paraOrden } from './cruces.js?v=9329d656f8';
+import { geomTramo, simulaTramo } from './tramos.js?v=9329d656f8';
+import { apuntaPilar } from './pilar.js?v=9329d656f8';
+import { derrapaDespues, estadoSuelto } from './derrapes_sim.js?v=9329d656f8';
+import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=9329d656f8';
+import { TIPOS_REMOLQUES, creaVisionRemolques } from './tipos_remolques.js?v=9329d656f8';
 export const DT = 0.05;
 // Segundos que el intermitente va encendido antes de empezar a moverse. El art. 109.1 del Reglamento General de Circulación pide «antelación suficiente»,
 // sin dar una cifra: tres segundos es criterio nuestro (PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA).
@@ -354,7 +354,7 @@ function simulaSin(esc, variante, desf) {
       const r = a.ru, d = a.d;
       let vd = 99;
       for (let q = 0; q <= 40; q += 2) vd = Math.min(vd, Math.sqrt(vlim(a, a.s + q) ** 2 + 2 * b * q));
-      let dStop = 1e9;
+      const vTraza = vd; let dStop = 1e9;
       const para = (sp) => { if (a.s <= sp + 0.3) { dStop = Math.min(dStop, sp - a.s); vd = Math.min(vd, Math.sqrt(2 * 1.5 * Math.max(0, sp - a.s)) + 0.3); } };
       // ceda el paso
       const sStop = a.sStop;
@@ -409,6 +409,7 @@ function simulaSin(esc, variante, desf) {
         if (dStop < 0.15) a.a = -Math.min(3, a.v / DT);
         else { const nec = a.v * a.v / (2 * dStop); if (nec > 1.0) a.a = Math.max(-6.5, Math.min(a.a, -nec)); }
       }
+      if (d.pedales) a.a = d.pedales(t, a.v, a.a, vTraza);      // lo conduce una persona (conduce.js): el recorrido es el suyo; el gas y el freno, de quien conduce
       const s1 = a.s; a.v = Math.max(0, a.v + a.a * DT); a.s += a.v * DT;
       // sucesos
       const una = (n, cond, ex) => { if (cond && !a.ev[n]) { a.ev[n] = 1; evento(t, n, a, ex); } };

@@ -154,7 +154,7 @@ export const ESCENAS_CARRETERA_REAL = [
     ],
   },
   {
-    id: 'RC-11', grupo: 'carretera', corto: 'Granizo bajo el puente', titulo: 'Granizada: no te pares debajo del puente', via: { ...AUT, vista: 230, firme: 'mojado', deceleracion: { u0: 140, u1: 215, cuna: 60, ramal: 260 } }, ambiente: 'lluvia', yo: 'A', dur: 24, lado: 'T',
+    id: 'RC-11', grupo: 'carretera', corto: 'Granizo bajo el puente', titulo: 'Granizada: no te pares debajo del puente', via: { ...AUT, vista: 230, firme: 'mojado', deceleracion: { u0: 140, u1: 215, cuna: 60, ramal: 260 } }, ambiente: 'granizo', yo: 'A', dur: 24, lado: 'T',
     norma: 'RGC arts. 90.1, 91.1, 46.1 y 106', fuente: NC, vial: [{ que: 'puente', u: 21, alto: 5.6, ancho: 20 }], real: [{ que: 'granizo', u0: -150, u1: 190, bajo: [11, 31] }],
     variantes: [
       { n: 'Bien: despacio hasta la salida', ok: true, cola: 1.5,

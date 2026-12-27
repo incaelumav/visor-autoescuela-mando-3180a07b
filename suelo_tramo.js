@@ -1,7 +1,7 @@
 // suelo_tramo.js — el suelo de los tramos de carretera (escenas con esc.via): calzada, arcenes, líneas, mediana, ramales,
 // cunetas, señales, hitos, barreras, terreno y árboles. Hermano de suelo.js (glorietas y cruces): devuelve lo mismo.
 //
-//   import { creaSueloTramo } from './suelo_tramo.js?v=85cd2dcccf';
+//   import { creaSueloTramo } from './suelo_tramo.js?v=9329d656f8';
 //   const s = creaSueloTramo(geomTramo(esc.via), renderer, { calidad: 'alta' });     // g = geomTramo() de ./tramos.js
 //   escena.add(s.grupo);  await s.listo;  s.ponAmbiente('noche');  s.libera();
 //
@@ -19,13 +19,13 @@
 //
 // Las utilidades marcadas como «copia de suelo.js» son las mismas funciones de ese archivo, que no las exporta.
 import * as THREE from 'three';
-import { bandasTramo, marcasTramo } from './tramos.js?v=85cd2dcccf';
-import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=85cd2dcccf';
-import { U_TECHO, GLSL_TECHO, techoDe } from './techo.js?v=85cd2dcccf';
-import { planCiudad, montaCiudad } from './ciudad.js?v=85cd2dcccf';
-import { atlasPlantas, textura, comun, bosque, siembra, modeloArbol, geoMata, sombreaHojas, materialSombraCopas } from './plantas.js?v=85cd2dcccf';
-import { visteNieve } from './nieve.js?v=85cd2dcccf';
-import { CAT, creaSenales, placasDe, esSenal } from './senales.js?v=85cd2dcccf';
+import { bandasTramo, marcasTramo } from './tramos.js?v=9329d656f8';
+import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=9329d656f8';
+import { U_TECHO, GLSL_TECHO, techoDe } from './techo.js?v=9329d656f8';
+import { planCiudad, montaCiudad } from './ciudad.js?v=9329d656f8';
+import { atlasPlantas, textura, comun, bosque, siembra, modeloArbol, geoMata, sombreaHojas, materialSombraCopas } from './plantas.js?v=9329d656f8';
+import { visteNieve } from './nieve.js?v=9329d656f8';
+import { CAT, creaSenales, placasDe, esSenal } from './senales.js?v=9329d656f8';
 
 const TAU = Math.PI * 2;
 const LIENZO = 2048;        // lado del lienzo «plano» (userData.lienzo), el que usa el mando del móvil
@@ -474,7 +474,7 @@ export function creaSueloTramo(g, renderer, op = {}) {
     corteza: std({ color: 0x5c4a38 }),
     hojas: std({ color: 0xffffff, vertexColors: true, roughness: 0.72, side: THREE.DoubleSide, alphaTest: 0.4 }),
     cartel: std({ color: 0xffffff, alphaTest: 0.5, vertexColors: true }),
-    hierbajo: std({ color: 0xffffff, alphaTest: 0.4 }),
+    hierbajo: std({ color: 0xffffff, alphaTest: 0.4, transparent: true, forceSinglePass: true }),      // con los transparentes: así la oclusión (oclusion.js) no hace una mancha oscura de cada mata
   };
   sombreaAsfalto(M.asfalto, U, !alta); sombreaPintura(M.pintura, U, !alta); sombreaTerreno(M.terreno, UT, !alta); sombreaTerreno(M.hierbaBorde, UT, !alta, true); sombreaGrava(M.grava, UT); sombreaHojas(M.hojas); M.sombraCopas = materialSombraCopas();
 
@@ -1021,11 +1021,11 @@ export function creaSueloTramo(g, renderer, op = {}) {
   grupo.userData = ud;
 
   // --- ambiente ---
-  function ponAmbiente(amb) {
+  function ponAmbiente(amb, T) {      // T: como en suelo.js
     const a = amb === 'noche' || amb === 'niebla' ? amb : 'dia';
-    M.lente.emissiveIntensity = a === 'noche' ? (CI ? 2.6 : 6) : a === 'niebla' ? 1.2 : 0; if (ciudad) ciudad.ponAmbiente(amb);
-    U.uFrio.value = amb === 'dia' ? 1 : 0;      // el sol de día es cálido: sin compensarlo el asfalto salía marrón
-    U.uHumedo.value = Math.max(humedoBase, amb === 'lluvia' || (a === 'noche' && g.firme === 'mojado') ? 1 : a === 'niebla' ? 0.5 : 0);      // de noche y mojado, el suelo devuelve las luces
+    M.lente.emissiveIntensity = a === 'noche' ? (CI ? 2.6 : 6) : T ? 1.2 * T.niebla : a === 'niebla' ? 1.2 : 0; if (ciudad) ciudad.ponAmbiente(amb, T);
+    U.uFrio.value = T ? T.frio : amb === 'dia' ? 1 : 0;      // el sol de día es cálido: sin compensarlo el asfalto salía marrón
+    U.uHumedo.value = Math.max(humedoBase, T ? T.mojado : 0, (amb === 'lluvia' && !T) || (a === 'noche' && g.firme === 'mojado') ? 1 : a === 'niebla' && !T ? 0.5 : 0);      // de noche y mojado, el suelo devuelve las luces
   }
   // semáforos de obra: cada uno enseña lo que le toca a su sentido en el segundo t (g.luzObra)
   function ponTiempo(t) {

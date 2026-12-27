@@ -24,9 +24,9 @@
 //  · en poblado, con carriles delimitados, pasar por la derecha a otro no se apunta como «adelantaDerecha» (82.3);
 //  · pasos de peatones: se deja pasar al peatón (65.1).
 // Los números de física (frenada según el firme, empuje del viento) son ilustrativos, no un cálculo exacto.
-import { DT, TIPOS, AVISO, pos, esquinas, solapan, wrap, preparaRemolque } from './sim.js?v=85cd2dcccf';   // (solo se usan dentro de funciones: sim.js importa este archivo)
+import { DT, TIPOS, AVISO, pos, esquinas, solapan, wrap, preparaRemolque } from './sim.js?v=9329d656f8';   // (solo se usan dentro de funciones: sim.js importa este archivo)
 
-import { creaDerrame, gotea, pasoDerrape, apunta, remDe } from './derrapes_sim.js?v=85cd2dcccf';      // aceite, tijera y coletazo
+import { creaDerrame, gotea, pasoDerrape, apunta, remDe } from './derrapes_sim.js?v=9329d656f8';      // aceite, tijera y coletazo
 const G = 9.81, hyp = Math.hypot, PI = Math.PI;
 const lim = (x, a, b) => Math.max(a, Math.min(b, x));
 const sstep = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -987,7 +987,7 @@ export function simulaTramo(esc, variante, desf = {}) {
           else { const nec = a.v * a.v / (2 * dist); if (nec > bConf * 0.75) acc = Math.min(acc, -nec); }
         }
         if (ctl.aFija != null) acc = Math.min(acc, ctl.aFija);
-        acc = lim(acc, -aLim, a.din.acel);
+        acc = lim(acc, -aLim, a.din.acel); if (d.pedales) acc = lim(d.pedales(t, a.v, acc, 99), -aLim, a.din.acel);      // lo conduce una persona (conduce.js)
         if (a.v <= 0 && acc < 0) acc = 0;
       }
       a.acc = acc;
