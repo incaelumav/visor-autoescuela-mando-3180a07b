@@ -70,9 +70,9 @@ export const ESCENAS_NOCHE = [
     variantes: [
       { n: 'Bien: frena y sigue la línea derecha', ok: true,
         actores: [Ac({ u: -130, vel: 75, plan: [{ cuando: { cerca: ['C', 130] }, haz: 'frena', dec: 2.8, hasta: 35, suceso: 'ciego' }, { haz: 'carril', orilla: 0.45, int: false, dur: 2.5, suceso: 'linea' }, { cuando: { pasa: 'C' }, haz: 'vel', v: 45, suceso: 'recupera' }] }), C({ sentido: -1, u: 110, vel: 50, faros: 'largas' })],
-        cola: 5, textos: { inicio: 'Carretera sin farolas. A llega a una curva a la derecha.', 'A:ciego': 'C sale de la curva con las largas. A deja de ver y frena.', 'A:linea': 'No mira a los faros: busca la línea blanca de su derecha y la sigue.', 'A:recupera': 'C ha pasado. A espera a ver bien antes de acelerar.', fin: 'Te deslumbran: menos velocidad y la vista en la línea de la derecha. No contestes con tus largas.' } },
+        cola: 5, textos: { inicio: 'Carretera sin farolas. A llega a una curva a la derecha.', 'A:ciego': 'C viene por la curva con las largas. A frena antes de que le den de lleno.', 'A:linea': 'No mira a los faros: busca la línea blanca de su derecha y la sigue.', 'A:recupera': 'C ha pasado. A espera a ver bien antes de acelerar.', fin: 'Te deslumbran: menos velocidad y la vista en la línea de la derecha. No contestes con tus largas.' } },
       { n: 'Mal: no levanta el pie', ok: false, espera: 'choque',
-        actores: [Ac({ u: -130, vel: 90, atento: false, saleVia: true, plan: [marca({ cerca: ['C', 130] }, 'ciego')] }), C({ sentido: -1, u: 110, vel: 50, faros: 'largas' })],
+        actores: [Ac({ u: -130, vel: 90, atento: false, saleVia: true, plan: [marca({ cerca: ['C', 96] }, 'ciego')] }), C({ sentido: -1, u: 110, vel: 50, faros: 'largas' })],
         textos: { inicio: 'La misma curva. A va a 90.', 'A:ciego': 'C aparece con las largas. A no ve la curva y no frena.', 'A:saleVia': 'La carretera gira. A sigue casi recto, hacia el otro carril.', choque: 'C venía por ahí.', fin: 'A 90 se recorren 25 metros por segundo. Si no ves por dónde sigue la carretera, lo primero es frenar.' } } ] },
   { id: 'NO-05', grupo: 'noche', corto: 'Ciclista con luz', titulo: 'Un ciclista de noche: con luz y sin luz', yo: 'A', dur: 24, ambiente: 'noche', alcances: ['A'], via: { ...NOCHE, vista: 150 },
     norma: 'RGC arts. 85.4 y 98.1; RGV art. 22.4', fuente: 'Norma',
@@ -83,7 +83,7 @@ export const ESCENAS_NOCHE = [
       { n: 'Mal: a oscuras', ok: false, espera: 'choque',
         actores: [Ac({ u: -140, vel: 85, alcance: 30, reac: 1 }), { id: 'B', nombre: 'Ciclista sin luz', tipo: 'ciclista', color: OSCURO, u: -10, vel: 20, orilla: 0.9, sinLuces: true, faros: 'no' }, C({ sentido: -1, u: 130, vel: 80 })],
         textos: { inicio: 'La misma carretera. Delante va un ciclista de oscuro y sin luz. A no lo sabe.', 'A:frenazo': 'Aparece de golpe en las cortas, a treinta metros.', choque: 'No hay sitio para frenar.', fin: 'El ciclista ve tus faros y cree que lo ves. Sin luz roja detrás no existe hasta que lo alumbras.' } } ] },
-  { id: 'NO-06', grupo: 'noche', corto: 'Detrás de unas luces', titulo: 'Las luces de un vehículo parado tapan a quien cruza', yo: 'A', dur: 22, ambiente: 'noche', cruce: { ...CALLE, farolas: [2] }, marcas: [{ tipo: 'linea', brazo: SUR, a0: 13, a1: 58 }], senales: [S30(SUR, 46)], limite: 30, golpe: 'Atropello',
+  { id: 'NO-06', grupo: 'noche', corto: 'Detrás de una furgoneta', titulo: 'Una furgoneta parada con luces tapa a quien cruza', yo: 'A', dur: 22, ambiente: 'noche', cruce: { ...CALLE, farolas: [2] }, marcas: [{ tipo: 'linea', brazo: SUR, a0: 13, a1: 58 }], senales: [S30(SUR, 46)], limite: 30, golpe: 'Atropello',
     norma: 'RGC arts. 46.1.a, 46.1.j y 124.2', fuente: 'Norma; Prudencia',
     variantes: [
       { n: 'Bien: pasa despacio y separado', ok: true,

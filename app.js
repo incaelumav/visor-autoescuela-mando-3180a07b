@@ -2,31 +2,31 @@
 // Plano de la simulación: x al este, y al norte. En three: (x, altura, −y).
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import * as SIM from './sim.js?v=f06bd4718f';
-import * as ESC from './escenas.js?v=f06bd4718f';
-import * as VEH from './vehiculos.js?v=f06bd4718f';
-import { creaSuelo } from './suelo.js?v=f06bd4718f';
-import { esUrbana } from './ciudad.js?v=f06bd4718f';      // el mismo ?v= que en suelo.js, o se carga dos veces
-import { creaSueloTramo } from './suelo_tramo.js?v=f06bd4718f';
-import { montaCreador, escenasPropias, GRUPO_PROPIOS } from './propios.js?v=f06bd4718f';
-import { creaCuentaMetros } from './cuenta_metros.js?v=f06bd4718f';
-import { ventanaOcupante, cocheDe } from './ocupante.js?v=f06bd4718f';
-import { creaVentanas } from './ventanas.js?v=f06bd4718f';
-import { creaClase } from './clase.js?v=f06bd4718f';
-import { creaReglas, MARCAS } from './regla.js?v=f06bd4718f';
-import { creaRetrovisores, limitaEspejo } from './retrovisor.js?v=f06bd4718f';
-import { guion, seguimiento } from './encuadre.js?v=f06bd4718f';
-import { creaExtras } from './extras_calle.js?v=f06bd4718f';
-import { creaPiezas } from './piezas_temario.js?v=f06bd4718f';
-import { analizaChoque } from './choque.js?v=f06bd4718f';
-import { ponDanos, liberaAbolladura } from './deforma.js?v=f06bd4718f';
-import { trasGolpe, estadoTras as estado, tumbado } from './tras_golpe.js?v=f06bd4718f';      // lo que pasa después del golpe (en todas las escenas que acaban en golpe)
-import { creaAmbiente, AMBIENTES } from './ambiente.js?v=f06bd4718f';
-import { escenaSenal } from './escenas_senales.js?v=f06bd4718f';
-import { creaMenuSenales, completa } from './menu_senales.js?v=f06bd4718f';      // el botón «Señales»
-import { creaDeslumbre } from './deslumbre.js?v=f06bd4718f';      // las largas de frente, vistas desde dentro
-import { creaClicSenales } from './clic_senales.js?v=f06bd4718f';      // pinchar una señal de la calle
-import { visteNieve } from './nieve.js?v=f06bd4718f';      // el mismo ?v= que en ambiente.js
+import * as SIM from './sim.js?v=85cd2dcccf';
+import * as ESC from './escenas.js?v=85cd2dcccf';
+import * as VEH from './vehiculos.js?v=85cd2dcccf';
+import { creaSuelo } from './suelo.js?v=85cd2dcccf';
+import { esUrbana } from './ciudad.js?v=85cd2dcccf';      // el mismo ?v= que en suelo.js, o se carga dos veces
+import { creaSueloTramo } from './suelo_tramo.js?v=85cd2dcccf';
+import { montaCreador, escenasPropias, GRUPO_PROPIOS } from './propios.js?v=85cd2dcccf';
+import { creaCuentaMetros } from './cuenta_metros.js?v=85cd2dcccf';
+import { ventanaOcupante, cocheDe } from './ocupante.js?v=85cd2dcccf';
+import { creaVentanas } from './ventanas.js?v=85cd2dcccf';
+import { creaClase } from './clase.js?v=85cd2dcccf';
+import { creaReglas, MARCAS } from './regla.js?v=85cd2dcccf';
+import { creaRetrovisores, limitaEspejo } from './retrovisor.js?v=85cd2dcccf';
+import { guion, seguimiento } from './encuadre.js?v=85cd2dcccf';
+import { creaExtras } from './extras_calle.js?v=85cd2dcccf';
+import { creaPiezas } from './piezas_temario.js?v=85cd2dcccf';
+import { analizaChoque } from './choque.js?v=85cd2dcccf';
+import { ponDanos, liberaAbolladura } from './deforma.js?v=85cd2dcccf';
+import { trasGolpe, estadoTras as estado, tumbado } from './tras_golpe.js?v=85cd2dcccf';      // lo que pasa después del golpe (en todas las escenas que acaban en golpe)
+import { creaAmbiente, AMBIENTES } from './ambiente.js?v=85cd2dcccf';
+import { escenaSenal } from './escenas_senales.js?v=85cd2dcccf';
+import { creaMenuSenales, completa } from './menu_senales.js?v=85cd2dcccf';      // el botón «Señales»
+import { creaDeslumbre } from './deslumbre.js?v=85cd2dcccf';      // las largas de frente, vistas desde dentro
+import { creaClicSenales } from './clic_senales.js?v=85cd2dcccf';      // pinchar una señal de la calle
+import { visteNieve } from './nieve.js?v=85cd2dcccf';      // el mismo ?v= que en ambiente.js
 const { TIPOS, VISION, simula, rects, queVe, geom, pos, wrap, DT } = SIM;
 const { creaVehiculo, ponNoche } = VEH;
 const ESCENAS = ESC.ESCENAS, GRUPOS = ESC.GRUPOS || [{ id: 'glorietas', nombre: 'Glorietas' }];
@@ -1510,5 +1510,5 @@ const manejo = {
 window.visor = { E, D, pinta, ponModo, ponLado, ponMirar, ponOjos, ponEspejo, ponEspPan, regula, reguladoDe, retrov, elige, montaEscena, ponAmbiente, ponAjuste, ajustesCero, ponCalidad, pon, vale, alguno, ponNombre, nombreDe,
   paso, marca, marcaIr, marcasFuera, ponBucle, tramoDe, foto, quitaFoto, irFoto, ponRegla, quitaRegla, mide, get reglas() { return reglas; }, avanza,
   veh, cam, ctl, scene, renderer, amb, ordenVar, fluidez, THREE, manejo, abreGolpe, get golpe() { return E.golpe; }, clase, ventanas, ponClase, ponLetra, get metros() { return metros; }, ponFav, esFav, get favs() { return FAVS.slice(); }, ESCENAS, GRUPOS, senales: menuSenales.datos, menuSenales, clicSenal, TIPOS, VISION, grupoDe, nDe, cortoDe, CLAVES, get suelo() { return suelo; } };
-import('./enlace_mando.js?v=f06bd4718f').then(m => { window.__enlaceMando = m.iniciaMando(window.visor); }).catch(e => console.warn('Mando del móvil: no se pudo cargar', e));
-if (PAR.has('promo')) import('./promo.js?v=f06bd4718f' + Date.now()).then(m => m.iniciaPromo(window.visor)).catch(e => console.warn('Vídeo: no se pudo cargar', e));      // el recorrido del vídeo explicativo (solo en este ordenador)
+import('./enlace_mando.js?v=85cd2dcccf').then(m => { window.__enlaceMando = m.iniciaMando(window.visor); }).catch(e => console.warn('Mando del móvil: no se pudo cargar', e));
+if (PAR.has('promo')) import('./promo.js?v=85cd2dcccf' + Date.now()).then(m => m.iniciaPromo(window.visor)).catch(e => console.warn('Vídeo: no se pudo cargar', e));      // el recorrido del vídeo explicativo (solo en este ordenador)

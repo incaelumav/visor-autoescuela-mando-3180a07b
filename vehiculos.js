@@ -39,13 +39,13 @@
 // con las geometrías compartidas entre todos los vehículos del mismo tipo.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { TIPOS, VISION } from './sim.js?v=f06bd4718f';
-import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=f06bd4718f';
-import { conNiveles, pideSimple, numeros, suelta } from './niveles.js?v=f06bd4718f';
-import { TIPOS_REMOLQUES } from './tipos_remolques.js?v=f06bd4718f';
-import { creaTranvia } from './tranvia.js?v=f06bd4718f';
-import { esDeAutopista, creaDeAutopista } from './vehiculos_autopista.js?v=f06bd4718f';      // quitanieves, conservación y transporte especial
-import { creaConRemolque, esConRemolque, ponNocheRemolques } from './vehiculos_remolques.js?v=f06bd4718f';
+import { TIPOS, VISION } from './sim.js?v=85cd2dcccf';
+import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=85cd2dcccf';
+import { conNiveles, pideSimple, numeros, suelta } from './niveles.js?v=85cd2dcccf';
+import { TIPOS_REMOLQUES } from './tipos_remolques.js?v=85cd2dcccf';
+import { creaTranvia } from './tranvia.js?v=85cd2dcccf';
+import { esDeAutopista, creaDeAutopista } from './vehiculos_autopista.js?v=85cd2dcccf';      // quitanieves, conservación y transporte especial
+import { creaConRemolque, esConRemolque, ponNocheRemolques } from './vehiculos_remolques.js?v=85cd2dcccf';
 
 const RAD = Math.PI / 180, DL = THREE.DoubleSide;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);

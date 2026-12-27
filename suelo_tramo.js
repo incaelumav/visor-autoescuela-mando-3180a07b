@@ -1,7 +1,7 @@
 // suelo_tramo.js — el suelo de los tramos de carretera (escenas con esc.via): calzada, arcenes, líneas, mediana, ramales,
 // cunetas, señales, hitos, barreras, terreno y árboles. Hermano de suelo.js (glorietas y cruces): devuelve lo mismo.
 //
-//   import { creaSueloTramo } from './suelo_tramo.js?v=f06bd4718f';
+//   import { creaSueloTramo } from './suelo_tramo.js?v=85cd2dcccf';
 //   const s = creaSueloTramo(geomTramo(esc.via), renderer, { calidad: 'alta' });     // g = geomTramo() de ./tramos.js
 //   escena.add(s.grupo);  await s.listo;  s.ponAmbiente('noche');  s.libera();
 //
@@ -19,13 +19,13 @@
 //
 // Las utilidades marcadas como «copia de suelo.js» son las mismas funciones de ese archivo, que no las exporta.
 import * as THREE from 'three';
-import { bandasTramo, marcasTramo } from './tramos.js?v=f06bd4718f';
-import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=f06bd4718f';
-import { U_TECHO, GLSL_TECHO, techoDe } from './techo.js?v=f06bd4718f';
-import { planCiudad, montaCiudad } from './ciudad.js?v=f06bd4718f';
-import { atlasPlantas, textura, comun, bosque, siembra, modeloArbol, geoMata, sombreaHojas, materialSombraCopas } from './plantas.js?v=f06bd4718f';
-import { visteNieve } from './nieve.js?v=f06bd4718f';
-import { CAT, creaSenales, placasDe, esSenal } from './senales.js?v=f06bd4718f';
+import { bandasTramo, marcasTramo } from './tramos.js?v=85cd2dcccf';
+import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=85cd2dcccf';
+import { U_TECHO, GLSL_TECHO, techoDe } from './techo.js?v=85cd2dcccf';
+import { planCiudad, montaCiudad } from './ciudad.js?v=85cd2dcccf';
+import { atlasPlantas, textura, comun, bosque, siembra, modeloArbol, geoMata, sombreaHojas, materialSombraCopas } from './plantas.js?v=85cd2dcccf';
+import { visteNieve } from './nieve.js?v=85cd2dcccf';
+import { CAT, creaSenales, placasDe, esSenal } from './senales.js?v=85cd2dcccf';
 
 const TAU = Math.PI * 2;
 const LIENZO = 2048;        // lado del lienzo «plano» (userData.lienzo), el que usa el mando del móvil
