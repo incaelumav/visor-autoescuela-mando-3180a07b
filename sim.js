@@ -1,10 +1,10 @@
 // sim.js — motor de escenas de la línea autoescuela. Sin three.js: sirve igual en el navegador y en Node.
 // Plano: x al este, y al norte, en metros. Ángulos en radianes, positivos en sentido contrario a las agujas del reloj.
 // Las escenas de glorieta (esc.glorieta) se resuelven aquí; las de cruce (esc.cruce), en cruces.js. geomDe() y simula() valen para las dos.
-import { geomCruce, simulaCruce, creaRutaTraza, ordenesDe, velOrden, paraOrden } from './cruces.js?v=7c0a01bee3';
-import { geomTramo, simulaTramo } from './tramos.js?v=7c0a01bee3';
-import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=7c0a01bee3';
-import { TIPOS_REMOLQUES, creaVisionRemolques } from './tipos_remolques.js?v=7c0a01bee3';
+import { geomCruce, simulaCruce, creaRutaTraza, ordenesDe, velOrden, paraOrden } from './cruces.js?v=d97e989bdd';
+import { geomTramo, simulaTramo } from './tramos.js?v=d97e989bdd';
+import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=d97e989bdd';
+import { TIPOS_REMOLQUES, creaVisionRemolques } from './tipos_remolques.js?v=d97e989bdd';
 export const DT = 0.05;
 // Segundos que el intermitente va encendido antes de empezar a moverse. El art. 109.1 del Reglamento General de Circulación pide «antelación suficiente»,
 // sin dar una cifra: tres segundos es criterio nuestro (PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA).
@@ -206,6 +206,29 @@ function segRect(ax, ay, bx, by, R) { // ¿el segmento corta el rectángulo?
   return t0 < t1;
 }
 
+// ---------- Límite de cada calle ----------
+// Reglamento General de Circulación, art. 50.1: en ciudad, 20 km/h en plataforma única, 30 con un carril por sentido y 50 con dos o más; una señal puede cambiarlo
+// (50.2 y 50.3). esc.limite: número, o uno por brazo, cuando lo dice una señal; esc.plataforma: true = plataforma única. sentido: 'llega' | 'sale' (en las glorietas
+// puede haber más carriles de entrada que de salida). Una calle con la fila de la derecha señalizada para aparcar cuenta como de un carril: es lo que queda para circular.
+// Una calle de sentido único usa las dos mitades: tiene el doble de carriles hacia ese lado.
+// Fuera de ciudad (la misma regla que esUrbana de ciudad.js, que aquí no se puede cargar porque lleva three.js) devuelve 90.
+export function limiteCalle(esc, g, q, sentido = 'llega') {
+  const L = Array.isArray(esc.limite) ? esc.limite[q] : esc.limite; if (L) return L;
+  const c = esc.cruce, act = (esc.variantes || []).flatMap(v => v.actores || []);
+  const campo = typeof esc.urbana === 'boolean' ? !esc.urbana : c ? !!(c.tierra && c.tierra.length) || act.some(a => !/ambulancia|policia|bomberos/.test(a.tipo) && [a.v0, ...Object.values(a.vel || {})].some(v => v > 50)) : act.some(a => a.tipo === 'camion');
+  if (campo) return 90;
+  if (esc.plataforma) return 20;
+  const aparca = (esc.marcas || []).some(m => (m.tipo === 'linea' || m.tipo === 'bateria') && m.brazo % 2 === q % 2);
+  const n = c ? g.n[q] * (g.unico[q] ? 2 : 1) - (aparca ? 1 : 0) : sentido === 'sale' ? g.nSal : g.nEnt;
+  return n >= 2 ? 50 : 30;
+}
+const LLEGA = 40;      // a cuánto se llega y se sale en el campo, si la escena no dice otra cosa
+// Velocidades de quien no las trae puestas: el límite de la calle por la que llega y de la calle por la que sale.
+export function velCalle(esc, g, ru) {
+  const E = limiteCalle(esc, g, ru.entra >= 0 ? ru.entra : ru.sale >= 0 ? ru.sale : 0, 'llega'), S = limiteCalle(esc, g, ru.sale >= 0 ? ru.sale : ru.entra >= 0 ? ru.entra : 0, 'sale');
+  return { llega: E > 50 ? LLEGA : E, cruza: Math.min(35, E, S), sale: S > 50 ? LLEGA : S };
+}
+
 // ---------- Simulación ----------
 export function simula(esc, variante, desf = {}) {
   if (esc.via) return simulaTramo(esc, variante, desf);
@@ -214,7 +237,7 @@ export function simula(esc, variante, desf = {}) {
   const A = variante.actores.map(d => {
     const T = TIPOS[d.tipo], ru = d.ruta.traza ? creaRutaTraza(g, d.ruta, d.tipo) : creaRuta(g, d.ruta);      // (traza: recorrido dibujado a mano, ver cruces.js)
     if (T.rem) preparaRemolque(ru, T.rem);
-    const vel = { llega: 40, anillo: 25, sale: 40, ...(d.vel || {}) };
+    const qE = d.ruta.traza ? ru.entra : d.ruta.entra, vC = velCalle(esc, g, { entra: qE, sale: d.ruta.traza ? ru.sale : (qE + d.ruta.salidas) % 4 }), vel = { llega: vC.llega, anillo: 25, sale: vC.sale, ...(d.vel || {}) };
     const vL = vel.llega / 3.6, vA = vel.anillo / 3.6, vS = vel.sale / 3.6;
     let s0 = d.s0 ?? 0; if (d.ang0 != null) s0 = ru.sDeTau(d.ang0 * RAD);
     const v0 = ru.traza && !ru.llega ? 0 : (d.v0 != null ? d.v0 / 3.6 : (s0 > ru.sCeda - 5 ? vA : vL));

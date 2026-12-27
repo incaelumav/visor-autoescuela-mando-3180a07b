@@ -9,8 +9,9 @@
 // una bandeja de casillas con submenús. En el centro, la franja de acercar y alejar. A los lados del plano, los botones del tiempo.
 // El mando no guarda nada suyo: pide cosas al visor y dibuja lo que el visor le cuenta. Los mensajes están descritos en enlace_mando.js
 // y, lo que cambió desde la versión 6 (luces por vehículo, marcadores, capturas, medidas, grupos de escenas, «Mi clase», plano con tren y túnel…), en PROTOCOLO_mando_v6.md.
-import { abreCanal, limpiaSala, salaBonita, VERSION } from "./canal.js?v=9";      // con número, para que no se mezcle un canal.js viejo guardado con un mando nuevo
-const VERSION_MANDO = 9;                                             // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
+import { abreCanal, limpiaSala, salaBonita, VERSION } from "./canal.js?v=10";      // con número, para que no se mezcle un canal.js viejo guardado con un mando nuevo
+import { prepara as preparaLineas, pinta as pintaLineas } from "./plano_lineas.js?v=10";      // el plano llega en líneas y se dibuja aquí, a la escala que se mira
+const VERSION_MANDO = 10;                                            // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
 { const q = document.getElementById("ver"); if (q) q.textContent = "v" + VERSION_MANDO; }      // a la vista en la cabecera: así se sabe qué programa tiene cargado el móvil
 // Un QR o un enlace del mando de OTRO visor (el del BMW): en vez de quedarse en esta página con su código (enlazaría, pero con las opciones cambiadas),
 // se abre la página de ese mando. Solo dentro de esta misma web.
@@ -145,7 +146,7 @@ function inicia() {
     marc: [], bucle: "no", tramo: null, fotos: [], aj: { ...AJ0 }, reglas: [], frenos: [],
     R: 20, R0: 12, lim: { polMin: 0.02, polMax: 1.54, rMin: 2.5, rMax: 420 }, rotulo: "", rotMal: false, res: "", resMal: false, marcas: [], choque: -1, favs: null, golpe: null, mia: null, vent: null, metros: "", fijos: [], suelo: "", titulo: "", norma: "", fuente: "", frente: 0 };
   const cam = { az: 0.6, pol: 0.9, r: 80, tx: 0, tz: 0 }, T = { x: 0, s: 0, dur: 1, play: false }, pos = new Map();      // pos: vehículo -> [id, x, z, giro, y lo mismo del remolque]
-  let cat = [], grupos = [], enlazado = false, fase = "buscando", textoEstado = "Buscando la pantalla…", versionVisor = VERSION_MANDO, ida = 0, miaCam = 0, mapa = null, mapaZ = null, mapaFondo = "", avisado = false;
+  let cat = [], grupos = [], enlazado = false, fase = "buscando", textoEstado = "Buscando la pantalla…", versionVisor = VERSION_MANDO, ida = 0, miaCam = 0, mapa = null, mapaL = null, losa = null, mapaZ = null, mapaFondo = "", avisado = false;
   const ecos = new Map(); let nPing = 0;
   const elEstado = $("estado"), dentro = () => S.modo === "dentro" || S.modo === "retro", escena = () => cat.find((e) => e.id === S.esc);      // por los retrovisores también se va dentro: los gestos giran la cabeza
   const ZONA = { directo: "#2e9d57", espejo: "#3a6fd8", ciego: "#c63b3b", tapado: "#7c838d" };      // cómo ve el conductor elegido a cada vehículo (los colores del visor)
@@ -157,6 +158,8 @@ function inicia() {
   // Lo que tiene puesto cada vehículo (luces, señales, zonas, trayectoria, nombre). Con "todos": puesto si lo tienen todos.
   let quien = "todos";                                               // para quién son las casillas de «Luces» y de «Zonas de visión»: "todos" o un vehículo
   const tiene = (k, id) => (id === "todos" ? S.actores.length > 0 && S.actores.every((a) => !!cosa(S.de[a.id])[k]) : !!cosa(S.de[id])[k]);
+
+  const LUCES = ["auto", "pos", "cruce", "carretera", "nieblaDel", "nieblaTras", "intIzq", "intDer", "emerg", "freno", "atras"], sinLuces = (id) => S.actores.some((a) => id === "todos" || a.id === id) && S.actores.every((a) => (id !== "todos" && a.id !== id) || LUCES.every((k) => !cosa(S.de[a.id])[k]));      // «Sin luces»: ni luces ni señales, ni las automáticas
 
   // ---------- Enlace ----------
   let canal = null;                                                  // se abre al final, cuando todo lo demás está listo
@@ -213,7 +216,12 @@ function inicia() {
     if (m.t === "t") { T.x = +m.x || 0; T.s = +m.s || 0; T.dur = +m.dur || 1; const p = !!m.play; if (p !== T.play) { T.play = p; botones(); } pintaTiempo(); return; }
     if (m.t === "pos") { mueve(m); if (typeof m.fr === "number") S.frente = m.fr; pinta(); return; }
     if (m.t === "cam") { if (!arB && performance.now() > miaCam) { cam.az = +m.az || 0; cam.pol = +m.pol || 0; cam.r = +m.r || 1; } cam.tx = +m.tx || 0; cam.tz = +m.tz || 0; pinta(); return; }
-    if (m.t === "mapa") { if (typeof m.url === "string" && m.url.startsWith("data:image/")) { const im = new Image(); im.onload = () => { mapa = nivelesDe(im); const l = +m.lado || 0; mapaZ = m.an > 0 && m.al > 0 ? [+m.x0, +m.z0, +m.an, +m.al] : [-l / 2, -l / 2, l, l]; mapaFondo = /^(rgb\([\d,]+\)|#[0-9a-f]{6})$/.test(m.fondo) ? m.fondo : ""; ajusta = true; pinta(); }; im.src = m.url; } return; }
+    if (m.t === "mapa") {
+      const pon = (q, L) => { const l = +m.lado || 0; mapa = q; mapaL = L; losa = null; mapaZ = m.an > 0 && m.al > 0 ? [+m.x0, +m.z0, +m.an, +m.al] : [-l / 2, -l / 2, l, l]; mapaFondo = /^(rgb\([\d,]+\)|#[0-9a-f]{6})$/.test(m.fondo) ? m.fondo : ""; ajusta = true; pinta(); };
+      if (m.lin && m.an > 0 && m.al > 0) { try { const L = preparaLineas(m.lin); if (L) pon(nivelesDe(mapaEntero(L, m)), L); } catch (err) { console.warn("Mando: el plano no se ha podido dibujar", err); } }      // en líneas (visor de la versión 10 en adelante)
+      else if (typeof m.url === "string" && m.url.startsWith("data:image/")) { const im = new Image(); im.onload = () => pon(nivelesDe(im), null); im.src = m.url; }      // en foto
+      return;
+    }
     if (m.t === "estado") {
       const antes = S.esc, frente = S.frente;
       Object.assign(S, m, { frente, actores: lista(m.actores).filter((a) => a && typeof a === "object"), marcas: lista(m.marcas), de: cosa(m.de), des: cosa(m.des), lim: m.lim && typeof m.lim === "object" ? m.lim : S.lim,
@@ -221,7 +229,7 @@ function inicia() {
         fotos: lista(m.fotos), aj: { ...AJ0, ...cosa(m.aj) }, reglas: lista(m.reglas), frenos: lista(m.frenos).filter((f) => f && typeof f === "object"), rotulo: texto(m.rotulo), res: texto(m.res),
         clase: m.clase && typeof m.clase === "object" ? m.clase : null, favs: Array.isArray(m.favs) ? m.favs : null, golpe: m.golpe && typeof m.golpe === "object" && m.golpe.a && m.golpe.b ? m.golpe : null,
         mia: Array.isArray(m.mia) ? m.mia : null, vent: Array.isArray(m.vent) ? m.vent : null, metros: texto(m.metros), fijos: lista(m.fijos), suelo: texto(m.suelo) });      // un visor antiguo no los manda: null, y no se enseñan
-      if (S.esc !== antes) { mapa = null; cola = null; aMano = false; ajusta = true; midiendo = null; sigueV = S.suelo === "tramo"; vistaLista = false; apuntaReciente(S.esc);      // en una carretera se corren cientos de metros: el plano sigue al vehículo
+      if (S.esc !== antes) { mapa = mapaL = losa = null; cola = null; aMano = false; ajusta = true; midiendo = null; sigueV = S.suelo === "tramo"; vistaLista = false; apuntaReciente(S.esc);      // en una carretera se corren cientos de metros: el plano sigue al vehículo
         if (hojaViva === "desf") abreDesf(); else if (hojaViva === "nombres") abreNombres(); }      // otra escena: otro plano
       if (quien !== "todos" && !actor(quien)) quien = "todos";
       pintaNombre(); avisaInfo();
@@ -261,9 +269,24 @@ function inicia() {
   // El dibujo del suelo llega grande (hasta 1600 px de lado). Para que no se emborrone al encogerlo se guardan copias a la mitad, a la cuarta parte…
   // y se pinta siempre con la que más se parece al tamaño de pantalla (la grande, al acercarse).
   function nivelesDe(im) {
-    const niv = [im]; let w = im.naturalWidth, h = im.naturalHeight, de = im;
+    const niv = [im]; let w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, de = im;
     try { while (Math.max(w, h) > 480 && niv.length < 4) { w = Math.round(w / 2); h = Math.round(h / 2); const c = document.createElement("canvas"); c.width = w; c.height = h; const q = c.getContext("2d"); q.imageSmoothingEnabled = true; q.imageSmoothingQuality = "high"; q.drawImage(de, 0, 0, w, h); niv.push(c); de = c; } } catch (err) { /* sin copias: se pinta con la grande */ }
     return niv;
+  }
+  // El plano en líneas. Entero, a poca escala, se dibuja una vez al llegar (sirve de fondo y para verlo de lejos). Encima va la «losa»: el trozo que se está
+  // viendo, con algo de margen, trazado a la escala justa de la pantalla; por eso las líneas salen nítidas se acerque lo que se acerque.
+  function mapaEntero(L, m) { const k = Math.min(9, 4096 / m.an, 4096 / m.al, Math.sqrt(2.6e6 / (m.an * m.al))), c = document.createElement("canvas"); c.width = Math.max(1, Math.round(m.an * k)); c.height = Math.max(1, Math.round(m.al * k)); const q = c.getContext("2d"); if (m.fondo) { q.fillStyle = m.fondo; q.fillRect(0, 0, c.width, c.height); } pintaLineas(q, L, k, +m.x0, +m.z0, c.width, c.height, 1.2); return c; }
+  let tLosa = 0, msLosa = 0, lzLosa = null; const vaLosa = (l, W, H) => l && l.esc === esc && l.L === mapaL && cx - W / 2 / esc >= l.x0 - 0.01 && cz - H / 2 / esc >= l.z0 - 0.01 && cx + W / 2 / esc <= l.x0 + l.W / esc + 0.01 && cz + H / 2 / esc <= l.z0 + l.H / esc + 0.01;
+  function haceLosa(W, H) {
+    const t0 = performance.now(), mg = Math.min(0.3, Math.max(0, (Math.sqrt(5.5e6 / (W * H)) - 1) / 2)), w = Math.round(W * (1 + 2 * mg)), h = Math.round(H * (1 + 2 * mg)), x0 = cx - w / 2 / esc, z0 = cz - h / 2 / esc;
+    const c = lzLosa || (lzLosa = document.createElement("canvas")); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const q = c.getContext("2d", { alpha: false });
+    q.fillStyle = mapaFondo || "#5a5e63"; q.fillRect(0, 0, w, h); const [mx, mz, mW, mH] = mapaZ; q.save(); q.beginPath(); q.rect((mx - x0) * esc, (mz - z0) * esc, mW * esc, mH * esc); q.clip(); pintaLineas(q, mapaL, esc, x0, z0, w, h); q.restore();
+    losa = { L: mapaL, c, esc, x0, z0, W: w, H: h }; msLosa = performance.now() - t0;
+  }
+  // Mientras se acerca o se arrastra con los dedos se estira la losa que haya, si trazarla cuesta (teléfonos justos), y se vuelve a trazar en cuanto el gesto da un respiro.
+  function pintaLosa(W, H) {
+    if (!vaLosa(losa, W, H)) { const moviendo = !!arr || ajusta; clearTimeout(tLosa); if (!moviendo || msLosa < 7) haceLosa(W, H); else tLosa = setTimeout(() => { if (mapaL && !vaLosa(losa, lz.width, lz.height)) { haceLosa(lz.width, lz.height); pinta(); } }, 90); }
+    if (!losa || losa.L !== mapaL) return; const k = esc / losa.esc, x = px(losa.x0), y = pz(losa.z0); if (k === 1) g.drawImage(losa.c, Math.round(x), Math.round(y)); else g.drawImage(losa.c, x, y, losa.W * k, losa.H * k);
   }
   // Entre dos mensajes de la pantalla (unos doce por segundo) cada uno sigue con la velocidad que llevaba: así en el plano van seguidos y no a saltos.
   let cola = null, tMov = 0, sigueAnim = false;
@@ -291,7 +314,87 @@ function inicia() {
     return { esc: e, cx: q ? q[1] + Math.cos(q[3]) * ad : 0, cz: (q ? q[2] - Math.sin(q[3]) * ad : 0) + pie() / 2 / e };
   }
   const redondo = (x, y, w, h, r) => { if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
-  function coche(L, A) { g.beginPath(); redondo(-L / 2, -A / 2, L, A, Math.min(A * 0.28, L * 0.2)); g.fill(); g.stroke(); g.beginPath(); g.moveTo(L / 2 - A * 0.2, -A * 0.3); g.lineTo(L / 2 - A * 0.2, A * 0.3); g.stroke(); }   // la raya marca el morro
+  // ---------- Cada vehículo con su forma, vista desde arriba ----------
+  // Se dibuja aquí con lo que ya llega (tipo, largo, ancho y color): por el cable no va nada más. En metros, con el morro hacia +x; «s» son los píxeles por metro.
+  const FORMAS = [[/^turismo/i, "coche"], [/polic/i, "policia"], [/ambulan/i, "ambulancia"], [/bombero/i, "bomberos"], [/tractor/i, "tractor"], [/sidecar/i, "sidecar"], [/^autob/i, "bus"], [/^cami/i, "camion"], [/^furgo/i, "furgo"], [/patinete/i, "patinete"], [/^cicl|^bici/i, "bici"], [/^moto/i, "moto"], [/silla/i, "silla"], [/^peat.*perro/i, "paseo"], [/jinete|caballo/i, "jinete"], [/ciervo/i, "ciervo"], [/vaca/i, "vaca"], [/oveja/i, "oveja"]];
+  const formaDe = (a) => { const t = texto(a.tipo), f = FORMAS.find(([r]) => r.test(t)); return f ? f[1] : a.cl === "persona" ? "persona" : a.cl === "animal" ? "animal" : a.cl === "dosRuedas" ? "moto" : "coche"; };
+  const LUNA = "#16202a", GOMA = "#15181b", PIEL = "#e2b48c", CLARO = "rgba(255,255,255,0.2)", TELA = "#2b3138";
+  const poli = (...l) => { g.beginPath(); for (let i = 0; i < l.length; i += 2) if (i) g.lineTo(l[i], l[i + 1]); else g.moveTo(l[i], l[i + 1]); g.closePath(); }, llena = (c) => { g.fillStyle = c; g.fill(); };
+  const barra4 = (x, y, w, h, c, r) => { g.beginPath(); redondo(x, y, w, h, r || 0); llena(c); }, disco = (x, y, r, c, r2, gi) => { g.beginPath(); g.ellipse(x, y, r, r2 || r, gi || 0, 0, 7); llena(c); }, raya4 = (an, c, ...l) => { g.beginPath(); for (let i = 0; i < l.length; i += 2) if (i) g.lineTo(l[i], l[i + 1]); else g.moveTo(l[i], l[i + 1]); g.lineWidth = an; g.strokeStyle = c; g.stroke(); };
+  const persona4 = (x, y, r, col, casco) => { disco(x, y, r * 0.5, col, r); g.lineWidth = r * 0.12; g.strokeStyle = "rgba(15,18,21,0.7)"; g.stroke(); disco(x + r * 0.12, y, r * 0.44, casco || "#3b2a20"); };      // hombros, a lo ancho, y cabeza
+  function carro(f, L, A, col, borde, an, s) {                       // los de cuatro ruedas o más
+    const h = L / 2, m = A / 2, det = L * s > 30 * dpr, caja4 = f === "bus" || f === "camion" || f === "bomberos" || f === "furgo" || f === "ambulancia";
+    if (det) for (const y of [-1, 1]) { const xe = caja4 ? h - Math.min(1.1, L * 0.16) : L * 0.13; poli(xe, y * m * 0.96, xe - 0.2, y * m * 0.96, xe - 0.26, y * (m + 0.2), xe - 0.06, y * (m + 0.2)); llena(GOMA); }      // espejos
+    g.beginPath(); if (caja4) redondo(-h, -m, L, A, Math.min(0.3, A * 0.14)); else { g.moveTo(-h + 0.35, -m); g.lineTo(h - 0.95, -m); g.quadraticCurveTo(h - 0.1, -m * 0.94, h, -m * 0.42); g.quadraticCurveTo(h + 0.02, 0, h, m * 0.42); g.quadraticCurveTo(h - 0.1, m * 0.94, h - 0.95, m); g.lineTo(-h + 0.35, m); g.quadraticCurveTo(-h, m * 0.95, -h, m * 0.55); g.lineTo(-h, -m * 0.55); g.quadraticCurveTo(-h, -m * 0.95, -h + 0.35, -m); }
+    g.closePath(); llena(col); g.lineWidth = an / s; g.strokeStyle = borde; g.lineJoin = "round"; g.stroke();
+    const luna = (x0, x1, a0, a1) => { poli(x0, -m * a0, x0, m * a0, x1, m * a1, x1, -m * a1); llena(LUNA); };
+    if (f === "bus") {
+      luna(h - 0.1, h - 0.75, 0.86, 0.9); luna(-h + 0.12, -h + 0.45, 0.7, 0.74); if (!det) return;
+      for (const y of [-1, 1]) for (let x = -h + 0.7; x < h - 1.9; x += 1.35) barra4(x, y > 0 ? m - 0.2 : -m + 0.06, 1.15, 0.14, LUNA);
+      barra4(-h * 0.62, -m * 0.5, L * 0.2, A * 0.5, CLARO, 0.12); barra4(h * 0.36, -m * 0.34, 0.8, A * 0.34, "rgba(15,18,21,0.32)", 0.08); barra4(-h * 0.08, -m * 0.34, 0.8, A * 0.34, "rgba(15,18,21,0.32)", 0.08);
+    } else if (f === "camion" || f === "bomberos") {
+      const c = f === "camion" ? Math.min(2.3, L * 0.4) : Math.min(2.2, L * 0.34);      // la cabina
+      if (f === "camion") { barra4(-h - 0.02, -m - 0.02, L - c + 0.02, A + 0.04, "#3a4047"); barra4(-h, -A * 0.2, L - c, A * 0.4, "#23282d"); for (const x of [-h + 0.55, -h + 1.75]) for (const y of [-m, m - 0.5]) barra4(x, y, 1, 0.5, GOMA, 0.1); disco(-h + 1.6, 0, 0.45, "#59636c"); }
+      else { barra4(-h + 0.15, -m * 0.84, L - c - 0.25, A * 0.84, "rgba(255,255,255,0.3)", 0.1); if (det) { for (const y of [-0.3, 0.3]) raya4(0.1, "#eef1f3", -h + 0.3, y, h - c - 0.3, y); for (let x = -h + 0.5; x < h - c - 0.4; x += 0.45) raya4(0.07, "#eef1f3", x, -0.3, x, 0.3); } barra4(h - c + 0.35, -m * 0.7, 0.3, A * 0.7, "#2f7bff", 0.08); }
+      luna(h - 0.12, h - 0.62, 0.86, 0.9); if (det) raya4(0.06, "rgba(15,18,21,0.5)", h - c, -m, h - c, m);
+    } else if (f === "furgo" || f === "ambulancia") {
+      luna(h - 0.75, h - 1.55, 0.9, 0.8); if (det) for (const y of [-1, 1]) { poli(h - 1.7, y * m * 0.86, h - 2.5, y * m * 0.86, h - 2.5, y * m * 0.96, h - 1.5, y * m * 0.96); llena(LUNA); }
+      barra4(-h + 0.25, -m * 0.8, L - 2.95, A * 0.8, CLARO, 0.1); if (det && f === "furgo") for (let x = -h + 0.8; x < h - 3; x += 0.75) raya4(0.05, "rgba(15,18,21,0.28)", x, -m * 0.72, x, m * 0.72);
+      if (f === "ambulancia") { const x = -h + L * 0.28; barra4(x - 0.62, -0.2, 1.24, 0.4, "#e23b30"); barra4(x - 0.2, -0.62, 0.4, 1.24, "#e23b30"); barra4(h - 2.15, -m * 0.7, 0.3, A * 0.7, "#2f7bff", 0.08); }
+    } else {
+      luna(L * 0.235, L * 0.09, 0.86, 0.72); luna(-L * 0.38, -L * 0.27, 0.74, 0.68); barra4(-L * 0.265, -m * 0.68, L * 0.35, A * 0.68, CLARO, 0.12);
+      if (det) for (const y of [-1, 1]) { poli(L * 0.07, y * m * 0.76, -L * 0.25, y * m * 0.74, -L * 0.33, y * m * 0.86, L * 0.17, y * m * 0.9); llena(LUNA); raya4(0.06, col, -L * 0.09, y * m * 0.74, -L * 0.09, y * m * 0.9); }
+      if (f === "policia") { barra4(-0.16, -m * 0.62, 0.32, A * 0.31, "#2f7bff", 0.05); barra4(-0.16, 0, 0.32, A * 0.31, "#2f7bff", 0.05); if (det) { barra4(L * 0.25, -m * 0.8, L * 0.17, A * 0.8, "rgba(255,255,255,0.45)", 0.1); } }
+    }
+    if (det) for (const y of [-1, 1]) { disco(h - (caja4 ? 0.1 : 0.26), y * m * 0.72, 0.1, "#fff6d0", 0.17); barra4(-h + 0.02, y * m * 0.72 - 0.17, 0.13, 0.34, "#ff4a3d"); }
+  }
+  function remolque4(t, L, A, col, borde, an, s) {
+    const h = L / 2, m = A / 2, semi = !/con /i.test(t), cuerpo = (c, r) => { g.beginPath(); redondo(-h, -m, L, A, r); llena(c); g.lineWidth = an / s; g.strokeStyle = borde; g.stroke(); };
+    if (!semi) { raya4(0.12, GOMA, h - 0.1, -m * 0.5, h + 1, 0, h - 0.1, m * 0.5); disco(h + 1.05, 0, 0.1, GOMA); }      // la lanza
+    if (/barca/i.test(t)) { raya4(0.14, "#59636c", -h, -m, -h, m); g.beginPath(); g.moveTo(-h, -m * 0.8); g.lineTo(L * 0.1, -m * 0.85); g.quadraticCurveTo(h * 0.8, -m * 0.6, h, 0); g.quadraticCurveTo(h * 0.8, m * 0.6, L * 0.1, m * 0.85); g.lineTo(-h, m * 0.8); g.closePath(); llena("#eef1f3"); g.lineWidth = an / s; g.strokeStyle = borde; g.stroke(); barra4(-h + 0.3, -m * 0.5, L * 0.5, A * 0.5, "#8a6a45", 0.15); return; }
+    if (/portamotos/i.test(t)) { cuerpo("#59636c", 0.1); for (const y of [-0.38, 0.38]) { barra4(-0.95, y * A * 0.6 - 0.08, 1.9, 0.16, GOMA, 0.08); barra4(-0.45, y * A * 0.6 - 0.15, 0.9, 0.3, "#d9a441", 0.12); } return; }
+    if (/caravana/i.test(t)) { cuerpo("#eef1f3", 0.35); barra4(h - 0.35, -m * 0.7, 0.2, A * 0.7, LUNA, 0.05); barra4(-0.5, -0.4, 1, 0.8, "rgba(15,18,21,0.25)", 0.1); raya4(0.12, col, -h + 0.2, -m * 0.8, h - 0.5, -m * 0.8); raya4(0.12, col, -h + 0.2, m * 0.8, h - 0.5, m * 0.8); return; }
+    cuerpo(semi ? "#dfe4e8" : /lona/i.test(t) ? "#7d8791" : "#c9d1d8", 0.12); barra4(-h + 0.12, -m + 0.12, L - 0.24, A - 0.24, "rgba(15,18,21,0.08)", 0.08);
+    if (L * s > 26 * dpr) for (let x = -h + 0.9; x < h - 0.3; x += semi ? 1.35 : 0.8) raya4(0.05, "rgba(15,18,21,0.3)", x, -m + 0.12, x, m - 0.12);
+    barra4(-h + 0.1, -m, L - 0.2, 0.16, col); barra4(-h + 0.1, m - 0.16, L - 0.2, 0.16, col); if (/caballos/i.test(t)) { barra4(h - 0.5, -m * 0.7, 0.25, A * 0.7, LUNA, 0.05); }
+  }
+  function menudo(f, L, A, col, borde, an, s, marca4) {               // dos ruedas, a pie, animales y el tractor
+    const h = L / 2, m = A / 2, rueda4 = (x, y, l, w) => barra4(x - l / 2, y - w / 2, l, w, GOMA, w / 2);
+    if (marca4) { g.beginPath(); redondo(-h - 0.12, -m - 0.12, L + 0.24, A + 0.24, m + 0.12); g.fillStyle = "rgba(255,255,255,0.12)"; g.fill(); g.lineWidth = an / s; g.strokeStyle = borde; g.stroke(); }      // no tienen un contorno liso: el del elegido (y el de cómo lo ve) va alrededor
+    g.lineCap = "round"; g.lineJoin = "round";
+    if (f === "tractor") {
+      for (const y of [-1, 1]) { rueda4(-h + 0.95, y * (m - 0.25), 1.6, 0.5); rueda4(h - 0.6, y * (m - 0.42), 0.9, 0.32); } raya4(0.16, "#59636c", h - 0.6, -m + 0.4, h - 0.6, m - 0.4);
+      g.beginPath(); redondo(-0.1, -A * 0.2, h + 0.05, A * 0.4, 0.2); redondo(-h + 0.35, -A * 0.29, L * 0.42, A * 0.58, 0.15); llena(col); g.lineWidth = an / s; g.strokeStyle = borde; g.stroke(); barra4(-h + 0.5, -A * 0.23, L * 0.35, A * 0.46, LUNA, 0.1); barra4(-h + 0.68, -A * 0.17, L * 0.27, A * 0.34, col, 0.08);
+    } else if (f === "moto" || f === "sidecar") {
+      const y = f === "sidecar" ? -m + 0.4 : 0, a = f === "sidecar" ? 0.8 : A;
+      if (f === "sidecar") { raya4(0.09, "#59636c", 0.1, y, 0.1, m - 0.3); raya4(0.09, "#59636c", -0.55, y, -0.55, m - 0.3); g.beginPath(); g.ellipse(-0.08, m - 0.4, L * 0.4, 0.38, 0, 0, 7); llena(col); g.lineWidth = an / s; g.strokeStyle = borde; g.stroke(); disco(-0.25, m - 0.4, 0.3, LUNA, 0.24); rueda4(-0.4, m - 0.05, 0.6, 0.14); }
+      rueda4(h - 0.32, y, 0.62, 0.15); rueda4(-h + 0.32, y, 0.62, 0.19); g.beginPath(); g.moveTo(h - 0.45, y); g.quadraticCurveTo(0.35, y - 0.26, -0.1, y - 0.18); g.lineTo(-h + 0.3, y - 0.12); g.lineTo(-h + 0.3, y + 0.12); g.lineTo(-0.1, y + 0.18); g.quadraticCurveTo(0.35, y + 0.26, h - 0.45, y); llena(col); g.lineWidth = 0.05; g.strokeStyle = GOMA; g.stroke();
+      raya4(0.07, GOMA, h * 0.4, y - a * 0.46, h * 0.5, y, h * 0.4, y + a * 0.46); for (const l of [-1, 1]) raya4(0.13, TELA, -0.22, y + l * 0.2, h * 0.4, y + l * a * 0.4); persona4(-0.24, y, 0.27, TELA, col); g.lineWidth = 0.05; g.strokeStyle = "#e8edf2"; g.beginPath(); g.arc(-0.2, y, 0.12, 0, 7); g.stroke();
+    } else if (f === "bici") {
+      rueda4(h - 0.34, 0, 0.68, 0.07); rueda4(-h + 0.34, 0, 0.68, 0.07); raya4(0.07, col, -h + 0.34, 0, h - 0.36, 0); raya4(0.06, GOMA, h - 0.62, -m, h - 0.5, 0, h - 0.62, m); for (const l of [-1, 1]) raya4(0.1, PIEL, -0.12, l * 0.17, h - 0.62, l * m * 0.85); persona4(-0.16, 0, 0.25, col, "#e8edf2");
+    } else if (f === "patinete") {
+      rueda4(h - 0.12, 0, 0.24, 0.07); rueda4(-h + 0.12, 0, 0.24, 0.07); barra4(-h + 0.15, -0.09, L - 0.4, 0.18, "#59636c", 0.07); raya4(0.06, GOMA, h - 0.28, -m, h - 0.2, 0, h - 0.28, m); for (const l of [-1, 1]) raya4(0.09, col, -0.1, l * 0.18, h - 0.28, l * m * 0.8); persona4(-0.14, 0, 0.24, col, "#e8edf2");
+    } else if (f === "persona" || f === "paseo" || f === "silla") {
+      const x = f === "paseo" ? -h + 0.3 : 0, r = f === "persona" ? Math.max(L, A) / 2 : 0.27;
+      if (f === "paseo") { raya4(0.03, "#e8edf2", x + 0.15, 0.2, h - 0.6, 0.12); disco(h - 0.5, 0.12, 0.36, "#8a5a33", 0.13); disco(h - 0.12, 0.12, 0.12, "#6d4526"); }
+      if (f === "silla") { for (const y of [-1, 1]) rueda4(-0.1, y * (m - 0.05), 0.62, 0.08); barra4(-0.3, -m + 0.12, 0.55, A - 0.24, "#59636c", 0.06); for (const y of [-0.1, 0.1]) raya4(0.11, TELA, 0.05, y, h - 0.08, y); }
+      else for (const y of [-1, 1]) disco(x + r * 0.6, y * r * 0.42, r * 0.34, TELA, r * 0.17);      // la punta de los pies: hacia dónde va
+      persona4(x, 0, r, col);
+    } else {                                                         // animales: cuerpo, cuello, cabeza y rabo
+      const pelo = f === "jinete" ? "#6d4526" : col, bl = f === "oveja"; raya4(A * 0.12, pelo, -h * 0.72, 0, -h, A * 0.12);
+      g.beginPath(); g.ellipse(-h * 0.14, 0, L * 0.34, A * (bl ? 0.48 : f === "vaca" ? 0.46 : 0.38), 0, 0, 7); llena(pelo); g.lineWidth = an / s; g.strokeStyle = borde; g.stroke(); poli(h * 0.3, -A * 0.2, h * 0.72, -A * 0.12, h * 0.72, A * 0.12, h * 0.3, A * 0.2); llena(pelo); disco(h * 0.78, 0, L * 0.115, bl ? "#2b2622" : pelo, A * 0.17); g.lineWidth = an / s * 0.6; g.stroke();
+      for (const y of [-1, 1]) { disco(h * 0.62, y * A * 0.22, L * 0.035, bl ? "#2b2622" : pelo, A * 0.11, y * 0.5); if (f === "ciervo") raya4(0.05, "#cbb48a", h * 0.66, y * A * 0.1, h * 0.55, y * A * 0.5, h * 0.8, y * A * 0.62); if (f === "vaca") raya4(0.06, "#efe6cf", h * 0.7, y * A * 0.14, h * 0.8, y * A * 0.34); }
+      if (f === "vaca") { disco(-h * 0.35, A * 0.16, L * 0.1, "rgba(255,255,255,0.75)", A * 0.16); disco(h * 0.08, -A * 0.14, L * 0.08, "rgba(255,255,255,0.75)", A * 0.13); }
+      if (f === "jinete") { for (const l of [-1, 1]) raya4(0.12, TELA, -0.1, l * 0.18, 0.2, l * 0.36); persona4(-0.1, 0, 0.27, col, GOMA); }
+    }
+    g.lineCap = "butt"; g.lineJoin = "miter";
+  }
+  // Pone la figura en su sitio. Con el plano pequeño o de lejos se dibuja algo más grande de lo que es, para que se vea.
+  function figura(f, x, z, gi, L, A, a, sel, rem) {
+    const chico4 = !["coche", "policia", "ambulancia", "bomberos", "bus", "camion", "furgo"].includes(f) && !rem, k = Math.max(1, chico4 && f !== "tractor" ? (a.cl === "persona" ? 10 : 17) * dpr / (L * esc) : 6.5 * dpr / (A * esc)), s = esc * k;
+    const borde = sel ? "#ffffff" : ZONA[a.z] || "rgba(15,18,21,0.9)", an = (sel ? 2.4 : a.z ? 2 : 1) * dpr, col = a.color || "#9fb6d0";
+    g.save(); g.translate(px(x), pz(z)); g.rotate(-gi); g.scale(s, s); if (rem) remolque4(texto(a.tipo), L, A, col, borde, an, s); else if (chico4) menudo(f, L, A, col, borde, an, s, sel || !!ZONA[a.z]); else carro(f, L, A, col, borde, an, s); g.restore();
+  }
   function pintaPlano() {
     const r = lz.parentElement.getBoundingClientRect(), W = Math.round(r.width * dpr), H = Math.round(r.height * dpr); if (!W || !H) return;
     if (lz.width !== W || lz.height !== H) { lz.width = W; lz.height = H; }
@@ -302,13 +405,14 @@ function inicia() {
       else if (sigueV && T.play && !ajusta) { esc = t.esc; cx = t.cx; cz = t.cz; }      // siguiendo en marcha va clavado: con suavidad se quedaba atrás
       else if (ajusta || sigueV) { esc += (t.esc - esc) * 0.3; cx += (t.cx - cx) * 0.3; cz += (t.cz - cz) * 0.3; if (Math.abs(t.esc / esc - 1) > 0.004 || Math.hypot(t.cx - cx, t.cz - cz) * esc > 1) pinta(); else { esc = t.esc; cx = t.cx; cz = t.cz; ajusta = false; } }
     }
-    $("bEncuadra").hidden = !aMano;
+    if ($("bEncuadra").hidden === aMano) { $("bEncuadra").hidden = !aMano; pideAparta(); }
     g.clearRect(0, 0, W, H);
     if (mapa && mapaZ) {                                             // solo el trozo que se ve, con suavizado de calidad; lo de fuera, del color del suelo
       if (mapaFondo) { g.fillStyle = mapaFondo; g.fillRect(0, 0, W, H); }
       const [mx, mz, mW, mH] = mapaZ, an = (q) => q.naturalWidth || q.width, al = (q) => q.naturalHeight || q.height; let n = 0; while (n < mapa.length - 1 && an(mapa[n + 1]) / mW >= esc * 0.95) n++;
       const im = mapa[n], kx = an(im) / mW, kz = al(im) / mH, x0 = Math.max(mx, cx - W / 2 / esc), x1 = Math.min(mx + mW, cx + W / 2 / esc), z0 = Math.max(mz, cz - H / 2 / esc), z1 = Math.min(mz + mH, cz + H / 2 / esc);
       if (x1 > x0 && z1 > z0) { g.globalAlpha = 1; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = T.play ? "medium" : "high"; g.drawImage(im, (x0 - mx) * kx, (z0 - mz) * kz, (x1 - x0) * kx, (z1 - z0) * kz, px(x0), pz(z0), (x1 - x0) * esc, (z1 - z0) * esc); }
+      if (mapaL) pintaLosa(W, H);
       g.globalAlpha = 1; g.fillStyle = "rgba(20,24,28,0.22)"; g.fillRect(0, 0, W, H);      // un velo: el suelo va apagado y los vehículos destacan
     }
     else {                                                           // mientras llega el dibujo de la glorieta: su calzada y su isleta, a compás
@@ -335,11 +439,7 @@ function inicia() {
       }
     }
     g.lineCap = "butt"; g.lineJoin = "miter";
-    // los vehículos: cada uno de su color; el elegido, con borde blanco; los demás, con el color de cómo los ve el elegido
-    const caja = (x, z, gi, L, A, a, sel) => {
-      const k = Math.max(1, 6.5 * dpr / (A * esc));                    // con el plano pequeño se dibujan algo más grandes de lo que son, para que se vean
-      g.save(); g.translate(px(x), pz(z)); g.rotate(-gi); g.fillStyle = a.color || "#9fb6d0"; g.strokeStyle = sel ? "#ffffff" : ZONA[a.z] || "rgba(15,18,21,0.85)"; g.lineWidth = (sel ? 2.4 : a.z ? 2 : 1) * dpr; coche(L * esc * k, A * esc * k); g.restore();
-    };
+    // los vehículos: cada uno con su forma y de su color; el elegido, con borde blanco; los demás, con el color de cómo los ve el elegido
     // el tren, la barrera, la gente que baja y el agente
     const muneco = (x, z, col, borde, r0) => { const r = Math.max(r0 * dpr, 0.45 * esc); g.beginPath(); g.arc(px(x), pz(z), r, 0, 7); g.fillStyle = col; g.fill(); g.lineWidth = 1.6 * dpr; g.strokeStyle = borde; g.stroke(); };
     for (const b of lista(ex.bar)) { if (!b[4] && !b[5]) continue; const l = Math.max(2.4 * dpr, 0.4 * esc); g.beginPath(); g.moveTo(px(b[0]), pz(b[1])); if (b[4]) g.lineTo(px(b[2]), pz(b[3])); else g.lineTo(px(b[0] + (b[2] - b[0]) * 0.08), pz(b[1] + (b[3] - b[1]) * 0.08)); g.lineWidth = l; g.strokeStyle = "#e23b30"; g.stroke(); }
@@ -347,12 +447,9 @@ function inicia() {
     for (const q of lista(ex.gente)) muneco(q[0], q[1], "#e8d9b0", "#15181b", 3.2);
     for (const q of S.fijos) { muneco(+q[0], +q[1], "#e9f04a", "#15181b", 4); }
     for (const a of [...S.actores.filter((q) => !q.cl || q.cl === "vehiculo"), ...S.actores.filter((q) => q.cl && q.cl !== "vehiculo")]) { const q = pos.get(a.id); if (!q) continue; const sel = a.id === S.sel;      // la gente, las bicis y los animales, encima
-      if (a.cl && a.cl !== "vehiculo") {      // a pie: un punto con la punta hacia donde va; en dos ruedas: una cápsula estrecha; un animal: un óvalo con su cabeza
-        const L = Math.max((a.L || 1) * esc, (a.cl === "persona" ? 8 : 15) * dpr), A = Math.max((a.W || 0.5) * esc, (a.cl === "persona" ? 8 : a.cl === "animal" ? 7.5 : 5.5) * dpr); g.save(); g.translate(px(q[1]), pz(q[2])); g.rotate(-q[3]); g.fillStyle = a.color || "#9fb6d0"; g.strokeStyle = sel ? "#ffffff" : ZONA[a.z] || "rgba(15,18,21,0.9)"; g.lineWidth = (sel ? 2.2 : 1.5) * dpr; g.lineJoin = "round";
-        g.beginPath(); if (a.cl === "persona") { const r = L / 2; g.arc(0, 0, r, 0.6, Math.PI * 2 - 0.6); g.lineTo(r * 1.75, 0); g.closePath(); } else if (a.cl === "animal") { g.ellipse(-L * 0.08, 0, L * 0.42, A / 2, 0, 0, 7); g.moveTo(L * 0.56, 0); g.arc(L * 0.4, 0, A * 0.34, 0, 7); } else redondo(-L / 2, -A / 2, L, A, A / 2); g.fill(); g.stroke(); g.restore(); continue;
-      }
-      if (a.rem && q.length >= 7) caja(q[4], q[5], q[6], a.rem[0], a.rem[1], a, sel);
-      caja(q[1], q[2], q[3], a.L || 4.3, a.W || 1.8, a, sel); }
+      const f = formaDe(a), semi = f === "camion" && a.rem;
+      const cola4 = () => { if (a.rem && q.length >= 7) figura(f, q[4], q[5], q[6], a.rem[0], a.rem[1], a, sel, true); }; if (!semi) cola4();      // el semirremolque va encima de la cabeza tractora; los demás, detrás
+      figura(f, q[1], q[2], q[3], a.L || 4.3, a.W || 1.8, a, sel); if (semi) cola4(); }
     // las medidas (cinta): línea amarilla con sus dos extremos y los metros
     const punto = (x, z, r) => { g.beginPath(); g.arc(px(x), pz(z), r * dpr, 0, 7); g.fillStyle = "#ffd84a"; g.fill(); g.lineWidth = 1.2 * dpr; g.strokeStyle = "rgba(20,23,26,0.9)"; g.stroke(); };
     for (const r of S.reglas) {
@@ -367,7 +464,8 @@ function inicia() {
     if (enlazado) {
       const s = Math.sin(cam.pol), mg = 12 * dpr; let ox = cam.tx + cam.r * s * Math.sin(cam.az), oz = cam.tz + cam.r * s * Math.cos(cam.az), ang = Math.atan2(-Math.cos(cam.az), -Math.sin(cam.az));
       const q = dentro() && pos.get(S.sel); if (q) { ox = q[1]; oz = q[2]; }
-      g.save(); g.translate(entre(px(ox), mg, W - mg), entre(pz(oz), mg, H - pie() - mg));
+      const tX = entre(px(ox), mg, W - mg); let tZ = entre(pz(oz), mg, H - pie() - mg); if (gr && tX < 124 * dpr) tZ = Math.min(tZ, H - pie() - 34 * dpr); g.save(); g.translate(tX, tZ);      // sin pisar el rótulo de la escala
+     
       if (!q && cam.r * s < 1.5) { g.strokeStyle = "rgba(63,214,208,0.95)"; g.lineWidth = 2 * dpr; g.beginPath(); g.arc(0, 0, 7 * dpr, 0, 7); g.moveTo(-11 * dpr, 0); g.lineTo(11 * dpr, 0); g.moveTo(0, -11 * dpr); g.lineTo(0, 11 * dpr); g.stroke(); }      // mirando desde arriba: una diana
       else { g.rotate(ang); g.fillStyle = "rgba(63,214,208,0.95)"; g.strokeStyle = "rgba(15,18,21,0.8)"; g.lineWidth = dpr; g.beginPath(); g.moveTo((q ? 16 : 9) * dpr, 0); g.lineTo(-7 * dpr, -7 * dpr); g.lineTo(-7 * dpr, 7 * dpr); g.closePath(); g.fill(); g.stroke(); }
       g.restore();
@@ -432,12 +530,12 @@ function inicia() {
     for (const s of S.fotos) c.append(el("i", { className: "foto", style: "left:" + pc(s / (S.dur || 1)) }));
     for (const x of S.marc) c.append(el("i", { className: "mia", style: "left:" + pc(x) }));
   }
-  const VELS = [0.25, 0.5, 1, 2];
+  const VELS = [0.25, 0.5, 1, 2]; let modoBola = "";
   $("tIni").addEventListener("click", () => canal.manda({ t: "ini" })); $("tPlay").addEventListener("click", () => canal.manda({ t: "play" }));
-  // Los dos botones de los lados del plano van fotograma a fotograma; con el dedo puesto, siguen solos (unos 20 fotogramas por segundo).
-  for (const [id, d] of [["tAtr", -1], ["tDel", 1]]) {
-    const b = $(id), da = () => { if (enlazado) canal.manda({ t: "paso", d, f: 1 }); }; let t1 = 0, t2 = 0; const para = () => { clearTimeout(t1); clearInterval(t2); t1 = t2 = 0; };
-    b.addEventListener("pointerdown", (e) => { e.preventDefault(); para(); if (!enlazado) return; try { b.setPointerCapture(e.pointerId); } catch (err) { /* puntero de prueba */ } da(); t1 = setTimeout(() => { t2 = setInterval(da, 50); }, 380); });
+  // ‹ › pasan un fotograma y ◂◂ ▸▸, cinco (lo mismo que en la pantalla grande); con el dedo puesto, siguen solos.
+  for (const [id, d, f] of [["tAtr5", -1, 5], ["tAtr", -1, 1], ["tDel", 1, 1], ["tDel5", 1, 5]]) {
+    const b = $(id), da = () => { if (enlazado) canal.manda({ t: "paso", d, f }); }; let t1 = 0, t2 = 0; const para = () => { clearTimeout(t1); clearInterval(t2); t1 = t2 = 0; };
+    b.addEventListener("pointerdown", (e) => { e.preventDefault(); para(); if (!enlazado) return; try { b.setPointerCapture(e.pointerId); } catch (err) { /* puntero de prueba */ } da(); t1 = setTimeout(() => { t2 = setInterval(da, f === 5 ? 110 : 50); }, 380); });
     for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(n, para);
     b.addEventListener("click", (e) => { if (e.detail === 0) da(); });      // con teclado (con el dedo ya lo ha hecho "pointerdown")
     b.addEventListener("contextmenu", (e) => e.preventDefault()); document.addEventListener("visibilitychange", para);
@@ -448,7 +546,7 @@ function inicia() {
     $("tPlay").innerHTML = icoDe(T.play ? "pausa" : "sigue"); $("tPlay").setAttribute("aria-pressed", String(T.play));
     $("tVel").textContent = "×" + String(S.vel).replace(".", ",");
     const e = escena(), v = e && e.variantes[S.iVar], b = $("tVar"); b.hidden = !v; if (v) { b.textContent = v.ok ? "✓ Bien" : "✗ Mal"; b.className = "txt " + (v.ok ? "bien" : "mal"); }
-    $("bSigue").classList.toggle("on", sigueV); $("bSigue").textContent = S.suelo === "tramo" && sigueV ? "Ver la carretera entera" : "Seguir al vehículo"; pintaTiempo(); rapidos();
+    $("bSigue").classList.toggle("on", sigueV); $("bSigue").textContent = S.suelo === "tramo" && sigueV ? "Ver la carretera entera" : "Seguir al vehículo"; pintaTiempo(); rapidos(); if (modoBola !== grande() + S.esc) { modoBola = grande() + S.esc; pideAparta(); }
   }
 
   // ---------- Lo más usado, a un toque ----------
@@ -485,7 +583,7 @@ function inicia() {
     anillo((a) => [Math.cos(a) * S.R * k, 0, Math.sin(a) * S.R * k], 1.6); anillo((a) => [Math.cos(a) * S.R0 * k, 0, Math.sin(a) * S.R0 * k], 1.6);
     for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const p = pr(dx * S.R * k, 0, dz * S.R * k), q = pr(dx * 0.92, 0, dz * 0.92); gb.beginPath(); gb.moveTo(p[0], p[1]); gb.lineTo(q[0], q[1]); gb.strokeStyle = "rgba(232,237,242,0.5)"; gb.lineWidth = 2.2 * u; gb.stroke(); }
     const caja = (x, z, gi, L, A, col, ancho) => { const co = Math.cos(gi), si = Math.sin(gi), es = [[-L / 2, -A / 2], [L / 2, -A / 2], [L / 2, A / 2], [-L / 2, A / 2]].map(([a, b]) => pr((x + a * co + b * si) * k, 0, (z - a * si + b * co) * k)); gb.beginPath(); es.forEach((p, i) => (i ? gb.lineTo(p[0], p[1]) : gb.moveTo(p[0], p[1]))); gb.closePath(); gb.fillStyle = col; gb.fill(); gb.strokeStyle = col; gb.lineWidth = ancho * u; gb.stroke(); };
-    for (const a of S.actores) { const q = pos.get(a.id); if (!q) continue; const sel = a.id === S.sel, kk = sel ? 1.7 : 1.3;      // algo más grandes de lo que son, para que se vean
+    for (const a of S.actores) { const q = pos.get(a.id); if (!q || Math.hypot(q[1], q[2]) * k > 1) continue; const sel = a.id === S.sel, kk = sel ? 1.7 : 1.3;      // algo más grandes de lo que son, para que se vean
       if (a.rem && q.length >= 7) caja(q[4], q[5], q[6], a.rem[0] * kk, a.rem[1] * kk, a.color, 1);
       caja(q[1], q[2], q[3], (a.L || 4.3) * kk, (a.W || 1.8) * kk, a.color, 1);
       if (sel) { const p = pr(q[1] * k, 0, q[2] * k); gb.beginPath(); gb.arc(p[0], p[1], 5 * u, 0, 7); gb.strokeStyle = "#ffffff"; gb.lineWidth = 1.4 * u; gb.stroke(); } }
@@ -556,7 +654,7 @@ function inicia() {
   function abreEscenas(g, busca) {
     montaHoja("escenas", "Escenas"); escCaja = null; escQ = "";
     if (!cat.length) { cuerpo.append(el("p", { textContent: enlazado ? "El visor todavía no ha mandado las escenas." : "Todavía no hay enlace con la pantalla." })); return; }
-    const mia = escena(), gs = porGrupos(), suyo = gs.find((q) => !especial(q.g.id) && q.e.includes(mia)); escG = typeof g === "string" ? g : suyo ? suyo.g.id : "*todas";
+    const mia = escena(), gs = porGrupos(), suyo = gs.find((q) => !especial(q.g.id) && q.e.includes(mia)); escG = typeof g === "string" ? g : gs.length > 1 ? "*grupos" : suyo ? suyo.g.id : "*todas";      // de entrada, los grupos en tarjetas
     const b = el("input", { type: "search", placeholder: "Buscar en las " + cat.length + " escenas", autocomplete: "off", spellcheck: false, enterKeyHint: "search", style: "width:100%;height:42px;margin:0 0 8px;padding:6px 12px;font:500 16px system-ui,sans-serif;color:var(--texto);background:var(--fondo);border:1px solid var(--linea);border-radius:10px;-webkit-user-select:text;user-select:text" });
     b.setAttribute("aria-label", "Buscar escenas"); let tB = 0; b.addEventListener("input", () => { clearTimeout(tB); tB = setTimeout(() => { escQ = b.value; pintaEscenas(); cuerpo.scrollTop = 0; }, 120); }); b.addEventListener("keydown", (e) => { if (e.key === "Enter") b.blur(); });
     escCaja = el("div"); if (cat.length > 12) cuerpo.append(b); cuerpo.append(escCaja); pintaEscenas(); cuerpo.scrollTop = 0; if (busca) { b.focus(); return; }
@@ -566,10 +664,16 @@ function inicia() {
   function refrescaEscenas() { if (!escCaja) { if (cat.length) abreEscenas(); } else if (huellaE() !== escVisto) pintaEscenas(); }
   function pintaEscenas() {
     escVisto = huellaE(); const y = cuerpo.scrollTop, xC = chips.scrollLeft, gs = porGrupos(), pal = llano(escQ).split(/\s+/).filter(Boolean); escCaja.textContent = ""; chips.textContent = "";
-    if (escG !== "*todas" && !gs.some((q) => q.g.id === escG)) escG = "*todas";      // se ha quitado la última favorita, por ejemplo
-    chips.hidden = gs.length < 2; if (gs.length > 1) for (const [id, n, m] of [["*todas", "Todas", cat.length], ...gs.map((q) => [q.g.id, (q.g.id === FAV ? "★ " : q.g.id === MIA ? "✓ " : "") + nomG(q.g), q.e.length])]) chips.append(pulsa(n + " " + m, () => { escG = id; escQ = ""; const b = cuerpo.querySelector("input"); if (b) b.value = ""; pintaEscenas(); cuerpo.scrollTop = 0; }, !pal.length && id === escG));
+    if (escG !== "*todas" && escG !== "*grupos" && !gs.some((q) => q.g.id === escG)) escG = "*todas";      // se ha quitado la última favorita, por ejemplo
+    const abre = (id) => { escG = id; escQ = ""; const b = cuerpo.querySelector("input"); if (b) b.value = ""; pintaEscenas(); cuerpo.scrollTop = 0; const p = chips.querySelector('[aria-pressed="true"]'); if (p) p.scrollIntoView({ inline: "center", block: "nearest" }); }, tarjetas = escG === "*grupos" && !pal.length;
+    chips.hidden = gs.length < 2; if (gs.length > 1) for (const [id, n, m] of [["*grupos", "Grupos", ""], ["*todas", "Todas", cat.length], ...(tarjetas ? [] : gs.map((q) => [q.g.id, (q.g.id === FAV ? "★ " : q.g.id === MIA ? "✓ " : "") + nomG(q.g), q.e.length]))]) chips.append(pulsa((n + " " + m).trim(), () => abre(id), !pal.length && id === escG));
+    if (tarjetas) {      // una tarjeta por grupo, con su dibujo; marcada, la de la escena que está puesta
+      const mia = escena(), r = el("div", { className: "tarjetas" }); escCaja.append(r);
+      for (const q of gs) { const b = el("button", { type: "button", className: "tarjeta" + (especial(q.g.id) ? " mias" : "") + (!especial(q.g.id) && mia && q.e.includes(mia) ? " puesta" : "") }); b.innerHTML = icoDe(icoGrupo(q.g)); b.append(el("span", { textContent: q.g.nombre || q.g.id }), el("small", { textContent: q.e.length + (q.e.length === 1 ? " escena" : " escenas") })); b.addEventListener("click", () => abre(q.g.id)); r.append(b); }
+      cuerpo.scrollTop = y; return;
+    }
     let hay = 0; for (const q of gs) {
-      if (pal.length ? especial(q.g.id) : escG === "*todas" ? especial(q.g.id) : escG !== q.g.id) continue;      // buscando, cada escena sale una sola vez
+      if (pal.length ? especial(q.g.id) : escG === "*todas" || escG === "*grupos" ? especial(q.g.id) : escG !== q.g.id) continue;      // buscando, cada escena sale una sola vez
       const es = pal.length ? q.e.filter((e) => { const s = llano([e.id, e.titulo, e.corto, q.g.nombre, ...e.variantes.map((v) => v.n)].join(" ")); return pal.every((p) => s.includes(p)); }) : q.e; if (!es.length) continue; hay += es.length;
       if (gs.length > 1) { const c = el("div", { className: "grupoT" }); c.innerHTML = icoDe(icoGrupo(q.g)); c.append(el("span", { textContent: q.g.nombre || q.g.id })); escCaja.append(c); }
       for (const e of es) {
@@ -708,6 +812,18 @@ function inicia() {
   asa.addEventListener("pointermove", (e) => { if (!asaA || e.pointerId !== asaA.id) return; bolaEn = [(e.clientX - asaA.dx) / innerWidth, (e.clientY - asaA.dy) / innerHeight]; ponBola(); pinta(); });
   const asaFin = (e) => { if (!asaA || e.pointerId !== asaA.id) return; asaA = null; if (bolaEn) { try { localStorage.setItem("mandovial.bola", JSON.stringify(bolaEn)); } catch (err) { /* no se guarda */ } } };
   asa.addEventListener("pointerup", asaFin); asa.addEventListener("pointercancel", asaFin); window.addEventListener("resize", ponBola);
+  // La bola no tapa nada que haya que leer o tocar: si donde está pisa un botón o un letrero, se corre al hueco libre más cercano. El sitio que se eligió se
+  // recuerda igual: en cuanto deja de estorbar (al encoger el plano, por ejemplo), vuelve a él.
+  let tAparta = 0; const pideAparta = () => { clearTimeout(tAparta); tAparta = setTimeout(aparta, 230); };      // cuando el plano ha acabado de crecer o encoger
+  function aparta() {
+    if (asaA) return; if (bolaEn) ponBola(); else bc.style.left = bc.style.top = bc.style.right = "";
+    const r = bc.getBoundingClientRect(), w = r.width, h = r.height, cab = document.querySelector("header").offsetHeight, est = [];
+    for (const q of document.querySelectorAll(grande() ? "#planoBot button, #elegida, #pista, #barras button, .esq" : "#plano, #barras button, .esq, #rueda, #zzI, #toque .mitad span, #toque .mitad small")) { const b = q.getBoundingClientRect(); if (b.width && b.height && getComputedStyle(q).visibility !== "hidden") est.push([b.left - w - 5, b.top - h - 5, b.right + 13, b.bottom + 13]); }      // 13: el asa sobresale por arriba y por la izquierda
+    const libre = (x, y) => !est.some((q) => x > q[0] && x < q[2] && y > q[1] && y < q[3]); if (libre(r.left, r.top)) return;
+    let m = null, dm = 1e9; for (let y = cab + 12; y <= innerHeight - h - 8; y += 6) for (let x = 14; x <= innerWidth - w - 8; x += 6) { const d = Math.hypot(x - r.left, y - r.top); if (d < dm && libre(x, y)) { dm = d; m = [x, y]; } }
+    if (m) { bc.style.left = m[0] + "px"; bc.style.top = m[1] + "px"; bc.style.right = "auto"; }
+  }
+  asa.addEventListener("pointerup", pideAparta); asa.addEventListener("pointercancel", pideAparta); window.addEventListener("resize", pideAparta);
 
   // ---------- Las dos mitades: un dedo a la izquierda desplaza la vista (como el clic derecho), a la derecha la gira (como el izquierdo). ----------
   // Los dos a la vez valen: uno en cada lado se desplaza mientras se mira. Dos dedos en el mismo lado acercan y alejan.
@@ -769,8 +885,11 @@ function inicia() {
   const ICO = { pared: '<rect x="3" y="6" width="18" height="12"/><path d="M3 10h18M3 14h18M9 6v4M15 6v4M6 10v4M12 10v4M18 10v4M9 14v4M15 14v4"/>', columna: '<path d="M7 4h10M7 20h10M9.5 4v16M14.5 4v16"/>', bordillo: '<path d="M3 16h8v-4h10"/><path d="M3 20h18"/>', rampa: '<path d="M3 19h18V8z"/><path d="M9 14.5l4-2.1"/>', plaza: '<path d="M7 19V5h10v14"/><path d="M10.5 15.5v-6h2a1.8 1.8 0 0 1 0 3.6h-2"/>', plazas: '<rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M10 17V8h3.2a2.6 2.6 0 0 1 0 5.2H10"/>', bulto: '<rect x="5" y="7" width="14" height="12" rx="1.5"/><path d="M5 11h14M10.5 14h3"/>', techo: '<path d="M2.5 8h19M5 8v11M19 8v11"/>', techos: '<path d="M2.5 12.5L12 5l9.5 7.5"/><path d="M5.5 10.5V19h13v-8.5"/>', personas: '<circle cx="9" cy="4.6" r="2.2"/><path d="M9 7v7.2M5 10h8M9 14.2l-3.2 6M9 14.2l3.2 6"/><circle cx="18" cy="10.4" r="1.6"/><path d="M18 12.2v4.4M15.4 14h5.2M18 16.6l-2 3.6M18 16.6l2 3.6"/>', vehiculos: '<path d="M4.7 15.6H3v-3.3l2.6-.8 2.2-3.6h7l3.2 3.6 3 1v3.1h-2"/><path d="M8.7 15.6h6.3"/><circle cx="6.7" cy="15.8" r="2"/><circle cx="17" cy="15.8" r="2"/>', perros: '<circle cx="7" cy="9" r="1.8"/><circle cx="12" cy="6.3" r="1.8"/><circle cx="17" cy="9" r="1.8"/><path d="M12 11.5c-3 0-5.2 2.6-5.2 5 0 1.6 1.2 2.6 2.7 2.6 1 0 1.6-.5 2.5-.5s1.5.5 2.5.5c1.5 0 2.7-1 2.7-2.6 0-2.4-2.2-5-5.2-5z"/>', maletas: '<rect x="5" y="8" width="14" height="11" rx="2"/><path d="M9 8V5.5h6V8M9 12v3M15 12v3"/>', bebe: '<path d="M5 11a7 7 0 0 1 7-7v7z"/><path d="M5 11h13.5a6.6 6.6 0 0 1-6.7 5A6.6 6.6 0 0 1 5 11zM18.5 11L21 6.5"/><circle cx="8.5" cy="19" r="1.5"/><circle cx="15.5" cy="19" r="1.5"/>', calle: '<path d="M9 21V7.5A4.5 4.5 0 0 1 13.5 3H15M6.5 21h5"/><path d="M15 3h4.5l-.9 3.2h-2.7z"/>', varios: '<path d="M12 3l8 4.2v9.6L12 21l-8-4.2V7.2z"/><path d="M4 7.2l8 4.3 8-4.3M12 11.5V21"/>', medida: '<path d="M3 16.5L16.5 3 21 7.5 7.5 21zM7 12.5l2 2M10 9.5l2 2M13 6.5l2 2"/>', mas: '<circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/>', lista: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>', atras: '<path d="M15 5l-7 7 7 7"/>', vista: '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>', plano: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 12h8v7M11 5v3"/>', medidas: '<path d="M3 16.5L16.5 3 21 7.5 7.5 21zM7 12.5l2 2M10 9.5l2 2M13 6.5l2 2"/>', malla: '<path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>', maniobras: '<path d="M4 6h10M4 12h7M4 18h10"/><path d="M16 9l5 3-5 3z"/>', calcular: '<circle cx="5" cy="18.5" r="2"/><path d="M7 18.5h6.5a4 4 0 0 0 0-8H11a3 3 0 0 1 0-6h7"/><path d="M15.5 2l3 2.5-3 2.5"/>', sitio: '<path d="M3.5 11.5L12 4l8.5 7.5"/><path d="M6 10v9.5h4.2v-5.2h3.6v5.2H18V10"/>', borrar: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>', elegido: '<path d="M5 3l14 8-6 2-2 6z"/>', girar: '<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 3.8v4.6h-4.6"/>', duplicar: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>', deshacer: '<path d="M8 6L3 11l5 5"/><path d="M3 11h11a5 5 0 0 1 0 10h-3"/>', rehacer: '<path d="M16 6l5 5-5 5"/><path d="M21 11H10a5 5 0 0 0 0 10h3"/>', demo: '<path d="M7 4l13 8-13 8z"/>', enlace: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
     ojoNo: '<path d="M3 3l18 18"/><path d="M10.6 5.7A10.6 10.6 0 0 1 12 5.5c6.4 0 10 6.5 10 6.5a17 17 0 0 1-3 3.8M6.2 7.4A17 17 0 0 0 2 12s3.6 6.5 10 6.5a10 10 0 0 0 4-.8"/><path d="M9.9 9.9a2.8 2.8 0 0 0 4 4"/>', candado: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', candadoAbierto: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-1.9"/>',
     giraIzq: '<path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 3.8v4.6h4.6"/>', pausa: '<path d="M8 5v14M16 5v14"/>', sigue: '<path d="M7 4l13 8-13 8z"/>', inicio: '<path d="M6 5v14"/><path d="M20 5l-10 7 10 7z"/>', retro: '<path d="M12 6l-8 6 8 6zM21 6l-8 6 8 6z"/>', avanza: '<path d="M12 6l8 6-8 6zM3 6l8 6-8 6z"/>', bucle: '<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>', quitar: '<path d="M6 6l12 12M18 6L6 18"/>', fondo: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 5"/>', fotos: '<rect x="3" y="7" width="18" height="12" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 7l1.5-2.5h5L16 7"/>', punto: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/>', visor: '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>', guardar: '<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>', conducir: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2"/><path d="M12 14v6.5M10.2 11.2L4 9.2M13.8 11.2l6.2-2"/>' };
-  Object.assign(ICO, { momento: '<path d="M4 5l9 7-9 7zM16 5v14M20 5v14"/>', escSig: '<path d="M4 5l7 7-7 7zM12 5l7 7-7 7zM21 5v14"/>', lupa: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>', pizarra: '<path d="M3 5h18v11H3zM8 21l4-5 4 5M7 9h6M7 12h9"/>', ventana: '<rect x="3" y="4" width="18" height="16" rx="2"/><rect x="12" y="11" width="7" height="6" rx="1"/>', nieve: '<path d="M12 3v18M4.2 7.500l15.600 9M19.800 7.500l-15.600 9"/>',
-    g_remolques: '<path d="M2 7h10v8H2zM12 13h3l2-3h4v5h-9"/><circle cx="6" cy="17.500" r="2"/><circle cx="18" cy="17.500" r="2"/>', g_temario: '<circle cx="12" cy="5" r="2.500"/><path d="M12 8v7M5 10h14M12 15l-3 6M12 15l3 6"/>', g_propios: '<path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4"/>',
+  Object.assign(ICO, { fotA: '<path d="M14.5 5l-7 7 7 7"/>', fotD: '<path d="M9.5 5l7 7-7 7"/>', rejilla: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+    sinLuz: '<path d="M10 5a7 7 0 0 0 0 14c3 0 3-14 0-14z"/><path d="M15 12h5M3 3l18 18"/>', luzAuto: '<path d="M9 5a7 7 0 0 0 0 14c3 0 3-14 0-14z"/><path d="M14.5 17L18 7l3.500 10M15.800 13.500h4.400"/>', luzPos: '<path d="M10 7a5 5 0 0 0 0 10c2.200 0 2.200-10 0-10z"/><path d="M15 9.500l2-1M15.500 12H18M15 14.500l2 1"/>', luzCorta: '<path d="M10 5a7 7 0 0 0 0 14c3 0 3-14 0-14z"/><path d="M14 8l6 3M14 12l6 3M14 16l6 3"/>',
+    luzNieD: '<path d="M9 5a7 7 0 0 0 0 14c3 0 3-14 0-14z"/><path d="M13 8l7 2M13 12l7 2M13 16l7 2M17 5.500c-1.500 2 1.500 4 0 6.500s1.500 4 0 6.500"/>', luzNieT: '<path d="M15 5a7 7 0 0 1 0 14c-3 0-3-14 0-14z"/><path d="M11 8H4M11 12H4M11 16H4M7.500 5.500c-1.500 2 1.500 4 0 6.500s1.500 4 0 6.500"/>',
+    momento: '<path d="M4 5l9 7-9 7zM16 5v14M20 5v14"/>', escSig: '<path d="M4 5l7 7-7 7zM12 5l7 7-7 7zM21 5v14"/>', lupa: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>', pizarra: '<path d="M3 5h18v11H3zM8 21l4-5 4 5M7 9h6M7 12h9"/>', ventana: '<rect x="3" y="4" width="18" height="16" rx="2"/><rect x="12" y="11" width="7" height="6" rx="1"/>', nieve: '<path d="M12 3v18M4.2 7.500l15.600 9M19.800 7.500l-15.600 9"/>',
+    g_remolques: '<path d="M2 7h10v8H2zM12 13h3l2-3h4v5h-9"/><circle cx="6" cy="17.500" r="2"/><circle cx="18" cy="17.500" r="2"/>', g_temario: '<rect x="6" y="3" width="12" height="13.500" rx="3"/><path d="M6 10.500h12M12 3v7.500M9 13.500h.01M15 13.500h.01M9.500 16.500L7 21M14.500 16.500L17 21M8.200 19h7.600"/>', g_propios: '<path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4"/>',
     faro: '<path d="M10 5a7 7 0 0 0 0 14c3 0 3-14 0-14z"/><path d="M14 8h6M14 12h7M14 16h6"/>', sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>',
     atardecer: '<path d="M5 17a7 7 0 0 1 14 0M2 17h20M5 21h14M12 3v4M4.5 9.5l2 2M19.5 9.5l-2 2"/>', luna: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>', niebla: '<path d="M4 8h16M2 12h14M8 16h14M5 20h12"/>',
     zonas: '<path d="M4 12l15-7v14z"/><circle cx="4" cy="12" r="1.6"/>', rutas: '<path d="M5 20c0-8 14-8 14-16"/><path d="M16 4h3v3"/>', nombres: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.4"/>',
@@ -801,9 +920,9 @@ function inicia() {
     g_animales: '<circle cx="7" cy="10" r="1.8"/><circle cx="11" cy="6.5" r="1.8"/><circle cx="16" cy="7.5" r="1.8"/><circle cx="18.5" cy="12" r="1.8"/><path d="M8.5 17.5c0-3 2-5 4.5-5s4 2 4 4.5-2 3-4.2 3-4.3-.5-4.3-2.5z"/>',
     g_carriles: '<path d="M4 2v20M20 2v20M12 3v3M12 9v3M12 15v3M12 21v1"/>',
     g_incorporaciones: '<path d="M8 22V2M18 22v-5c0-5-10-5-10-11M5 5l3-3 3 3"/>',
-    g_adelantar: '<path d="M6 21V9a4 4 0 0 1 8 0v3a4 4 0 0 0 4 4M16 13l2 3-3 1"/>',
+    g_adelantar: '<rect x="14" y="8.500" width="6" height="9.500" rx="2"/><path d="M14 12h6M12 21.500C4 17 4 8.500 11.500 3.500M7.800 3.200l4-.200.400 4"/>',
     g_lentos: '<path d="M12 3l9.5 17h-19zM12 10v5M12 17.5v.5"/>',
-    g_autovia: '<path d="M3 2v20M10 2v20M14 2v20M21 2v20M6.5 4v3M6.5 10v3M6.5 16v3M17.5 4v3M17.5 10v3M17.5 16v3"/>',
+    g_autovia: '<path d="M7 21l3-12M17 21l-3-12M12 20v-2.500M12 14.500V12M2.500 9h19M5.500 9V5h13v4"/>',
     g_giros: '<path d="M7 22V9a5 5 0 0 1 10 0v6M14 12l3 3 3-3"/>',
     g_estacionar: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M9.5 17V7H13a3 3 0 0 1 0 6H9.5"/>',
     g_frenada: '<path d="M4 17a8 8 0 1 1 16 0M12 17l4-6M3 20h18"/>',
@@ -915,7 +1034,7 @@ function inicia() {
       ...(S.vent ? [{ t: "Vista pequeña", i: "ventana", puesto: S.vent.length > 0, sub: () => [{ t: "Desde arriba", i: "arriba", puesto: S.vent.includes("planta"), h: orden({ t: "ventana", q: "planta" }) }, ...S.actores.map((a) => ({ t: "Dentro: " + (a.nombre || a.id), rot: "●", col: a.color, puesto: S.vent.includes(a.id), h: orden({ t: "ventana", q: a.id }) })), { t: "Quitar todas", i: "borrar", apagado: !S.vent.length, h: fija({ t: "ventana", q: "" }) }] }] : [])] });      // hasta dos a la vez que la principal; con dos puestas, la nueva quita la más antigua
     l.push({ t: "Vehículo", i: "vehiculos", sub: () => S.actores.map((a) => ({ t: a.nombre || a.id, rot: "●", col: a.color, puesto: a.id === S.sel, h: fija({ t: "sel", id: a.id }) })) });
     // Luces: primero para quién y, en el mismo sitio, las luces y las señales (intermitentes, emergencia, freno y marcha atrás).
-    l.push({ t: "Luces", i: "faro", sub: () => [...paraQuien(), pon("auto", "Automáticas", "faro"), pon("pos", "Posición", "faro"), pon("cruce", "Cortas", "faro"), pon("carretera", "Largas", "faro"), pon("nieblaDel", "Antiniebla del.", "niebla"), pon("nieblaTras", "Antiniebla tras.", "niebla"),
+    l.push({ t: "Luces", i: "faro", sub: () => [...paraQuien(), { t: "Sin luces", i: "sinLuz", puesto: sinLuces(Q()), h: fija({ t: "sinLuces", id: Q() }) }, pon("auto", "Automáticas", "luzAuto"), pon("pos", "Posición", "luzPos"), pon("cruce", "Cortas", "luzCorta"), pon("carretera", "Largas", "faro"), pon("nieblaDel", "Antiniebla del.", "luzNieD"), pon("nieblaTras", "Antiniebla tras.", "luzNieT"),
       pon("intIzq", "Interm. izq.", "intIzq"), pon("intDer", "Interm. der.", "intDer"), pon("emerg", "Emergencia", "emerg"), pon("freno", "Freno", "freno"), pon("atras", "Marcha atrás", "atrasR")] });
     l.push({ t: "Ambiente", i: "sol", sub: () => [...(lista(S.ambs).length ? S.ambs : ["dia", "atardecer", "noche", "niebla"]).map((a) => { const [n, i] = NOM_AMB[a] || [String(a)[0].toUpperCase() + String(a).slice(1), "sol"]; return uno("amb", n, i, { t: "amb", a }, a); }),
       { t: "Ajustes", i: "ajustes", cierra: true, h: abreAjustes }] });
@@ -924,9 +1043,8 @@ function inicia() {
       { t: "Trayectorias", i: "rutas", puesto: !!S.rutas, sub: () => cadaUno("ruta") },
       { t: "Nombres", i: "nombres", puesto: !!S.nombres, sub: () => [...cadaUno("nombre"), { t: "Cambiar nombre", i: "lapiz", cierra: true, h: abreNombres }] },
       ...(S.metros ? [{ t: "Metros de frenada", i: "g_frenada", puesto: S.metros !== "no", sub: () => [uno("metros", "No", "quitar", { t: "metros", m: "no" }, "no"), uno("metros", "Sí", "g_frenada", { t: "metros", m: "si" }, "si"), uno("metros", "Comparar", "medida", { t: "metros", m: "comp" }, "comp")] }] : [])] });      // solo en las escenas con frenada; «Comparar» pone al lado los de la otra versión
-    // Tiempo: velocidades, saltos de medio segundo, marcadores, bucle y capturas de momento. (Los botones de los lados del plano van fotograma a fotograma.)
+    // Tiempo: velocidades, marcadores, bucle y capturas de momento. (Los saltos de uno y de cinco fotogramas están a la vista, a los lados de Reproducir.)
     l.push({ t: "Tiempo", i: "reloj", sub: () => [...[0.1, ...VELS].map((v) => uno("vel", "×" + String(v).replace(".", ","), "reloj", { t: "vel", v }, v)),
-      { t: "−0,5 s", i: "retro", h: fija({ t: "paso", d: -1 }) }, { t: "+0,5 s", i: "avanza", h: fija({ t: "paso", d: 1 }) },
       { t: "Marcadores", i: "marca", puesto: S.marc.length > 0, sub: () => [{ t: "Marcar aquí", i: "marca", h: fija({ t: "marca" }) }, { t: "Marca anterior", i: "marcaAnt", apagado: !S.marc.length, h: fija({ t: "marcaIr", d: -1 }) }, { t: "Marca siguiente", i: "marcaSig", apagado: !S.marc.length, h: fija({ t: "marcaIr", d: 1 }) }, { t: "Quitar marcas", i: "borrar", apagado: !S.marc.length, h: fija({ t: "marcasFuera" }) }] },
       { t: "Bucle", i: "bucle", puesto: S.bucle === "todo" || S.bucle === "marc", sub: () => [uno("bucle", "No", "quitar", { t: "bucle", b: "no" }, "no"), uno("bucle", "Toda la escena", "bucle", { t: "bucle", b: "todo" }, "todo"),
         { t: "Entre marcas", i: "marca", puesto: S.bucle === "marc", h: () => { canal.manda({ t: "bucle", b: "marc" }); if (S.marc.length < 2) tostada("Para repetir un trozo, pon antes dos marcas: Tiempo › Marcadores › Marcar aquí.", "", 5000); rehaceFan(); } }] },
@@ -950,8 +1068,8 @@ function inicia() {
   // se repinta mientras dura, para que el dibujo no se quede estirado con las medidas de antes.
   let tTam = 0; const alCambiarTam = () => { const t0 = performance.now(); clearTimeout(tTam); (function sigue() { pinta(); if (performance.now() - t0 < 400) tTam = setTimeout(sigue, 40); })(); };
   window.addEventListener("resize", alCambiarTam); for (const n of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(n, () => { ponBola(); alCambiarTam(); });
-  for (const [id, i] of [["tIni", "inicio"], ["tAtr", "retro"], ["tDel", "avanza"]]) $(id).innerHTML = icoDe(i);
+  for (const [id, i] of [["tIni", "inicio"], ["tAtr5", "retro"], ["tAtr", "fotA"], ["tDel", "fotD"], ["tDel5", "avanza"]]) $(id).innerHTML = icoDe(i);
   botones(); pintaEstado(); pintaMitades(); pintaTiempo(); pinta();
   canal = abreCanal({ sala, papel: "mando", via, recibe, estado: alEstado });
-  window.__mando = { S, cam, T, pos, canal, sala, fan: () => fan, itemsMas, itemsMenu, planoGrande, abreEscenas, abreMenuEn, recientes: () => recientes, ex: () => ex, mapaZ: () => mapaZ, tamMapa: () => mapa && [mapa[0].naturalWidth, mapa[0].naturalHeight], cat: () => cat, grupos: () => grupos, quien: () => quien, midiendo: () => midiendo, icono: (k) => icoDe(k), enlazado: () => enlazado, geo: () => ({ esc, cx, cz, dpr, W: lz.width, H: lz.height, aMano, sigueV }), pintaAhora: () => { pedido = false; pintaPlano(); pintaBola(); } };
+  window.__mando = { S, cam, T, pos, canal, sala, fan: () => fan, itemsMas, itemsMenu, planoGrande, abreEscenas, abreMenuEn, recientes: () => recientes, ex: () => ex, mapaZ: () => mapaZ, tamMapa: () => mapa && [mapa[0].naturalWidth || mapa[0].width, mapa[0].naturalHeight || mapa[0].height], losa: () => losa && { esc: losa.esc, W: losa.W, H: losa.H, ms: msLosa, lineas: !!mapaL }, cat: () => cat, grupos: () => grupos, quien: () => quien, midiendo: () => midiendo, icono: (k) => icoDe(k), enlazado: () => enlazado, geo: () => ({ esc, cx, cz, dpr, W: lz.width, H: lz.height, aMano, sigueV }), pintaAhora: () => { pedido = false; pintaPlano(); pintaBola(); } };
 }

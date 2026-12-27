@@ -20,7 +20,7 @@
 //    tengan verde o preferencia (art. 69); ellos pueden pasar en rojo o sin prioridad, pero muy despacio y solo cuando
 //    los demás se han parado o les dejan (art. 67.2). Sin señales (urgencia: false) son un vehículo más. Quien va a pie
 //    no baja a la calzada mientras se acerca uno (art. 122.5).
-import { DT, TIPOS, avisaConTiempo, pos, rects, preparaRemolque, remolque, esquinas, solapan } from './sim.js?v=7c0a01bee3';
+import { DT, TIPOS, velCalle, avisaConTiempo, pos, rects, preparaRemolque, remolque, esquinas, solapan } from './sim.js?v=d97e989bdd';
 
 const hyp = Math.hypot;
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
@@ -254,7 +254,7 @@ export function creaRutaLibre(g, f) {
 // posible (desvio: metros que se aparta del dibujo). Si empieza en el borde, llega circulando por ese brazo; si no, arranca parado ahí
 // (llega: false). Si no acaba en un borde, se queda parado al final (queda: true). maniobra: arranca, da marcha atrás, se queda o vuelve
 // por donde vino: cede a todos. sRef: dónde empieza lo dibujado. Lo demás, como creaRutaCruce y creaRuta (sim.js).
-const RADIO = { turismo: 5, furgo: 6, bus: 9.5, camion: 8, moto: 2.5, ciclista: 1.5, patinete: 1.2, tractor: 4.5 };
+const RADIO = { turismo: 5, furgo: 6, bus: 9.5, camion: 8, bomberos: 8, moto: 2.5, ciclista: 1.5, patinete: 1.2, tractor: 4.5 };
 export function creaRutaTraza(g, d, tipo) {
   const R = d.radio || RADIO[tipo] || 5, cr = g.tipo === 'cruce', ds = 0.25, PI = Math.PI, giraA = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
   const brazo = (x, y) => { let m = null; for (let q = 0; q < 4; q++) { if (cr && !g.hay(q)) continue; const a = DIRS[q][0] * x + DIRS[q][1] * y; if (!m || a > m.a) m = { q, a, b: -DIRS[q][1] * x + DIRS[q][0] * y }; } return m; };
@@ -383,7 +383,7 @@ export function creaRutaFija(g, f) {
 
 // ---------- Simulación ----------
 // Actor: { id, nombre, tipo, color, ruta: {…creaRutaCruce}, dLin: metros del centro del vehículo a la línea en t = 0 (o s0),
-//   t0: segundos de retraso, v0, vel: { llega, linea, cruza, giro, sale } en km/h (linea = a cuánto llega a la línea quien no tiene prioridad),
+//   t0: segundos de retraso, v0, vel: { llega, linea, cruza, giro, sale } en km/h (sin ellas, el límite de cada calle: velCalle de sim.js; linea = a cuánto llega a la línea quien no tiene prioridad),
 //   hueco: segundos de margen que deja al que tiene preferencia (2), reac, paraEn: [{ dLin | s, hasta }],
 //   y, para las versiones «mal»: cede: false (no cede), stop: false (no hace el stop), modera: false (no afloja al llegar),
 //   soloMira: 'izq' | 'der' (solo vigila ese lado), pasaAmbar: km/h (acelera con el ámbar y entra aunque se ponga rojo),
@@ -444,7 +444,7 @@ export function simulaCruce(esc, variante, desf = {}) {
     }
     const ru = d.ruta.traza ? creaRutaTraza(g, d.ruta, d.tipo) : creaRutaCruce(g, d.ruta, (T.clase === 'dosRuedas' && d.tipo !== 'moto') || d.invadeZona === true), quieto = ru.traza && !ru.llega;
     if (T.rem) preparaRemolque(ru, T.rem);
-    const vel = { llega: 40, linea: 20, cruza: 35, giro: ru.giro === 'izq' ? 18 : 15, sale: 40, ...(d.vel || {}) }, k = 1 / 3.6;
+    const vel = { ...velCalle(esc, g, ru), linea: 20, giro: ru.giro === 'izq' ? 18 : 15, ...(d.vel || {}) }, k = 1 / 3.6;
     let s0 = ru.traza ? Math.max(0, ru.sLin - 70) : d.dLin != null ? ru.sLin - d.dLin : (d.s0 ?? 0);
     const v0 = quieto ? 0 : d.v0 != null ? d.v0 * k : vel.llega * k;
     s0 -= v0 * ((d.t0 || 0) + (desf[d.id] || 0));
@@ -501,7 +501,7 @@ export function simulaCruce(esc, variante, desf = {}) {
     return false;
   };
   // ¿Es un vehículo prioritario? (ambulancia o policía en servicio urgente, con sus señales: art. 68.2)
-  const urg = a => (a.d.tipo === 'ambulancia' || a.d.tipo === 'policia') && a.d.urgencia !== false && !a.fijo && !a.pie;
+  const urg = a => ['ambulancia', 'policia', 'bomberos'].includes(a.d.tipo) && a.d.urgencia !== false && !a.fijo && !a.pie;
   const gDentro = {};      // grupos de ciclistas cuyo primero ya ha entrado en el cruce
   const debe = (i, j) => {
     if (i.d.deja && i.d.deja.includes(j.d.id)) return true;      // le deja pasar con un gesto…

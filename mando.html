@@ -266,6 +266,27 @@ body.planoGrande #barra { right: 124px; width: calc(100% - 130px); } body.planoG
 @media (orientation: portrait) { header h1 { font-size: 0; } header h1 small { margin-left: 0; font-size: 11px; } #estado { max-width: 34vw; } .mitad.izq { padding-left: 62px; } .mitad.izq small { max-width: 90px; text-align: center; } }
 #aviso.redes p { font-size: 18px; font-weight: 600; max-width: 34ch; } #aviso.redes small { font-size: 14.500px; line-height: 1.45; max-width: 52ch; color: var(--texto); }
 #aviso { overflow-y: auto; } #aviso small { max-width: 52ch; }
+/* --- Versión 10 --- */
+/* Los saltos de uno y de cinco fotogramas, los dos a la vista: ocho botones en la fila. De pie, la tira de acercar acaba por encima de ellos para dejarles todo el ancho */
+@media (orientation: portrait) { #zzI { bottom: calc(var(--barraPie) + 44px); } #barras .fila, #barras .g { gap: 5px; } #barraT .hueco { width: 5px; margin: 0 -5px; } #barraT .g { flex: none; } #barraT button { min-width: 40px; padding: 4px 2px; } #barras #barraT button.txt { min-width: 46px; font-size: 12.5px; } }
+@media (orientation: portrait) and (max-width: 368px) { #barras #barraT .g { gap: 2px; } #barraT .hueco { width: 2px; margin: 0; } #barras #barraT button.txt { min-width: 42px; font-size: 11.5px; } }
+@media (orientation: landscape) { #barraT button { min-width: 40px; } #barras .g { gap: 5px; } }
+/* El plano grande: los botones no se cortan (si no caben, pasan a otra línea) y el letrero va debajo de ellos, entero, en las líneas que haga falta */
+#planoBot button { min-height: 41px; } body.planoGrande #planoBot { position: static; margin: 6px 6px 0; flex-wrap: wrap; } body.planoGrande #elegida { position: static; align-self: flex-start; margin: 6px 12px 0; white-space: normal; line-height: 1.3; }
+body.planoGrande #plano { display: flex; flex-direction: column; } body.planoGrande #planoBot, body.planoGrande #elegida { z-index: 1; } body.planoGrande #planoBot { order: 0; pointer-events: none; } body.planoGrande #planoBot button { pointer-events: auto; } body.planoGrande #elegida { order: 1; }
+body.planoGrande #tostada { top: calc(var(--cabT) + 104px); }
+/* Lo que se ve pequeño se toca a tamaño de dedo (40 px): el dibujo no cambia, crece la zona que responde */
+#bInfo, #bPantalla, #estado, #bolaAsa { position: relative; } #bolaAsa { position: absolute; }
+#bInfo::after, #bPantalla::after, #estado::after { content: ""; position: absolute; inset: -7px -6px -11px; } #estado { overflow: clip; overflow-clip-margin: 16px; } #bolaAsa::after { content: ""; position: absolute; inset: -2px -6px -12px; }
+#barra { top: auto; bottom: 0; height: 40px; } #barra::-webkit-slider-runnable-track { margin-top: 10px; } body.planoGrande #barra::-webkit-slider-runnable-track { margin-top: 0; } #planoTapa { bottom: 40px; }
+#hojaCab button { min-height: 40px; width: 44px; } #hojaChips { flex: none; } #hojaChips button { min-height: 40px; } #bOtro, #bApp { min-height: 40px; } #hojaCuerpo .talla input { height: 40px; }
+@media (max-height: 480px) { #bolaCaja { top: calc(var(--cabT) + 20px); } #bInfo::after, #bPantalla::after, #estado::after { inset: -5px -7px -17px; } }
+/* Las casillas con número (las escenas) llevan el nombre entero, en tres líneas si hace falta */
+#abanico:not(.bajo) .b em + span { font-size: 10.5px; -webkit-line-clamp: 3; line-clamp: 3; }
+/* Los grupos de escenas, en tarjetas */
+#hojaCuerpo .tarjetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; padding-top: 2px; }
+#hojaCuerpo .tarjeta { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 5px; min-height: 104px; padding: 11px 5px 8px; border-radius: 14px; background: #2a3036; font-size: 12.5px; font-weight: 600; line-height: 1.15; text-align: center; }
+#hojaCuerpo .tarjeta svg { width: 34px; height: 34px; flex: none; color: var(--acento); } #hojaCuerpo .tarjeta small { margin-top: auto; font-size: 11px; font-weight: 500; } #hojaCuerpo .tarjeta.puesta { border-color: var(--acento); } #hojaCuerpo .tarjeta.mias svg { color: var(--agua); }
 </style>
 </head>
 <body class="sinEnlace">
@@ -290,7 +311,7 @@ body.planoGrande #barra { right: 124px; width: calc(100% - 130px); } body.planoG
 </div>
 <div id="barras">
   <div class="fila" id="barraQ"><button type="button" id="qMom" class="q" aria-label="Siguiente momento de la escena" title="Reproduce hasta el próximo momento y se para" hidden></button><div class="hueco"></div><button type="button" id="qVista" class="q" aria-label="Cambiar de vista (mantén el dedo para ver todas)" title="Cambiar de vista (mantén el dedo para ver todas)" hidden></button><button type="button" id="qEsc" class="q" aria-label="Siguiente escena" title="Siguiente escena" hidden></button></div>
-  <div class="fila" id="barraT"><div class="g"><button type="button" id="tIni" aria-label="Al principio" title="Al principio"></button><button type="button" id="tAtr" aria-label="Un fotograma atrás (mantén el dedo para seguir)" title="Un fotograma atrás (mantén el dedo para seguir)"></button><button type="button" id="tPlay" aria-label="Reproducir o parar" title="Reproducir o parar"></button></div><div class="hueco"></div><div class="g"><button type="button" id="tDel" aria-label="Un fotograma adelante (mantén el dedo para seguir)" title="Un fotograma adelante (mantén el dedo para seguir)"></button><button type="button" id="tVel" class="txt" aria-label="Velocidad" title="Velocidad">×1</button><button type="button" id="tVar" class="txt" aria-label="Cambiar entre la versión bien y la versión mal" title="Cambiar entre la versión bien y la versión mal"></button></div></div>
+  <div class="fila" id="barraT"><div class="g"><button type="button" id="tIni" aria-label="Al principio" title="Al principio"></button><button type="button" id="tAtr5" aria-label="Cinco fotogramas atrás (mantén el dedo para seguir)" title="Cinco fotogramas atrás (mantén el dedo para seguir)"></button><button type="button" id="tAtr" aria-label="Un fotograma atrás (mantén el dedo para seguir)" title="Un fotograma atrás (mantén el dedo para seguir)"></button><button type="button" id="tPlay" aria-label="Reproducir o parar" title="Reproducir o parar"></button></div><div class="hueco"></div><div class="g"><button type="button" id="tDel" aria-label="Un fotograma adelante (mantén el dedo para seguir)" title="Un fotograma adelante (mantén el dedo para seguir)"></button><button type="button" id="tDel5" aria-label="Cinco fotogramas adelante (mantén el dedo para seguir)" title="Cinco fotogramas adelante (mantén el dedo para seguir)"></button><button type="button" id="tVel" class="txt" aria-label="Velocidad" title="Velocidad">×1</button><button type="button" id="tVar" class="txt" aria-label="Cambiar entre la versión bien y la versión mal" title="Cambiar entre la versión bien y la versión mal"></button></div></div>
 </div>
 <div id="bolaCaja">
   <canvas id="bola" aria-label="Bola de vista: arrastra para girar la vista de la pantalla grande"></canvas>
@@ -316,6 +337,6 @@ body.planoGrande #barra { right: 124px; width: calc(100% - 130px); } body.planoG
   <button type="button" id="bApp" hidden>Pantalla completa y aplicación</button>
 </div></div>
 <div id="escaner" hidden><video playsinline muted></video><div class="marco"></div><p>Apunta al QR de la pantalla del ordenador</p><button type="button" id="bEscCierra">Cancelar</button></div>
-<script type="module" src="mando_movil.js?v=9"></script>
+<script type="module" src="mando_movil.js?v=10"></script>
 </body>
 </html>

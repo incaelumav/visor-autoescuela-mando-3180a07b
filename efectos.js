@@ -9,7 +9,7 @@
 //   cuesta: { brazo, a0, a1, pct }  (escena, en un cruce, donde el suelo es llano) la misma cuña como indicador: sube hacia el centro del cruce
 //   alcances: ['A', …]            de noche: hasta dónde alumbran las luces que lleva cada uno, con sus metros. 40 y 100 son cifras orientativas
 // PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA.
-import { DT, estado } from './sim.js?v=7c0a01bee3';
+import { DT, estado } from './sim.js?v=d97e989bdd';
 
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), suave = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); }, CORTAS = 40, LARGAS = 100;
 
@@ -81,7 +81,7 @@ export function creaEfectos(sim, esc, variante, THREE) {
       m.h.attributes.position.needsUpdate = true; m.h.computeVertexNormals();
     } };
     // la flecha que empuja a cada vehículo, en el suelo, del lado de donde viene el viento; crece con la fuerza (al abrigo de un camión se encoge)
-    const llevan = sim.actores.filter(q => q.EMP && !['camion', 'tractor', 'bus', 'oveja', 'ciervo', 'peaton', 'jinete'].includes(q.d.tipo) && !q.d.parado).slice(0, 4), azul = plano(0x9fe0ff, 0.9);
+    const llevan = sim.actores.filter(q => q.EMP && !['camion', 'tractor', 'bus', 'bomberos', 'oveja', 'ciervo', 'perro', 'jabali', 'vaca', 'peaton', 'peaton_perro', 'silla_ruedas', 'jinete'].includes(q.d.tipo) && !q.d.parado).slice(0, 4), azul = plano(0x9fe0ff, 0.9);
     const flechas = tiras(llevan.length * 3, azul, 5), fuerza = (q, t) => { let s = 0; for (let i = 0; i < 6; i++) s += Math.abs(mezcla(q.EMP, enK(t - i * 0.05))); return s / 6; };
     const pintaFlechas = t => { const Q = []; for (const q of llevan) {
       const e = fuerza(q, t); if (e < 0.12 || (q.choque >= 0 && t > q.choque)) continue; const [u, lat] = uv(q, t), l = lim(e / 1.6, 0.35, 1.5) * 1.7, c = lat - sg * (q.T.W / 2 + 0.25), w = 0.17, x0 = c - sg * (l + 0.75), xm = c - sg * 0.7;

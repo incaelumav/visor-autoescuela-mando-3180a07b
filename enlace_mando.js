@@ -19,8 +19,9 @@
 // La pantalla comprueba cada orden; lo que no está en esta lista no hace nada. Las órdenes de botones se hacen pulsando
 // el mismo botón de la pantalla, así el mando y el ratón hacen siempre lo mismo.
 import { abreCanal, nuevaSala, limpiaSala, salaBonita, cargaGuion } from './canal.js';
+import { U, grabadora, conLienzoDeMentira, prepara, pinta as pintaLineas } from './plano_lineas.js?v=d97e989bdd';
 
-const VERSION_MANDO = 9;   // súbelo al cambiar mando.html o mando_movil.js: va en el QR para que el móvil no use el programa guardado
+const VERSION_MANDO = 10;   // súbelo al cambiar mando.html o mando_movil.js: va en el QR para que el móvil no use el programa guardado
 // Dónde está publicada la página del mando. Vacío: la de al lado de esta página (vale si el visor está en una web; en «localhost» el móvil no llega).
 const WEB_MANDO = 'https://incaelumav.github.io/visor-autoescuela-mando-3180a07b/';   // repositorio aparte, solo con el mando (copia en Visor3D_trabajo\\github_autoescuela_mando)
 const QR_URL = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
@@ -111,7 +112,7 @@ export function iniciaMando(v) {
     if (canal) return;
     canal = abreCanal({ sala, papel: 'visor', via: VIA, recibe, estado: (txt, si) => {
       enlazado = si; if (!si) ponOtro(false); est.textContent = txt; est.classList.toggle('si', si); b.classList.toggle('on', si); document.body.classList.toggle('enlazado', si);
-      if (si) { ultimo = ''; mandoViejo = false; cuenta(true); clearTimeout(tCierra); tCierra = setTimeout(() => { if (enlazado && !otroMando && !mandoViejo) w.classList.remove('abierta'); }, 1600); }   // enlazado: la ventanita se quita sola
+      if (si) { ultimo = ''; mandoViejo = mandoLineas = false; esperaMapa = performance.now() + 1500; cuenta(true); clearTimeout(tCierra); tCierra = setTimeout(() => { if (enlazado && !otroMando && !mandoViejo) w.classList.remove('abierta'); }, 1600); }   // enlazado: la ventanita se quita sola
     } });
   }
 
@@ -162,7 +163,7 @@ export function iniciaMando(v) {
   const r3 = x => +x.toFixed(3);
   // ---------- El plano del mando ----------
   // Sale del dibujo de colores lisos del suelo (norte arriba), con lo demás pintado encima en metros: edificios como bloques suaves, aparcamientos, vía del
-  // tren, túnel y obstáculos. Va todo en una imagen: el móvil solo la enseña. Lo que se mueve (tren, barrera, gente que baja) va con las posiciones.
+  // tren, túnel y obstáculos. Va en líneas (plano_lineas.js) y lo dibuja el móvil; a un mando anterior a la versión 10, o si algo no se deja apuntar, en una foto. Lo que se mueve (tren, barrera, gente que baja) va con las posiciones.
   const TAU = Math.PI * 2, gira = ([a, b], k) => (k = ((k % 4) + 4) % 4, k === 0 ? [a, b] : k === 1 ? [-b, a] : k === 2 ? [-a, -b] : [b, -a]);
   let planC = null, cocheDe = null, estadoDe = null;      // planCiudad (ciudad.js), cocheDe (ocupante.js) y estadoTras (tras_golpe.js, que sabe lo que pasa después del golpe): se cogen del mismo archivo que ya ha cargado el visor, sea cual sea su número
   const cargado = f => { const l = performance.getEntriesByType('resource').map(e => e.name).filter(n => n.split('?')[0].endsWith('/' + f)); return l.length ? l[l.length - 1] : './' + f; };
@@ -221,15 +222,40 @@ export function iniciaMando(v) {
       q.restore();
     }
   }
-  let mapaZona = null, pedida = [];
+  // El suelo y lo de encima, apuntado en líneas: { u, c: colores, a: el suelo, r: trozos que se repiten al final de las calles, b: lo de encima }. null: no se ha podido.
+  const apuntados = new WeakMap();      // el dibujo de cada suelo (en glorietas y cruces solo se puede pedir una vez)
+  function lineas(ud, plan, Z, fino, lado) {
+    let q = apuntados.get(ud);
+    if (!q) {
+      q = grabadora();
+      if (fino) { const S = 40000, m = lado / S; q.canvas.width = q.canvas.height = S; q.setTransform(m, 0, 0, m, -lado / 2, -lado / 2); ud.pintaPlano(q, S); }
+      else { const m = 1 / ud.info.ppm, L = (q.setTransform(m, 0, 0, m, -lado / 2, -lado / 2), conLienzoDeMentira(q, () => ud.lienzo)); if (!L || L.apuntado !== q) return null; }
+      q.n = q.lista.length; if (!q.n) return null;
+      if (!fino && ud.info.finBrazo) { const f = Math.round(ud.info.finBrazo * U); q.lista[0].splice(2, Infinity, [1, -f, -f, 2 * f, 0, 0, 2 * f, -2 * f, 0]); }      // lo primero es la hierba: llega hasta donde llegan las calles
+      apuntados.set(ud, q);
+    }
+    q.lista.length = q.n; q.setTransform(1, 0, 0, 1, 0, 0); q.setLineDash([]); q.lineJoin = 'round'; pintaPiezas(q, plan, Z);
+    const r = []; if (!fino && ud.info.finBrazo) {      // las calles siguen más allá de lo dibujado: lo pintado en ellas se repite cada 30 m
+      const f = ud.info.finBrazo - 1, P = 30, H = lado / 2, n = x => Math.round(x * U); for (let d = 0; d < 60; d += P) for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = f + d, b = a + P, x = i ? [Math.min(i * a, i * b), -H, Math.max(i * a, i * b), H] : [-H, Math.min(j * a, j * b), H, Math.max(j * a, j * b)]; if (x[0] < Z[2] && x[2] > Z[0] && x[1] < Z[3] && x[3] > Z[1]) r.push([...x.map(n), n(i * (d + P)), n(j * (d + P))]); }
+    }
+    return { u: U, c: q.cols, a: q.lista.slice(0, q.n), r, b: q.lista.slice(q.n) };
+  }
+  let mapaZona = null, pedida = [], mapaComo = '';
   function mapa() {
-    const su = v.suelo, ud = su && su.grupo.userData, clave = claveMapa(); if (!ud || !ud.info || !planC || !estadoDe) return null;
-    const Z = zona(), dentro = mapaZona && mapaDe === clave && Z.every((x, i) => (i < 2 ? x >= pedida[i] - 5 : x <= pedida[i] + 5));
+    const su = v.suelo, ud = su && su.grupo.userData, clave = claveMapa(), como = mandoLineas ? 'lineas' : 'foto'; if (!ud || !ud.info || !planC || !estadoDe) return null;
+    const Z = zona(), dentro = mapaZona && mapaDe === clave && mapaComo === como && Z.every((x, i) => (i < 2 ? x >= pedida[i] - 5 : x <= pedida[i] + 5));
     if (!dentro) {
       pedida = [...Z];
-      const fino = typeof ud.pintaPlano === 'function', L = fino ? null : ud.lienzo; if (!fino && !L) return null;      // pintaPlano (suelo_tramo.js): el mismo dibujo, a la escala que se pida
+      const fino = typeof ud.pintaPlano === 'function';      // pintaPlano (suelo_tramo.js): el mismo dibujo, a la escala que se pida
+      let plan = null; try { plan = planC(E.sim.g, E.esc); } catch (err) { console.warn('Mando: plano sin edificios', err); }
       const lado = ud.info.lado, m2 = lado / 2, largo = !fino && !tramo() ? 60 : 0, hasta = fino ? lado * 0.75 + 80 : m2 + largo; Z[0] = Math.max(Z[0], -hasta); Z[1] = Math.max(Z[1], -hasta); Z[2] = Math.min(Z[2], hasta); Z[3] = Math.min(Z[3], hasta);
       const an = Z[2] - Z[0], al = Z[3] - Z[1]; if (!(an > 1 && al > 1)) return null;
+      if (mandoLineas) {
+        try { const lin = lineas(ud, plan, Z, fino, lado); if (lin) { mapaUrl = JSON.stringify({ t: 'mapa', lin, x0: Z[0], z0: Z[1], an, al, fondo: plan ? '#8f918a' : lin.c[lin.a[0][1]] }); mapaZona = Z; mapaDe = clave; mapaComo = como; return JSON.parse(mapaUrl); } }
+        catch (err) { console.warn('Mando: el plano no se ha podido apuntar en líneas; va como foto', err); }
+      }
+      let L = fino ? null : ud.lienzo; if (L && L.apuntado) { const Q = L.apuntado; L = document.createElement('canvas'); L.width = L.height = Math.round(lado * ud.info.ppm); pintaLineas(L.getContext('2d'), prepara({ u: U, c: Q.cols, a: Q.lista.slice(0, Q.n), r: [], b: [] }), ud.info.ppm, -lado / 2, -lado / 2, L.width, L.height); }      // un mando antiguo después de uno nuevo: la foto se saca de lo apuntado
+       if (!fino && !L) return null;
       const ppm = Math.min(9, 4096 / an, 4096 / al, Math.sqrt(3.6e6 / (an * al))), c = document.createElement('canvas'); c.width = Math.round(an * ppm); c.height = Math.round(al * ppm);
       const q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; let fondo = '';
       try { const u = document.createElement('canvas'); u.width = u.height = 1; const w = u.getContext('2d'); if (fino) { w.translate(-2, -2); ud.pintaPlano(w, lado * ppm); } else w.drawImage(L, 0, 0, 2, 2, 0, 0, 1, 1); const d = w.getImageData(0, 0, 1, 1).data; fondo = `rgb(${d[0]},${d[1]},${d[2]})`; } catch (err) { /* sin color de fondo */ }      // el césped, para lo que quede fuera de la imagen
@@ -239,9 +265,8 @@ export function iniciaMando(v) {
         const k = ud.info.ppm, P = 30, s = L.width; q.setTransform(ppm, 0, 0, ppm, -Z[0] * ppm, -Z[1] * ppm); q.drawImage(L, -m2, -m2, lado, lado);
         for (let d = 0; d < largo; d += P) { const o = 0.05; q.drawImage(L, s - P * k, 0, P * k, s, m2 + d - o, -m2, P + o, lado); q.drawImage(L, 0, 0, P * k, s, -m2 - d - P, -m2, P + o, lado); q.drawImage(L, 0, s - P * k, s, P * k, -m2, m2 + d - o, lado, P + o); q.drawImage(L, 0, 0, s, P * k, -m2, -m2 - d - P, lado, P + o); }
       }
-      let plan = null; try { plan = planC(E.sim.g, E.esc); } catch (err) { console.warn('Mando: plano sin edificios', err); }
       q.setTransform(ppm, 0, 0, ppm, -Z[0] * ppm, -Z[1] * ppm); try { pintaPiezas(q, plan, Z); } catch (err) { console.warn('Mando: plano a medias', err); }
-      mapaUrl = JSON.stringify({ t: 'mapa', url: c.toDataURL('image/jpeg', 0.84), x0: Z[0], z0: Z[1], an, al, fondo: plan ? '#8f918a' : fondo }); mapaZona = Z; mapaDe = clave; c.width = c.height = 0;
+      mapaUrl = JSON.stringify({ t: 'mapa', url: c.toDataURL('image/jpeg', 0.84), x0: Z[0], z0: Z[1], an, al, fondo: plan ? '#8f918a' : fondo }); mapaZona = Z; mapaDe = clave; mapaComo = como; c.width = c.height = 0;
     }
     return JSON.parse(mapaUrl);
   }
@@ -262,7 +287,7 @@ export function iniciaMando(v) {
       const A = C[i - 1], B = C[i]; if (!B) continue; const f = Math.min(1, s / (Math.hypot(B[0] - A[0], B[1] - A[1]) || 1)); if (q.entra && f >= 1) continue; o.gente.push([r2(A[0] + (B[0] - A[0]) * f), r2(-(A[1] + (B[1] - A[1]) * f))]); } }
     return hay ? o : undefined;
   }
-  let mapaEnviado = '', catEnviado = '';
+  let mapaEnviado = '', catEnviado = '', mandoViejo = false, mandoLineas = false, esperaMapa = 0;      // mandoLineas: el mando que hay enlazado sabe dibujar el plano él solo (desde la versión 10)
   const claveMapa = () => E.esc.id + JSON.stringify(E.esc.glorieta || E.esc.cruce || E.esc.via || 0).replace(/\|/g, ''), huellaCat = () => v.ESCENAS.map(e => e.id + e.titulo + e.variantes.length).join();      // los casos propios cambian con el móvil enlazado
   function cuenta(todo) {
     if (!canal || !enlazado) return;
@@ -270,7 +295,7 @@ export function iniciaMando(v) {
     if (todo) { catEnviado = huellaCat(); canal.manda(cat()); mapaEnviado = ''; ultimo = ultPos = ultCam = ''; }   // el mando acaba de llegar (o se ha recargado): se le cuenta todo otra vez
     const e = estado(), j = JSON.stringify(e);
     if (j !== ultimo) { ultimo = j; canal.manda(e); }
-    const kM = claveMapa() + '|' + E.iVar; if (mapaEnviado !== kM) { try { const antes = mapaUrl, m = mapa(); if (m) { if (mapaUrl !== antes || mapaEnviado.split('|')[0] !== claveMapa()) canal.manda(m); mapaEnviado = kM; } } catch (err) { console.warn('Mando: sin mapa para el plano', err); mapaEnviado = kM; } }
+    const kM = claveMapa() + '|' + E.iVar; if (mapaEnviado !== kM && performance.now() > esperaMapa) { try { const antes = mapaUrl, m = mapa(); if (m) { if (mapaUrl !== antes || mapaEnviado.split('|')[0] !== claveMapa()) canal.manda(m); mapaEnviado = kM; } } catch (err) { console.warn('Mando: sin mapa para el plano', err); mapaEnviado = kM; } }
     rapido(todo);
   }
   // Lo que cambia sin parar (tiempo, vehículos, cámara) sale más a menudo y, si se pierde uno, vale el siguiente.
@@ -290,18 +315,18 @@ export function iniciaMando(v) {
     const F = $('#fichaGolpe'), L = $('#vEscenas'); if (!F || !v.abreGolpe) return; const f = F.hidden, l = L && L.hidden;
     if (f) v.abreGolpe(true); const x = F.querySelector(sel); if (x) x.click(); if (f) { F.hidden = true; if (L) L.hidden = l; }
   }
-  let panG = { g: 0, sx: 0, sy: 0 }, mandoViejo = false;
+  let panG = { g: 0, sx: 0, sy: 0 };
   const esId = x => typeof x === 'string' && /^[\w-]{1,24}$/.test(x), num = x => typeof x === 'number' && isFinite(x);
   function recibe(m) {
     if (!m || typeof m.t !== 'string') return;
     switch (m.t) {
-      case 'hola': ponOtro(m.app !== 'vial'); mandoViejo = m.app === 'vial' && !(m.vm >= VERSION_MANDO); if (mandoViejo) est.textContent = 'Enlazado. El teléfono tiene un mando antiguo: en él, Menú › Refrescar › Este mando'; cuenta(true); break;
+      case 'hola': ponOtro(m.app !== 'vial'); mandoViejo = m.app === 'vial' && !(m.vm >= VERSION_MANDO); mandoLineas = m.app === 'vial' && m.vm >= 10; esperaMapa = 0; if (mandoViejo) est.textContent = 'Enlazado. El teléfono tiene un mando antiguo: en él, Menú › Refrescar › Este mando'; cuenta(true); break;
       case 'ping': if (num(m.n)) canal.manda({ t: 'pong', n: m.n }, true); return;
       case 'recarga': setTimeout(() => location.reload(), 150); return;
       case 'escena': if (esId(m.id) && v.ESCENAS.some(e => e.id === m.id)) { const e = v.ESCENAS.find(q => q.id === m.id); v.montaEscena(m.id, num(m.v) && e.variantes[m.v | 0] ? m.v | 0 : v.ordenVar(e)[0]); } break;      // sin decir la variante: la bien hecha
       case 'play': pulsa('#bPlay'); break;
       case 'ini': pulsa('#bIni'); break;
-      case 'paso': v.paso(m.d < 0 ? -1 : 1, !!m.f); break;
+      case 'paso': { const d = m.d < 0 ? -1 : 1; if (m.f === 5) v.manejo.ir(Math.max(0, Math.min(E.sim.dur, (Math.round(E.t * 30) + d * 5) / 30))); else if (m.f) v.paso(d, true); else v.manejo.ir(Math.max(0, Math.min(E.sim.dur, E.t + d * 0.5))); break; }      // f: 1 o 5 fotogramas; sin f (mandos anteriores al 10), medio segundo
       case 'ir': if (num(m.x)) v.manejo.ir(Math.max(0, Math.min(1, m.x)) * E.sim.dur); break;
       case 'vel': if ([0.1, 0.25, 0.5, 1, 2].includes(m.v)) { $('#velo').value = String(m.v); $('#velo').dispatchEvent(new Event('change')); } break;
       case 'modo': if (['libre', 'planta', 'seguir', 'dentro', 'retro'].includes(m.m)) v.ponModo(m.m, true); break;
@@ -314,6 +339,7 @@ export function iniciaMando(v) {
       case 'ajCero': v.ajustesCero(); break;
       case 'cal': if (['auto', '2', '1', '0'].includes(m.q)) v.ponCalidad(m.q); break;
       case 'pon': if (v.CLAVES.includes(m.k) && (m.id === 'todos' || (esId(m.id) && E.sim.actores.some(a => a.d.id === m.id)))) v.pon(m.k, m.id); break;
+      case 'sinLuces': if (m.id === 'todos' || (esId(m.id) && E.sim.actores.some(a => a.d.id === m.id))) for (const k of ['pos', 'cruce', 'carretera', 'nieblaDel', 'nieblaTras', 'intIzq', 'intDer', 'emerg', 'freno', 'atras']) v.pon(k, m.id, false); break;      // todo apagado, también las automáticas (al tocar una luz se sale de ellas)
       case 'nombre': if (esId(m.id) && typeof m.txt === 'string') v.ponNombre(m.id, m.txt.slice(0, 24)); break;
       case 'ver': { const k = { zonas: 'zonas', rutas: 'ruta', nombres: 'nombre' }[m.k]; if (k) v.pon(k, 'todos', !!m.si); break; }      // interruptor general (todos los vehículos)
       case 'marca': v.marca(); break;

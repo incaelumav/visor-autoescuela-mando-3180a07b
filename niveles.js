@@ -8,7 +8,7 @@
 // Cada versión es solo otra lista de triángulos sobre los mismos vértices: conserva medidas, colores, huesos, luces y ruedas, y gasta poca memoria.
 // Se cambia de una a otra cuando lo que se pierde ocupa menos de un punto de pantalla, así que en calidad alta el cambio no se ve.
 import * as THREE from 'three';
-import { simplifica } from './simplifica.js?v=7c0a01bee3';
+import { simplifica } from './simplifica.js?v=d97e989bdd';
 
 const LEJOS = 3000;                    // triángulos de la versión de lejos (el vehículo entero)
 const turnoLibre = () => new Promise(ok => (typeof requestIdleCallback === 'function' ? requestIdleCallback(d => ok(d), { timeout: 400 }) : setTimeout(ok, 16)));
@@ -67,7 +67,7 @@ export function conNiveles(grupo) {
   cola = cola.then(async () => {
     const l = [], real = grupo.children.some(o => o.name.startsWith('modelo:')) || grupo.children.some(h => h.children.some(o => o.name.startsWith('modelo:')));
     const busca = o => { if (real && o.name === 'maqueta') return;      // la maqueta por código solo se ve desde dentro: entera
-      if (o.isMesh && !o.isInstancedMesh && !o.isBatchedMesh && o.geometry && !o.geometry.groups.length && !o.geometry.userData.version && o.geometry.attributes.position && !/^(haz|cono|velo|rotulo|espejo|destello)/.test(o.name)) l.push(o); o.children.forEach(busca); }; busca(grupo);
+      if (o.isMesh && !o.isInstancedMesh && !o.isBatchedMesh && o.geometry && !o.geometry.groups.length && !o.geometry.userData.version && o.geometry.attributes.position && !/^(haz|cono|velo|rotulo|espejo|destello|correa)/.test(o.name)) l.push(o); o.children.forEach(busca); }; busca(grupo);
     let total = 0; for (const o of l) total += triDe(o.geometry); if (total < LEJOS * 1.3) return;
         grupo.updateMatrixWorld(true); const e0 = grupo.matrixWorld.getMaxScaleOnAxis() || 1, esc = o => o.matrixWorld.getMaxScaleOnAxis() / e0, area = o => areaDe(o.geometry) * esc(o) ** 2;      // hay piezas hechas a tamaño 1 y encogidas (lentes)
     const enRueda = o => { for (let p = o; p && p !== grupo; p = p.parent) if (/^rueda/.test(p.name)) return true; return false; };

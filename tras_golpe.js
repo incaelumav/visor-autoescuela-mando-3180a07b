@@ -21,12 +21,12 @@
 //    mover un cuerpo rígido con su ancho de vía, su centro de gravedad y el agarre del suelo (seccion). En llano y sobre asfalto, un turismo patina
 //    y no vuelca; con las ruedas clavadas en la tierra, sí. prueba_choques.mjs lo comprueba.  pierde: 'recto' = se sale sin volantazo.
 // PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA.
-import { estado, pos, TIPOS, DT, wrap } from './sim.js?v=7c0a01bee3';
-import { MASAS, FIJOS, hundido } from './choque.js?v=7c0a01bee3';
+import { estado, pos, TIPOS, DT, wrap } from './sim.js?v=d97e989bdd';
+import { MASAS, FIJOS, hundido } from './choque.js?v=d97e989bdd';
 
 const G = 9.81, hyp = Math.hypot, lim = (x, a, b) => Math.max(a, Math.min(b, x)), suave = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
 const PASO = 0.005, GUARDA = 0.01;            // paso de la cuenta y cada cuánto se guarda (en segundos)
-const DOS = ['moto', 'ciclista', 'patinete'], esPersona = t => t === 'peaton' || t === 'jinete' || DOS.includes(t);
+const DOS = ['moto', 'ciclista', 'patinete'], esPersona = t => ['peaton', 'peaton_perro', 'silla_ruedas'].includes(t) || t === 'jinete' || DOS.includes(t);
 // Rozamientos supuestos al resbalar tumbado. Una moto sobre asfalto: los ensayos publicados van de 0,3 a 0,6 (recopilación de segunda mano).
 export const ROCE = { motoTumbada: 0.4, motoTierra: 0.55, ropa: 0.6, ropaTierra: 0.7, chapa: 0.5, ruedaClavada: 2 };
 // Perfil que dibuja suelo_tramo.js fuera de lo pavimentado: metros desde el borde y altura (berma, cuneta y campo).

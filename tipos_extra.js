@@ -17,6 +17,12 @@ export const TIPOS_EXTRA = {
   policia: { L: 4.3, W: 1.8, alto: false, nombre: 'Coche de policía', clase: 'vehiculo', vmax: 38.9 },     // las mismas medidas que el turismo
   oveja: { L: 1.2, W: 0.5, alto: false, nombre: 'Oveja', clase: 'animal', vmax: 1.2 },                     // andando; asustada, unos 5
   ciervo: { L: 1.8, W: 0.6, alto: false, nombre: 'Ciervo', clase: 'animal', vmax: 14 },                    // a la carrera
+  perro: { L: 1.0, W: 0.35, alto: false, nombre: 'Perro', clase: 'animal', vmax: 8 },                      // suelto y corriendo; al paso, 1,2
+  peaton_perro: { L: 2.0, W: 0.9, alto: false, nombre: 'Peatón con perro', clase: 'persona', vmax: 1.4 },  // la persona detrás y el perro delante, con la correa puesta
+  jabali: { L: 1.35, W: 0.45, alto: false, nombre: 'Jabalí', clase: 'animal', vmax: 10 },                  // a la carrera; al trote, 3
+  vaca: { L: 2.35, W: 0.75, alto: true, nombre: 'Vaca', clase: 'animal', vmax: 1.3 },                      // andando
+  silla_ruedas: { L: 1.05, W: 0.65, alto: false, nombre: 'Persona en silla de ruedas', clase: 'persona', vmax: 1.3 },
+  bomberos: { L: 6.8, W: 2.5, alto: true, nombre: 'Camión de bomberos', clase: 'vehiculo', vmax: 27.8 },   // autobomba urbana
 };
 
 // Lo que ve cada uno. Coordenadas propias: x hacia delante, y hacia la izquierda, origen en su centro. Zonas orientativas.
@@ -46,4 +52,13 @@ export const VISION_EXTRA = {
   // con los ojos a los lados de la cabeza, ven casi todo alrededor
   oveja: { ojo: [0.55, 0], alto: 0.76, perif: 150, pilares: [], espejos: [], cerca: [] },
   ciervo: { ojo: [0.76, 0], alto: 1.54, perif: 150, pilares: [], espejos: [], cerca: [] },
+  perro: { ojo: [0.41, 0], alto: 0.66, perif: 120, pilares: [], espejos: [], cerca: [] },
+  peaton_perro: { ojo: [-0.52, 0.2], alto: 1.64, perif: 100, pilares: [], espejos: [], cerca: [] },
+  jabali: { ojo: [0.5, 0], alto: 0.5, perif: 150, pilares: [], espejos: [], cerca: [] },
+  vaca: { ojo: [0.93, 0], alto: 1.31, perif: 165, pilares: [], espejos: [], cerca: [] },
+  silla_ruedas: { ojo: [0.06, 0], alto: 1.26, perif: 100, pilares: [], espejos: [], cerca: [] },
+  // la cabeza tractora de sim.js, 0,5 m más adelante porque aquí el centro es el del camión entero
+  bomberos: { ojo: [2.7, 0.62], alto: 2.55, perif: 100, pilares: [{ c: 38, w: 9 }, { c: -67, w: 6 }],
+    espejos: [{ n: 'izq', pos: [3.35, 1.45], alto: 2.4, dir: 169, semi: 13 }, { n: 'der', pos: [3.35, -1.45], alto: 2.4, dir: -168, semi: 14 }],
+    cerca: [[3.5, 5.7, -1.6, 1.6], [0.8, 4.1, -4.2, -1.25], [2.0, 3.8, 1.25, 2.0]] },
 };

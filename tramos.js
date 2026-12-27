@@ -24,7 +24,7 @@
 //  · en poblado, con carriles delimitados, pasar por la derecha a otro no se apunta como «adelantaDerecha» (82.3);
 //  · pasos de peatones: se deja pasar al peatón (65.1).
 // Los números de física (frenada según el firme, empuje del viento) son ilustrativos, no un cálculo exacto.
-import { DT, TIPOS, AVISO, pos, esquinas, solapan, wrap, preparaRemolque } from './sim.js?v=7c0a01bee3';   // (solo se usan dentro de funciones: sim.js importa este archivo)
+import { DT, TIPOS, AVISO, pos, esquinas, solapan, wrap, preparaRemolque } from './sim.js?v=d97e989bdd';   // (solo se usan dentro de funciones: sim.js importa este archivo)
 
 const G = 9.81, hyp = Math.hypot, PI = Math.PI;
 const lim = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -41,7 +41,7 @@ export const RESERVA = {
 };
 export const medidasDe = tipo => TIPOS[tipo] || RESERVA[tipo] || { L: 4.3, W: 1.8, alto: false, nombre: tipo };
 // A quién hay que adelantar con 1,5 m y 20 km/h menos (RGC 85.4). La moto no está en la lista del artículo.
-export const VULNERABLES = ['peaton', 'ciclista', 'patinete', 'jinete', 'oveja', 'ciervo', 'ciclomotor'];
+export const VULNERABLES = ['peaton', 'ciclista', 'patinete', 'jinete', 'oveja', 'ciervo', 'ciclomotor', 'peaton_perro', 'silla_ruedas', 'perro', 'jabali', 'vaca'];
 // acel: m/s² al acelerar; vA / vC: tope genérico en autovía y en carretera convencional, km/h (RGC 48.1.a: turismos y motos 120 y 90;
 // autobuses 100 y 90; camiones y furgonetas 90 y 80); viento: cuánto lo mueve el viento de lado (turismo = 1). Lo demás es orientativo.
 const DIN = {
@@ -52,6 +52,8 @@ const DIN = {
   ciclista: { acel: 0.6, vA: 25, vC: 25, viento: 2 }, patinete: { acel: 0.8, vA: 25, vC: 25, viento: 2 },
   peaton: { acel: 1.5, vA: 5, vC: 5, viento: 0 }, jinete: { acel: 0.6, vA: 8, vC: 8, viento: 0.5 },
   oveja: { acel: 1.5, vA: 4, vC: 4, viento: 0 }, ciervo: { acel: 3, vA: 30, vC: 30, viento: 0 },
+  perro: { acel: 3, vA: 25, vC: 25, viento: 0 }, jabali: { acel: 3, vA: 30, vC: 30, viento: 0 }, vaca: { acel: 0.8, vA: 5, vC: 5, viento: 0 },
+  peaton_perro: { acel: 1.5, vA: 5, vC: 5, viento: 0 }, silla_ruedas: { acel: 0.8, vA: 5, vC: 5, viento: 0 }, bomberos: { acel: 1.1, vA: 100, vC: 90, viento: 0.8 },
 };
 // Rozamiento orientativo neumático-asfalto según el firme (los mismos números que usa el visor para «seco» y «mojado»).
 export const FIRMES = { seco: 0.75, mojado: 0.45, nieve: 0.22, hielo: 0.12 };
@@ -1027,7 +1029,7 @@ export function simulaTramo(esc, variante, desf = {}) {
         // línea continua entre carriles del mismo sentido (via.separa): cruzarla con el centro del vehículo
         if (g.separa && a.dir > 0 && g.sepContinua(a.u)) { const k0 = Math.floor((der0 - g.lat0) / g.w), k1 = Math.floor((a.der - g.lat0) / g.w); if (k0 !== k1 && Math.min(k0, k1) >= 0 && Math.max(k0, k1) < g.N) una(t, a, 'pisaContinua', true); }
         // carril reservado (via.reservado): circular por él sin ser de los autorizados, fuera del trozo donde se puede cruzar
-        if (g.reservado && a.dir > 0 && !['bus', 'ambulancia', 'policia'].includes(a.d.tipo)) {
+        if (g.reservado && a.dir > 0 && !['bus', 'ambulancia', 'policia', 'bomberos'].includes(a.d.tipo)) {
           const R = g.reservado, dentroR = a.u >= R.u0 && a.u <= R.u1 && !g.enPasoReservado(a.u) && Math.abs(a.der - (g.lat0 + (g.N - R.carril + 0.5) * g.w)) < g.w / 2 - 0.3 && a.v > 1.4;
           a.tRes = dentroR ? (a.tRes || 0) + DT : 0; una(t, a, 'porReservado', a.tRes > 1);
         }

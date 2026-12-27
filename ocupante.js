@@ -185,8 +185,8 @@ export function ventanaOcupante(THREE, cajaEl) {
     $('.oT').max = msFin(G); $('.oT').value = ms; $('.oMs').textContent = v ? (ms / 1000).toFixed(1).replace('.', ',') + ' s' : Math.round(ms) + ' ms';
     $('.oTxt').textContent = !m ? 'En este golpe no hay nadie dentro de un vehículo que enseñar.'
       : v ? (m.cinturon ? 'Con cinturón: el cuerpo gira con el coche y se queda en su asiento.' : 'Sin cinturón: el coche gira y el cuerpo no, así que va de la puerta al techo y al otro lado.') + ' A cámara lenta: cuatro veces más despacio.'
-      : m.dv < 4 ? 'El cambio de velocidad es tan pequeño que dentro apenas se nota.'
-        : (m.ux < -0.7 ? 'Golpe por detrás: el respaldo y el reposacabezas empujan el cuerpo y lo sujetan.' : Math.abs(m.uz) > 0.8 ? 'Golpe de lado: el cuerpo se va hacia el lado del golpe' + (m.cinturon ? ' y el cinturón lo sujeta en parte.' : ', y sin cinturón nada lo sujeta.') : m.cinturon ? 'Con cinturón: el cuerpo se frena con el coche y vuelve al asiento.' : 'Sin cinturón: el cuerpo sigue a la velocidad que llevaba hasta que da con lo que tiene cerca.') + ' La cámara lenta dura unas 30 veces más que el golpe.';
+      : m.dv < 5 ? 'El cambio de velocidad es tan pequeño que dentro apenas se nota.'
+        : (m.ux < -0.7 ? 'Golpe por detrás: el respaldo empuja el cuerpo, y el reposacabezas protege el cuello si está a la altura de la cabeza.' : Math.abs(m.uz) > 0.8 ? 'Golpe de lado: el cuerpo se va hacia el lado del golpe' + (m.cinturon ? ' y el cinturón lo sujeta en parte.' : ', y sin cinturón nada lo sujeta.') : m.cinturon ? 'Con cinturón: el cuerpo se frena con el coche y vuelve al asiento.' : 'Sin cinturón: el cuerpo sigue como iba hasta que da contra lo que tiene delante.') + ' A cámara lenta: 30 veces más despacio.';
     R.render(esc, cam);
   };
   const cuadro = t => {

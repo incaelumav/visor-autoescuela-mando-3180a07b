@@ -8,8 +8,8 @@
 //          atrás, y así. En la carretera, [ [[u, carril], …] ]: por qué carril va desde cada punto de la vía ('der', 'izq', 'contra', 'arcen').
 //   ordenes: [{ en: metros, vel: km/h } | { en, para: segundos }]: desde ahí va a esa velocidad, o se para ahí. «en» se cuenta desde la línea
 //          del cruce o de la glorieta (negativo, antes de llegar), desde donde empieza el dibujo o, en la carretera, desde el centro.
-import { simula, geomDe, creaRuta, pos, rects, esquinas, solapan, wrap, remolque, estado, TIPOS } from './sim.js?v=7c0a01bee3';
-import { creaRutaCruce, creaRutaPie, creaRutaTraza } from './cruces.js?v=7c0a01bee3';
+import { simula, geomDe, creaRuta, pos, rects, esquinas, solapan, wrap, remolque, estado, TIPOS } from './sim.js?v=d97e989bdd';
+import { creaRutaCruce, creaRutaPie, creaRutaTraza } from './cruces.js?v=d97e989bdd';
 
 export const CLAVE_PROPIOS = 'autoescuela-propios', SIN_REVISAR = 'Caso propio, sin revisar';
 export const GRUPO_PROPIOS = { id: 'propios', nombre: 'Propios' };
@@ -21,18 +21,19 @@ export const VIAS_CASO = { doble: 'Doble sentido', autovia: 'Autovía', acel: 'A
 export const HACE_CASO = { sigue: 'Sigue recto', adelanta: 'Adelanta al de delante', incorpora: 'Se incorpora' };
 export const MAX_PEATONES = 4, MAX_SITIO = 170;
 const VIA = { doble: { clase: 'convencional', vmax: 90, vista: 170 }, autovia: { clase: 'autovia', carriles: 2, vmax: 120, vista: 200 }, acel: { clase: 'autovia', carriles: 2, vmax: 120, vista: 200, aceleracion: { u0: -70, u1: 50, cuna: 70 } } };
-const VEL_VIA = { furgo: [80, 90], bus: [90, 100], camion: [80, 90], tractor: [40, 40], ciclista: [25, 25], patinete: [25, 25] };
+const VEL_VIA = { furgo: [80, 90], bus: [90, 100], camion: [80, 90], bomberos: [80, 90], tractor: [40, 40], ciclista: [25, 25], patinete: [25, 25] };
 const LENTOS = ['tractor', 'ciclista', 'patinete'];                      // no se ofrecen en la autovía
 export const velMaxVia = (tipo, forma) => (Object.hasOwn(VEL_VIA, tipo) ? VEL_VIA[tipo] : [90, 120])[forma === 'doble' ? 0 : 1];
 export const nuevoPeaton = (cruza = 3) => ({ cruza, lado: 'der', retraso: 0 });
-export const VEH_CASO = ['turismo', 'furgo', 'bus', 'camion', 'moto', 'ciclista', 'patinete', 'tractor'];
+export const VEH_CASO = ['turismo', 'furgo', 'bus', 'camion', 'moto', 'ciclista', 'patinete', 'tractor', 'bomberos'];
+export const PIES_CASO = { peaton: 'A pie', peaton_perro: 'Con su perro', silla_ruedas: 'En silla de ruedas' };
 const VEL_MAX = { ciclista: 25, patinete: 25, tractor: 40 };
 export const velMax = tipo => (Object.hasOwn(VEL_MAX, tipo) ? VEL_MAX[tipo] : 60);
 export const LADOS = ['Derecha', 'Arriba', 'Izquierda', 'Abajo'];
 const DESDE = ['por la derecha', 'por arriba', 'por la izquierda', 'por abajo'];
 const COLORES = ['#2f6fde', '#d6453a', '#3aa655', '#e08a1e', '#8a5cd6', '#e9e9ee'];
 export const letra = i => 'ABCDEF'[i];
-export const NOMBRE = { turismo: 'coche', furgo: 'furgoneta', bus: 'autobús', camion: 'camión', moto: 'moto', ciclista: 'bici', patinete: 'patinete', tractor: 'tractor' };
+export const NOMBRE = { turismo: 'coche', furgo: 'furgoneta', bus: 'autobús', camion: 'camión', moto: 'moto', ciclista: 'bici', patinete: 'patinete', tractor: 'tractor', bomberos: 'camión de bomberos' };
 const DT_ = 0.05, hyp = Math.hypot;
 const nuevoId = () => 'P-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7).padEnd(5, '0');
 const esObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
@@ -126,7 +127,8 @@ export function valida(x) {
     if (!Number.isInteger(p.cruza) || !num(p.cruza, 0, 3) || (esT && p.cruza === 1)) mal('la calle que cruza no existe.');
     if (p.lado !== 'der' && p.lado !== 'izq') mal('lado no válido.');
     if (!num(p.retraso, 0, MAX_RETRASO)) mal(`el retraso va de 0 a ${MAX_RETRASO} segundos.`);
-    return { cruza: p.cruza, lado: p.lado, retraso: p.retraso };
+    if (p.quien !== undefined && !Object.hasOwn(PIES_CASO, p.quien)) mal('no se sabe quién cruza.');
+    return { cruza: p.cruza, lado: p.lado, retraso: p.retraso, ...(p.quien && p.quien !== 'peaton' ? { quien: p.quien } : {}) };
   });
   if (er.length) return { ok: false, caso: null, errores: er };
   const id = typeof x.id === 'string' && /^P-[a-z0-9]{4,24}$/.test(x.id) ? x.id : nuevoId();
@@ -253,7 +255,7 @@ export function aEscena(caso) {
   else if (c.tipo === 'cruce') {
     esc.cruce = { forma: c.forma, carriles: 1 }; if (c.forma === 'T') esc.cruce.falta = 1;
     if (c.peatones.length) esc.cruce.pasos = true;
-    c.peatones.forEach((p, i) => variante.actores.push({ id: 'P' + (i + 1), nombre: 'Peatón', tipo: 'peaton', color: 0x8a5cd6, ruta: { cruza: p.cruza, lado: p.lado }, dLin: 6, t0: p.retraso }));
+    c.peatones.forEach((p, i) => variante.actores.push({ id: 'P' + (i + 1), nombre: 'Peatón', tipo: p.quien || 'peaton', color: 0x8a5cd6, ruta: { cruza: p.cruza, lado: p.lado }, dLin: 6, t0: p.retraso }));
     if (c.senal === 'semaforo') { esc.cruce.semaforo = { ciclo: [{ dur: 16, verde: c.forma === 'T' ? [3] : [1, 3] }, { dur: 16, verde: [0, 2] }], ambar: 3, despeje: 2, t0: 0 }; if (!c.peatones.length) esc.cruce.pasos = true; }
     else if (c.senal) esc.cruce.senal = ['', c.forma === 'T' ? '' : c.senal, '', c.senal];
   } else esc.glorieta = { carriles: c.tipo === 'glorieta2' ? 2 : 1 };
@@ -619,9 +621,10 @@ const SILUETA = {
   ciclista: '<circle cx="8" cy="12.7" r="4" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="24" cy="12.7" r="4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 12.7L12.5 6H20.5L16 12.7ZM12.5 6L11.5 3.5M9.5 3.5H13.5M20.5 6L24 12.7M20.5 6L20 2.8H23" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>',
   patinete: '<path d="M9 14H20L23.5 3M20.5 3H25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' + RUEDA(8, 2) + RUEDA(22, 2),
   tractor: '<path d="M8 11V2.5H16L18 8H28V13H8Z" fill="currentColor"/><circle cx="9.5" cy="11.8" r="5" fill="#10141c" stroke="currentColor" stroke-width="1.6"/>' + RUEDA(25.5, 2.4),
+  bomberos: '<path d="M1 13.5V3.5H20.5V13.5ZM22 13.5V4.5H28.5L31 8.5V13.5ZM23.5 1.5H27V3.3H23.5ZM2 1H20V2.2H2Z" fill="currentColor"/>' + RUEDA(7) + RUEDA(25.5),
   peaton: '<circle cx="16" cy="3.2" r="2.2" fill="currentColor"/><path d="M16 6V11.5L12.5 17M16 11.5L19.5 17M11.5 9.5L16 7L20.5 9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
 };
-const CORTO = { turismo: 'Coche', furgo: 'Furgo', bus: 'Bus', camion: 'Camión', moto: 'Moto', ciclista: 'Bici', patinete: 'Patín', tractor: 'Tractor' };
+const CORTO = { turismo: 'Coche', furgo: 'Furgo', bus: 'Bus', camion: 'Camión', moto: 'Moto', ciclista: 'Bici', patinete: 'Patín', tractor: 'Tractor', bomberos: 'Bomberos' };
 const FLECHA = ['→', '↑', '←', '↓'], CLAVE_ULTIMO = CLAVE_PROPIOS + '-ultimo';
 
 // contenedor: un elemento vacío. alProbar(escena, caso), alGuardar(escena, caso), alBorrar(id), alCerrar() (si no se da, la ✕ esconde el contenedor).
@@ -770,7 +773,7 @@ export function montaCreador(contenedor, { alProbar, alGuardar, alBorrar, alCerr
     const C = h('div', { className: 'carta' }), pon = f => v => { f(v); cambia(); };
     if (sel >= 100) {
       const p = caso.peatones[sel - 100]; C.style.setProperty('--c', '#7d57c2');
-      C.append(h('h4', { textContent: 'Qué calle cruza (o arrastra su marca)' }), elige(brazos.map(q => [q, `${FLECHA[q]} ${LADOS[q]}`]), p.cruza, pon(v => { p.cruza = v; })), h('h4', { textContent: 'De qué acera sale' }), elige([['der', 'De una'], ['izq', 'De la otra']], p.lado, pon(v => { p.lado = v; })),
+      C.append(h('h4', { textContent: 'Quién cruza' }), elige(Object.entries(PIES_CASO), p.quien || 'peaton', pon(v => { p.quien = v; })), h('h4', { textContent: 'Qué calle cruza (o arrastra su marca)' }), elige(brazos.map(q => [q, `${FLECHA[q]} ${LADOS[q]}`]), p.cruza, pon(v => { p.cruza = v; })), h('h4', { textContent: 'De qué acera sale' }), elige([['der', 'De una'], ['izq', 'De la otra']], p.lado, pon(v => { p.lado = v; })),
         linea('Sale después de', paso(p.retraso, 0, MAX_RETRASO, 1, z => coma(z) + ' s', v => { p.retraso = v; mira(); }, 'espera')), bot('Quitar este peatón', () => { caso.peatones.splice(sel - 100, 1); sel = 0; cambia(); }));
     } else {
       const d = V(), i = sel, vM = via() ? velMaxVia(d.tipo, caso.forma) : velMax(d.tipo); C.style.setProperty('--c', d.color);

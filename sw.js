@@ -5,10 +5,10 @@
 // con red, lo que se ve es lo último publicado. Sin red el mando abre, pero no puede enlazar (dice "No hay internet").
 // Solo toca los archivos de esta carpeta (su ámbito). Lo de fuera (PeerJS de la CDN, las miniaturas de ../flycase) pasa de largo, como si no estuviera.
 // La sala (?sala=…) no se guarda: la copia de repuesto se apunta por la ruta del archivo, sin lo que va detrás de "?".
-const NOMBRE = "mandovial-v3";
+const NOMBRE = "mandovial-v4";
 // En esta web el mando comparte carpeta con el visor (modelos, cielos y texturas, que pesan decenas de megas): el servicio solo se ocupa
 // de los archivos del mando; lo demás pasa de largo y no se guarda de repuesto.
-const MIOS = /^(mando\.html|mando_movil\.js|canal\.js|repetidor\.js|manifest\.webmanifest|iconos\/[\w.-]+)$/;
+const MIOS = /^(mando\.html|mando_movil\.js|canal\.js|plano_lineas\.js|repetidor\.js|manifest\.webmanifest|iconos\/[\w.-]+)$/;
 
 self.addEventListener("install", () => self.skipWaiting());         // la versión nueva del servicio entra en el acto, sin esperar a que se cierren las pestañas
 self.addEventListener("activate", (e) => e.waitUntil((async () => {

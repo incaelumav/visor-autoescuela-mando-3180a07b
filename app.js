@@ -2,24 +2,25 @@
 // Plano de la simulación: x al este, y al norte. En three: (x, altura, −y).
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import * as SIM from './sim.js?v=7c0a01bee3';
-import * as ESC from './escenas.js?v=7c0a01bee3';
-import * as VEH from './vehiculos.js?v=7c0a01bee3';
-import { creaSuelo } from './suelo.js?v=7c0a01bee3';
-import { esUrbana } from './ciudad.js?v=7c0a01bee3';      // el mismo ?v= que en suelo.js, o se carga dos veces
-import { creaSueloTramo } from './suelo_tramo.js?v=7c0a01bee3';
-import { montaCreador, escenasPropias, GRUPO_PROPIOS } from './propios.js?v=7c0a01bee3';
-import { creaCuentaMetros } from './cuenta_metros.js?v=7c0a01bee3';
-import { ventanaOcupante, cocheDe } from './ocupante.js?v=7c0a01bee3';
-import { creaVentanas } from './ventanas.js?v=7c0a01bee3';
-import { creaClase } from './clase.js?v=7c0a01bee3';
-import { guion, ladoLibre } from './encuadre.js?v=7c0a01bee3';
-import { creaExtras } from './extras_calle.js?v=7c0a01bee3';
-import { creaPiezas } from './piezas_temario.js?v=7c0a01bee3';
-import { analizaChoque } from './choque.js?v=7c0a01bee3';
-import { ponDanos, liberaAbolladura } from './deforma.js?v=7c0a01bee3';
-import { trasGolpe, estadoTras as estado, tumbado } from './tras_golpe.js?v=7c0a01bee3';      // lo que pasa después del golpe (en todas las escenas que acaban en golpe)
-import { creaAmbiente, AMBIENTES } from './ambiente.js?v=7c0a01bee3';
+import * as SIM from './sim.js?v=d97e989bdd';
+import * as ESC from './escenas.js?v=d97e989bdd';
+import * as VEH from './vehiculos.js?v=d97e989bdd';
+import { creaSuelo } from './suelo.js?v=d97e989bdd';
+import { esUrbana } from './ciudad.js?v=d97e989bdd';      // el mismo ?v= que en suelo.js, o se carga dos veces
+import { creaSueloTramo } from './suelo_tramo.js?v=d97e989bdd';
+import { montaCreador, escenasPropias, GRUPO_PROPIOS } from './propios.js?v=d97e989bdd';
+import { creaCuentaMetros } from './cuenta_metros.js?v=d97e989bdd';
+import { ventanaOcupante, cocheDe } from './ocupante.js?v=d97e989bdd';
+import { creaVentanas } from './ventanas.js?v=d97e989bdd';
+import { creaClase } from './clase.js?v=d97e989bdd';
+import { creaRetrovisores } from './retrovisor.js?v=d97e989bdd';
+import { guion, ladoLibre } from './encuadre.js?v=d97e989bdd';
+import { creaExtras } from './extras_calle.js?v=d97e989bdd';
+import { creaPiezas } from './piezas_temario.js?v=d97e989bdd';
+import { analizaChoque } from './choque.js?v=d97e989bdd';
+import { ponDanos, liberaAbolladura } from './deforma.js?v=d97e989bdd';
+import { trasGolpe, estadoTras as estado, tumbado } from './tras_golpe.js?v=d97e989bdd';      // lo que pasa después del golpe (en todas las escenas que acaban en golpe)
+import { creaAmbiente, AMBIENTES } from './ambiente.js?v=d97e989bdd';
 const { TIPOS, VISION, simula, rects, queVe, geom, pos, wrap, DT } = SIM;
 const { creaVehiculo, ponNoche } = VEH;
 const ESCENAS = ESC.ESCENAS, GRUPOS = ESC.GRUPOS || [{ id: 'glorietas', nombre: 'Glorietas' }];
@@ -189,21 +190,9 @@ function preparaDibujo() {
   const mira = () => { const m = s && s.grupo.userData.info && s.grupo.userData.info.ms; if (!m || m.texturas != null || performance.now() - t0 > 1200) compila(); else setTimeout(mira, 25); }; setTimeout(mira, 0);
 }
 
-// Retrovisores: cada uno se pinta en una imagen aparte y se enseña volteado (como un espejo). El que va en grande, en una imagen mayor.
-const camEsp = new THREE.PerspectiveCamera(14, 2, 0.45, 1500);
-const hud = new THREE.Scene(), camHud = new THREE.OrthographicCamera(0, 1, 1, 0, -1, 1);
-const rtGrande = new THREE.WebGLRenderTarget(1536, 768, { samples: 4, type: THREE.HalfFloatType });
-const ESPEJOS = [0, 1, 2].map(() => {
-  const rt = new THREE.WebGLRenderTarget(768, 384, { samples: 4, type: THREE.HalfFloatType });
-  const geo = new THREE.PlaneGeometry(1, 1); const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i));
-  const malla = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: rt.texture, depthTest: false }));
-  malla.visible = false; hud.add(malla);
-  const marco = document.createElement('div'); marco.className = 'marco'; marco.innerHTML = '<span></span>'; $('#rotulos').appendChild(marco);
-  const S = { rt, malla, marco, n: '' };
-  marco.onclick = () => { if (S.n) ponEspejo(S.n); };   // tocar un retrovisor lo pone en grande
-  return S;
-});
+// Retrovisores (retrovisor.js): el reflejo va siempre en el cristal del coche; «Espejos en pantalla» (E.espPan) lo saca además en recuadros
 const NOMBRE_ESPEJO = { izq: 'Retrovisor izquierdo', der: 'Retrovisor derecho', int: 'Retrovisor interior' };
+const retrov = creaRetrovisores({ renderer, scene, alTocar: n => ponEspejo(n), contenedor: $('#rotulos'), nombres: NOMBRE_ESPEJO }), ESPEJOS = retrov.S;
 
 let suelo = null, extras = null, piezas = null;
 const veh = {};          // id → { v (creaVehiculo), tipo, halo, haloRem, nombre }
@@ -219,7 +208,8 @@ const v3 = new THREE.Vector3();
 function cuelga(d, x, y, z) {
   v3.set(x, y, z).project(cam);
   if (v3.z > 1 || Math.abs(v3.x) > 1.08 || Math.abs(v3.y) > 1.08) { d.style.display = 'none'; d._ya = false; return; }
-  cola.push({ d, x: (v3.x + 1) / 2 * innerWidth, y: (1 - v3.y) / 2 * innerHeight });
+  const xP = (v3.x + 1) / 2 * innerWidth, yP = (1 - v3.y) / 2 * innerHeight; if (retrov.tapado(xP, yP)) { d.style.display = 'none'; d._ya = false; return; }
+  cola.push({ d, x: xP, y: yP });
 }
 // Los rótulos no se pisan. Se colocan por importancia (golpe, frenazo, medidas y el vehículo elegido, los demás nombres, las capturas) y el que choca con otro
 // ya puesto se aparta en vertical, con una línea fina hasta su sitio. El de «¡Golpe!» va siempre por encima del punto, para que se vea dónde ha sido.
@@ -806,14 +796,19 @@ function ponModo(m, forzar, salto) {
   ctl.enabled = !cab; ctl.enableRotate = m !== 'planta';
   cam.fov = cab ? E.fovDentro : 50; cam.near = cab ? 0.06 : 0.3; cam.updateProjectionMatrix();
   if (E.sim && !cab) ponEncuadre(m, salto);
-  if (cab && !eraCabina) ponMirar('F');
+  if (m === 'retro') { if (E.fovDentro > 45) E.fovAntes = E.fovDentro; miraEspejo(); } else if (cab && (!eraCabina || E.fovAntes)) { if (E.fovAntes) { E.fovDentro = cam.fov = E.fovAntes; E.fovAntes = 0; cam.updateProjectionMatrix(); } ponMirar('F'); } else if (E.fovAntes) { E.fovDentro = E.fovAntes; E.fovAntes = 0; }
   $('#mira').style.display = m === 'dentro' ? 'flex' : 'none';
   amb.sombras(10);
   marcaBotones();
 }
 const YAW = { F: 0, I: 80, D: -80, T: 150 };
 function ponMirar(l) { if (!(l in YAW)) return; if (!enCabina()) ponModo('dentro', true); E.mirar = l; E.yaw = YAW[l]; E.pitch = -4; marcaBotones(); }
-function ponEspejo(n) { if (!['izq', 'int', 'der'].includes(n)) return; E.espejo = n; if (E.modo !== 'retro') ponModo('retro', true); else marcaBotones(); }
+function ponEspejo(n) { if (!['izq', 'int', 'der'].includes(n)) return; E.espejo = n; if (E.modo !== 'retro') ponModo('retro', true); else { miraEspejo(); marcaBotones(); } }
+function miraEspejo() {
+  const a = actorSel(), V = VISION[a.d.tipo]; if (!V.espejos.length) return; if (!V.espejos.some(e => e.n === E.espejo)) E.espejo = V.espejos[0].n;
+  const o = veh[a.d.id]; retrov.prepara(o, a.d.tipo, V); const q = retrov.mira(E.espejo); if (!q) return; E.miraDe = a.d.id + E.espejo + !!o.cargado; E.yaw = q.yaw * 0.94; E.pitch = q.pitch; cam.fov = E.fovDentro = E.espejo === 'int' ? 36 : 40; cam.updateProjectionMatrix();
+}
+function ponEspPan(si) { E.espPan = !!si; try { localStorage.setItem('autoescuela-espejos', si ? '1' : ''); } catch (e) { /* sin sitio: no pasa nada */ } marcaBotones(); }
 function elige(id) {
   if (id === E.sel || !ids().includes(id)) return;
   const antes = E.sel; E.sel = id; previo = null;
@@ -914,6 +909,7 @@ function pinta() {
     const o = veh[aSel.d.id], V = VISION[aSel.d.tipo];
     const ojo = o.v.ojo ? v3.copy(o.v.ojo) : v3.set(V.ojo[0], V.alto, -V.ojo[1]);
     o.v.grupo.updateMatrixWorld(); cam.position.copy(o.v.grupo.localToWorld(ojo));
+    if (E.modo === 'retro' && E.miraDe !== aSel.d.id + E.espejo + !!o.cargado) miraEspejo();
     const kf = 1 - Math.exp(-(pinta.dt || 0.016) * 18); E.yawV = (E.yawV ?? E.yaw) + (E.yaw - (E.yawV ?? E.yaw)) * kf; E.pitchV = (E.pitchV ?? E.pitch) + (E.pitch - (E.pitchV ?? E.pitch)) * kf;   // la cabeza gira suave
     const ya = eSel.h + E.yawV * RAD, pi = E.pitchV * RAD + cuesta(eSel.x, eSel.y, eSel.h) * Math.cos(E.yawV * RAD);
     cam.up.set(0, 1, 0); cam.lookAt(cam.position.x + Math.cos(ya) * Math.cos(pi), cam.position.y + Math.sin(pi), cam.position.z - Math.sin(ya) * Math.cos(pi));
@@ -940,47 +936,15 @@ function pinta() {
   cuentaLuces(); abreTunel();
   if (preparando) { colocaRotulos.fuera = true; $('#rotulos').style.visibility = 'hidden'; pintaUI(estados, aSel); return; }
   if (colocaRotulos.fuera) { colocaRotulos.fuera = false; $('#rotulos').style.visibility = ''; }
+  const Vsel = VISION[aSel.d.tipo], conEsp = cab && Vsel.espejos.length > 0;
+  if (conEsp) retrov.pinta(veh[aSel.d.id], aSel.d.tipo, Vsel, eSel.h, g => cuesta(eSel.x, eSel.y, eSel.h) * Math.cos(g * RAD), E.modo === 'retro' ? E.espejo : ''); else retrov.fuera();
   renderer.setViewport(0, 0, W, H); amb.pinta(); if (renderer.info.programs.length !== pinta.nProg) { fijaProgramas(); pinta.nProg = renderer.info.programs.length; }
 
-  // retrovisores
-  const panelAbierto = !$('#panel').classList.contains('cerrado'), areaW = W - (panelAbierto && W > 900 ? 336 : 0);
-  let nEsp = 0;
-  if (cab) {
-    const V = VISION[aSel.d.tipo], o = veh[aSel.d.id], lista = V.espejos, retro = E.modo === 'retro';
-    if (retro && lista.length && !lista.some(e => e.n === E.espejo)) { E.espejo = lista[0].n; marcaBotones(); }
-    const caja = {}, y1 = Math.round($('#arriba').getBoundingClientRect().bottom) + 12;      // retrovisor → [x, y, ancho] en pantalla; debajo de la barra de arriba
-  if (!retro || !lista.length) { const pie = areaW < 520, an = pie ? (areaW - 42) / 2 : Math.max(150, Math.min(330, areaW * 0.21)); caja.izq = [14, y1, an]; caja.der = [areaW - an - 14, y1, an]; caja.int = [areaW / 2 - an / 2, pie ? y1 + an / 2 + 30 : y1, an]; }
-    else {      // el elegido, en grande; los otros, pequeños: arriba si el grande es el del centro, y a su lado si es el derecho o el izquierdo
-      const g = E.espejo, otros = lista.filter(e => e.n !== g), ch = Math.max(110, Math.min(240, areaW * 0.17)), yb = chi ? bordes.b - 34 : H - (H < 520 ? 100 : 170);
-      if (g === 'int' || !otros.length) {
-        const top = otros.length ? y1 + ch / 2 + 30 : y1, an = Math.max(160, Math.min(areaW - 28, (yb - top) * 2));
-        caja[g] = [(areaW - an) / 2, top, an]; for (const e of otros) caja[e.n] = [e.n === 'izq' ? 14 : areaW - ch - 14, y1, ch];
-      } else {
-        const libre = areaW - ch - 42, an = Math.max(160, Math.min(libre, (yb - y1) * 2)), aDer = g === 'der';
-        caja[g] = [aDer ? 14 + (libre - an) / 2 : ch + 28 + (libre - an) / 2, y1, an];
-        otros.forEach((e, i) => { caja[e.n] = [aDer ? areaW - ch - 14 : 14, y1 + i * (ch / 2 + 30), ch]; });
-      }
-    }
-    for (const e of lista) {
-      const S = ESPEJOS[nEsp++], [x, y, an] = caja[e.n], al = an / 2, grande = retro && e.n === E.espejo, rt = grande ? rtGrande : S.rt;
-      if (o.v.ponInterior) o.v.ponInterior(e.n === 'int');   // los de fuera ven el costado del modelo real; el interior, la cabina
-      o.v.grupo.updateMatrixWorld();
-      const dir = eSel.h + e.dir * RAD;
-      camEsp.position.copy(o.v.grupo.localToWorld(v3.set(e.pos[0], e.alto, -e.pos[1])));
-      camEsp.lookAt(camEsp.position.x + Math.cos(dir), camEsp.position.y - 0.045 + Math.tan(cuesta(eSel.x, eSel.y, eSel.h) * Math.cos(e.dir * RAD)), camEsp.position.z - Math.sin(dir));
-      camEsp.aspect = 2; camEsp.fov = 2 * Math.atan(Math.tan((e.semi + 2) * RAD) / 2) / RAD * 1.15; camEsp.near = e.n === 'int' ? 0.25 : 0.5; camEsp.updateProjectionMatrix();
-      renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, camEsp);
-      if (S.malla.material.map !== rt.texture) { S.malla.material.map = rt.texture; S.malla.material.needsUpdate = true; }
-      S.n = e.n; S.malla.visible = true; S.malla.scale.set(an, al, 1); S.malla.position.set(x + an / 2, H - y - al / 2, 0);
-      S.marco.style.cssText = `display:block;left:${x - 3}px;top:${y - 3}px;width:${an + 6}px;height:${al + 6}px`;
-      S.marco.firstChild.textContent = NOMBRE_ESPEJO[e.n];
-    }
-    if (o.v.ponInterior) o.v.ponInterior(true);
-    renderer.setRenderTarget(null); renderer.setViewport(0, 0, W, H);
-    camHud.right = W; camHud.top = H; camHud.updateProjectionMatrix();
-    renderer.clearDepth(); renderer.render(hud, camHud);
-  }
-  for (let i = nEsp; i < 3; i++) { ESPEJOS[i].malla.visible = false; ESPEJOS[i].marco.style.display = 'none'; ESPEJOS[i].n = ''; }
+  // retrovisores en pantalla
+  if (conEsp && E.espPan) {
+    const areaW = W - (!$('#panel').classList.contains('cerrado') && W > 900 ? 336 : 0), y0 = Math.round($('#arriba').getBoundingClientRect().bottom) + 12;
+    retrov.pantalla(W, H, areaW, y0, chi ? bordes.b - 34 : H - (H < 520 ? 100 : 170), E.modo === 'retro' ? E.espejo : '');
+  } else retrov.sinPantalla();
 
   // nombres, capturas, reglas y marca del golpe
   ponVeda(estados);
@@ -988,7 +952,8 @@ function pinta() {
     const e = estados[a.d.id], n = veh[a.d.id].nombre;
     if (!D(a.d.id).nombre || (cab && a === aSel) || callado(a)) { n.style.display = 'none'; n._ya = false; continue; }
     if (a === aSel) n.dataset.sel = 1; else delete n.dataset.sel;
-    cuelga(n, e.x, alto(e.x, e.y) + (a.T.alto ? 3.6 : 1.9), -e.y);
+    const yN = alto(e.x, e.y) + (a.T.alto ? 3.6 : 1.9), enE = conEsp && E.espPan && E.modo === 'retro' && retrov.enEspejo(e.x, yN, -e.y, E.espejo);
+    if (enE) cola.push({ d: n, x: enE[0], y: enE[1] }); else cuelga(n, e.x, yN, -e.y);
   }
   for (const f of E.fotos) for (const q of f.rots) cuelga(q.r, q.x, q.y, q.z);
   for (const r of E.reglas) cuelga(r.rot, (r.a[0] + r.b[0]) / 2, 0.4 + altoZ((r.a[0] + r.b[0]) / 2, (r.a[1] + r.b[1]) / 2), (r.a[1] + r.b[1]) / 2);
@@ -1052,7 +1017,7 @@ function marcaBotones() {
   en('#lados button', b => E.modo === 'seguir' && b.dataset.l === E.lado);
   en('#miras button, #mira button', b => enCabina() && b.dataset.k === E.mirar);
   en('#espejos button', b => E.modo === 'retro' && b.dataset.n === E.espejo);
-  $('#lados').hidden = E.modo !== 'seguir'; $('#miras').hidden = E.modo !== 'dentro'; $('#espejos').hidden = E.modo !== 'retro';
+  $('#lados').hidden = E.modo !== 'seguir'; $('#miras').hidden = E.modo !== 'dentro'; $('#espejos').hidden = E.modo !== 'retro'; { const b = $('#bEspPan'); b.hidden = !enCabina() || !(E.sim && VISION[actorSel().d.tipo].espejos.length); b.classList.toggle('on', !!E.espPan); b.setAttribute('aria-pressed', !!E.espPan); }
   if (E.sim) { const l = VISION[actorSel().d.tipo].espejos.map(e => e.n); document.querySelectorAll('#espejos button').forEach(b => { b.hidden = !l.includes(b.dataset.n); }); }
   const bf = $('#bFijar'); bf.classList.toggle('on', E.modo === 'seguir' && E.lado === 'fijo'); bf.classList.toggle('respira', E.modo === 'seguir' && E.lado === ''); bf.disabled = enCabina() || E.modo === 'planta';
   en('#ambiente button', b => b.dataset.a === E.amb);
@@ -1173,6 +1138,8 @@ document.querySelectorAll('#modos button').forEach(b => b.onclick = () => ponMod
 document.querySelectorAll('#lados button').forEach(b => b.onclick = () => ponLado(b.dataset.l));
 document.querySelectorAll('#miras button, #mira button').forEach(b => b.onclick = () => ponMirar(b.dataset.k));
 document.querySelectorAll('#espejos button').forEach(b => b.onclick = () => ponEspejo(b.dataset.n));
+try { E.espPan = !!localStorage.getItem('autoescuela-espejos'); } catch (e) { /* sin almacén */ }
+$('#bEspPan').onclick = () => ponEspPan(!E.espPan);
 $('#bFijar').onclick = () => ponLado('fijo');
 document.querySelectorAll('#ambiente button').forEach(b => b.onclick = () => ponAmbiente(b.dataset.a));
 document.querySelectorAll('#ajustes input').forEach(i => i.oninput = () => ponAjuste(i.dataset.k, +i.value));
@@ -1287,6 +1254,7 @@ function sueltaDedo(e) {      // true si era uno de varios dedos: no cuenta como
   return true;
 }
 addEventListener('pointercancel', e => { if (!sueltaDedo(e)) abajo = null; });
+let tocado = '';
 addEventListener('pointerup', e => {
   if (sueltaDedo(e)) return; if (abajo && e.pointerId !== abajo.id) return;
   const S = abajo && !abajo.movido && enCabina() && e.pointerType !== 'mouse' && ESPEJOS.find(s => { if (!s.n) return false; const r = s.marco.getBoundingClientRect(); return e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom + 24; });
@@ -1295,7 +1263,8 @@ addEventListener('pointerup', e => {
     if (E.midiendo) {
       const p = enSuelo(e);
       if (p) { if (!E.midiendo.a) E.midiendo.a = p; else { const a = E.midiendo.a; mide(false); ponRegla(a[0], a[1], p[0], p[1]); } }
-    } else {
+    } else if (enCabina() && (tocado = retrov.toca(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), cam))) ponEspejo(tocado);
+    else {
       rayo.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), cam);
       const cosas = [grupoFotos]; for (const o of Object.values(veh)) { cosas.push(o.v.grupo); if (o.v.remolque) cosas.push(o.v.remolque); }
       const h = rayo.intersectObjects(cosas, true).find(x => x.object.isMesh && (x.object.userData.actor || x.object.userData.foto != null));
@@ -1321,6 +1290,7 @@ if (PAR.get('sel')) elige(PAR.get('sel'));
 if (PAR.get('t')) E.t = Math.min(E.sim.dur, +PAR.get('t'));
 if (!PAR.get('modo') && E.sim.g.tipo === 'tramo') { E.autoSeguir = true; ponModo('seguir', true, true); } else ponModo(PAR.get('modo') || 'libre', true, true);
 if (PAR.get('lado')) ponLado(PAR.get('lado'), true);
+if (PAR.get('espejos')) ponEspPan(PAR.get('espejos') !== '0');
 if (PAR.get('espejo')) ponEspejo(PAR.get('espejo'));
 if (PAR.get('cal')) ponCalidad(PAR.get('cal'));
 if (PAR.get('t')) E.t = Math.min(E.sim.dur, +PAR.get('t'));
@@ -1422,8 +1392,8 @@ const manejo = {
   mira(y) { E.yaw = +y || 0; E.pitch = -4; E.mirar = ''; marcaBotones(); },
 };
 // Para pruebas desde la consola y para el mando del móvil.
-window.visor = { E, D, pinta, ponModo, ponLado, ponMirar, ponEspejo, elige, montaEscena, ponAmbiente, ponAjuste, ajustesCero, ponCalidad, pon, vale, alguno, ponNombre, nombreDe,
+window.visor = { E, D, pinta, ponModo, ponLado, ponMirar, ponEspejo, ponEspPan, retrov, elige, montaEscena, ponAmbiente, ponAjuste, ajustesCero, ponCalidad, pon, vale, alguno, ponNombre, nombreDe,
   paso, marca, marcaIr, marcasFuera, ponBucle, tramoDe, foto, quitaFoto, irFoto, ponRegla, quitaRegla, mide, avanza,
   veh, cam, ctl, scene, renderer, amb, ordenVar, fluidez, THREE, manejo, abreGolpe, get golpe() { return E.golpe; }, clase, ventanas, ponClase, ponLetra, get metros() { return metros; }, ponFav, esFav, get favs() { return FAVS.slice(); }, ESCENAS, GRUPOS, TIPOS, VISION, grupoDe, nDe, cortoDe, CLAVES, get suelo() { return suelo; } };
-import('./enlace_mando.js?v=7c0a01bee3').then(m => { window.__enlaceMando = m.iniciaMando(window.visor); }).catch(e => console.warn('Mando del móvil: no se pudo cargar', e));
-if (PAR.has('promo')) import('./promo.js?v=7c0a01bee3' + Date.now()).then(m => m.iniciaPromo(window.visor)).catch(e => console.warn('Vídeo: no se pudo cargar', e));      // el recorrido del vídeo explicativo (solo en este ordenador)
+import('./enlace_mando.js?v=d97e989bdd').then(m => { window.__enlaceMando = m.iniciaMando(window.visor); }).catch(e => console.warn('Mando del móvil: no se pudo cargar', e));
+if (PAR.has('promo')) import('./promo.js?v=d97e989bdd' + Date.now()).then(m => m.iniciaPromo(window.visor)).catch(e => console.warn('Vídeo: no se pudo cargar', e));      // el recorrido del vídeo explicativo (solo en este ordenador)

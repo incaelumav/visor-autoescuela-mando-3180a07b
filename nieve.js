@@ -5,7 +5,7 @@
 // Dónde cae: en lo que mira hacia arriba (campo, arcenes, aceras, tejados, copas). La calzada lleva nieve pisada con las rodadas a medio
 // limpiar, que salen de la imagen de desgaste de cada suelo, y las marcas viales se siguen adivinando debajo.
 import * as THREE from 'three';
-import { U_TECHO, GLSL_TECHO } from './techo.js?v=7c0a01bee3';
+import { U_TECHO, GLSL_TECHO } from './techo.js?v=d97e989bdd';
 
 const U = { uNieve: { value: 0 } };
 export function ponNieve(f) { U.uNieve.value = Math.max(0, Math.min(1, +f || 0)); }

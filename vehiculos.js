@@ -39,11 +39,11 @@
 // con las geometrías compartidas entre todos los vehículos del mismo tipo.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { TIPOS, VISION } from './sim.js?v=7c0a01bee3';
-import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=7c0a01bee3';
-import { conNiveles, pideSimple, numeros, suelta } from './niveles.js?v=7c0a01bee3';
-import { TIPOS_REMOLQUES } from './tipos_remolques.js?v=7c0a01bee3';
-import { creaConRemolque, esConRemolque, ponNocheRemolques } from './vehiculos_remolques.js?v=7c0a01bee3';
+import { TIPOS, VISION } from './sim.js?v=d97e989bdd';
+import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=d97e989bdd';
+import { conNiveles, pideSimple, numeros, suelta } from './niveles.js?v=d97e989bdd';
+import { TIPOS_REMOLQUES } from './tipos_remolques.js?v=d97e989bdd';
+import { creaConRemolque, esConRemolque, ponNocheRemolques } from './vehiculos_remolques.js?v=d97e989bdd';
 
 const RAD = Math.PI / 180, DL = THREE.DoubleSide;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -1665,6 +1665,7 @@ function monta(pl, color) {
 //                y solo cambian si la llamada trae esa clave.
 //   op.modelo    variante. Peatón, ciclista y patinete: 'adulto1' … 'adulto6', 'nino', 'mayor'. Jinete: 'castano', 'alazan',
 //                'tordo', 'negro'. Ciervo: 'macho', 'cierva'. Oveja: 'blanca', 'negra'. Ambulancia: 'blanca', 'amarilla'.
+//                Perro: 'canela', 'negro', 'pastor'. Vaca: 'retinta', 'frisona', 'rubia'. Peatón con perro y silla de ruedas: los del peatón.
 //                Policía: la clave de un turismo de MODELOS. Sin op.modelo se van turnando.
 //   El color tiñe: la ropa de arriba (peatón, ciclista, patinete, jinete), el depósito y el casco (moto), la chapa (tractor) y
 //   la marca de pintura del lomo (oveja). Ambulancia y policía van con su librea, sea cual sea el color pedido.
@@ -2679,7 +2680,7 @@ function figMoto(color, op) {
   const espejos = {}, enGiro = (x, y, z) => V3(x, y, z).applyMatrix4(G.inv);
   for (const e of V.espejos) {
     const s = e.n === 'izq' ? -1 : 1, c = new THREE.Mesh(U.plano, matEspejo());
-    c.position.copy(enGiro(e.pos[0] - 0.012, e.alto, s * Math.abs(e.pos[1]))); c.quaternion.setFromAxisAngle(V3(0, 0, 1), -M.incl).multiply(new THREE.Quaternion().setFromAxisAngle(EJE_Y, -Math.PI / 2));
+    c.position.copy(enGiro(e.pos[0] + 0.002, e.alto, s * Math.abs(e.pos[1]))); c.quaternion.setFromAxisAngle(V3(0, 0, 1), -M.incl).multiply(new THREE.Quaternion().setFromAxisAngle(EJE_Y, -Math.PI / 2));
     c.scale.set(0.125, 0.075, 1); c.name = 'espejo:' + e.n; giro.add(quieta(c)); espejos[e.n] = c;
   }
   // luces: faro (cruce y carretera), posición, freno e intermitentes. La de cruce va siempre encendida, como manda la norma.
@@ -2970,6 +2971,234 @@ function figCiervo(color, op) {
   }
   ponRuedas(0, 0, 0);
   return figura('ciervo', grupo, { ojo: ojoDe('ciervo', e), ponRuedas, modelo: macho ? 'Ciervo' : 'Cierva', clave: macho ? 'macho' : 'cierva' });
+}
+
+// ---------- Perro, jabalí y vaca ----------
+// Salen del mismo molde que el ciervo. La cola va aparte, con su propio eje, para que se mueva.
+const colaDe = (raiz, G, x, y) => { const c = new THREE.Group(); c.position.set(x, y, 0); c.name = 'cola'; mallaFig(G, matFig(0xffffff), c).userData.sinAbollar = true; raiz.add(c); return c; };
+const mancha3 = (x, y, z, f, s) => Math.sin(x * f + s) * Math.sin(y * f * 1.13 + s * 2.1 + Math.sin(z * f * 0.8)) + Math.sin(z * f * 1.2 + x * f * 0.6 + s * 0.7) * 0.7;
+// Perro mediano-grande: 57 cm a la cruz
+const PERRO = { dx: 0.2, dz: 0.062, dla: 0.2, dlb: 0.215, tx: -0.245, tz: 0.066, tla: 0.215, tlb: 0.215, tr1: -0.32, tr2: 0.42, cuello: [0.27, 0.51] };
+const PERROS = { canela: { nombre: 'canela', pelo: 0x9c6f3d, claro: 0xb89467, osc: 0x7d542c, e: 1 }, negro: { nombre: 'negro', pelo: 0x1d1a19, claro: 0x2b2624, osc: 0x141211, e: 0.97 }, pastor: { nombre: 'pastor', pelo: 0x87582f, claro: 0xa57b4c, osc: 0x231c18, e: 1.08, tiesas: true } };
+function geosPerro(cual) {
+  return fig('perro:' + cual, () => {
+    const c = PERROS[cual], K = PERRO, pe = AC.pelo, patas = hazPatas(K, TROTE, 1, 0.9), X = (x, y, z = 0) => [K.cuello[0] + x, K.cuello[1] + y, z];
+    const cuerpo = cierraAnimal(K, patas, 0.42, R => {
+      const F = [cap([-0.22, 0.468, 0], [0.16, 0.453, 0], 0.083, 0.104, 0.05, [1, 1, 0.86]), eli([0.0, 0.452, 0], [0.2, 0.104, 0.086], 0.06), eli([0.19, 0.44, 0], [0.12, 0.128, 0.083], 0.05), eli([-0.255, 0.468, 0], [0.105, 0.09, 0.078], 0.05), cap([-0.15, 0.525, 0], [0.19, 0.535, 0], 0.026, 0.034, 0.05),
+        cap([0.23, 0.485, 0], X(0.1, 0.115), 0.086, 0.057, 0.06, [1, 1, 0.86]), eli(X(0.135, 0.145), [0.075, 0.06, 0.058], 0.035), cap(X(0.17, 0.125), X(0.272, 0.098), 0.041, 0.029, 0.03, [1, 1, 0.88]), eli(X(0.283, 0.108), [0.021, 0.018, 0.02], 0.012)];
+      if (c.tiesas) F.push(cap([0.2, 0.47, 0], X(0.06, 0.08), 0.1, 0.07, 0.05, [1, 1, 0.9]));
+      for (const s of [-1, 1]) F.push(eli([0.185, 0.43, s * 0.05], [0.055, 0.1, 0.036], 0.04, -0.3), eli([-0.255, 0.42, s * 0.056], [0.085, 0.11, 0.036], 0.04, 0.2), eli(X(0.175, 0.166, s * 0.028), [0.02, 0.012, 0.012], 0.015));
+      for (const q of patas) {
+        const { k, p } = puntosPata(q), z = q.z;
+        if (q.x > 0) F.push(cap([q.x, 0.38, z], [k[0], k[1] + 0.01, z], 0.041, 0.024, 0.03));
+        else F.push(cap([q.x + 0.015, 0.4, z], [k[0] + 0.012, k[1] + 0.03, z], 0.062, 0.021, 0.04, [1, 1, 0.75]), cap([k[0] - 0.014, k[1] + 0.03, z], [k[0] + 0.004, k[1] - 0.02, z], 0.013, 0.018, 0.015));
+        F.push(cap([k[0], k[1], z], [p[0], 0.05, z], 0.0215, 0.0175, 0.015), eli([p[0] + 0.022, 0.022, z], [0.046, 0.022, 0.026], 0.018));
+      }
+      const f = campo(F), col = (x, y, z) => {
+        let t = 0, b = c.pelo; const u = x - K.cuello[0], w = y - K.cuello[1];
+        if (cual === 'pastor') { const silla = entre(0.44, 0.49, y + 0.05 * Math.sin(x * 14)) * entre(0.36, 0.26, x), hoc = entre(0.17, 0.215, u) * entre(0.17, 0.14, w); t = Math.max(silla, hoc); b = c.osc; }
+        else { t = entre(0.4, 0.33, y) * entre(0.12, 0.05, Math.abs(z)) * 0.8 + (u > 0.18 ? 0.3 : 0); b = c.claro; }
+        const base = mezclaRgb(c.pelo, b, Math.min(1, t)); if (u > 0.283 && w > 0.095) return [0x0d0b0a, AC.plast];
+        return [base.map(v => v * (0.93 + 0.07 * Math.sin(x * 90 + y * 60) * Math.sin(z * 80 + y * 40))), pe];
+      };
+      const l = [{ geo: piel(f, [-0.42, 0.29, -0.15, 0.36, 0.72, 0.15], 0.021), color: col }, { geo: piel(f, [0.35, 0.52, -0.09, 0.61, 0.75, 0.09], 0.0105), color: col }];
+      for (const q of patas) { const { k, p } = puntosPata(q), x0 = Math.min(k[0], p[0]) - 0.045; l.push({ geo: piel(f, [x0, -0.01, q.z - 0.045, x0 + 0.17, 0.31, q.z + 0.045], 0.0115), color: col }); }
+      const C = new Pieza();
+      for (const s of [-1, 1]) {
+        C.esfera(0x0c0908, AC.plast, [0.186, 0.152, s * 0.043], [0.0085, 0.0095, 0.007]);
+        if (c.tiesas) { C.esfera(c.osc, pe, [0.098, 0.222, s * 0.038], [0.013, 0.052, 0.027], [s * 0.22, 0, 0.12], true); C.esfera(0x8a6650, pe, [0.108, 0.217, s * 0.04], [0.009, 0.038, 0.018], [s * 0.22, 0, 0.12]); }
+        else C.esfera(c.osc, pe, [0.115, 0.135, s * 0.065], [0.036, 0.055, 0.011], [s * -0.22, 0, -0.18], true);
+        C.capsula(0x2a1512, AC.cuero, [0.2, 0.083, s * 0.026], [0.265, 0.081, s * 0.016], 0.0035, 0.003, 5);      // la línea de la boca
+      }
+      // collar con su chapa
+      const eje = V3(0.6, 0.8, 0).normalize(), m = new THREE.Matrix4().compose(V3(0.03, 0.045, 0), new THREE.Quaternion().setFromUnitVectors(V3(0, 0, 1), eje), V3(1, 0.9, 2.4));
+      C.pon(new THREE.TorusGeometry(c.tiesas ? 0.087 : 0.071, 0.005, 6, 26), m, 0xa3231f, AC.cuero); C.tubo(0xc9ccd1, AC.metal, [0.09, -0.028, -0.002], [0.09, -0.028, 0.002], 0.014, 12);
+      l.push({ hecha: C.cierra(), m: R[1], pesos: 1 });
+      return l;
+    });
+    const T = new Pieza(), n = c.tiesas ? [[0, 0], [-0.07, -0.07], [-0.11, -0.17], [-0.14, -0.25]] : [[0, 0], [-0.1, 0], [-0.19, 0.045], [-0.27, 0.11]], r = c.tiesas ? [0.024, 0.032, 0.03, 0.01] : [0.024, 0.022, 0.017, 0.006];
+    for (let i = 0; i < 3; i++) T.capsula(c.tiesas ? c.osc : c.pelo, pe, [n[i][0], n[i][1], 0], [n[i + 1][0], n[i + 1][1], 0], r[i], r[i + 1], 9);
+    return { ...cuerpo, cola: T.cierra() };
+  });
+}
+function hazPerro(cual) {
+  const c = PERROS[cual], e = c.e, G = geosPerro(cual), grupo = new THREE.Group(), raiz = new THREE.Group(); grupo.scale.setScalar(e); grupo.add(raiz);
+  const q = { ...montaAnimal(G, 0xffffff, raiz, PERRO, hazPatas(PERRO, TROTE, 1, 0.9)), cabeceo: 0.045 }, cola = colaDe(raiz, G.cola, -0.335, 0.505); let fase = 0;
+  return { grupo, q, e, anda(mv) {
+    const zanc = clamp(0.46 + 0.2 * mv.v, 0.5, 2) * e, galopa = suave((mv.v - 3.4) / 1.6); fase += mv.ds / zanc * TAU;
+    andaCuatro(q, fase, suave(mv.v / 0.3), zanc / e, galopa); cola.rotation.y = 0.32 * Math.sin(fase * 0.5) * (1 - galopa); cola.rotation.z = -0.25 * galopa;
+  } };
+}
+function figPerro(color, op) {
+  const claves = Object.keys(PERROS), cual = PERROS[op.modelo] ? op.modelo : claves[turno('perro', 3)], P = hazPerro(cual), grupo = new THREE.Group(), paso = hazPaso(14); grupo.add(P.grupo); P.grupo.position.x = -0.05;
+  const ponRuedas = (avance = 0, direccion = 0, vel) => P.anda(paso(avance, vel)); ponRuedas(0, 0, 0);
+  return figura('perro', grupo, { ojo: ojoDe('perro', P.e), ponRuedas, modelo: 'Perro ' + PERROS[cual].nombre, clave: cual });
+}
+// Quien pasea al perro: la persona va detrás y el perro delante, a su derecha; la correa cuelga de la mano derecha al collar
+function figPeatonPerro(color, op) {
+  const a = aspectoDe('peaton_perro', op.modelo, 1), e = a.talla, grupo = new THREE.Group(), due = new THREE.Group(), p = creaPersona(a, color, undefined, undefined, undefined, { agarra: true }), paso = hazPaso(4), claves = Object.keys(PERROS), P = hazPerro(claves[turno('perroCorrea', 3)]);
+  due.position.set(-0.6, 0, -0.2); p.cuerpo.scale.setScalar(e); due.add(p.cuerpo); P.grupo.position.set(0.38, 0, 0.24); grupo.add(due, P.grupo);
+  const N = 14, L = 5, ix = [], g = new THREE.BufferGeometry(), pos = new Float32Array((N + 1) * L * 3), nor = new Float32Array((N + 1) * L * 3), col = new Float32Array((N + 1) * L * 3), fg = new Float32Array((N + 1) * L * 3), rojo = rgb(0xa3231f);
+  for (let i = 0; i <= N; i++) for (let j = 0; j < L; j++) { const k = (i * L + j) * 3; col.set(rojo, k); fg.set(AC.tela, k); if (i < N) { const b = (j + 1) % L, o = i * L; ix.push(o + j, o + L + j, o + b, o + b, o + L + j, o + L + b); } }
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('fig', new THREE.BufferAttribute(fg, 3)); g.setIndex(ix);
+  const correa = mallaFig(g, matFig(0xffffff), grupo); correa.name = 'correa'; correa.frustumCulled = false; correa.raycast = () => {}; correa.userData.sinAbollar = true;
+  const A = V3(0, 0, 0), B = V3(0, 0, 0), C = V3(0, 0, 0), T = V3(0, 0, 0), Q1 = V3(0, 0, 0), Q2 = V3(0, 0, 0), mano = V3(0.27, 1.0, 0.27);
+  function tiende() {
+    A.set(HUECO[0], HUECO[1], -HUECO[2]); let o = p.bD.mano; while (o && o !== grupo) { o.updateMatrix(); A.applyMatrix4(o.matrix); o = o.parent; }
+    B.set(0.03, 0.125, 0); o = P.q.cuello; while (o && o !== grupo) { o.updateMatrix(); B.applyMatrix4(o.matrix); o = o.parent; }
+    for (let i = 0; i <= N; i++) {
+      const t = i / N; C.lerpVectors(A, B, t); C.y -= 0.16 * 4 * t * (1 - t); T.subVectors(B, A); T.y -= 0.16 * 4 * (1 - 2 * t); T.normalize(); Q1.crossVectors(T, EJE_Z).normalize(); Q2.crossVectors(T, Q1);
+      for (let j = 0; j < L; j++) { const w = j / L * TAU, c = Math.cos(w), s = Math.sin(w), k = (i * L + j) * 3; for (const [u, d] of [[0, 'x'], [1, 'y'], [2, 'z']]) { const n = Q1[d] * c + Q2[d] * s; nor[k + u] = n; pos[k + u] = C[d] + n * 0.006; } }
+    }
+    g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true;
+  }
+  let fase = 0;
+  function ponRuedas(avance = 0, direccion = 0, vel) {
+    const m = paso(avance, vel), corre = suave((m.v / e - 1.9) / 0.9), zanc = clamp(0.66 + 0.5 * m.v / e, 0.72, 2.5) * e * a.zancada; fase += m.ds / zanc * TAU;
+    anda(p, fase, suave(m.v / 0.35), zanc / e, e, a.encorva, corre); P.anda(m);
+    const y = mano.y * e + 0.012 * Math.sin(2 * fase); alcanza(p.bD.brazo, p.bD.ante, HOM.brazo, HOM.ante, alCuerpo(p.cuerpo, _f5.set(mano.x, y, mano.z)).divideScalar(e), alCuerpo(p.cuerpo, V3(-0.6, -0.8, 0.35), true)); tiende();
+  }
+  ponRuedas(0, 0, 0);
+  return figura('peaton_perro', grupo, { ojo: ojoDe('peaton_perro', 1), ponRuedas, ponInterior: si => { p.cabeza.visible = !si; }, modelo: 'Peatón con perro (' + a.nombre + ')', clave: a.clave });
+}
+
+// Jabalí adulto: 80 cm a la cruz, el cuarto delantero mucho más fuerte que el trasero, cabeza en cuña y crin en el lomo
+const JABALI = { dx: 0.25, dz: 0.092, dla: 0.2, dlb: 0.21, tx: -0.35, tz: 0.09, tla: 0.215, tlb: 0.21, tr1: -0.3, tr2: 0.4, cuello: [0.34, 0.6] };
+function geosJabali() {
+  return fig('jabali', () => {
+    const pelo = 0x40372f, osc = 0x241f1c, gris = 0x7d7266, K = JABALI, pe = AC.pelo, patas = hazPatas(K, TROTE, 0.9, 0.8);
+    const cuerpo = cierraAnimal(K, patas, 0.5, R => {
+      const F = [cap([-0.32, 0.545, 0], [0.18, 0.56, 0], 0.155, 0.2, 0.08, [1, 1, 0.8]), eli([0.2, 0.575, 0], [0.21, 0.225, 0.16], 0.08), eli([-0.38, 0.53, 0], [0.15, 0.155, 0.125], 0.07), cap([0.3, 0.575, 0], [0.52, 0.53, 0], 0.18, 0.118, 0.08, [1, 1, 0.78]),
+        cap([0.5, 0.525, 0], [0.8, 0.385, 0], 0.112, 0.043, 0.05, [1, 1, 0.8]), eli([0.815, 0.38, 0], [0.018, 0.046, 0.042], 0.012), cap([0.55, 0.45, 0], [0.72, 0.36, 0], 0.07, 0.034, 0.04, [1, 1, 0.8])];
+      for (const s of [-1, 1]) F.push(eli([0.24, 0.5, s * 0.09], [0.11, 0.17, 0.06], 0.06, -0.2), eli([-0.35, 0.46, s * 0.075], [0.12, 0.15, 0.055], 0.06, 0.15), eli([0.61, 0.505, s * 0.055], [0.04, 0.016, 0.018], 0.02));
+      for (const q of patas) {
+        const { k, p } = puntosPata(q), z = q.z;
+        F.push(q.x > 0 ? cap([q.x, 0.4, z], [k[0], k[1], z], 0.07, 0.034, 0.05) : cap([q.x, 0.42, z], [k[0] + 0.01, k[1] + 0.02, z], 0.095, 0.032, 0.06, [1, 1, 0.75]));
+        F.push(cap([k[0], k[1], z], [p[0], 0.075, z], 0.03, 0.021, 0.02), eli([p[0] + 0.006, 0.06, z], [0.027, 0.026, 0.025], 0.015));
+      }
+      const f = campo(F, (d, x, y, z) => d - 0.007 * Math.sin(x * 60 + Math.sin(y * 34) * 1.6) * Math.sin(y * 21 + z * 50) * entre(0.62, 0.45, x) * entre(0.3, 0.45, y));
+      const col = (x, y, z) => {
+        const v = 0.85 + 0.2 * Math.sin(x * 70 + y * 25) * Math.sin(y * 47 + z * 60), pata = entre(0.36, 0.26, y), car = entre(0.5, 0.6, x) * entre(0.72, 0.62, x) * entre(0.52, 0.46, y), hoc = entre(0.785, 0.8, x), lomo = entre(0.66, 0.76, y) * entre(0.4, 0.3, x);
+        let c = mezclaRgb(pelo, osc, Math.min(1, pata + lomo * 0.6)); c = c.map((a, i) => a + (rgb(gris)[i] - a) * car * 0.55); if (hoc > 0.5) return [0x3a2c29, AC.piel]; return [c.map(a => a * v), pe];
+      };
+      const l = [{ geo: piel(f, [-0.57, 0.3, -0.23, 0.56, 0.86, 0.23], 0.031), color: col }, { geo: piel(f, [0.54, 0.28, -0.14, 0.87, 0.68, 0.14], 0.0165), color: col }];
+      for (const q of patas) { const { k, p } = puntosPata(q), x0 = Math.min(k[0], p[0]) - 0.06; l.push({ geo: piel(f, [x0, 0.02, q.z - 0.06, x0 + 0.2, 0.33, q.z + 0.06], 0.0165), color: col }); }
+      const C = new Pieza(), y = (a, b, c) => [a - K.cuello[0], b - K.cuello[1], c];
+      for (const s of [-1, 1]) {
+        C.esfera(osc, pe, y(0.49, 0.68, s * 0.085), [0.02, 0.054, 0.027], [s * 0.35, 0, 0.45], true); C.esfera(0x5a4a42, pe, y(0.503, 0.678, s * 0.088), [0.013, 0.038, 0.017], [s * 0.35, 0, 0.45]);
+        C.esfera(0x0a0807, AC.plast, y(0.625, 0.5, s * 0.075), [0.009, 0.0085, 0.007]); C.esfera(0x0d0908, AC.mate, y(0.831, 0.385, s * 0.017), [0.005, 0.011, 0.009]);
+        C.capsula(0xd8cfb6, AC.hueso, y(0.735, 0.375, s * 0.04), y(0.745, 0.41, s * 0.063), 0.0085, 0.0065, 7); C.capsula(0xd8cfb6, AC.hueso, y(0.745, 0.41, s * 0.063), y(0.728, 0.45, s * 0.066), 0.0065, 0.002, 7);      // colmillos
+      }
+      l.push({ hecha: C.cierra(), m: R[1], pesos: 1 });
+      const M = new Pieza(); for (let i = 0; i < 110; i++) { const t = i / 109, x = 0.46 - t * 0.72, r = Math.sin(i * 12.9) * 0.5, y0 = x > 0.2 ? 0.79 - (x - 0.2) * 0.36 : 0.79 - (0.2 - x) * 0.2, h = (0.04 + 0.018 * Math.sin(i * 7.7)) * Math.sin(Math.PI * Math.min(1, t * 0.8 + 0.18)); mechon(M, [V3(x, y0 - 0.02, r * 0.05), V3(x - 0.035, y0 + h * 0.7, r * 0.07), V3(x - 0.1, y0 + h, r * 0.1)], 0.026, V3(0, 0, r < 0 ? -1 : 1), osc, pe, 3); }
+      l.push({ hecha: M.cierra() });
+      patas.forEach((q, i) => { const { p } = puntosPata(q), H = new Pieza(); for (const s of [-1, 1]) { H.esfera(0x15110f, AC.hueso, [p[0] + 0.016, 0.022, q.z + s * 0.013], [0.032, 0.024, 0.0125]); H.esfera(0x15110f, AC.hueso, [p[0] - 0.022, 0.05, q.z + s * 0.017], [0.01, 0.014, 0.008]); } l.push({ hecha: H.cierra(), pesos: 3 + i * 2 }); });
+      return l;
+    });
+    const T = new Pieza(); T.capsula(pelo, pe, [0, 0, 0], [-0.04, -0.13, 0], 0.014, 0.008, 7); T.esfera(osc, pe, [-0.045, -0.17, 0], [0.016, 0.05, 0.016]);
+    return { ...cuerpo, cola: T.cierra() };
+  });
+}
+function figJabali(color, op) {
+  const e = [1, 0.9, 1.05][turno('jabali', 3)], G = geosJabali(), grupo = new THREE.Group(), esc = new THREE.Group(), raiz = new THREE.Group(), paso = hazPaso(14); esc.scale.setScalar(e); esc.position.x = -0.13; grupo.add(esc); esc.add(raiz);
+  const q = { ...montaAnimal(G, color, raiz, JABALI, hazPatas(JABALI, TROTE, 0.9, 0.8)), cabeceo: 0.035 }, cola = colaDe(raiz, G.cola, -0.51, 0.6); let fase = 0;
+  function ponRuedas(avance = 0, direccion = 0, vel) { const mv = paso(avance, vel), zanc = clamp(0.5 + 0.18 * mv.v, 0.55, 2.1) * e, g = suave((mv.v - 4) / 2); fase += mv.ds / zanc * TAU; andaCuatro(q, fase, suave(mv.v / 0.35), zanc / e, g); cola.rotation.x = 0.3 * Math.sin(fase); cola.rotation.z = -0.8 * g; }
+  ponRuedas(0, 0, 0);
+  return figura('jabali', grupo, { ojo: ojoDe('jabali', e), ponRuedas, modelo: 'Jabalí', clave: 'jabali' });
+}
+
+// Vaca: 1,40 m a la cruz, con sus crotales amarillos en las orejas
+const VACA = { dx: 0.52, dz: 0.16, dla: 0.38, dlb: 0.42, tx: -0.64, tz: 0.17, tla: 0.43, tlb: 0.44, tr1: -0.28, tr2: 0.36, cuello: [0.68, 1.16] };
+const VACAS = { retinta: { nombre: 'retinta', pelo: 0x54291a, osc: 0x371a10, hoc: 0x8a6350, cuernos: true }, frisona: { nombre: 'frisona', pelo: 0xc9c4ba, osc: 0x1a1817, hoc: 0x4a3f3c }, rubia: { nombre: 'rubia', pelo: 0xa8733f, osc: 0x8a5a2e, hoc: 0xb98c78, cuernos: true } };
+function geosVaca(cual) {
+  return fig('vaca:' + cual, () => {
+    const c = VACAS[cual], K = VACA, pe = AC.pelo, patas = hazPatas(K, PASO4, 1, 0.85), fri = cual === 'frisona';
+    const cuerpo = cierraAnimal(K, patas, 1, R => {
+      const F = [cap([-0.55, 1.03, 0], [0.38, 1.02, 0], 0.28, 0.31, 0.1, [1, 1, 0.92]), eli([-0.06, 0.93, 0], [0.55, 0.27, 0.31], 0.12), eli([0.48, 1.13, 0], [0.27, 0.26, 0.17], 0.12), eli([-0.7, 1.12, 0], [0.24, 0.22, 0.22], 0.1), eli([0.62, 0.93, 0], [0.2, 0.25, 0.165], 0.1),
+        cap([0.62, 1.12, 0], [1.02, 1.3, 0], 0.22, 0.13, 0.1, [1, 1, 0.56]), cap([0.68, 0.86, 0], [0.98, 1.12, 0], 0.065, 0.05, 0.1, [1, 1, 0.5]),
+        cap([1.06, 1.33, 0], [1.29, 1.08, 0], 0.115, 0.078, 0.05, [1, 1, 0.84]), eli([1.315, 1.055, 0], [0.068, 0.066, 0.078], 0.04), eli([1.04, 1.41, 0], [0.06, 0.05, 0.075], 0.04), cap([1.06, 1.22, 0], [1.24, 1.03, 0], 0.075, 0.05, 0.05, [1, 1, 0.75]), cap([-0.88, 1.2, 0], [-0.8, 1.29, 0], 0.05, 0.05, 0.06)];
+      for (const s of [-1, 1]) F.push(eli([-0.52, 1.25, s * 0.19], [0.08, 0.055, 0.06], 0.08), eli([-0.86, 1.18, s * 0.09], [0.05, 0.05, 0.04], 0.05), eli([0.5, 1.0, s * 0.14], [0.17, 0.26, 0.09], 0.1, -0.25), eli([-0.68, 0.98, s * 0.16], [0.2, 0.27, 0.095], 0.1, 0.1), eli([1.13, 1.345, s * 0.072], [0.045, 0.026, 0.024], 0.03));
+      if (cual !== 'toro') { F.push(eli([-0.44, 0.71, 0], [0.17, 0.115, 0.135], 0.07)); for (const s of [-1, 1]) for (const x of [-0.5, -0.38]) F.push(cap([x, 0.64, s * 0.06], [x, 0.575, s * 0.065], 0.02, 0.014, 0.02)); }
+      for (const q of patas) {
+        const { k, p } = puntosPata(q), z = q.z;
+        if (q.x > 0) F.push(cap([q.x, 0.86, z], [k[0], k[1] + 0.03, z], 0.115, 0.052, 0.08), eli([k[0] + 0.006, k[1], z], [0.055, 0.07, 0.05], 0.03));
+        else F.push(cap([q.x + 0.02, 0.92, z], [k[0] + 0.015, k[1] + 0.06, z], 0.17, 0.05, 0.1, [1, 1, 0.65]), cap([k[0] - 0.045, k[1] + 0.07, z], [k[0] + 0.005, k[1] - 0.04, z], 0.03, 0.045, 0.04));
+        F.push(cap([k[0], k[1], z], [p[0], 0.15, z], 0.04, 0.034, 0.03), eli([p[0], 0.145, z], [0.046, 0.046, 0.043], 0.025), cap([p[0], 0.14, z], [p[0] + 0.03, 0.07, z], 0.036, 0.043, 0.02));
+      }
+      const f = campo(F), col = (x, y, z) => {
+        const ubre = entre(-0.68, -0.6, x) * entre(-0.2, -0.27, x) * entre(0.74, 0.69, y) * entre(0.19, 0.15, Math.abs(z)), hoc = entre(1.31, 1.345, x) * entre(1.16, 1.12, y); if (hoc > 0.5) return [c.hoc, AC.piel]; if (ubre > 0.5) return [0xb98a78, AC.piel];
+        if (fri) { const cara = x > 1.02 ? (Math.abs(z) < 0.035 + 0.05 * entre(1.25, 1.1, y) ? -1 : 1) : 0, m = cara || mancha3(x + 0.3, y, z * 0.9, 4.1, 1.3) + 0.12; const n = Math.min(m, (y - 0.5) * 6, y < 0.78 ? m - 0.5 : 9); return [mezclaRgb(c.pelo, c.osc, entre(-0.05, 0.09, n + 0.05 * Math.sin(x * 61 + y * 40) * Math.sin(z * 55 + y * 31))), pe]; }
+        return [mezclaRgb(c.pelo, c.osc, Math.min(1, entre(0.6, 0.35, y) * 0.6 + entre(0.55, 1, x) * 0.5)).map(v => v * (0.95 + 0.06 * Math.sin(x * 23 + y * 17) * Math.sin(z * 19 + y * 13))), pe];
+      };
+      const l = [{ geo: piel(f, [-1.0, 0.52, -0.42, 1.0, 1.52, 0.42], 0.05), color: col }, { geo: piel(f, [0.95, 0.94, -0.16, 1.42, 1.5, 0.16], 0.026), color: col }];
+      for (const q of patas) { const { k, p } = puntosPata(q), x0 = Math.min(k[0], p[0]) - 0.11; l.push({ geo: piel(f, [x0, 0.04, q.z - 0.09, x0 + 0.32, 0.57, q.z + 0.09], 0.028), color: col }); }
+      const C = new Pieza(), y = (a, b, z) => [a - K.cuello[0], b - K.cuello[1], z], or = fri ? c.osc : c.pelo;
+      for (const s of [-1, 1]) {
+        C.esfera(or, pe, y(1.03, 1.345, s * 0.175), [0.022, 0.05, 0.1], [s * 0.25, s * 0.2, 0], true); C.esfera(0xb98a78, AC.piel, y(1.045, 1.342, s * 0.18), [0.014, 0.034, 0.075], [s * 0.25, s * 0.2, 0]);
+        C.caja(0xe0b21a, AC.plast, y(1.055, 1.31, s * 0.19), [0.006, 0.06, 0.05], 0.004); C.esfera(0x0b0908, AC.plast, y(1.15, 1.315, s * 0.093), [0.02, 0.017, 0.011]); C.esfera(0x120c0a, AC.mate, y(1.372, 1.075, s * 0.036), [0.012, 0.014, 0.014]);
+        if (c.cuernos) { const n = [[1.02, 1.42, 0.06], [1.02, 1.46, 0.16], [1.07, 1.52, 0.235], [1.13, 1.61, 0.24]]; for (let i = 0; i < 3; i++) C.capsula(i < 2 ? 0xc9bb98 : 0x4a4034, AC.hueso, y(n[i][0], n[i][1], s * n[i][2]), y(n[i + 1][0], n[i + 1][1], s * n[i + 1][2]), 0.028 - i * 0.007, 0.021 - i * 0.008, 9); }
+      }
+      C.capsula(0x2a1a16, AC.cuero, y(1.36, 1.02, 0.03), y(1.25, 1.03, 0.07), 0.005, 0.004, 5); C.capsula(0x2a1a16, AC.cuero, y(1.36, 1.02, -0.03), y(1.25, 1.03, -0.07), 0.005, 0.004, 5);
+      l.push({ hecha: C.cierra(), m: R[1], pesos: 1 });
+      patas.forEach((q, i) => { const { p } = puntosPata(q), H = new Pieza(); for (const s of [-1, 1]) H.esfera(0x1d1814, AC.hueso, [p[0] + 0.04, 0.043, q.z + s * 0.026], [0.062, 0.048, 0.027], null, true); l.push({ hecha: H.cierra(), pesos: 3 + i * 2 }); });
+      return l;
+    });
+    const T = new Pieza(), pc = fri ? c.osc : c.pelo; T.capsula(pc, pe, [0, 0, 0], [-0.045, -0.12, 0], 0.036, 0.024, 9); T.capsula(pc, pe, [-0.045, -0.12, 0], [-0.03, -0.62, 0], 0.024, 0.013, 9);
+    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, u = Math.cos(a), w = Math.sin(a); mechon(T, [V3(-0.03, -0.58, 0), V3(-0.03 + u * 0.028, -0.68, w * 0.028), V3(-0.03 + u * 0.014, -0.84 - 0.03 * Math.sin(i * 5), w * 0.014)], 0.026, V3(u, 0, w), fri ? c.pelo : c.osc, pe, 4); }
+    return { ...cuerpo, cola: T.cierra() };
+  });
+}
+function figVaca(color, op) {
+  const claves = Object.keys(VACAS), n = turno('vaca', 6), cual = VACAS[op.modelo] ? op.modelo : claves[n % 3], e = [1, 0.96, 1.02, 0.94, 1.03, 0.98][n], G = geosVaca(cual), grupo = new THREE.Group(), esc = new THREE.Group(), raiz = new THREE.Group(), paso = hazPaso(7);
+  esc.scale.setScalar(e); esc.position.x = -0.22; grupo.add(esc); esc.add(raiz);
+  const q = { ...montaAnimal(G, color, raiz, VACA, hazPatas(VACA, PASO4, 1, 0.85)), cabeceo: 0.04 }, cola = colaDe(raiz, G.cola, -0.9, 1.25); let fase = n * 1.3;
+  function ponRuedas(avance = 0, direccion = 0, vel) { const mv = paso(avance, vel), zanc = clamp(0.95 + 0.42 * mv.v, 1, 2.8) * e; fase += mv.ds / zanc * TAU; andaCuatro(q, fase, suave(mv.v / 0.35), zanc / e); cola.rotation.x = 0.16 * Math.sin(fase * 0.5 + 1); }
+  ponRuedas(0, 0, 0);
+  return figura('vaca', grupo, { ojo: ojoDe('vaca', e), ponRuedas, modelo: 'Vaca ' + VACAS[cual].nombre, clave: cual });
+}
+
+// ---------- Persona en silla de ruedas ----------
+// Silla manual de las que mueve quien va sentado. Las manos cogen el aro y van con él mientras empujan; luego vuelven atrás por el aire.
+const SILLA = { R: 0.305, aro: 0.27, xr: -0.06, z: 0.285, r: 0.07, xd: 0.36, zd: 0.21, cadera: [-0.06, 0.565] };
+const geosSilla = () => fig('silla', () => {
+  const S = SILLA, N = 0x1b1c1f, c = 0x8f1f26, P = new Pieza(), me = AC.laca;
+  P.caja(N, AC.tela, [0.09, 0.475, 0], [0.42, 0.05, 0.4], 0.022, [0, 0, 0.05], 5); P.caja(N, AC.tela, [-0.185, 0.7, 0], [0.035, 0.36, 0.38], 0.015, [0, 0, 0.12], 5);
+  for (const s of [-1, 1]) {
+    const z = s * 0.2, t = (a, b, r = 0.0125) => P.capsula(c, me, [a[0], a[1], z], [b[0], b[1], z], r, r, 9);
+    t([-0.15, 0.44], [0.31, 0.46]); t([0.31, 0.46], [0.42, 0.16]); t([-0.15, 0.44], [-0.21, 0.92]); t([-0.13, 0.27], [0.33, 0.25]); t([-0.13, 0.27], [-0.15, 0.44]); t([0.33, 0.25], [0.3, 0.46]);
+    P.capsula(N, AC.goma, [-0.212, 0.925, z], [-0.3, 0.935, z], 0.016, 0.016, 9);      // empuñadura
+    P.caja(0x26282c, AC.plast, [0.02, 0.585, s * 0.222], [0.3, 0.15, 0.008], 0.004); P.tubo(0x9a9da2, AC.metal, [S.xr, S.R, s * 0.18], [S.xr, S.R, s * 0.3], 0.014, 10);
+    P.capsula(0x9a9da2, AC.metal, [S.xd - 0.03, 0.25, s * S.zd], [S.xd - 0.03, 0.16, s * S.zd], 0.014, 0.014, 8);
+    P.caja(0x33363b, AC.plast, [0.47, 0.125, s * 0.1], [0.17, 0.014, 0.14], 0.006, [0, 0, 0.12]);
+  }
+  P.tubo(c, me, [S.xr, S.R, -0.2], [S.xr, S.R, 0.2], 0.013, 10); P.tubo(c, me, [0.42, 0.16, -0.2], [0.42, 0.16, 0.2], 0.011, 8);
+  const D = new Pieza(); D.hecha(geoRuedaFina(S.R, 0.013, 18)); D.toro(0xc9ccd1, AC.metal, [0, 0, 0.03], S.aro, 0.0085, null, 8, 34); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, q = [Math.cos(a) * S.aro, Math.sin(a) * S.aro]; D.tubo(0x9a9da2, AC.metal, [q[0], q[1], 0], [q[0], q[1], 0.03], 0.004, 5); }
+  const F = new Pieza(); F.torno(0x17181a, AC.goma, [[0.04, -0.013], [S.r * 0.93, -0.014], [S.r, -0.008], [S.r, 0.008], [S.r * 0.93, 0.014], [0.04, 0.013]], new THREE.Matrix4().makeRotationX(Math.PI / 2), 22); F.tubo(0x9a9da2, AC.plast, [0, 0, -0.011], [0, 0, 0.011], 0.045, 16); F.caja(N, AC.plast, [0.022, 0, 0], [0.02, 0.02, 0.026], 0.004);
+  const H = new Pieza(); for (const s of [-1, 1]) H.capsula(0x2a2c30, AC.metal, [-0.03, 0, s * 0.02], [0, 0.09, s * 0.02], 0.007, 0.008, 6); H.capsula(0x2a2c30, AC.metal, [0, 0.09, -0.02], [0, 0.09, 0.02], 0.009, 0.009, 6);
+  return { cuadro: P.cierra(), rueda: D.cierra(), loca: F.cierra(), horquilla: H.cierra() };
+});
+function figSilla(color, op) {
+  const S = SILLA, a = aspectoDe('silla_ruedas', op.modelo, 3), G = geosSilla(), m = matFig(color), grupo = new THREE.Group(), paso = hazPaso(3), rued = [], locas = [];
+  mallaFig(G.cuadro, m, grupo);
+  for (const s of [-1, 1]) {
+    const r = new THREE.Group(); r.position.set(S.xr, S.R, s * S.z); r.rotation.x = -s * 0.035; if (s < 0) r.scale.z = -1; grupo.add(r); rued.push(mallaFig(G.rueda, m, r));
+    const h = new THREE.Group(); h.position.set(S.xd - 0.03, 0, s * S.zd); grupo.add(h); mallaFig(G.horquilla, m, h, 0, S.r, 0); locas.push({ h, l: mallaFig(G.loca, m, h, -0.03, S.r, 0) });
+  }
+  const p = creaPersona(a, color, undefined, undefined, undefined, { agarra: true }); p.cuerpo.position.set(S.cadera[0], S.cadera[1], 0); grupo.add(p.cuerpo);
+  posa(p, 'pierna', s => [0.44, 0.215, s * 0.1], () => [0.5, 1, 0]);
+  let av = 0, viva = 0; const T0 = 1.95, ARCO = 1.15, CICLO = ARCO * S.R * 2.6;      // del aro (rad): por dónde lo coge, cuánto lo acompaña y cada cuántos metros empuja
+  function ponRuedas(avance = 0, direccion = 0, vel) {
+    const mv = paso(avance, vel); av += mv.ds; viva += (suave(mv.v / 0.25) - viva) * Math.min(1, mv.dt * 6);
+    for (const r of rued) r.rotation.z = -av / S.R; const d = clamp((direccion || 0) * 1.6, -0.9, 0.9); for (const q of locas) { q.h.rotation.y = d; q.l.rotation.z = -av / S.r; }
+    const u = ((av / CICLO) % 1 + 1) % 1, emp = ARCO * S.R / CICLO; let th, sube = 0, w = 0;
+    if (u < emp) { w = u / emp; th = T0 - ARCO * w; } else { w = (u - emp) / (1 - emp); th = T0 - ARCO + ARCO * suave(w); sube = 0.055 * Math.sin(Math.PI * w); w = 1 - suave(w); }
+    th = T0 - ARCO * 0.45 + (th - T0 + ARCO * 0.45) * viva; const r = S.aro + 0.062 + sube * viva, echa = 0.05 + 0.13 * w * viva;
+    p.cuerpo.rotation.z = -echa; p.cabeza.rotation.z = echa * 0.8;
+    posa(p, 'pierna', s => [0.44, 0.215, s * 0.1], () => [0.5, 1, 0]);
+    posa(p, 'brazo', s => [S.xr + Math.cos(th) * r, S.R + Math.sin(th) * r, s * (S.z + 0.035 + sube * 0.4)], s => [-1, 0.1, s * 0.75]);
+  }
+  ponRuedas(0, 0, 0);
+  return figura('silla_ruedas', grupo, { ojo: ojoDe('silla_ruedas'), ponRuedas, ponInterior: si => { p.cabeza.visible = !si; }, modelo: 'Persona en silla de ruedas (' + a.nombre + ')', clave: a.clave });
 }
 
 // ---------- Tractor ----------
@@ -3307,11 +3536,95 @@ function figPolicia(color, op) {
   return { ...base, tipo: 'policia', listo, ponLuces, modelo: 'Policía (' + base.modelo + ')' };
 }
 
+// ---------- Camión de bomberos (autobomba) ----------
+// Sale de la cabeza tractora: se le quitan los emblemas y lo de detrás de las ruedas, se le baja el techo alto de la cabina y se le pone encima
+// un cuerpo de armarios con persianas, escalera, luces azules y librea sin emblemas. XB: lo que va adelantada la cabina respecto al centro.
+const XB = 0.5, TECHO_B = 2.98, ROJO_BOMBEROS = 0xa80f0c;
+const bajaTecho = y => (y > TECHO_B ? TECHO_B + (y - TECHO_B) * 0.42 : y);
+function sinEmblemas(geo, metal) {
+  const P = geo.attributes.position, ix = geo.index, n = ix ? ix.count : P.count, l = [], g = new THREE.BufferGeometry();
+  for (let i = 0; i < n; i += 3) {
+    const v = [0, 1, 2].map(k => (ix ? ix.getX(i + k) : i + k)), x = (P.getX(v[0]) + P.getX(v[1]) + P.getX(v[2])) / 3, y = (P.getY(v[0]) + P.getY(v[1]) + P.getY(v[2])) / 3, z = Math.abs((P.getZ(v[0]) + P.getZ(v[1]) + P.getZ(v[2])) / 3);
+    if (x < -2.7) continue; if (metal && x > 2.8 && ((y > 1.49 && y < 1.71 && z < 0.28) || (y > 2.085 && y < 2.18 && z > 0.64 && z < 0.88))) continue; if (metal && ((x > 2.7 && y < 0.68 && z < 0.36) || (z > 0.95 && x < 0.9 && x > -2 && y > 0.4 && y < 1.1))) continue;
+    l.push(...v);
+  }
+  for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]);
+  const pos = P.clone(); for (let i = 0; i < pos.count; i++) pos.setY(i, bajaTecho(pos.getY(i))); g.setAttribute('position', pos); g.setIndex(l); g.computeBoundingBox(); g.computeBoundingSphere(); return g;
+}
+function pintaTraseraBomb(x, w, h) {      // franjas inclinadas amarillas y rojas, como las de la trasera de los vehículos de urgencia
+  x.fillStyle = '#a80f0c'; x.fillRect(0, 0, w, h); x.fillStyle = '#d9e021'; const p = w / 6;
+  for (const s of [-1, 1]) { x.save(); x.beginPath(); x.rect(s < 0 ? 0 : w / 2, 0, w / 2, h); x.clip(); for (let i = -8; i < 10; i++) { const a = w / 2 + s * i * p; x.beginPath(); x.moveTo(a, h); x.lineTo(a + s * p / 2, h); x.lineTo(a + s * (p / 2 - h), 0); x.lineTo(a - s * h, 0); x.fill(); } x.restore(); }
+}
+const pintaTexto = (t, fondo) => (x, w, h) => { if (fondo) { x.fillStyle = fondo; x.fillRect(0, 0, w, h); } x.fillStyle = '#f4f4f2'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 ' + Math.round(h * 0.74) + 'px' + LETRA; x.fillText(t, w / 2, h * 0.54, w * 0.96); };
+const pintaBanda = (x, w, h) => { x.fillStyle = '#f0f0ec'; x.fillRect(0, 0, w, h); x.fillStyle = '#d9e021'; x.fillRect(0, h * 0.3, w, h * 0.7); };
+const geosBomberos = () => fig('bomberos', () => {
+  const P = new Pieza(), Q = 0xffffff, LT = AC.lacaT, N = 0x17181b, AL = 0xa9adb2, x0 = -3.36, x1 = 0.74, W = 1.2;
+  P.caja(Q, LT, [(x0 + x1) / 2, 2.13, 0], [x1 - x0, 2.12, W * 2], 0.05, null, 5);                                       // cuerpo, sobre las ruedas
+  P.caja(Q, LT, [-2.87, 0.83, 0], [0.98, 0.62, W * 2], 0.04, null, 5); P.caja(N, AC.plast, [-3.36, 0.62, 0], [0.12, 0.16, W * 2 - 0.04], 0.04, null, 5);      // armario de detrás de las ruedas y paragolpes
+  P.caja(0x1f2023, AC.hierro, [-1.3, 0.93, 0], [4, 0.22, 0.8], 0.02);
+  const persiana = (a, b, y0, y1, z, s) => {
+    P.caja(0x2a2c30, AC.goma, [(a + b) / 2, (y0 + y1) / 2, z], [b - a, y1 - y0, 0.02], 0.004, null, 1); P.caja(AL, AC.metal, [(a + b) / 2, (y0 + y1) / 2, z + s * 0.006], [b - a - 0.05, y1 - y0 - 0.05, 0.02], 0.004, null, 1);
+    for (let y = y0 + 0.09; y < y1 - 0.05; y += 0.085) P.caja(0x777b81, AC.metal, [(a + b) / 2, y, z + s * 0.0165], [b - a - 0.05, 0.012, 0.004], 0.001, null, 1);
+    P.tubo(0xd2d5d9, AC.metal, [a + 0.12, y0 + 0.1, z + s * 0.045], [b - 0.12, y0 + 0.1, z + s * 0.045], 0.013, 8);
+  };
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 3; i++) persiana(0.66 - (i + 1) * 1.33, 0.6 - i * 1.33, 1.4, 2.68, s * W, s);
+    persiana(-3.28, -2.46, 0.6, 1.06, s * W, s);
+    P.caja(N, AC.goma, [-1.74, 1.09, s * (W - 0.01)], [1.36, 0.05, 0.06], 0.02);                                         // vierteaguas de la rueda
+    P.capsula(0xc4c8cc, AC.metal, [0.62, 3.29, s * 1.1], [-3.24, 3.29, s * 1.1], 0.02, 0.02, 8); for (let i = 0; i < 6; i++) P.tubo(0xc4c8cc, AC.metal, [0.6 - i * 0.765, 3.17, s * 1.1], [0.6 - i * 0.765, 3.29, s * 1.1], 0.014, 6);
+    P.caja(0xf0f0ea, AC.plast, [-1.3, 3.05, s * (W + 0.004)], [1.4, 0.05, 0.03], 0.01);                                 // luz de trabajo
+  }
+  // techo: escalera, tubos de aspiración y arcón
+  for (const z of [0.42, 0.86]) P.caja(AL, AC.metal, [-1.35, 3.4, z], [4.1, 0.07, 0.035], 0.008); for (let i = 0; i < 14; i++) P.tubo(AL, AC.metal, [0.55 - i * 0.29, 3.4, 0.42], [0.55 - i * 0.29, 3.4, 0.86], 0.015, 7);
+  for (const x of [0.3, -1.3, -2.9]) P.caja(N, AC.plast, [x, 3.28, 0.64], [0.06, 0.18, 0.5], 0.01);
+  for (const [y, z] of [[3.27, -0.35], [3.27, -0.5]]) { P.capsula(0x1c1d1f, AC.goma, [0.3, y, z], [-2.6, y, z], 0.065, 0.065, 12); P.tubo(0xb58a3a, AC.metal, [0.3, y, z], [0.42, y, z], 0.075, 12); P.tubo(0xb58a3a, AC.metal, [-2.6, y, z], [-2.72, y, z], 0.075, 12); }
+  P.caja(AL, AC.metal, [-0.6, 3.29, -0.84], [1.7, 0.22, 0.38], 0.02);
+  // trasera: persiana de la bomba, tiradores y peldaños
+  P.caja(0x2a2c30, AC.goma, [x0, 2.0, 0], [0.02, 1.3, 1.36], 0.004, null, 1); P.caja(AL, AC.metal, [x0 - 0.006, 2.0, 0], [0.02, 1.25, 1.3], 0.004, null, 1); for (let y = 1.46; y < 2.6; y += 0.085) P.caja(0x777b81, AC.metal, [x0 - 0.0165, y, 0], [0.004, 0.012, 1.3], 0.001, null, 1);
+  P.tubo(0xd2d5d9, AC.metal, [x0 - 0.045, 1.5, -0.45], [x0 - 0.045, 1.5, 0.45], 0.013, 8);
+  for (let i = 0; i < 6; i++) P.tubo(0xc4c8cc, AC.metal, [x0 - 0.06, 1.35 + i * 0.32, -1.08], [x0 - 0.06, 1.35 + i * 0.32, -0.8], 0.014, 7); for (const z of [-1.08, -0.8]) P.capsula(0xc4c8cc, AC.metal, [x0 - 0.06, 1.25, z], [x0 - 0.06, 3.24, z], 0.016, 0.016, 8);
+  for (const s of [-1, 1]) { P.caja(N, AC.plast, [x0 - 0.005, 0.95, s * 0.95], [0.03, 0.14, 0.44], 0.01); P.caja(0x1b1c1f, AC.plast, [x0 + 0.12, 3.21, s * 0.98], [0.2, 0.05, 0.2], 0.01); }
+  P.caja(0xf0f0ea, AC.plast, [x0 - 0.006, 0.78, 0], [0.012, 0.11, 0.52], 0.003);      // sitio de la matrícula, sin número
+  return P.cierra();
+});
+function figBomberos(color, op) {
+  unidades();
+  const clave = op.maqueta ? null : 'man_tgx', base = creaVehiculo('camion', ROJO_BOMBEROS, clave ? { modelo: clave, sinNiveles: true } : { maqueta: true, sinNiveles: true }), g = base.grupo, grupo = new THREE.Group(), cab = new THREE.Group();
+  g.position.x = XB; g.name = 'cabeza'; grupo.add(g); const cuerpo = mallaFig(geosBomberos(), matFig(ROJO_BOMBEROS), grupo); cuerpo.name = 'cuerpo'; quieta(cuerpo);
+  const rot = (k, w, h, pinta, ...r) => { const o = planoRotulo(matRotulo('bomb' + k, w, h, pinta), ...r); grupo.add(o); return o; };
+  for (const s of [-1, 1]) { rot('Lado', 1024, 128, pintaTexto('BOMBEROS'), 2.2, 0.275, -1.35, 2.86, s * 1.204, s > 0 ? 0 : Math.PI); rot('Banda', 64, 64, pintaBanda, 4.06, 0.14, -1.31, 1.325, s * 1.204, s > 0 ? 0 : Math.PI); }
+  rot('Tras', 1024, 256, pintaTraseraBomb, 2.3, 0.3, -3.366, 1.18, 0, -Math.PI / 2); rot('TrasTxt', 512, 96, pintaTexto('BOMBEROS'), 1.4, 0.26, -3.366, 2.87, 0, -Math.PI / 2);
+  cab.position.set(XB + 1.75, 3.4, 0); grupo.add(cab);
+  mallaFig(fig('puenteBomb', () => { const P = new Pieza(); P.caja(0x1b1c1f, AC.plast, [0, 0.035, 0], [0.34, 0.05, 1.7], 0.022, null, 5); P.caja(0xe6e7e4, AC.plast, [0, 0.095, 0], [0.29, 0.085, 0.3], 0.03, null, 5); for (const s of [-1, 1]) P.caja(0x1b1c1f, AC.plast, [0, -0.03, s * 0.6], [0.16, 0.12, 0.06], 0.02); return P.cierra(); }), matFig(0xffffff), cab);
+  const az = hazAzules(cab, grupo, [{ c: [0, 0.1, -0.5], t: [0.3, 0.1, 0.68], lado: -1 }, { c: [0, 0.1, 0.5], t: [0.3, 0.1, 0.68], lado: 1 },
+    { c: [-3.24, 3.28, -0.98], t: [0.17, 0.12, 0.17], lado: 1, tam: 1.2, en: grupo }, { c: [-3.24, 3.28, 0.98], t: [0.17, 0.12, 0.17], lado: -1, tam: 1.2, en: grupo },
+    { c: [XB + 2.865, 1.6, -0.4], t: [0.03, 0.06, 0.16], lado: 1, tam: 0.8, en: grupo }, { c: [XB + 2.865, 1.6, 0.4], t: [0.03, 0.06, 0.16], lado: -1, tam: 0.8, en: grupo }], 3.4, op.emergenciaAzul !== false);
+  const L = hazLuces(), tr = (k, tl, z, w, tam) => { for (const s of [-1, 1]) L.lente(grupo, typeof k === 'string' ? k : k[s < 0 ? 0 : 1], tl, [-3.385, 0.95, s * z], [0.012, 0.045, w], tam, [-1, 0, 0]); };
+  tr('pos', 'roja', 1.09, 0.05, 0.4); tr('freno', 'freno', 0.98, 0.05, 0.7); tr(['intIzq', 'intDer'], 'ambar', 0.87, 0.05, 0.5); tr('atras', 'atras', 0.78, 0.03, 0.4);
+  const listo = base.listo.then(ok => (!ok || !clave ? false : pidePlantilla(clave).then(pl => {
+    const real = g.children.find(o => o.name === 'modelo:' + clave), G = pl.bomberos || (pl.bomberos = new Map()); if (!real) return false;
+    const metal = new Set(pl.cubos.filter(c => c.tipo === 'metal').map(c => c.geo));
+    const pasa = o => { if (/^rueda|^conductor/.test(o.name)) return; if (o.isMesh && o.geometry.boundingBox !== undefined && !o.position.lengthSq()) { let n = G.get(o.geometry); if (!n) G.set(o.geometry, n = sinEmblemas(o.geometry, metal.has(o.geometry))); o.geometry = n; } if (o.isSprite && o.position.y > TECHO_B) { o.position.y = bajaTecho(o.position.y); o.updateMatrix(); } o.children.forEach(pasa); }; pasa(real);
+    if (!pl.bomb) {
+      const todo = sopa(pl.cubos), piel = sopa(pl.cubos.filter(c => c.tipo === 'pintura')), sz = hazSonda(piel, 2), y = Math.max(...[-0.6, 0, 0.6].map(z => alturaEn(todo, 1.75, z) ?? 0)), v = [];
+      for (const s of [-1, 1]) for (const [k, u0, u1, v0, v1] of [['Puerta', 1.36, 2.3, 1.82, 2.02], ['Banda', 0.32, 2.48, 1.3, 1.44]]) v.push([k, geoVinilo((x, yy) => { const z = sz(x, yy, s); return z != null && z * s > 1.0 ? z : null; }, 2, s, u0, u1, v0, v1, 30, 5)]);
+      pl.bomb = { y: bajaTecho(y || pl.alto), v };
+    }
+    for (const [k, geo] of pl.bomb.v) { const r = sinRayo(new THREE.Mesh(geo, matRotulo('bomb' + k, k === 'Banda' ? 64 : 512, k === 'Banda' ? 64 : 96, k === 'Banda' ? pintaBanda : pintaTexto('BOMBEROS')))); r.renderOrder = 1; r.name = 'rotulo'; Object.assign(r.userData, grupo.userData); real.add(quieta(r)); }
+    cab.position.y = pl.bomb.y + 0.05; az.sube(pl.bomb.y); return true;
+  })));
+  function ponLuces(e = {}) { base.ponLuces(e); L.enciende('pos', hayAlumbrado(e)); for (const k of ['freno', 'intIzq', 'intDer', 'atras']) L.enciende(k, !!e[k]); if (e.emergenciaAzul !== undefined) az.pon(e.emergenciaAzul); az.anima(); }
+  const f = figura('bomberos', grupo, { ojo: base.ojo.clone().add(V3(XB, 0, 0)), espejos: base.espejos, ponRuedas: base.ponRuedas, ponLuces, listo, ponInterior: base.ponInterior, modelo: 'Camión de bomberos', clave: 'bomberos' });
+  f.ponConductor = base.ponConductor; f.lejosConductor = base.lejosConductor; return f;
+}
+
 const FIGURAS = { peaton: figPeaton, ciclista: figCiclista, moto: figMoto, patinete: figPatinete, jinete: figJinete, tractor: figTractor,
-  ambulancia: figAmbulancia, policia: figPolicia, oveja: figOveja, ciervo: figCiervo };
+  ambulancia: figAmbulancia, policia: figPolicia, oveja: figOveja, ciervo: figCiervo,
+  perro: figPerro, peaton_perro: figPeatonPerro, jabali: figJabali, vaca: figVaca, silla_ruedas: figSilla, bomberos: figBomberos };
 // Variantes que se pueden pedir con op.modelo en cada figura (la policía, además, cualquier turismo de MODELOS)
 export const VARIANTES = { peaton: Object.keys(ASPECTOS), ciclista: Object.keys(ASPECTOS), patinete: Object.keys(ASPECTOS), moto: Object.keys(ASPECTOS), jinete: Object.keys(CAPAS),
-  ciervo: ['macho', 'cierva'], oveja: ['blanca', 'negra'], ambulancia: ['blanca', 'amarilla'], tractor: [], policia: [] };
+  ciervo: ['macho', 'cierva'], oveja: ['blanca', 'negra'], ambulancia: ['blanca', 'amarilla'], tractor: [], policia: [],
+  perro: Object.keys(PERROS), peaton_perro: Object.keys(ASPECTOS), jabali: [], vaca: Object.keys(VACAS), silla_ruedas: Object.keys(ASPECTOS), bomberos: [] };
 
 // Listas de reparto que no son coches sueltos: el coche que lleva remolque y las figuras con variantes. No salen al recorrer MODELOS, pero quien
 // reparte modelos por actor (app.js) las encuentra y así cada actor lleva siempre el mismo aspecto.
@@ -3319,6 +3632,7 @@ export const VARIANTES = { peaton: Object.keys(ASPECTOS), ciclista: Object.keys(
   const oculta = (tipo, claves, nombre = c => c) => Object.defineProperty(MODELOS, tipo, { value: claves.map(clave => ({ clave, nombre: nombre(clave) })), enumerable: false }), adultos = Object.keys(ASPECTOS).filter(c => c.startsWith('adulto')), gira = (l, n) => [...l.slice(n), ...l.slice(0, n)];
   for (const [t, T] of Object.entries(TIPOS_REMOLQUES)) if (LISTAS[T.base]) oculta(t, T.base === 'turismo' ? ['tucson', 'duster', 'qashqai', 'peugeot_308', 'bmw_e90'] : LISTAS[T.base], c => CAT[c].nombre);
   oculta('peaton', adultos); oculta('ciclista', gira(adultos, 2)); oculta('patinete', gira(adultos, 4)); oculta('moto', gira(adultos, 1)); oculta('moto_sidecar', gira(adultos, 1)); oculta('jinete', Object.keys(CAPAS));
+  oculta('perro', Object.keys(PERROS)); oculta('peaton_perro', gira(adultos, 3)); oculta('vaca', Object.keys(VACAS)); oculta('silla_ruedas', gira(adultos, 5));
 }
 // ---------- Lo que se exporta ----------
 // ---------- Baliza V-16 (avería) ----------
@@ -3326,7 +3640,7 @@ export const VARIANTES = { peaton: Object.keys(ASPECTOS), ciclista: Object.keys(
 // en la parte más alta posible del vehículo inmovilizado, visible en 360° y con 0,8 a 2 destellos por segundo; encendida, como mucho,
 // 0,4 del periodo, y apagada 0,1 s o más. Se crea la primera vez que se enciende.
 TL.v16 = { c: rgb(0xffa200, 2.4), halo: 0xffa000, op: 1, dia: 1 };
-const V16 = { hz: 1.25, on: 0.35 }, SITIO_V16 = {}, SIN_V16 = ['peaton', 'ciclista', 'moto', 'patinete', 'jinete', 'oveja', 'ciervo', 'moto_sidecar'];
+const V16 = { hz: 1.25, on: 0.35 }, SITIO_V16 = {}, SIN_V16 = ['peaton', 'ciclista', 'moto', 'patinete', 'jinete', 'oveja', 'ciervo', 'moto_sidecar', 'perro', 'peaton_perro', 'jabali', 'vaca', 'silla_ruedas'];
 // Sitio ya calculado de cada modelo («modelo:tipo» → x, y, z): buscarlo con rayos paraba la página de 0,1 a 8 s la primera vez que se encendía.
 // Si se añade un modelo y no está aquí, se busca solo, una vez; para apuntarlo, leer la posición del grupo «v16».
 const SITIOS_V16 = {
@@ -3335,7 +3649,7 @@ const SITIOS_V16 = {
   'bus_urbano:bus': [-1.92,2.969,-.16], 'maqueta:bus': [0,3.08,-.16],
   'man_tgx:camion': [1.36,3.834,-.16], 'maqueta:camion': [2.64,3.45,-.16],
   'blanca:ambulancia': [-.88,2.462,-.4], 'amarilla:ambulancia': [-.4,2.458,-.24],
-  'tractor:tractor': [0,2.88,-.16],
+  'tractor:tractor': [0,2.88,-.16], 'bomberos:bomberos': [-.8,3.19,0], 'maqueta:bomberos': [-.8,3.19,0],
   'megane2:policia': [-.48,1.444,-.16], 'tucson:policia': [-.48,1.553,-.16], 'corolla:policia': [-.72,1.448,0], 'peugeot_308:policia': [-.48,1.513,0], 'bmw_e90:policia': [-.48,1.36,0], 'duster:policia': [-.48,1.612,0], 'ibiza_1996:policia': [-.72,1.433,-.16], 'tesla3:policia': [-.48,1.337,-.16], 'qashqai:policia': [-.48,1.538,0], 'maqueta:ambulancia': [1.52, 2.623, -.48], 'maqueta:policia': [0,1.455,-.16],
 };
 // Punto más alto del techo donde se apoya de verdad (liso alrededor), mejor hacia el lado del conductor, que la pone con la mano
