@@ -2,12 +2,13 @@
 // (modo_vistas.js) y «Fallos encadenados» (modo_cadena.js). Los abre sala.js, desde la pestaña «Jugar» y desde el mando del profesor.
 // La lista de fallos es solo del profesor: sale en su mando (mando_modos.js) o en la chuleta (otra ventana de este navegador). Nunca pasa por el canal de los alumnos,
 // ni se escribe en la pantalla antes de tiempo.
-import { FALLOS, buscaFallos, escenaDe, segundo } from './datos_fallos.js?v=aea6db8815';
-import { creaCamara } from './camara_modos.js?v=aea6db8815';
-import { creaAtrezo } from './atrezo_fallos.js?v=aea6db8815';
-import { creaError } from './modo_error.js?v=aea6db8815';
-import { creaVistas } from './modo_vistas.js?v=aea6db8815';
-import { creaCadena } from './modo_cadena.js?v=aea6db8815';
+import { FALLOS, buscaFallos, escenaDe, segundo } from './datos_fallos.js?v=e238776d7d';
+import { REVISIONES, vueltaEn, segundoDesde, dura } from './datos_revision.js?v=e238776d7d';      // «Antes de un viaje»: el mismo juego, dando la vuelta a un coche parado
+import { creaCamara } from './camara_modos.js?v=e238776d7d';
+import { creaAtrezo } from './atrezo_fallos.js?v=e238776d7d';
+import { creaError } from './modo_error.js?v=e238776d7d';
+import { creaVistas } from './modo_vistas.js?v=e238776d7d';
+import { creaCadena } from './modo_cadena.js?v=e238776d7d';
 const ESTILO = `
 #mBarra { position: absolute; left: 50%; bottom: 2.4vh; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-radius: 16px; background: rgba(12,16,21,.82); pointer-events: auto; max-width: 96vw; }
 #mBarra button, .mBot { font: 600 clamp(15px, 1.15vw, 21px) "Segoe UI", system-ui, sans-serif; padding: .55em .9em; border-radius: 10px; border: 1px solid #4a5560; background: #26303a; color: #fff; white-space: nowrap; pointer-events: auto; cursor: pointer; } #mBarra button.on { background: #6fb0ff; color: #0c1420; border-color: #6fb0ff; } .mBot.ya, #mBarra button.ya { background: #2e9d57; border-color: #2e9d57; }
@@ -57,15 +58,15 @@ export function creaModos(X) {      // X: lo que presta sala.js
   // ========== Aquí hay 5 fallos ==========
   function pintaCuenta() {
     if (!S || S.modo !== 'fallos') return; const f = S.f, hechos = S.fase === 'adivina' ? S.ok.size : f.fallos.length;
-    cab.replaceChildren(el('div', {}, el('span', { textContent: S.fase === 'buena' ? 'Lo mismo, bien hecho' : S.fase === 'pasada' ? 'Con los 5 fallos a la vez' : 'Aquí hay 5 fallos' }), ...(S.fase === 'adivina' ? [el('span', { class: 'p' }, ...f.fallos.map((_, i) => el('i', { class: i < hechos ? 'ok' : '' })))] : [])), cinta); cab.hidden = false;
+    cab.replaceChildren(el('div', {}, el('span', { textContent: S.fase === 'buena' ? (esRev() ? 'El mismo coche, arreglado' : 'Lo mismo, bien hecho') : S.fase === 'pasada' ? 'Con los 5 fallos a la vez' : 'Aquí hay 5 fallos' }), ...(S.fase === 'adivina' ? [el('span', { class: 'p' }, ...f.fallos.map((_, i) => el('i', { class: i < hechos ? 'ok' : '' })))] : [])), cinta); cab.hidden = false;
     cinta.replaceChildren(...(S.fase === 'adivina' ? f.fallos.filter(q => S.ok.has(q.id)).map(q => el('span', { textContent: q.n })) : [])); cinta.hidden = !cinta.children.length;
   }
   const hayMando = () => { const m = window.__enlaceMando; try { return !!(m && (m.enlazado ? (typeof m.enlazado === 'function' ? m.enlazado() : m.enlazado) : false)); } catch (e) { return false; } };
   function pintaBarra() {
     if (!S || S.modo !== 'fallos') { return; } const B = [], ad = S.fase === 'adivina';
     if (ad) {
-      B.push(boton(S.quieto ? '▶ Seguir' : '❚❚ Parar', pausa), boton('⟲ Desde el principio', () => { E.t = 0; S.quieto = false; pintaBarra(); }), S.linea ||= el('input', { type: 'range', min: 0, max: 1000, value: 0, title: 'Mover en el tiempo', oninput: e => { S.quieto = true; E.play = false; E.t = e.target.value / 1000 * S.tope; pintaBarra(); } }), el('i', { class: 'sep' }));
-      for (const [k, t] of [['fuera', 'Fuera'], ['dentro', 'Dentro'], ['arriba', 'Arriba']]) B.push(boton(t, () => vista(k), S.vista === k ? 'on' : ''));
+      B.push(boton(S.quieto ? '▶ Seguir' : '❚❚ Parar', pausa), boton('⟲ Desde el principio', () => { E.t = 0; S.quieto = false; pintaBarra(); }), S.linea ||= el('input', { type: 'range', min: 0, max: 1000, value: 0, title: 'Mover en el tiempo', oninput: e => { S.quieto = true; E.play = false; if (esRev()) { S.vista = 'fuera'; aMano(e.target.value / 1000 * S.tope); S.suelto = null; } else E.t = e.target.value / 1000 * S.tope; pintaBarra(); } }), el('i', { class: 'sep' }));
+      for (const [k, t] of [['fuera', esRev() ? 'La vuelta' : 'Fuera'], ['dentro', 'Dentro'], ['arriba', 'Arriba']]) B.push(boton(t, () => vista(k), S.vista === k ? 'on' : ''));
       B.push(el('i', { class: 'sep' })); if (!hayMando()) B.push(boton('Chuleta del profesor', abreChuleta)); B.push(boton('Enseñar los fallos', () => ensena(false), 'ya'));
     } else {
       B.push(boton('‹ Anterior', () => K.salta && K.salta(-1)), boton(S.quieto ? '▶ Seguir' : '❚❚ Parar', pausa), boton('Siguiente ›', () => K.salta && K.salta(1)), el('i', { class: 'sep' }));
@@ -73,19 +74,19 @@ export function creaModos(X) {      // X: lo que presta sala.js
     }
     barra.replaceChildren(...B); barra.hidden = false;
   }
-  function pausa() { if (!S) return; S.quieto = !S.quieto; if (S.fase === 'adivina' || S.rodando) E.play = !S.quieto; if (S.modo === 'fallos') pintaBarra(); K.avisaMando(); }
-  function vista(k) { S.vista = k; C.suelta(); lupa.hidden = true; if (k === 'dentro') { v.ponModo('dentro', true); v.ponMirar('F'); } else if (k === 'arriba') v.ponModo('planta', true, true); else { v.ponLado('T', true); E.autoSeguir = true; } pintaBarra(); K.avisaMando(); }
-  const otra = () => { const i = FALLOS.indexOf(S.f); fallos(FALLOS[(i + 1) % FALLOS.length].id); };
+  function pausa() { if (!S) return; if (esRev() && S.fase === 'adivina') return pausaVuelta(); S.quieto = !S.quieto; if (S.fase === 'adivina' || S.rodando) E.play = !S.quieto; if (S.modo === 'fallos') pintaBarra(); K.avisaMando(); }
+  function vista(k) { S.vista = k; C.suelta(); lupa.hidden = true; if (k === 'dentro') { v.ponModo('dentro', true); v.ponMirar('F'); } else if (k === 'arriba') v.ponModo('planta', true, true); else if (esRev()) { S.quieto = false; vuelta(); } else { v.ponLado('T', true); E.autoSeguir = true; } pintaBarra(); K.avisaMando(); }
+  const otra = () => { const L = esRev() ? REVISIONES : FALLOS, i = L.indexOf(S.f); fallos(L[(i + 1) % L.length].id); };
 
   async function fallos(id) {
-    const f = buscaFallos(id) || FALLOS[0]; if (S && S.modo !== 'fallos') X.para(); let n; if (S) { n = X.renueva(); C.suelta(); K.calla(); } else n = K.empieza({}); S = { modo: 'fallos', f, fase: 'adivina', ok: new Set(), quieto: false, vista: 'fuera', i: -1 }; arranca();
+    const f = buscaFallos(id) || REVISIONES.find(q => q.id === id) || FALLOS[0]; if (S && S.modo !== 'fallos') X.para(); let n; if (S) { n = X.renueva(); C.suelta(); K.calla(); } else n = K.empieza({}); S = { modo: 'fallos', f, fase: 'adivina', ok: new Set(), quieto: false, vista: 'fuera', i: -1 }; arranca();
     X.todos({ t: 'espera', titulo: 'Aquí hay 5 fallos', texto: 'Búscalos en la pantalla grande y dilos en voz alta.' }); K.presta(escenaDe(f)); if (hayMando() || (chuleta && !chuleta.closed)) K.avisaMando();
     await monta(n, 0); if (n !== X.corre()) return; adivina(n);
   }
-  async function monta(n, i) { X.congela(); K.pon(S.f.id, i, { limpia: true }); E.t = 0; S.malT ||= S.f.fallos.map(q => segundo(E.sim, q.t)); if (S.fase === 'adivina') vista(S.vista); else v.ponModo('libre', true, true); await X.listoVisor(); if (n !== X.corre()) return; await X.descongela(); K.kmh(true); }
+  async function monta(n, i) { X.congela(); K.pon(S.f.id, i, { limpia: true }); if (esRev()) E.sim.dur = 60; /* con todo parado, la simulación no dura nada */ E.t = 0; S.malT ||= S.f.fallos.map(q => segundo(E.sim, q.t)); if (S.fase === 'adivina') vista(S.vista); else v.ponModo('libre', true, true); await X.listoVisor(); for (let i = 0; i < 120 && !Z.listo && n === X.corre(); i++) await espera(0.05); if (n !== X.corre()) return; if (esRev()) await espera(0.25); await X.descongela(); K.kmh(!esRev()); }
   // Adivinar: la escena mala, una y otra vez, y se para justo antes de que pase nada
   async function adivina(n) {
-    S.fase = 'adivina'; S.tope = Math.max(3, (K.golpe() ?? E.sim.dur) - 0.75); pintaCuenta(); pintaBarra(); K.avisaMando(); S.tic = () => { if (S.linea && document.activeElement !== S.linea) S.linea.value = E.t / S.tope * 1000; else if (S.linea && !S.quieto) S.linea.value = E.t / S.tope * 1000; };
+    S.fase = 'adivina'; S.tope = esRev() ? dura(S.f) : Math.max(3, (K.golpe() ?? E.sim.dur) - 0.75); pintaCuenta(); pintaBarra(); K.avisaMando(); S.tic = () => { if (esRev()) return cuadroVuelta(); if (S.linea && document.activeElement !== S.linea) S.linea.value = E.t / S.tope * 1000; else if (S.linea && !S.quieto) S.linea.value = E.t / S.tope * 1000; };
     E.t = 0; let para = 0; while (n === X.corre() && S && S.fase === 'adivina') { if (!S.quieto) { if (E.t >= S.tope) { E.play = false; E.t = S.tope; para ||= performance.now(); if (performance.now() - para > 1400) { E.t = 0; para = 0; } } else { para = 0; E.play = true; } } else para = 0; await espera(0.03); }
   }
   function marca(id, si) { if (!S || S.modo !== 'fallos' || !S.f.fallos.some(q => q.id === id)) return; if (si ?? !S.ok.has(id)) S.ok.add(id); else S.ok.delete(id); pintaCuenta(); K.avisaMando(); }
@@ -113,9 +114,26 @@ export function creaModos(X) {      // X: lo que presta sala.js
   }
   async function final(n, bien) {
     S.i = -1; tar.hidden = lupa.hidden = true; if (!bien) S.fase = 'pasada'; pintaCuenta(); pintaBarra(); K.avisaMando(); const g = K.golpe();
+    if (esRev()) { if (E.modo === 'dentro') v.ponModo('libre', true, true); const z = S.f.modelo === 'furgon' ? 1.3 : 1; C.va({ de: 'A', p: [0, 0.75 * z, 0], ojo: [5.6 * z, 2.1 * z, -4.1 * z], fov: 44 }, { bien, dur: 2.2, anillo: false, sube: 0.12 }); await espera(1.6); if (n !== X.corre()) return; K.tarjeta(bien ? 'Ahora sí, nos vamos' : 'Cinco fallos antes de arrancar', { txt: bien ? S.f.finBien : S.f.final, bien }); S.acabado = bien; pintaBarra(); K.avisaMando(); return; }
     X.congela(); C.suelta(); E.t = bien ? Math.max(0, Math.min(E.t, E.sim.dur - 4)) : 0; v.ponModo('libre', true, true); await espera(0.1); if (n !== X.corre()) return; await X.descongela(); S.rodando = true; const acaba = bien ? E.sim.dur : Math.min(E.sim.dur, (g ?? E.sim.dur - 2) + 2.4), largo = acaba - E.t;
     if (!await K.rueda(n, acaba, largo > 14 ? largo / 12 : 1)) return; S.rodando = false; K.tarjeta(bien ? 'Así, no pasa nada' : 'Cinco fallos a la vez', { txt: bien ? S.f.finBien : S.f.final, bien }); S.acabado = bien; pintaBarra(); K.avisaMando();
   }
+
+  // ---------- «Antes de un viaje»: la vuelta al coche ----------
+  // El tiempo de la escena lleva la cámara (vueltaEn). Al parar, la vista queda suelta para girarla a mano; al seguir, retoma la vuelta desde ese lado.
+  const esRev = () => !!(S && S.modo === 'fallos' && S.f.modelo && S.f.id.startsWith('RV'));
+  function ponDentro(D) { if (E.modo !== 'dentro') { C.suelta(); v.ponModo('dentro', true); } E.fovDentro = D[2]; E.mirar = ''; E.yaw = E.yawV = D[0]; E.pitch = E.pitchV = D[1]; }
+  function vuelta() { S.vista = 'fuera'; if (E.modo !== 'libre') v.ponModo('libre', true, true); if (vueltaEn(S.f, E.t).dentro) return; C.acompana(() => { const q = S && vueltaEn(S.f, E.t); return q && !q.dentro ? q : null; }); }
+  function cuadroVuelta() {      // en cada cuadro, mientras buscan
+    if (!esRev() || S.fase !== 'adivina' || S.vista !== 'fuera') return; if (S.linea && !S.quieto) S.linea.value = E.t / S.tope * 1000; if (S.quieto) return; const q = vueltaEn(S.f, E.t); if (q.dentro) { if (E.modo !== 'dentro') ponDentro(q.dentro); } else if (!C.puesta) vuelta();
+  }
+  function aMano(t) { E.t = t; const q = vueltaEn(S.f, t); if (q.dentro) { ponDentro(q.dentro); return; } C.suelta(); if (E.modo !== 'libre') v.ponModo('libre', true, true); E.tocada = true; v.cam.position.copy(C.mundo(q.ojo)); v.ctl.target.copy(C.mundo(q.mira)); v.ctl.update(); }
+  function pausaVuelta() {
+    S.quieto = !S.quieto; E.play = !S.quieto; if (S.quieto) { if (E.modo !== 'dentro') C.suelta(); S.suelto = E.modo === 'libre' ? v.cam.position.clone() : null; }
+    else { S.mirando = null; if (S.vista !== 'fuera' || (S.suelto && S.suelto.distanceTo(v.cam.position) > 0.25)) { const p = E.modo === 'libre' ? C.local() : null; if (p) E.t = segundoDesde(S.f, p.x, p.z); vuelta(); } else if (E.modo !== 'dentro') vuelta(); }
+    pintaBarra(); K.avisaMando();
+  }
+  v.renderer.domElement.addEventListener('pointerdown', () => { if (esRev() && S.fase === 'adivina' && S.vista === 'fuera' && !S.quieto) pausaVuelta(); }, true);      // el profesor coge la vista: se para sola
 
   // ---------- la chuleta: la lista del profesor en otra ventana ----------
   let chuleta = null, destapada = false;
@@ -136,11 +154,11 @@ export function creaModos(X) {      // X: lo que presta sala.js
   // ---------- lo que ve y pide el mando del profesor ----------
   // Va dentro del estado del mando (enlace_mando.js), por su canal privado. En «f», cada fallo: [id, nombre, pista, encontrado, de]
   function mando() {
-    if (!S) return null; if (S.modo === 'fallos') return { m: 'fallos', esc: S.f.id, t: S.f.titulo, fase: S.fase, q: !!S.quieto, i: S.i, f: S.f.fallos.map(q => [q.id, q.n, q.pista, S.ok.has(q.id) ? 1 : 0, q.de]) };
+    if (!S) return null; if (S.modo === 'fallos') return { m: 'fallos', esc: S.f.id, t: S.f.titulo, ...(esRev() ? { rv: 1 } : {}), fase: S.fase, q: !!S.quieto, i: S.i, f: S.f.fallos.map(q => [q.id, q.n, q.pista, S.ok.has(q.id) ? 1 : 0, q.de]) };
     return { m: S.modo, q: !!S.quieto, ...(S.mando ? S.mando() : {}) };
   }
   function orden(q, x) {
-    if (q === 'fallos') return fallos(x); if (q === 'error') return error.empieza(x); if (q === 'vistas') return vistas.empieza(x); if (q === 'cadena') return cadena.empieza(x); if (!S) return;
+    if (q === 'fallos' || q === 'viaje') return fallos(x); if (q === 'error') return error.empieza(x); if (q === 'vistas') return vistas.empieza(x); if (q === 'cadena') return cadena.empieza(x); if (!S) return;
     if (q === 'pausa') pausa(); else if (q === 'sigue') { if (S.sigue) S.sigue(); if (K.salta) K.salta(1); } else if (q === 'atras') K.salta && K.salta(-1);
     else if (S.modo === 'fallos') { if (q === 'marca') marca(x); else if (q === 'pista') pistaEn(x); else if (q === 'ensena') ensena(false); else if (q === 'buena') ensena(true); else if (q === 'otra') otra(); else if (q === 'vista' && ['fuera', 'dentro', 'arriba'].includes(x) && S.fase === 'adivina') vista(x); else if (q === 'principio' && S.fase === 'adivina') { E.t = 0; S.quieto = false; pintaBarra(); } }
     else if (S.orden) S.orden(q, x);
@@ -154,5 +172,5 @@ export function creaModos(X) {      // X: lo que presta sala.js
   return { get S() { return S; }, K, C, Z, sale, saleDespues, mando, orden, tecla, recibe(a, m) { if (S && S.recibe) S.recibe(a, m); }, alumno: id => (S && S.alumno ? S.alumno(id) : S && S.modo === 'fallos' ? { t: 'espera', titulo: 'Aquí hay 5 fallos', texto: 'Búscalos en la pantalla grande y dilos en voz alta.' } : null),
     arranca, FALLOS, fallos, marca, ensena, pistaEn, abreChuleta, error, vistas, cadena,
     // La lista para la pestaña «Jugar» y para el mando: qué modos hay y con qué escenas
-    lista: () => ({ fallos: FALLOS.map(f => [f.id, f.titulo, f.sitio]), error: error.lista(), vistas: vistas.lista(), cadena: cadena.lista() }) };
+    lista: () => ({ fallos: FALLOS.map(f => [f.id, f.titulo, f.sitio]), viaje: REVISIONES.map(f => [f.id, f.titulo, f.sitio]), error: error.lista(), vistas: vistas.lista(), cadena: cadena.lista() }) };
 }

@@ -4,9 +4,9 @@
 // Cada guía es una línea de tiempo: el estado de todo sale solo del segundo en que se está (compila + valores), así que se puede arrastrar hacia delante y hacia atrás.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { V3, lim, suave, suelta } from './taller_base.js?v=aea6db8815';
-import { creaSitio, entornoNave } from './taller_sitio.js?v=aea6db8815';
-import { GUIAS, GRUPOS_T, compila, valores, pasoEn, buscaGuia } from './taller_guias.js?v=aea6db8815';
+import { V3, lim, suave, suelta } from './taller_base.js?v=e238776d7d';
+import { creaSitio, entornoNave } from './taller_sitio.js?v=e238776d7d';
+import { GUIAS, GRUPOS_T, compila, valores, pasoEn, buscaGuia } from './taller_guias.js?v=e238776d7d';
 export const REVISAR = 'Pendiente de que lo revisen un mecánico y un profesor de autoescuela. En tu coche manda su manual.';
 export { compila, valores, pasoEn, buscaGuia };
 const CSS = `
@@ -92,7 +92,7 @@ export function creaTaller(c) {
   const vV = c.caja; let grupo = 0, q = ''; vV.hidden = true;
   function ventana(si) { if (!si) { vV.hidden = true; return; } if (!vV.firstChild) { vV.innerHTML = '<div class="cab"><input type="search" placeholder="Busca: rueda, aceite, pinzas…" aria-label="Buscar una guía"><button title="Cerrar">×</button></div><div class="gr"></div><div class="li"></div><p class="pie"></p>'; vV.querySelector('.pie').textContent = REVISAR; GRUPOS_T.forEach((x, i) => { const b = document.createElement('button'); b.innerHTML = x.icono + `<span>${x.nombre}</span>`; b.onclick = () => { grupo = i; q = vV.querySelector('input').value = ''; pintaV(); }; vV.querySelector('.gr').append(b); }); vV.querySelector('input').oninput = e => { q = e.target.value; pintaV(); }; vV.querySelector('.cab button').onclick = () => ventana(false); vV.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') ventana(false); else if (e.key === 'Enter' && e.target.matches('input') && buscaGuia(q)[0]) abre(buscaGuia(q)[0].id); }); }
     const y = activo ? 62 : Math.round(c.barra() + 8); vV.style.top = y + 'px'; vV.style.maxHeight = Math.min(640, Math.max(200, innerHeight - y - 10)) + 'px'; vV.hidden = false; pintaV(); if (matchMedia('(pointer: fine)').matches) vV.querySelector('input').focus(); }
-  function pintaV() { const l = q.trim() ? buscaGuia(q) : GUIAS.filter(g => g.grupo === GRUPOS_T[grupo].id), K = vV.querySelector('.li'); vV.querySelectorAll('.gr button').forEach((b, i) => b.classList.toggle('on', !q.trim() && i === grupo)); K.innerHTML = l.length ? '' : '<p>Ninguna guía con esas palabras.</p>'; for (const g of l) { const b = document.createElement('button'); b.dataset.id = g.id; if (G === g) b.className = 'on'; b.innerHTML = `${g.icono}<span><b>${g.titulo}</b><small>${g.corto}</small></span>`; b.onclick = () => abre(g.id); K.append(b); } }
+  function pintaV() { const l = q.trim() ? buscaGuia(q) : GUIAS.filter(g => g.grupo === GRUPOS_T[grupo].id), K = vV.querySelector('.li'); vV.querySelectorAll('.gr button').forEach((b, i) => b.classList.toggle('on', !q.trim() && i === grupo)); K.innerHTML = l.length ? '' : '<p>Ninguna guía con esas palabras.</p>'; if (c.viaje && (!q.trim() || /viaj|revis/i.test(q))) { const b = document.createElement('button'); b.id = 'tViaje'; b.innerHTML = `${GRUPOS_T[0].icono}<span><b>Antes de un viaje</b><small>Da la vuelta al coche y busca los 5 fallos</small></span>`; b.onclick = () => { ventana(false); if (activo) cierra(); c.viaje(); }; K.append(b); } for (const g of l) { const b = document.createElement('button'); b.dataset.id = g.id; if (G === g) b.className = 'on'; b.innerHTML = `${g.icono}<span><b>${g.titulo}</b><small>${g.corto}</small></span>`; b.onclick = () => abre(g.id); K.append(b); } }
   if (c.boton) c.boton.onclick = () => ventana(vV.hidden); addEventListener('pointerdown', e => { if (!vV.hidden && !vV.contains(e.target) && !(c.boton && c.boton.contains(e.target)) && !$('.guias').contains(e.target)) ventana(false); });
   // la cámara para el mando del móvil: las mismas órdenes que entiende la de la calle (visor.manejo)
   const _e = new THREE.Spherical(), _v = V3(), limC = () => { if (cam.position.y < 0.05) cam.position.y = 0.05; }, manejo = {

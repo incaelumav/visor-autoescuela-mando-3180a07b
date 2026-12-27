@@ -11,9 +11,9 @@
 // y, lo que cambió desde la versión 6 (luces por vehículo, marcadores, capturas, medidas, grupos de escenas, «Mi clase», plano con tren y túnel…), en PROTOCOLO_mando_v6.md.
 import { abreCanal, limpiaSala, salaBonita, VERSION } from "./canal.js?v=11";      // con número, para que no se mezcle un canal.js viejo guardado con un mando nuevo
 import { prepara as preparaLineas, pinta as pintaLineas } from "./plano_lineas.js?v=10";      // el plano llega en líneas y se dibuja aquí, a la escala que se mira
-import { creaHojaModos } from "./mando_modos.js?v=1";      // los modos de clase
-import { creaHojaTaller } from "./mando_taller.js?v=1";      // el Taller
-const VERSION_MANDO = 27;                                            // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
+import { creaHojaModos } from "./mando_modos.js?v=2";      // los modos de clase
+import { creaHojaTaller } from "./mando_taller.js?v=2";      // el Taller
+const VERSION_MANDO = 28;                                            // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
 { const q = document.getElementById("ver"); if (q) q.textContent = "v" + VERSION_MANDO; }      // a la vista en la cabecera: así se sabe qué programa tiene cargado el móvil
 // Un QR o un enlace del mando de OTRO visor (el del BMW): en vez de quedarse en esta página con su código (enlazaría, pero con las opciones cambiadas),
 // se abre la página de ese mando. Solo dentro de esta misma web.
@@ -700,7 +700,7 @@ function inicia() {
     if (!hay) escCaja.append(el("p", { textContent: "Ninguna escena con «" + escQ.trim() + "»." }));
     const dif = altoFav ? cuerpo.scrollHeight - altoFav : 0; altoFav = 0; cuerpo.scrollTop = Math.max(0, y + dif); chips.scrollLeft = xC;
   }
-  const hojaT = creaHojaTaller({ el, pulsa, cuerpo, chips, montaHoja, cierraHoja, S, manda: (m) => canal.manda(m), viva: () => (hoja.hidden ? "" : hojaViva) });      // las guías del Taller (mando_taller.js)
+  const hojaT = creaHojaTaller({ viaje: () => modos.abreModos("viaje"), el, pulsa, cuerpo, chips, montaHoja, cierraHoja, S, manda: (m) => canal.manda(m), viva: () => (hoja.hidden ? "" : hojaViva) });      // las guías del Taller (mando_taller.js)
   function abrePermiso() {
     montaHoja("permiso", "Permisos"); for (const q of permisos) { const h = el("h3", { style: "display:flex;align-items:center;gap:8px" }); h.innerHTML = '<span style="width:28px;height:28px;flex:none">' + icoDe(ICO["p_" + q.id] ? "p_" + q.id : "p_B") + "</span>"; h.append(el("span", { textContent: q.corto + " · " + q.nombre + (q.id === S.permiso ? " (puesto)" : "") })); cuerpo.append(h, el("p", { textContent: q.lin })); }
     if (S.permisoNo) cuerpo.append(el("h3", { textContent: "Esta escena" }), el("p", { textContent: S.permisoNo + " Se ve con su vehículo de siempre." }));

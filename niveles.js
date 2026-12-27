@@ -8,7 +8,7 @@
 // Cada versión es solo otra lista de triángulos sobre los mismos vértices: conserva medidas, colores, huesos, luces y ruedas, y gasta poca memoria.
 // Se cambia de una a otra cuando lo que se pierde ocupa menos de un punto de pantalla, así que en calidad alta el cambio no se ve.
 import * as THREE from 'three';
-import { simplifica } from './simplifica.js?v=aea6db8815';
+import { simplifica } from './simplifica.js?v=e238776d7d';
 
 const LEJOS = 3000;                    // triángulos de la versión de lejos (el vehículo entero)
 const turnoLibre = () => new Promise(ok => (typeof requestIdleCallback === 'function' ? requestIdleCallback(d => ok(d), { timeout: 400 }) : setTimeout(ok, 16)));
@@ -58,6 +58,7 @@ export function conNiveles(grupo) {
     const q = calidad >= 2 ? (px(2) < 0.9 && d > 25 ? 2 : px(1) < 0.3 && d > 12 ? 1 : 0) : calidad === 1 ? (px(2) < 1.1 && d > 22 ? 2 : d > (nivel ? 5 : 6) ? 1 : 0) : d > (nivel === 2 ? 11 : 13) && px(2) < 1.5 ? 2 : 1;      // en baja, la ligera en cuanto se aparta; lo muy grande (autobús, camión), algo más lejos
     if (q === nivel && ++vez % 40) return; nivel = q; pon();      // cada poco se repasa: al rebobinar un choque la pieza vuelve entera
   };
+  grupo.userData.aEntero = () => { nivel = 0; pon(); };      // para quien vaya a copiar y deformar una pieza: que parta de la buena, no de la de lejos
   function pon() {
     for (const p of partes) {
       if (p.v.g.includes(p.o.geometry)) p.o.geometry = p.v.g[nivel];      // si la pieza está abollada (deforma.js) se deja como está

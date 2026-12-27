@@ -35,7 +35,7 @@ export function creaAtrezo(v) {
     }); m.quita.push(...des);
   }
   function monta(a, lista, vte) {
-    const id = a.d.id, o = v.veh[id], m = { id, o, quita: [], cada: [] }; puestos.push(m); const mio = ++n; m.n = mio;
+    const id = a.d.id, o = v.veh[id], m = { id, o, quita: [], cada: [], revision: !!(vte.revision && vte.revision[id]) }; puestos.push(m); const mio = ++n; m.n = mio;
     Promise.resolve(o.v.listo).then(() => {
       if (!puestos.includes(m) || v.veh[id] !== o) return;
       for (const k of lista) {
@@ -43,10 +43,11 @@ export function creaAtrezo(v) {
         const g = new T.Group(); g.name = 'atrezo:' + k; g.position.copy(o.v.ojo); if (a.d.tipo === 'turismo') g.position.x -= 0.06; PIEZAS[k](g); g.traverse(x => { x.userData.actor = id; }); o.v.grupo.add(g); m.quita.push(() => { o.v.grupo.remove(g); g.traverse(x => { if (x.geometry) x.geometry.dispose(); }); }); if (g.userData.soloFuera) m.cada.push(() => { g.visible = !o.dentro; });
       }
       if (a.d.faroFundido) faro(o, a.d.faroFundido, m); v.amb.sombras(20);
+      if (m.revision) import('./piezas_revision.js?v=e238776d7d').then(q => (puestos.includes(m) ? q.montaRevision(v, o, a.d, vte.revision[id], () => puestos.includes(m)) : null)).then(R => { if (!R) return; if (!puestos.includes(m)) { R.quita(); return; } m.quita.push(() => R.quita()); m.cada.push(R.cada); v.amb.sombras(20); }).catch(e => console.warn('Revisión:', e)).then(() => { m.hecho = true; });      // «Antes de un viaje»
     }).catch(e => console.warn('Atrezo:', e));
     if (vte.sinLuzFreno && vte.sinLuzFreno[id]) { const f = o.v.ponLuces; o.v.ponLuces = q => f({ ...q, freno: false }); m.quita.push(() => { o.v.ponLuces = f; }); }
   }
   let rel = 0; const cada = () => { for (const m of puestos) for (const f of m.cada) f(); rel = puestos.length ? requestAnimationFrame(cada) : 0; };
   const quita = () => { for (const m of puestos.splice(0)) for (const f of m.quita.reverse()) f(); if (rel) cancelAnimationFrame(rel); rel = 0; };
-  return { quita, pon(vte) { quita(); const z = vte.atrezo || {}; for (const a of E.sim.actores) if (v.veh[a.d.id] && (z[a.d.id] || a.d.faroFundido || (vte.sinLuzFreno && vte.sinLuzFreno[a.d.id]))) monta(a, z[a.d.id] || [], vte); if (puestos.length) rel = requestAnimationFrame(cada); } };
+  return { quita, get listo() { return puestos.every(m => m.hecho || !m.revision); }, pon(vte) { quita(); const z = vte.atrezo || {}; for (const a of E.sim.actores) if (v.veh[a.d.id] && (z[a.d.id] || a.d.faroFundido || (vte.revision && vte.revision[a.d.id]) || (vte.sinLuzFreno && vte.sinLuzFreno[a.d.id]))) monta(a, z[a.d.id] || [], vte); if (puestos.length) rel = requestAnimationFrame(cada); } };
 }

@@ -1,14 +1,14 @@
 // sala.js — la clase juega: los alumnos entran con su móvil (alumno.html), contestan, y el visor enseña lo que pasa con lo que han elegido.
 // Modos: «Una pregunta» (la escena que está puesta) y «Llegar vivos» (muchos casos seguidos, unidos por un túnel; si se quedan sin vidas, otra vez los mismos).
 // Reglas en juego.js, fichas de alumnos en fichas.js, preguntas en preguntas.js, conexión en canal_sala.js. Se carga al pulsar «Sala».
-import { abreSala, codigoSala } from './canal_sala.js?v=aea6db8815';
+import { abreSala, codigoSala } from './canal_sala.js?v=e238776d7d';
 import { cargaGuion } from './canal.js?v=11';
-import { creaFichas, limpiaNombre } from './fichas.js?v=aea6db8815';
-import { baraja, creaPartida, eligeAlAzar, recuento } from './juego.js?v=aea6db8815';
-import { creaPaso } from './paso_tunel.js?v=aea6db8815';
-import { conduce, puedeConducir, FALTAS } from './conduce.js?v=aea6db8815';
-import { creaModos } from './modos_clase.js?v=aea6db8815';      // «Aquí hay 5 fallos», «¿Dónde estaba el error?», «El mismo accidente, visto por todos» y «Fallos encadenados»
-import { PREGUNTAS } from './preguntas.js?v=aea6db8815';
+import { creaFichas, limpiaNombre } from './fichas.js?v=e238776d7d';
+import { baraja, creaPartida, eligeAlAzar, recuento } from './juego.js?v=e238776d7d';
+import { creaPaso } from './paso_tunel.js?v=e238776d7d';
+import { conduce, puedeConducir, FALTAS } from './conduce.js?v=e238776d7d';
+import { creaModos } from './modos_clase.js?v=e238776d7d';      // «Aquí hay 5 fallos», «¿Dónde estaba el error?», «El mismo accidente, visto por todos» y «Fallos encadenados»
+import { PREGUNTAS } from './preguntas.js?v=e238776d7d';
 const WEB = 'https://incaelumav.github.io/visor-autoescuela-mando-3180a07b/', LETRA = 'ABCDEF';
 const QR_URL = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js', QR_SRI = 'sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k';
 const PAR = new URLSearchParams(location.search), VIA = PAR.get('via') === 'bc' ? 'bc' : 'peer', EN_CASA = /^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)$/.test(location.hostname);
@@ -203,7 +203,7 @@ export function iniciaSala(v) {
       dibujaQR(cv);
     } else if (tab === 'jugar') {
       const LM = modos.lista(), deModo = (k, t, nota, texto) => { if (!LM[k].length) return []; const s = el('select', { id: 'sM' + k, onchange: e => { eligeM[k] = e.target.value; } }, ...LM[k].map(q => el('option', { value: q[0], textContent: q[1], selected: eligeM[k] === q[0] }))); return [el('h4', { textContent: t }), el('p', { class: 'nota', textContent: nota }), el('div', { class: 'fila' }, s, boton(texto || 'Empezar', () => modos.orden(k, s.value), 'ya'))]; };
-      C.push(...deModo('fallos', 'Aquí hay 5 fallos', 'La clase los busca en la pantalla. La lista solo la ves tú: en el mando del móvil o en la chuleta.'), ...deModo('error', '¿Dónde estaba el error?', 'Cada uno pulsa «¡Ahora!» en el último momento en que aún se podía evitar.'), ...deModo('vistas', 'El mismo accidente, visto por todos', 'Una vista detrás de otra, desde los ojos de cada uno.'), ...deModo('cadena', 'Fallos encadenados', 'Un viaje en el que cada decisión se nota en la siguiente.'));
+      C.push(...deModo('fallos', 'Aquí hay 5 fallos', 'La clase los busca en la pantalla. La lista solo la ves tú: en el mando del móvil o en la chuleta.'), ...deModo('viaje', 'Antes de un viaje', 'El mismo juego de los 5 fallos, dando la vuelta a un coche parado. Para la vuelta cuando quieras, gira tú y sigue.'), ...deModo('error', '¿Dónde estaba el error?', 'Cada uno pulsa «¡Ahora!» en el último momento en que aún se podía evitar.'), ...deModo('vistas', 'El mismo accidente, visto por todos', 'Una vista detrás de otra, desde los ojos de cada uno.'), ...deModo('cadena', 'Fallos encadenados', 'Un viaje en el que cada decisión se nota en la siguiente.'));
       const hay = !!PREGUNTAS[E.esc.id], hoy = v.clase.ids().filter(id => juegan().includes(id));
       C.push(el('h4', { textContent: 'Una pregunta' }), el('p', { class: 'nota', textContent: hay ? 'Sobre la escena que tienes puesta: ' + E.esc.titulo : 'La escena que tienes puesta no tiene pregunta.' }), hay ? boton('Preguntar esta escena', una, 'ya') : null,
         hay && conducible(E.esc.id) ? el('h4', { textContent: 'Conducir esta escena' }) : null, hay && conducible(E.esc.id) ? el('div', { class: 'fila' }, boton('Con las flechas del teclado', () => conducir(null)), ...presentes().map(q => boton(q[1].n, () => conducir(q[1].id)))) : null,
@@ -241,5 +241,6 @@ export function iniciaSala(v) {
     else if (!libre) return; else if (q === 'una') una(); else if (q === 'conduce') { const g = presentes(); conducir(g.length ? g[Math.floor(Math.random() * g.length)][1].id : null); }
     else if (q === 'azar') vivos(eligeAlAzar(juegan(), temaDe, T.cuantos), 'azar'); else if (q === 'hoy') { const l = v.clase.ids().filter(id => juegan().includes(id)); if (l.length) vivos(l, 'vivos'); else { tab = 'jugar'; caja.hidden = false; pinta(); } }
   }
-  return { orden, modos, alterna() { caja.hidden = !caja.hidden; if (!caja.hidden) { abre(); pinta(); } }, abreCaja() { caja.hidden = false; abre(); pinta(); } };
+  return { orden, modos, alterna() { caja.hidden = !caja.hidden; if (!caja.hidden) { abre(); pinta(); } }, abreCaja() { caja.hidden = false; abre(); pinta(); },
+    abreViaje() { tab = 'jugar'; caja.hidden = false; abre(); pinta(); const s = document.querySelector('#sMviaje'); if (s) s.scrollIntoView({ block: 'center' }); } };      // desde el Taller
 }

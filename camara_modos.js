@@ -2,7 +2,7 @@
 // Mientras está puesta, sustituye a v.ctl.update (app.js lo llama justo antes de dibujar, con los vehículos ya en su sitio). Al soltarla todo queda como estaba.
 //   const C = creaCamara(v, capa);   C.va(mira, { bien, dur })   vuela hasta allí y se queda;  C.suelta()   la deja libre
 // Los encuadres (mira) están explicados en datos_fallos.js.
-import { rects } from './sim.js?v=aea6db8815';
+import { rects } from './sim.js?v=e238776d7d';
 const suave = k => { k = Math.max(0, Math.min(1, k)); return k * k * k * (k * (6 * k - 15) + 10); }, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), NS = 'http://www.w3.org/2000/svg';
 const uno = m => { const n = Math.round(m); return n === 1 ? '1 metro' : n + ' metros'; };
 export function creaCamara(v, capa) {
@@ -46,6 +46,8 @@ export function creaCamara(v, capa) {
   function trazo(A, B, e, L, sin) {      // giro (por el lado corto o por el otro) y altura del arco para no dar con nada
     const deDentro = da(deCil(A, e), L.filter(b => b.id === sin)), aDentro = da(deCil(B, e), L.filter(b => b.id === sin)), largo = wrap(B.a - A.a), otro = largo > 0 ? -1 : 1; for (const [g, arcos] of [[0, [0, 0.6, 1.4, 2.6]], [otro, [0, 0.8]], [0, [4, 6, 9, 14]]]) for (const arco of arcos) { let ok = true; for (let i = 2; i < 30 && ok; i++) ok = !da(deCil(enMedio(A, B, i / 31, g, arco), e), L, (i < 9 && deDentro) || (i > 21 && aDentro) ? sin : null); if (ok) return { g, arco }; } return { g: 0, arco: 8 };
   }
+  // la vuelta de «Antes de un viaje»: f() dice en cada cuadro dónde está la cámara y adónde mira, en el sistema del vehículo. Desde donde estuviera, llega en 0,9 s
+  function acompana() { const s = d && d.f(); if (!s) return original.call(ctl); const k = suave((performance.now() - d.t0) / 900), o = aMundo(E.esc.yo, s.ojo), q = aMundo(E.esc.yo, s.mira); if (k < 1) { const e = eje(); o.copy(deCil(enMedio(d.A, aCil(o, e), k, 0, 0), e)); q.lerpVectors(d.Q, q, k); } cam.position.copy(o); cam.up.set(0, 1, 0); cam.lookAt(q); ctl.target.copy(q); cam.updateMatrixWorld(); return true; }
   function actualiza() {
     const s = d && sitio(d.m, d.bien); if (!s) return original.call(ctl); const e = eje(); if (!d.L) { d.L = cajas(); d.aj = despeja(s, d.L, d.m.de); aplica(s, d.aj); d.A = aCil(cam.position, e); const w = V3(); cam.getWorldDirection(w); d.Q = aCil(cam.position.clone().addScaledVector(w, Math.min(30, cam.position.distanceTo(s.q))), e); d.f0 = cam.fov; Object.assign(d, trazo(d.A, aCil(s.o, e), e, d.L, d.m.de || E.esc.yo)); d.t0 = performance.now(); } else aplica(s, d.aj);
     const ms = performance.now() - d.t0, k = suave(ms / 1000 / d.dur), f1 = d.m.fov || 42, B = aCil(s.o, e), QB = aCil(s.q, e);
@@ -70,6 +72,8 @@ export function creaCamara(v, capa) {
       if (d && !d.ya) d.hecho(false); if (!original) original = ctl.update; if (E.modo !== 'libre') v.ponModo('libre', true, true); E.tocada = true; E.aparcada = false; ctl.enabled = false;
       return new Promise(r => { d = { m, bien, dur, anillo, sube, hecho: r }; ctl.update = actualiza; svg.style.display = 'none'; });
     },
+    acompana(f) { if (d && !d.ya && d.hecho) d.hecho(false); if (!original) original = ctl.update; if (E.modo !== 'libre') v.ponModo('libre', true, true); E.tocada = true; E.aparcada = false; ctl.enabled = false; if (cam.fov !== 50) { cam.fov = 50; cam.updateProjectionMatrix(); } d = { f, m: {}, ya: true, t0: performance.now(), A: aCil(cam.position, eje()), Q: ctl.target.clone() }; ctl.update = acompana; svg.style.display = 'none'; },
+    local: () => { const g = grupo(E.esc.yo); g.updateMatrixWorld(); return g.worldToLocal(cam.position.clone()); }, mundo: p => aMundo(E.esc.yo, p),
     rotula(si) { if (d) d.anillo = si; if (!si) svg.style.display = 'none'; },
     suelta() { if (d && !d.ya) d.hecho(false); d = null; if (original) { ctl.update = original; original = null; } ctl.enabled = true; svg.style.display = 'none'; if (cam.fov !== 50 && E.modo !== 'dentro' && E.modo !== 'retro') { cam.fov = 50; cam.updateProjectionMatrix(); } },
     quita() { this.suelta(); svg.remove(); },
