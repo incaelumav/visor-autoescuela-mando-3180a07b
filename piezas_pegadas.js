@@ -7,8 +7,8 @@
 //   actor.tumbada: 1 | -1      moto que ya está en el suelo, sobre su derecha o su izquierda
 //   actor.baja:  suceso en que se baja quien conduce (bajaMas: segundos después)
 //   actor.bota:   { tras: suceso o segundo, amp: 0.07, dura: segundos que tarda en calmarse }      la carrocería, botando
-import { taller } from './piezas_util.js?v=1c82353dd0';
-import { sitioRueda } from './piezas_carretera_real.js?v=1c82353dd0';
+import { taller } from './piezas_util.js?v=3ef31fdc13';
+import { sitioRueda } from './piezas_carretera_real.js?v=3ef31fdc13';
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), suave = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); }, azar = n => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 
 export function montaPegado({ sim, g, G, THREE, VEH, cuando, alto, nacen, L, S, T, estado }) {
@@ -19,7 +19,9 @@ export function montaPegado({ sim, g, G, THREE, VEH, cuando, alto, nacen, L, S, 
   const humo = (a, q) => {
     const t0 = ya(q.desde); if (!(t0 < 1e8)) return; const P = [], f = q.fuerza ?? 1, morro = a.T.L / 2 - 0.35; let k = 0;
     for (let t = Math.max(0, t0); t < sim.dur + 1; t += 0.07) { const s = suave((t - t0 + (t0 <= 0 ? 6 : 0)) / 5), e = estado(sim, a, Math.min(t, sim.dur)), i = ++k, w = en(e, morro + (azar(i) - 0.5) * 0.35, (azar(i + 0.4) - 0.5) * 1.15), v = Math.min(e.v, 22) * 0.25; if (azar(i + 0.7) > 0.35 + 0.65 * s) continue;
-      P.push([t, w[0], alto(w[0], w[1]) + (q.y ?? 0.86), -w[1], Math.cos(e.h) * v, 0.9 + 0.8 * azar(i + 0.2), -Math.sin(e.h) * v, 3.6 + 1.6 * azar(i + 0.9), 0.1, 0.9 + 1.5 * s * f, (0.16 + 0.34 * s) * f]); }
+      P.push([t, w[0], alto(w[0], w[1]) + (q.y ?? 0.86), -w[1], Math.cos(e.h) * v, 0.9 + 0.8 * azar(i + 0.2), -Math.sin(e.h) * v, 3.6 + 1.6 * azar(i + 0.9), 0.1, 0.9 + 1.5 * s * f, (0.16 + 0.34 * s) * f]);
+      // en marcha, el que va pegado al capó y sube por el cristal: el otro se queda atrás en una décima y desde dentro no se veía
+      if (e.v > 3) for (let j = 0; j < 4; j++) { const u = azar(i + 0.13 + j * 0.31), v2 = e.v * (1.1 + 0.06 * u), z = en(e, morro - 0.1 - u * 0.5, (azar(i + 0.53 + j * 0.27) - 0.5) * 1.3); P.push([t, z[0], alto(z[0], z[1]) + (q.y ?? 0.86) + 0.04, -z[1], Math.cos(e.h) * v2, 0.75 + 0.5 * u, -Math.sin(e.h) * v2, 0.75 + 0.35 * u, 0.14, 0.6 + 0.4 * s, (0.38 + 0.5 * s) * f]); } }
     nacen(P, { color: q.negro ? 0x3a3a3c : 0xc9ccce, nombre: 'humo-motor', viento: [0.55, 0, 0.3], roce: 0.7 });
   };
 

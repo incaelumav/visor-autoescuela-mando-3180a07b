@@ -12,7 +12,7 @@
 import { abreCanal, limpiaSala, salaBonita, VERSION } from "./canal.js?v=11";      // con número, para que no se mezcle un canal.js viejo guardado con un mando nuevo
 import { prepara as preparaLineas, pinta as pintaLineas } from "./plano_lineas.js?v=10";      // el plano llega en líneas y se dibuja aquí, a la escala que se mira
 import { creaHojaModos } from "./mando_modos.js?v=1";      // los modos de clase
-const VERSION_MANDO = 23;                                            // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
+const VERSION_MANDO = 24;                                            // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
 { const q = document.getElementById("ver"); if (q) q.textContent = "v" + VERSION_MANDO; }      // a la vista en la cabecera: así se sabe qué programa tiene cargado el móvil
 // Un QR o un enlace del mando de OTRO visor (el del BMW): en vez de quedarse en esta página con su código (enlazaría, pero con las opciones cambiadas),
 // se abre la página de ese mando. Solo dentro de esta misma web.
@@ -998,7 +998,7 @@ function inicia() {
     senal: '<path d="M12 2.500l8.500 14.500h-17z"/><path d="M12 7.500v4.500M12 14.300v.1M12 17v5"/>',
     g_malestado: '<path d="M12 2.5l1.7 3.4 3.8-.9.1 3.9 3.5 1.7-2.3 3.1 1.6 3.5-3.8.8-.8 3.8-3.4-1.8-3.1 2.3-1.6-3.5-3.9-.1.9-3.8L2 12.5l3-2.4-1-3.7 3.9-.2z"/><path d="M12 8v5M12 16.2v.3"/>',
     g_despues: '<path d="M4 16l1.5-5h9l1.5 5M3 16h14v3H3zM6 19v2M14 19v2M20 5v6M17 8h6"/>',
-    g_cristal: '<path d="M2.500 18L6.500 6h11l4 12z"/><path d="M12 8.500c1.600 2 2.400 3.100 2.400 4.300a2.400 2.400 0 0 1-4.800 0c0-1.200.800-2.300 2.400-4.300z"/>', g_solbajo: '<path d="M7.500 17a4.500 4.500 0 0 1 9 0M2 17h20M7 21h10M12 6.500v3M4.600 10l2 1.900M19.400 10l-2 1.900"/><path d="M9 3h6"/>', amanecer: '<path d="M6 17a6 6 0 0 1 12 0M2 17h20M5 21h14M12 7V2M9.500 4.500L12 2l2.500 2.500"/>',
+    g_cristal: '<path d="M2.500 18L6.500 6h11l4 12z"/><path d="M12 8.500c1.600 2 2.400 3.100 2.400 4.300a2.400 2.400 0 0 1-4.800 0c0-1.200.800-2.300 2.400-4.300z"/>', g_solbajo: '<path d="M7.500 17a4.500 4.500 0 0 1 9 0M2 17h20M7 21h10M12 6.500v3M4.600 10l2 1.900M19.400 10l-2 1.900"/><path d="M9 3h6"/>', g_ahora: '<path d="M3 15.500v-3l2.500-.8L8 7.500h8l2.500 4.200 2.500.8v3z"/><circle cx="7.500" cy="16" r="1.700"/><circle cx="16.500" cy="16" r="1.700"/><path d="M8.500 4.500a5 5 0 0 1 7 0M9 20.500h6"/>', g_conductor: '<circle cx="12" cy="7" r="3.500"/><path d="M4.500 21a7.500 7.500 0 0 1 15 0"/><path d="M9 21a3 3 0 0 1 6 0"/>', amanecer: '<path d="M6 17a6 6 0 0 1 12 0M2 17h20M5 21h14M12 7V2M9.500 4.500L12 2l2.500 2.500"/>',
     g_largos: '<path d="M1.5 9.5h13V14h-13zM16 9h3.2l3.3 3v3H16zM14.5 13H16"/><path d="M4 9.5 6 6h4.5l2 3.5"/><circle cx="4.5" cy="16.5" r="1.7"/><circle cx="9" cy="16.5" r="1.7"/><circle cx="19" cy="17" r="1.8"/>',
     g_noche: '<path d="M15.5 3.5a7 7 0 1 0 5 9.5 5.5 5.5 0 0 1-5-9.5z"/><path d="M3 19h9M3 21.5h6"/>',
     g_pilar: '<path d="M3 19L9 5h12M9 5l-2.500 14M3 19h18"/><circle cx="15" cy="10" r="1.600"/><path d="M15 12v5"/>', g_sorpresas: '<circle cx="7" cy="16" r="4"/><path d="M4 14l6 4M17 4v9M17 17v1.500M11 8l2 2"/>',
