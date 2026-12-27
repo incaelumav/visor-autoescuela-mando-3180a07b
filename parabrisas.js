@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { Pass } from 'three/addons/postprocessing/Pass.js';
 
-import { ESTADOS, LIMPIO, LUNAS, PERIODO, lunaDe, segundoDe, valorEn, vueltas } from './parabrisas_cuentas.js?v=e238776d7d';
+import { ESTADOS, LIMPIO, LUNAS, PERIODO, lunaDe, segundoDe, valorEn, vueltas } from './parabrisas_cuentas.js?v=5e4fd82440';
 export { ESTADOS, LIMPIO, lunaDe, segundoDe, valorEn };
 
 const AZAR = `

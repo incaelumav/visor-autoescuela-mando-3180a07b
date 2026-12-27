@@ -4,8 +4,8 @@
 //   nota(P, t)              qué tal está pulsar en t: { ok, que: 'bien' | 'pronto' | 'tarde' | 'nada', d }
 //   quePudoVer(sim, yo, otro, t0, t1)      qué veía uno del otro en ese rato: tramos { t0, t1, z: 've' | 'espejo' | 'ciego' | 'tapado' } y quién lo tapaba
 //   implicados(sim, choque)  quién tiene algo que contar en un choque
-import { simula, estado, rects, queVe, VISION, DT } from './sim.js?v=e238776d7d';
-import { ahora } from './permisos.js?v=e238776d7d';      // la escena con el vehículo del permiso puesto; con el B, la de siempre
+import { simula, estado, rects, queVe, VISION, DT } from './sim.js?v=5e4fd82440';
+import { ahora } from './permisos.js?v=5e4fd82440';      // la escena con el vehículo del permiso puesto; con el B, la de siempre
 const DATOS = ['atento', 'cede', 'cedeBici', 'cedePie', 'stop', 'ignora', 'mira', 'saltaRojo', 'saltaAgente', 'semaforo', 'reac', 'distancia', 'alcance', 'saltaVia'];
 export const PRONTO = 5;      // pulsar más de estos segundos antes del último útil es «demasiado pronto»: todavía no pasaba nada. DUDA PARA EL PROFESOR
 export const PIE = 1;         // lo que tarda el pie en llegar al freno (segundos)

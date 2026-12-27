@@ -1,13 +1,13 @@
 // sim.js — motor de escenas de la línea autoescuela. Sin three.js: sirve igual en el navegador y en Node.
 // Plano: x al este, y al norte, en metros. Ángulos en radianes, positivos en sentido contrario a las agujas del reloj.
 // Las escenas de glorieta (esc.glorieta) se resuelven aquí; las de cruce (esc.cruce), en cruces.js. geomDe() y simula() valen para las dos.
-import { geomCruce, simulaCruce, creaRutaTraza, ordenesDe, velOrden, paraOrden } from './cruces.js?v=e238776d7d';
-import { geomTramo, simulaTramo } from './tramos.js?v=e238776d7d';
-import { apuntaPilar } from './pilar.js?v=e238776d7d';
-import { derrapaDespues, estadoSuelto } from './derrapes_sim.js?v=e238776d7d';
-import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=e238776d7d';
-import { TIPOS_REMOLQUES, creaVisionRemolques } from './tipos_remolques.js?v=e238776d7d';
-import { TIPOS_ESPECIALES, creaVisionEspeciales } from './tipos_especiales.js?v=e238776d7d';
+import { geomCruce, simulaCruce, creaRutaTraza, ordenesDe, velOrden, paraOrden } from './cruces.js?v=5e4fd82440';
+import { geomTramo, simulaTramo } from './tramos.js?v=5e4fd82440';
+import { apuntaPilar } from './pilar.js?v=5e4fd82440';
+import { derrapaDespues, estadoSuelto } from './derrapes_sim.js?v=5e4fd82440';
+import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=5e4fd82440';
+import { TIPOS_REMOLQUES, creaVisionRemolques } from './tipos_remolques.js?v=5e4fd82440';
+import { TIPOS_ESPECIALES, creaVisionEspeciales } from './tipos_especiales.js?v=5e4fd82440';
 export const DT = 0.05;
 // Segundos que el intermitente va encendido antes de empezar a moverse. El art. 109.1 del Reglamento General de Circulación pide «antelación suficiente»,
 // sin dar una cifra: tres segundos es criterio nuestro (PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA).

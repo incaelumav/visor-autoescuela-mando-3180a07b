@@ -2,7 +2,7 @@
 //   creaMotor(tipo) → { g, pon(ang, carga 0–1), largo, alto, sale }      tipo: 'linea3' | 'linea4' | 'linea6' | 'v6' | 'v8' | 'boxer4' | 'electrico'
 // El cigüeñal va a lo largo de X y pasa por el origen; el volante de inercia (de ahí sale la fuerza) queda en −X. ang: giro del cigüeñal, en radianes. Vale hacia atrás.
 import * as THREE from 'three';
-import { Obra, V3, TAU, lim, caja, cil, aro, torno, tornoV, tornillo, plancha, rect, hueco, forma, poli, toro, dentada, muelle, tubo, mat } from './taller_base.js?v=e238776d7d';
+import { Obra, V3, TAU, lim, caja, cil, aro, torno, tornoV, tornillo, plancha, rect, hueco, forma, poli, toro, dentada, muelle, tubo, mat } from './taller_base.js?v=5e4fd82440';
 // Cristal de rayos X: se ve el canto y casi nada la cara. k: 0 chapa entera, 1 transparente
 export function fantasma(color = 0x9fc4ff, o = {}) {
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: o.side ?? THREE.DoubleSide, uniforms: { uC: { value: new THREE.Color(color) }, uA: { value: o.a ?? 0.5 }, uB: { value: o.b ?? 0.05 }, uK: { value: 1 } }, fog: false,

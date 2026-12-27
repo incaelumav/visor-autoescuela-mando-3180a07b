@@ -27,7 +27,7 @@ const num = i => ({ p: s => { const S = num.S; if (!S) return null; const w = S.
 const enCruz = S => { num.S = S; return [0, 1, 2, 3, 4].map(num); };
 const cambiar = { id: 'rueda', grupo: 'rueda', titulo: 'Cambiar una rueda', corto: 'De pinchar a volver a rodar, paso a paso', pide: 'pinchazo pinchar gato tornillos galleta repuesto llave v-16 chaleco', icono: IC.rueda, sitio: 'arcen',
   base: { llega: 1, inter: 1, v16: 0, gente: 0, calzo: 0, porton: 0, piso: 0, saca: 0, modo: 0, giroLlave: 0, giroAfloja: 0, gz: 0, gato: 0.105, mal: 0, escapa: 0, hunde: 0, barro: 0, tabla: 0, cae: 0, zona: 0, quita: 0, pone: 0, vieja: 0, nueva: 0, rx: 0, vase: 0 },
-  monta: c => import('./taller_escenas_rueda.js?v=e238776d7d').then(m => m.cambiarRueda(c)),
+  monta: c => import('./taller_escenas_rueda.js?v=5e4fd82440').then(m => m.cambiarRueda(c)),
   pasos: [
     { t: 'Para donde no estorbes', x: 'Suelta el gas poco a poco, sin frenar en seco. Luces de emergencia y a un sitio llano, firme y apartado: la primera salida o, si no llegas, el arcén.', d: 6, cam: [[7.5, 2.1, 4.6], [0.2, 0.7, -0.4], 34], cam2: [[5.4, 1.5, 4.3], [0.4, 0.6, 0], 34], k: { llega: [[0, 0], [5, 1]] } },
     { t: 'Rueda mala del lado del tráfico', x: 'No la cambies: tendrías la espalda en el carril. Todos fuera, detrás de la protección, y llama a la grúa.', d: 6, no: true, cam: [[4.6, 1.35, -3.3], [0.3, 0.6, -0.9], 40], cam2: [[4.2, 1.3, -2.5], [0.3, 0.6, -0.9], 40], marcas: [{ p: [1.25, 0.75, -0.95], txt: 'Aquí no te pongas', c: 'no' }] },
@@ -53,7 +53,7 @@ const enP = (n, txt, o = {}) => ({ p: s => { const S = enP.S; if (!S) return nul
 const conS = l => S => { enP.S = S; return l; };
 const capo = { id: 'capo', grupo: 'capo', titulo: 'Abrir el capó y mirar los niveles', corto: 'Dónde se abre, qué hay debajo y cómo se mide cada cosa', pide: 'aceite refrigerante anticongelante agua frenos limpiaparabrisas batería fusibles filtro varilla motor', icono: IC.capo, sitio: 'taller',
   base: { capo: 0, rx: 0, tira: 0, una: 0, flechaUna: 0, varilla: 0, vr: 0, lim: 0, peli: 1, aceite: 0.55, refri: 0.55, nfrenos: 0.74, tapAceite: 0, tapLimpia: 0, tapFus: 0, tapBat: 0, echaAceite: 0, echaAgua: 0, hierve: 0, giroVent: 0 },
-  monta: c => import('./taller_escenas_capo.js?v=e238776d7d').then(m => m.abrirCapo(c)),
+  monta: c => import('./taller_escenas_capo.js?v=5e4fd82440').then(m => m.abrirCapo(c)),
   pasos: [
     { t: 'El tirador, dentro', x: 'Coche parado en llano, motor apagado y freno de mano. El tirador suele estar a los pies del conductor, con el dibujo de un coche con el capó abierto. Tira y oirás un «clac».', d: 7, cam: [[-0.9, 1.35, -2.7], [1.1, 0.7, -0.4], 36], cam2: [[-0.15, 1.0, -1.75], [1.0, 0.62, -0.5], 36], k: { rx: [[0.3, 0], [1.6, 1]], tira: [[3.4, 0], [4.2, 1], [5.6, 1], [6.4, 0]], capo: [[3.9, 0], [4.3, 0.045]] }, marcas: [{ p: [0.82, 0.64, -0.62], txt: 'Tirador del capó', c: 'si', de: 1.4 }], brilla: 'tirador' },
     { t: 'El segundo cierre', x: 'El capó sube dos dedos y se queda enganchado: es un seguro. Mete los dedos por el centro, busca la uña, empújala y levanta.', d: 7, cam: [[3.0, 1.02, 0.75], [2.02, 0.83, 0.03], 27], cam2: [[2.85, 0.96, 0.55], [2.02, 0.83, 0.05], 25], k: { rx: [[0, 1], [0.9, 0]], flechaUna: [[1, 0], [1.1, 1]], una: [[3.4, 0], [4.6, 1]], capo: [[4.8, 0.045], [6.9, 0.3]] }, brilla: 'una', marcas: [{ p: [2.1, 0.86, 0.08], txt: 'La uña del seguro', de: 1, a: 4.8 }] },
@@ -70,14 +70,14 @@ const capo = { id: 'capo', grupo: 'capo', titulo: 'Abrir el capó y mirar los ni
     { t: 'Batería y fusibles', x: 'El borne con tapa roja es el positivo. En la caja de fusibles, un dibujo en la tapa dice qué protege cada uno. No apoyes nada metálico entre los bornes.', d: 7, cam: [[2.55, 1.6, -1.05], [1.5, 0.82, -0.45], 32], k: { tapBat: [[0.8, 0], [2, 1], [5.6, 1], [6.6, 0]], tapFus: [[2, 0], [3.4, 1], [5.6, 1], [6.8, 0]] }, marcas: conS([enP('tapaRoja', 'Positivo +', { c: 'no', de: 1.4 }), enP('fusibles', 'Fusibles', { de: 3 })]) },
     { t: 'Ciérralo bien', x: 'Repasa que no quede ningún trapo ni herramienta. Baja el capó, suéltalo desde unos 20 centímetros y tira hacia arriba: no tiene que moverse.', d: 6.5, cam: [[4.2, 1.6, -1.9], [1.4, 0.85, 0], 36], k: { varilla: [[0.3, 1], [1.8, 0]], capo: [[1.8, 1], [3.8, 0.16], [4.3, 0.16], [4.55, 0]] } },
   ] };
-const clases = { id: 'capos', grupo: 'capo', titulo: 'Clases de capó', corto: 'Con varilla, con amortiguadores, al revés y el del eléctrico', pide: 'amortiguadores varilla frunk maletero delantero eléctrico', icono: IC.capo, sitio: 'taller', base: { cual: 0, abre: 0, varilla: 0 }, monta: c => import('./taller_escenas_capo.js?v=e238776d7d').then(m => m.capos(c)),
+const clases = { id: 'capos', grupo: 'capo', titulo: 'Clases de capó', corto: 'Con varilla, con amortiguadores, al revés y el del eléctrico', pide: 'amortiguadores varilla frunk maletero delantero eléctrico', icono: IC.capo, sitio: 'taller', base: { cual: 0, abre: 0, varilla: 0 }, monta: c => import('./taller_escenas_capo.js?v=5e4fd82440').then(m => m.capos(c)),
   pasos: [
     { t: 'Con varilla', x: 'El más común. Tú lo levantas y tú pones la varilla en su agujero. Hasta que no esté metida, no sueltes la mano.', d: 6.5, cam: [[4.0, 1.75, -2.1], [1.3, 0.95, 0], 36], k: { abre: [[0.4, 0], [2.6, 1]], varilla: [[2.6, 0], [4.8, 1]] }, brilla: 'varillaCapo' },
     { t: 'Con amortiguadores', x: 'Sube casi solo y se queda arriba. Si un día se cae despacio, los amortiguadores están gastados: no te fíes. Aquí el motor va a lo largo del coche.', d: 6, cam: [[4.0, 1.8, -2.1], [1.2, 0.9, 0], 36], corte: true, k: { cual: [[0, 1]], abre: [[0, 0], [0.5, 0], [3.4, 1]] } },
     { t: 'El que abre al revés', x: 'En algunos coches las bisagras van delante y se levanta por el lado del parabrisas. Tiene algo bueno: el aire lo empuja hacia abajo.', d: 6, cam: [[2.6, 1.9, -3.2], [1.1, 0.85, 0], 36], corte: true, k: { cual: [[0, 2]], abre: [[0, 0], [0.5, 0], [3.4, 1]] } },
     { t: 'El eléctrico', x: 'Delante suele haber otro maletero, porque el motor es pequeño y va en el eje. Lo naranja de un eléctrico es alta tensión: no se toca nunca.', d: 6.5, cam: [[3.7, 2.05, -1.7], [1.3, 0.75, 0], 36], corte: true, k: { cual: [[0, 3]], abre: [[0, 0], [0.5, 0], [3.4, 1]] } },
   ] };
-const repuesto = { id: 'repuesto', grupo: 'rueda', titulo: 'Dónde está la de repuesto', corto: 'En el maletero, debajo, en el portón… o no hay', pide: 'rueda galleta gato kit furgoneta todoterreno', icono: IC.repuesto, sitio: 'taller', base: { cual: 0, abre: 0, piso: 0, rx: 0, baja: 0, saca: 0 }, monta: c => import('./taller_escenas_rueda.js?v=e238776d7d').then(m => m.dondeRepuesto(c)),
+const repuesto = { id: 'repuesto', grupo: 'rueda', titulo: 'Dónde está la de repuesto', corto: 'En el maletero, debajo, en el portón… o no hay', pide: 'rueda galleta gato kit furgoneta todoterreno', icono: IC.repuesto, sitio: 'taller', base: { cual: 0, abre: 0, piso: 0, rx: 0, baja: 0, saca: 0 }, monta: c => import('./taller_escenas_rueda.js?v=5e4fd82440').then(m => m.dondeRepuesto(c)),
   pasos: [
     { t: 'Bajo el suelo del maletero', x: 'Lo más normal en un turismo: levantas la moqueta y ahí están la rueda, el gato y la llave. Mírala dos veces al año, que también pierde aire.', d: 6.5, cam: [[-4.1, 2.15, 1.1], [-1.55, 0.7, 0], 34], k: { abre: [[0.3, 0], [2.2, 1]], piso: [[2.2, 0], [3.8, 1]] }, marcas: [{ p: [-1.42, 0.6, 0], txt: 'Rueda y gato', c: 'si', de: 3.8 }], brilla: ['galleta', 'gato'] },
     { t: 'Colgada por debajo', x: 'En muchas furgonetas va debajo, detrás, sujeta por un cable. Se suelta girando un tornillo desde dentro o desde el portón, y baja sola.', d: 7.5, corte: true, cam: [[-5.4, 0.95, 2.7], [-2.1, 0.55, 0], 34], k: { cual: [[0, 1]], rx: [[0, 0], [0.6, 0], [1.8, 1]], baja: [[2.6, 0], [6.4, 1]] }, brilla: 'colgada' },
@@ -86,7 +86,7 @@ const repuesto = { id: 'repuesto', grupo: 'rueda', titulo: 'Dónde está la de r
   ] };
 // ---------- 3 y 4 · Rayos X y motores ----------
 const rayos = { id: 'rayos', grupo: 'motor', titulo: 'Rayos X', corto: 'La chapa se vuelve transparente y ves trabajar lo de dentro', pide: 'transmisión dirección suspensión frenos motor cremallera diferencial amortiguador disco pastilla', icono: IC.rayos, sitio: 'taller',
-  base: { rx: 0, giroAv: 0, giroMotor: 0, dir: 0, freno: 0, v: 0, acel: 0, calor: 0 }, monta: c => import('./taller_escenas_rayos.js?v=e238776d7d').then(m => m.rayos(c)),
+  base: { rx: 0, giroAv: 0, giroMotor: 0, dir: 0, freno: 0, v: 0, acel: 0, calor: 0 }, monta: c => import('./taller_escenas_rayos.js?v=5e4fd82440').then(m => m.rayos(c)),
   pasos: [
     { t: 'La chapa se quita sola', x: 'Todo esto va debajo mientras conduces. Muévete alrededor: arrastra para girar y usa la rueda del ratón para acercarte.', d: 7, cam: [[4.3, 1.9, 3.3], [0, 0.55, 0], 34], cam2: [[4.4, 1.7, -2.6], [0.1, 0.5, 0], 34], k: { rx: [[0.8, 0], [3.4, 1]], giroMotor: [[0, 0], [7, 9]] } },
     { t: 'El motor', x: 'Cada explosión empuja un pistón hacia abajo. Las bielas convierten ese sube y baja en giro. A 3.000 revoluciones da 50 vueltas por segundo; aquí va muy lento.', d: 8, cam: [[2.75, 1.05, 0.95], [1.36, 0.6, 0.1], 28], cam2: [[2.45, 1.15, 1.25], [1.36, 0.6, 0.1], 28], k: { giroMotor: [[0, 9], [8, 17]] }, brilla: [] },
@@ -97,7 +97,7 @@ const rayos = { id: 'rayos', grupo: 'motor', titulo: 'Rayos X', corto: 'La chapa
     { t: 'La suspensión', x: 'El muelle aguanta el peso y el amortiguador evita que el coche siga botando. Si al apretar una esquina rebota más de una vez, están gastados.', d: 8, cam: [[2.6, 1.0, 2.2], [1.22, 0.55, 0.55], 28], k: { acel: [[0.4, 0], [1.4, -9], [2.4, 7], [3.4, -7], [4.4, 5], [5.4, -4], [6.4, 0]], v: 0, giroAv: [[0, 32]] }, marcas: [{ p: [1.23, 0.72, 0.58], txt: 'Muelle y amortiguador', de: 0.6 }] },
     { t: 'Todo a la vez', x: 'Acelerar, girar, frenar: cada cosa que haces con los pies y las manos acaba en cuatro trozos de goma del tamaño de tu mano.', d: 8, cam: [[-3.9, 2.2, 3.2], [0, 0.45, 0], 34], cam2: [[3.9, 2.0, 3.3], [0, 0.45, 0], 34], k: { giroAv: [[0, 32], [8, 58]], giroMotor: [[0, 68], [8, 100]], dir: [[1, 0], [3, 0.7], [5, -0.7], [6.6, 0]], freno: [[6, 0], [6.5, 1], [7.8, 1]], acel: [[0, 0], [1, 3], [5.8, 1], [6.6, -7], [7.9, 0]], v: [[0, 0], [1, 9], [6, 12], [8, 0]], calor: [[6.2, 0], [7.8, 0.5]] } },
   ] };
-const motor = { id: 'motores', grupo: 'motor', titulo: 'Motores y dónde van', corto: 'En línea, en V, bóxer y eléctrico; delante, en medio o detrás', pide: 'cilindros pistón transversal longitudinal central trasero eléctrico batería boxer v6', icono: IC.motor, sitio: 'taller', base: { cual: 0, vuelta: 0, giroMotor: 0, giroAv: 0, rx: 1 }, monta: c => import('./taller_escenas_rayos.js?v=e238776d7d').then(m => m.motores(c)),
+const motor = { id: 'motores', grupo: 'motor', titulo: 'Motores y dónde van', corto: 'En línea, en V, bóxer y eléctrico; delante, en medio o detrás', pide: 'cilindros pistón transversal longitudinal central trasero eléctrico batería boxer v6', icono: IC.motor, sitio: 'taller', base: { cual: 0, vuelta: 0, giroMotor: 0, giroAv: 0, rx: 1 }, monta: c => import('./taller_escenas_rayos.js?v=5e4fd82440').then(m => m.motores(c)),
   pasos: [
     { t: 'En línea', x: 'Los cilindros, uno al lado del otro. Tres o cuatro es lo que lleva casi cualquier coche: sencillo y ocupa poco.', d: 7, cam: [[0.75, 1.45, 1.5], [0, 1.0, 0], 32], k: { giroMotor: [[0, 0], [7, 7]], vuelta: [[0, 0], [7, 0.5]] } },
     { t: 'En V', x: 'Dos filas inclinadas que comparten el mismo eje. Caben seis u ocho cilindros en poco largo. Es de motores grandes.', d: 7, cam: [[0.75, 1.45, 1.5], [0, 1.02, 0], 32], k: { cual: [[0, 1]], giroMotor: [[0, 0], [7, 6]], vuelta: [[0, 0.7], [7, 1.3]] } },
@@ -111,7 +111,7 @@ const motor = { id: 'motores', grupo: 'motor', titulo: 'Motores y dónde van', c
     { t: 'Eléctrico, con la batería abajo', x: 'La batería ocupa todo el suelo y pesa mucho, así que el centro de gravedad queda muy bajo. El motor va pegado al eje.', d: 6.5, corte: true, cam: [[-3.8, 2.3, 2.9], [-0.1, 0.35, 0], 36], cam2: [[-2.8, 2.0, 3.6], [0, 0.35, 0], 36], k: { cual: [[0, 13]], giroMotor: [[0, 0], [6.5, 10]], giroAv: [[0, 0], [6.5, 5]] } },
   ] };
 // ---------- 5 · Apuros ----------
-const X = n => c => import('./taller_escenas_apuro.js?v=e238776d7d').then(m => m[n](c));
+const X = n => c => import('./taller_escenas_apuro.js?v=5e4fd82440').then(m => m[n](c));
 const pinz = { id: 'pinzas', grupo: 'apuro', titulo: 'Arrancar con pinzas', corto: 'El orden de los cuatro enganches y cómo se quitan', pide: 'batería descargada sin batería cables puente no arranca', icono: IC.pinzas, sitio: 'aparcamiento', monta: X('pinzas'),
   base: { r1: 0, r2: 0, n1: 0, n2: 0, giraA: 0, giraB: 0, tiembla: 0, flujo: 0, junta: 0, chispa: 0, mal: 0, gas: 0 },
   pasos: [
@@ -163,7 +163,7 @@ const cal = { id: 'calentura', grupo: 'apuro', titulo: 'El coche se calienta', c
     { t: 'Rellena poco a poco', x: 'Ya frío, tapón despacio y refrigerante hasta entre MÍN y MÁX. Echarlo de golpe en un motor caliente puede rajarlo. Usa el refrigerante que pide tu manual.', d: 9, cam: [[2.5, 1.65, 1.35], [1.5, 1.0, 0.52], 32], k: { tapRefri: [[0.3, 0], [1.8, 1], [7.2, 1], [8.6, 0]], echaRefri: [[1.8, 0], [3.6, 1], [5.8, 1], [7.2, 0]], refri: [[3.6, 0.12], [5.8, 0.6]] } },
     { t: 'Si vuelve a subir, grúa', x: 'Si ha perdido líquido, lo volverá a perder. Mira la aguja los primeros kilómetros y, si sube otra vez, se acabó: llama a la asistencia.', d: 6, corte: true, cam: [[4.8, 1.6, 3.2], [0.9, 0.7, 0], 36], k: { capo: [[0, 0]], temp: [[0.4, 0.12], [3, 0.5], [5.6, 0.86]] } },
   ] };
-const X2 = n => c => import('./taller_escenas_apuro2.js?v=e238776d7d').then(m => m[n](c));
+const X2 = n => c => import('./taller_escenas_apuro2.js?v=5e4fd82440').then(m => m[n](c));
 const kit = { id: 'kit', grupo: 'rueda', titulo: 'Kit antipinchazos', corto: 'Sellante y compresor: cuándo sirve y cómo se usa', pide: 'pinchazo reparar sellante espuma compresor sin rueda de repuesto', icono: IC.kit, sitio: 'arcen', monta: X2('kit'), base: { infla: 0, va: 0, gira: 0, clavo: 0.55, corte: 0, kit: 0, bote: 0, mang: 0, motor: 0, rx: 0, reparte: 0 },
   pasos: [
     { t: 'Para qué pinchazo sirve', x: 'Para un agujero pequeño en la banda, la parte que pisa: un clavo o un tornillo. El manual dice el tamaño máximo, que suele ser de 4 a 6 milímetros.', d: 7, cam: [[2.6, 0.75, 2.2], [1.3, 0.33, 0.75], 30], cam2: [[2.25, 0.7, 1.7], [1.28, 0.36, 0.8], 28], marcas: conS([enP('clavo', 'Aquí, sí', { c: 'si', de: 1.2 })]), brilla: 'clavo' },
@@ -204,7 +204,7 @@ const pre = { id: 'presion', grupo: 'rueda', titulo: 'Presión y dibujo', corto:
     { t: 'Los testigos', x: 'Son unos tacos en el fondo del canal, señalados en el lateral con TWI o un triángulo. Cuando la goma llega a su altura, se acabó.', d: 6, cam: [[0.75, 1.35, 1.1], [0, 0.82, 0], 28], k: { calibre: [[0, 1], [0.6, 0]], mm: [[0, 1.6], [1.4, 4], [5, 1.6]] }, marcas: [{ p: [0, 0.84, 0.28], txt: 'Testigo', de: 0.8 }] },
     { t: 'Lee el desgaste', x: 'Gastada por los bordes, falta aire. Por el centro, sobra. Por un solo lado, la dirección está desalineada: al taller.', d: 9, cam: [[2.1, 1.35, 0.5], [0, 0.88, 0], 32], k: { mm: [[0, 1.6], [0.6, 7]], modoD: [[0.6, 0], [0.62, 2], [3.2, 2], [3.22, 1], [6, 1], [6.02, 3]] }, marcas: [{ p: [0.75, 1.15, 0], txt: 'Bordes: poco aire', c: 'no', de: 0.6, a: 3.1 }, { p: [0.75, 1.15, 0], txt: 'Centro: demasiado', c: 'no', de: 3.2, a: 5.9 }, { p: [0.75, 1.15, 0], txt: 'Un lado: alineación', c: 'no', de: 6 }] },
   ] };
-const X3 = n => c => import('./taller_escenas_apuro3.js?v=e238776d7d').then(m => m[n](c));
+const X3 = n => c => import('./taller_escenas_apuro3.js?v=5e4fd82440').then(m => m[n](c));
 const fus = { id: 'fusible', grupo: 'apuro', titulo: 'Cambiar un fusible', corto: 'Deja de ir la radio, un elevalunas, una luz…', pide: 'fusibles eléctrico amperios fundido radio luz', icono: IC.fusible, sitio: 'taller', monta: X3('fusible'), base: { ...capo.base, capo: 1, mesa: 0, saca: 0, pinza: 0, nuevo: 0, verNuevo: 0, papel: 0, quema: 0 },
   pasos: [
     { t: 'Dónde están', x: 'Suele haber dos cajas: una bajo el capó y otra dentro, cerca de los pies o tras la guantera. Dentro de la tapa pone qué protege cada uno.', d: 6.5, cam: [[2.7, 1.55, -1.15], [1.72, 0.9, -0.45], 32], k: { tapFus: [[0.6, 0], [2.4, 1]] }, brilla: 'tapaFusibles' },
@@ -241,7 +241,7 @@ const man = { id: 'mando', grupo: 'apuro', titulo: 'El mando sin pila', corto: '
     { t: 'Guarda la llave dentro', x: 'Si antes de fallar el mando abre desde menos lejos, ya te está avisando. Las pilas de botón, lejos de los niños: tragarse una es una urgencia.', d: 5, cam: [[0.55, 1.6, 1.35], [0.25, 1.17, 0.2], 30], k: { mando: [[0.2, 1], [2.4, 3]], llave: [[0, 4], [0.4, 0]] } },
   ] };
 // ---------- Postura, niños y golpe ----------
-const XP = n => c => import('./taller_escenas_postura.js?v=e238776d7d').then(m => m[n](c));
+const XP = n => c => import('./taller_escenas_postura.js?v=5e4fd82440').then(m => m[n](c));
 const bPos = { dist: 0, resp: 20, cabez: 0, volX: 0, volY: 0, munec: 0, pisa: 0, regla: 0, cerca: 0, adulto: 1, copi: 0, tras: 0, cint: 1, cinta: 0, mal: 0, flojo: 0, sil: 0, nino: 0, abrigo: 0, bolsa: 0, bulto: 0, monta: 1, giroGolpe: 0 };
 const pos = { id: 'postura', grupo: 'postura', titulo: 'Sentarse bien al volante', corto: 'Asiento, respaldo, reposacabezas, volante y cinturón', pide: 'postura asiento distancia volante cinturón reposacabezas respaldo', icono: IC.asiento, sitio: 'taller', monta: XP('asiento'), base: { ...bPos, dist: -0.24 },
   pasos: [
@@ -276,7 +276,7 @@ const gol = { id: 'golpe', grupo: 'postura', titulo: 'En un golpe: bien y mal pu
 // ---------- Ruidos y olores ----------
 // son: el ruido de ruidos.js; hue: a qué huele; foco: de dónde sale; sem: 'si' | 'ojo' | 'no' (si se puede seguir); humo: color del humo o del vapor
 const C1 = [[2.7, 1.0, 2.5], [1.2, 0.42, 0.55], 32], C2 = [[3.1, 1.5, 1.7], [1.35, 0.6, 0.1], 32], foc = (n, txt, o = {}) => ({ marcas: S => [{ p: () => S.en && S.en(n), txt, de: 0.8, ...o }] });
-const oid = { id: 'ruidos', grupo: 'oido', titulo: 'Qué suena y a qué huele', corto: 'Doce averías que avisan: óyelas y mira de dónde salen', pide: 'ruido olor chirrido golpe zumbido clac frenos correa embrague gasolina quemado dulce rodamiento palier', icono: IC.oido, sitio: 'taller', monta: c => import('./taller_escenas_oido.js?v=e238776d7d').then(m => m.oido(c, oid.pasos)),
+const oid = { id: 'ruidos', grupo: 'oido', titulo: 'Qué suena y a qué huele', corto: 'Doce averías que avisan: óyelas y mira de dónde salen', pide: 'ruido olor chirrido golpe zumbido clac frenos correa embrague gasolina quemado dulce rodamiento palier', icono: IC.oido, sitio: 'taller', monta: c => import('./taller_escenas_oido.js?v=5e4fd82440').then(m => m.oido(c, oid.pasos)),
   base: { rx: 1, giroAv: 0, giroMotor: 0, dir: 0, freno: 0, v: 0, acel: 0, calor: 0, olor: 0 },
   pasos: [
     { t: 'Chirrido agudo al frenar', x: 'Suele ser la pastilla gastada: muchas llevan una lengüeta que chilla para avisar. También chirrían un rato tras la lluvia. Si sigue, cámbialas ya.', d: 8, son: 'chirrido', foco: 'freno', sem: 'ojo', cam: C1, k: { giroAv: [[0, 0], [3, 9], [8, 16]], giroMotor: [[0, 0], [8, 9]], v: [[0, 8], [3, 8], [7.5, 1]], freno: [[2.4, 0], [3, 0.5], [7.4, 0.5], [8, 0]], acel: [[2.6, 0], [3.2, -3], [7.4, -3], [8, 0]] }, ...foc('freno', 'Pastillas') },

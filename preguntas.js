@@ -1,11 +1,11 @@
 // preguntas.js — una pregunta por escena (repartidas en dos archivos). Formato: { p, op: [[texto, versión que se ve si se elige]], para: segundo en que se para, porque }
-import { PREGUNTAS_1 } from './preguntas_1.js?v=e238776d7d';
-import { PREGUNTAS_2 } from './preguntas_2.js?v=e238776d7d';
-import { PREGUNTAS_3 } from './preguntas_3.js?v=e238776d7d';
-import { PREGUNTAS_AHORA } from './preguntas_ahora.js?v=e238776d7d';
-import { PREGUNTAS_LARGOS } from './preguntas_largos.js?v=e238776d7d';
-import { PREGUNTAS_MALESTADO } from './preguntas_malestado.js?v=e238776d7d';
-import { PREGUNTAS_PERMISOS } from './preguntas_permisos.js?v=e238776d7d';
-import { preguntasVestidas } from './permisos.js?v=e238776d7d';      // con otro permiso puesto, la pregunta habla de su vehículo
-import { PREGUNTAS_AVERIAS } from './preguntas_averias.js?v=e238776d7d';
+import { PREGUNTAS_1 } from './preguntas_1.js?v=5e4fd82440';
+import { PREGUNTAS_2 } from './preguntas_2.js?v=5e4fd82440';
+import { PREGUNTAS_3 } from './preguntas_3.js?v=5e4fd82440';
+import { PREGUNTAS_AHORA } from './preguntas_ahora.js?v=5e4fd82440';
+import { PREGUNTAS_LARGOS } from './preguntas_largos.js?v=5e4fd82440';
+import { PREGUNTAS_MALESTADO } from './preguntas_malestado.js?v=5e4fd82440';
+import { PREGUNTAS_PERMISOS } from './preguntas_permisos.js?v=5e4fd82440';
+import { preguntasVestidas } from './permisos.js?v=5e4fd82440';      // con otro permiso puesto, la pregunta habla de su vehículo
+import { PREGUNTAS_AVERIAS } from './preguntas_averias.js?v=5e4fd82440';
 export const PREGUNTAS = preguntasVestidas({ ...PREGUNTAS_1, ...PREGUNTAS_2, ...PREGUNTAS_3, ...PREGUNTAS_AHORA, ...PREGUNTAS_LARGOS, ...PREGUNTAS_MALESTADO, ...PREGUNTAS_PERMISOS, ...PREGUNTAS_AVERIAS });

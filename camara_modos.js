@@ -2,7 +2,7 @@
 // Mientras está puesta, sustituye a v.ctl.update (app.js lo llama justo antes de dibujar, con los vehículos ya en su sitio). Al soltarla todo queda como estaba.
 //   const C = creaCamara(v, capa);   C.va(mira, { bien, dur })   vuela hasta allí y se queda;  C.suelta()   la deja libre
 // Los encuadres (mira) están explicados en datos_fallos.js.
-import { rects } from './sim.js?v=e238776d7d';
+import { rects } from './sim.js?v=5e4fd82440';
 const suave = k => { k = Math.max(0, Math.min(1, k)); return k * k * k * (k * (6 * k - 15) + 10); }, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), NS = 'http://www.w3.org/2000/svg';
 const uno = m => { const n = Math.round(m); return n === 1 ? '1 metro' : n + ' metros'; };
 export function creaCamara(v, capa) {
