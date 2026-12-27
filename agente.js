@@ -6,8 +6,10 @@
 //   'brazos'    b) brazo o brazos extendidos horizontalmente: se detienen los que se acerquen desde direcciones que corten la que indican los brazos.
 //                  Sigue valiendo aunque los baje, mientras no cambie de posición ni haga otra señal (fase con «baja»).
 //   'despacio'  d) brazo extendido moviéndolo alternativamente de arriba abajo: hay que disminuir la velocidad.
+//   'pasoIzq' y 'pasoDer'   f) «cualquier otra indicación» hecha de forma clara: el brazo barre hacia el carril al que hay que irse (izquierda o derecha
+//                  de quien llega, con el agente de cara a él).
 // Prendas de colores llamativos y retrorreflectantes (art. 141). Uniforme genérico: sin escudos, nombres ni siglas.
-import { taller } from './piezas_util.js?v=74f487eb39';
+import { taller } from './piezas_util.js?v=98123c2452';
 
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), suave = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
 
@@ -55,7 +57,7 @@ export function viste(THREE, o, T, agente) {
 
 const ABAJO = [0, -1, 0];
 // hacia dónde va cada brazo (coordenadas del cuerpo) en cada gesto: [izquierdo, derecho]
-const POSE = { nada: [[0.05, -1, -0.09], [0.05, -1, 0.09]], alto: [[0.05, -1, -0.09], [0.06, 1, 0.05]], brazos: [[0.02, 0, -1], [0.02, 0, 1]], despacio: [[0.05, -1, -0.09], [0.12, 0, 1]] };
+const POSE = { nada: [[0.05, -1, -0.09], [0.05, -1, 0.09]], alto: [[0.05, -1, -0.09], [0.06, 1, 0.05]], brazos: [[0.02, 0, -1], [0.02, 0, 1]], despacio: [[0.05, -1, -0.09], [0.12, 0, 1]], pasoIzq: [[0.05, -1, -0.09], [0.05, 0.02, 1]], pasoDer: [[0.05, 0.02, -1], [0.05, -1, 0.09]] };
 
 // fases: [{ t, gesto, mira: rumbo en radianes (plano: 0 = este, antihorario), baja: segundos después baja los brazos }]
 export function creaAgente(THREE, VEH, G, { x = 0, y = 0, alto = 0, fases }) {
@@ -64,7 +66,7 @@ export function creaAgente(THREE, VEH, G, { x = 0, y = 0, alto = 0, fases }) {
   const V = a => new THREE.Vector3(...a).normalize(), D = new THREE.Vector3(...ABAJO), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion();
   const giroDe = d => { const w = V(d), q = new THREE.Quaternion(); if (w.y > 0.9) q.setFromEuler(new THREE.Euler(0, 0, Math.PI - 0.06)); else q.setFromUnitVectors(D, w); return q; };      // el brazo sube por delante, no por la espalda
   // al subir el brazo sube también el hombro, y con el brazo en alto la palma mira a quien llega: [arriba, hacia dentro, giro de la mano]
-  const HOMBRO = { nada: [-0.004, 0.012, 0], alto: [0.02, 0.03, 1], brazos: [0.004, 0.018, 0], despacio: [0.004, 0.018, 0] }, base = v ? [1, 3].map(b => v.H[b].position.clone()) : [];
+  const HOMBRO = { nada: [-0.004, 0.012, 0], alto: [0.02, 0.03, 1], brazos: [0.004, 0.018, 0], despacio: [0.004, 0.018, 0], pasoIzq: [0.004, 0.018, 0], pasoDer: [-0.004, 0.012, 0] }, base = v ? [1, 3].map(b => v.H[b].position.clone()) : [];
   const Q = {}; for (const k in POSE) Q[k] = POSE[k].map(giroDe);
   const F = [...fases].sort((a, b) => a.t - b.t), menor = d => Math.atan2(Math.sin(d), Math.cos(d));
   const pose = (f, t) => (!f || !f.gesto || (f.baja != null && t > f.t + f.baja) ? 'nada' : f.gesto);
@@ -74,9 +76,9 @@ export function creaAgente(THREE, VEH, G, { x = 0, y = 0, alto = 0, fases }) {
     o.grupo.rotation.y = h; o.ponRuedas(0, 0, 0);
     if (!v) return;
     let de = pose(a, f.t), a2 = pose(f, t), kb = i > 0 ? suave((tt - 0.15) / 0.55) : 1; if (f.baja != null && tt > f.baja) { de = f.gesto; kb = suave((tt - f.baja) / 0.6); }
-    const onda = a2 === 'despacio' ? Math.sin(t * 2 * Math.PI * 0.75) * 0.42 - 0.12 : 0;
+    const onda = a2 === 'despacio' ? Math.sin(t * 2 * Math.PI * 0.75) * 0.42 - 0.12 : 0, barre = a2 === 'pasoIzq' ? 1 : a2 === 'pasoDer' ? 0 : -1, giraB = 0.62 - 0.72 * Math.cos(t * 2 * Math.PI * 0.6);      // el brazo va de delante hacia fuera, una y otra vez
     [[1, 2, 0], [3, 4, 1]].forEach(([b, an, s]) => {
-      q0.copy(Q[de][s]); q1.copy(Q[a2][s]); v.H[b].quaternion.copy(q0).slerp(q1, kb); if (onda && s === 1) { q1.setFromAxisAngle(new THREE.Vector3(1, 0, 0), -onda); v.H[b].quaternion.premultiply(q1); }
+      q0.copy(Q[de][s]); q1.copy(Q[a2][s]); v.H[b].quaternion.copy(q0).slerp(q1, kb); if (onda && s === 1) { q1.setFromAxisAngle(new THREE.Vector3(1, 0, 0), -onda); v.H[b].quaternion.premultiply(q1); } if (s === barre) { q1.setFromAxisAngle(new THREE.Vector3(0, 1, 0), (s ? 1 : -1) * giraB * kb); v.H[b].quaternion.premultiply(q1); }
       const e0 = HOMBRO[de === 'brazos' || s === 1 ? de : 'nada'], e1 = HOMBRO[a2 === 'brazos' || s === 1 ? a2 : 'nada'], e = c => e0[c] + (e1[c] - e0[c]) * kb, sg = s ? 1 : -1; v.H[b].position.copy(base[s]); v.H[b].position.y += e(0); v.H[b].position.z -= sg * e(1); v.manos[s].rotation.y = sg * e(2) * Math.PI / 2;
       const recto = a2 !== 'nada' && !(a2 !== 'brazos' && s === 0); v.H[an].rotation.set(0, 0, recto ? 0.04 : 0.16);
     });

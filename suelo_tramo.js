@@ -1,7 +1,7 @@
 // suelo_tramo.js — el suelo de los tramos de carretera (escenas con esc.via): calzada, arcenes, líneas, mediana, ramales,
 // cunetas, señales, hitos, barreras, terreno y árboles. Hermano de suelo.js (glorietas y cruces): devuelve lo mismo.
 //
-//   import { creaSueloTramo } from './suelo_tramo.js?v=74f487eb39';
+//   import { creaSueloTramo } from './suelo_tramo.js?v=98123c2452';
 //   const s = creaSueloTramo(geomTramo(esc.via), renderer, { calidad: 'alta' });     // g = geomTramo() de ./tramos.js
 //   escena.add(s.grupo);  await s.listo;  s.ponAmbiente('noche');  s.libera();
 //
@@ -19,13 +19,13 @@
 //
 // Las utilidades marcadas como «copia de suelo.js» son las mismas funciones de ese archivo, que no las exporta.
 import * as THREE from 'three';
-import { bandasTramo, marcasTramo } from './tramos.js?v=74f487eb39';
-import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=74f487eb39';
-import { U_TECHO, GLSL_TECHO, techoDe } from './techo.js?v=74f487eb39';
-import { planCiudad, montaCiudad } from './ciudad.js?v=74f487eb39';
-import { atlasPlantas, textura, comun, bosque, siembra, modeloArbol, geoMata, sombreaHojas, materialSombraCopas } from './plantas.js?v=74f487eb39';
-import { visteNieve } from './nieve.js?v=74f487eb39';
-import { CAT, creaSenales, placasDe, esSenal } from './senales.js?v=74f487eb39';
+import { bandasTramo, marcasTramo } from './tramos.js?v=98123c2452';
+import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=98123c2452';
+import { U_TECHO, GLSL_TECHO, techoDe } from './techo.js?v=98123c2452';
+import { planCiudad, montaCiudad } from './ciudad.js?v=98123c2452';
+import { atlasPlantas, textura, comun, bosque, siembra, modeloArbol, geoMata, sombreaHojas, materialSombraCopas } from './plantas.js?v=98123c2452';
+import { visteNieve } from './nieve.js?v=98123c2452';
+import { CAT, creaSenales, placasDe, esSenal } from './senales.js?v=98123c2452';
 
 const TAU = Math.PI * 2;
 const LIENZO = 2048;        // lado del lienzo «plano» (userData.lienzo), el que usa el mando del móvil
@@ -690,12 +690,14 @@ export function creaSueloTramo(g, renderer, op = {}) {
       const e = sn.ramal && g.extras.find(x => x.nombre === sn.ramal);
       for (let k = 0; k < 4 && puestas.some(p => p.s === s && !!p.e === !!e && Math.abs(p.u - u) < 9); k++) u -= s * 14;   // dos señales no van en el mismo poste: la segunda, un poco antes
       puestas.push({ u, s, e });
+      if (sn.tipo === 'S-51') sn.tipo = 'S-51a';      // el código de antes de 2025
       const oficial = esSenal(sn.tipo), ancha = oficial ? CAT[sn.tipo][0] / 2000 : 0, doble = sn.tipo === 'salida' || sn.tipo === 'cartel', d = doble ? 2.3 : urb ? -g.acera + 0.7 : Math.max(1.5, ancha + 0.7);
       const dentro = sn.tipo === 'R-301' || sn.tipo === 'P-16a' || sn.tipo === 'P-16b';      // señales que llevan su cifra dentro
       const der = e ? g.derExtra(e, u) + e.w / 2 + 1 + 1.4 : fuera(u, s) + d, p = g.xy(u, -s * der), hacia = [-s * Math.cos(p[2]), -s * Math.sin(p[2])];
       const suelo = urb ? hAcera : altoFranja(u, s, Math.max(0, der - fuera(u, s))) - 0.02;
       if (oficial) {      // con su dibujo, su tamaño y su panel; izq: en el lado izquierdo (en la mediana, en autovía)
         let x = p[0], y = p[1], h0 = suelo; if (sn.izq) { const q = g.xy(u, -s * (auto ? (lat0 - g.arcenIzq) * 0.5 : -(fuera(u, -s) + d))); x = q[0]; y = q[1]; h0 = auto ? -0.05 : urb ? hAcera : altoFranja(u, -s, d) - 0.02; }
+        if (sn.lat != null) { const q = g.xy(u, sn.lat); x = q[0]; y = q[1]; h0 = -0.02; }      // en medio de la calzada (isletas y obras)
         SE.pon({ x, z: -y, y: h0, hacia, placas: placasDe(sn), bajo: sn.bajo }); continue;
       }
       if (doble) senal(p[0], p[1], hacia, [{ c: casilla(sn.tipo, sn.texto, true), y: 2.7, an: 2.6, al: 1.3 }], [[-0.95, 3.3], [0.95, 3.3]], suelo);
@@ -757,7 +759,7 @@ export function creaSueloTramo(g, renderer, op = {}) {
       }
       for (const u of us) { const p = g.xy(u, latF(u) - cara * 0.07); postes.push(new THREE.Matrix4().makeScale(1.5, 0.76 + 0.3, 1.5).setPosition(p[0], h0 - 0.3, -p[1])); }
     };
-    if (auto && lat0 - g.arcenIzq > 0.4) { bionda(() => 0.13, -L, L, 1, -0.1); bionda(() => -0.13, -L, L, -1, -0.1); }
+    if (auto && lat0 - g.arcenIzq > 0.4) { let u = -L; for (const q of [...(g.trasvase || []), { u0: L, u1: L }]) { if (q.u0 > u + 8) { bionda(() => 0.13, u, q.u0, 1, -0.1); bionda(() => -0.13, u, q.u0, -1, -0.1); } u = q.u1; } }      // abierta en los pasos de mediana
     for (const q of g.curvas) if (q.radio <= 350) { const sF = q.lado === 'izq' ? 1 : -1; if (conObstaculo((q.u0 + q.u1) / 2, sF, (q.u1 - q.u0) / 2 + 16)) continue; bionda(u => -sF * (fuera(u, sF) + 0.75), q.u0 - 16, q.u1 + 16, sF, -0.03); }
     if (auto) for (const [u0, u1, s] of [[240, 440, 1], [-560, -330, -1], [520, 760, -1], [-900, -640, 1]]) {
       if (s > 0 && ramales.some(r => r.u1 > u0 - 30 && r.u0 < u1 + 30)) continue;

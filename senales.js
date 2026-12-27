@@ -13,7 +13,7 @@
 //   cruce:      senales: [{ tipo: 'R-101', q: 0, d: 2, texto, panel, sale: true, izq: true }]      q: brazo (0 este, 1 norte, 2 oeste, 3 sur); d: metros antes de la línea de
 //               detención; sale: para quien sale por ese brazo (d: metros desde la boca). Va en la escena, al lado de «cruce», no dentro.
 //   glorieta:   igual (d: metros antes de la línea de ceda el paso; sale: para quien sale).
-import { CAT, FAMILIAS } from './senales_catalogo.js?v=74f487eb39';
+import { CAT, FAMILIAS } from './senales_catalogo.js?v=98123c2452';
 export { CAT, FAMILIAS };
 const V = 1, AQUI = new URL('./senales/', import.meta.url).href;
 // Los colores del BOE son de pantalla (rojo y azul puros); aquí, los de una chapa de verdad.

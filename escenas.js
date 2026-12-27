@@ -2,31 +2,34 @@
 // las de cruces están en escenas_cruces.js y se añaden al final. Cada escena lleva grupo (ver GRUPOS) y corto (nombre para los menús).
 // Brazos: 0 este, 1 norte, 2 oeste, 3 sur. Carril del anillo: 0 interior, 1 exterior.
 // PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA.
-import { ESCENAS_CRUCES, GRUPOS_CRUCES } from './escenas_cruces.js?v=74f487eb39';
-import { ESCENAS_PEATONES, GRUPOS_PEATONES } from './escenas_peatones.js?v=74f487eb39';
-import { ESCENAS_TRAMOS, GRUPOS_TRAMOS } from './escenas_tramos.js?v=74f487eb39';
-import { ESCENAS_CARRETERA2, GRUPOS_CARRETERA2 } from './escenas_carretera2.js?v=74f487eb39';
-import { ESCENAS_CHOQUES, GRUPOS_CHOQUES } from './escenas_choques.js?v=74f487eb39';
-import { ESCENAS_LENTOS, GRUPOS_LENTOS } from './escenas_lentos.js?v=74f487eb39';
-import { ESCENAS_FRENADA, GRUPOS_FRENADA } from './escenas_frenada.js?v=74f487eb39';
-import { ESCENAS_FISICA, GRUPOS_FISICA } from './escenas_fisica.js?v=74f487eb39';
-import { ESCENAS_ANIMALES, GRUPOS_ANIMALES } from './escenas_animales.js?v=74f487eb39';
-import { ESCENAS_VISIBILIDAD, GRUPOS_VISIBILIDAD } from './escenas_visibilidad.js?v=74f487eb39';
-import { ESCENAS_REMOLQUES, GRUPOS_REMOLQUES } from './escenas_remolques.js?v=74f487eb39';
-import { ESCENAS_ESTACIONAR, GRUPOS_ESTACIONAR } from './escenas_estacionar.js?v=74f487eb39';
-import { ESCENAS_CIUDAD2, GRUPOS_CIUDAD2 } from './escenas_ciudad2.js?v=74f487eb39';
-import { ESCENAS_TEMARIO, GRUPOS_TEMARIO } from './escenas_temario.js?v=74f487eb39';
-import { ESCENAS_PILAR, GRUPOS_PILAR } from './escenas_pilar.js?v=74f487eb39';
-import { ESCENAS_SORPRESAS, GRUPOS_SORPRESAS } from './escenas_sorpresas.js?v=74f487eb39';
+import { ESCENAS_CRUCES, GRUPOS_CRUCES } from './escenas_cruces.js?v=98123c2452';
+import { ESCENAS_PEATONES, GRUPOS_PEATONES } from './escenas_peatones.js?v=98123c2452';
+import { ESCENAS_TRAMOS, GRUPOS_TRAMOS } from './escenas_tramos.js?v=98123c2452';
+import { ESCENAS_CARRETERA2, GRUPOS_CARRETERA2 } from './escenas_carretera2.js?v=98123c2452';
+import { ESCENAS_CHOQUES, GRUPOS_CHOQUES } from './escenas_choques.js?v=98123c2452';
+import { ESCENAS_LENTOS, GRUPOS_LENTOS } from './escenas_lentos.js?v=98123c2452';
+import { ESCENAS_FRENADA, GRUPOS_FRENADA } from './escenas_frenada.js?v=98123c2452';
+import { ESCENAS_FISICA, GRUPOS_FISICA } from './escenas_fisica.js?v=98123c2452';
+import { ESCENAS_ANIMALES, GRUPOS_ANIMALES } from './escenas_animales.js?v=98123c2452';
+import { ESCENAS_VISIBILIDAD, GRUPOS_VISIBILIDAD } from './escenas_visibilidad.js?v=98123c2452';
+import { ESCENAS_REMOLQUES, GRUPOS_REMOLQUES } from './escenas_remolques.js?v=98123c2452';
+import { ESCENAS_ESTACIONAR, GRUPOS_ESTACIONAR } from './escenas_estacionar.js?v=98123c2452';
+import { ESCENAS_CIUDAD2, GRUPOS_CIUDAD2 } from './escenas_ciudad2.js?v=98123c2452';
+import { ESCENAS_TEMARIO, GRUPOS_TEMARIO } from './escenas_temario.js?v=98123c2452';
+import { ESCENAS_AUTOPISTA, GRUPOS_AUTOPISTA } from './escenas_autopista.js?v=98123c2452';
+import { ESCENAS_NIEVE, GRUPOS_NIEVE } from './escenas_nieve.js?v=98123c2452';
+import { ESCENAS_CARRILES_ESPECIALES, GRUPOS_CARRILES_ESPECIALES } from './escenas_carriles_especiales.js?v=98123c2452';
+import { ESCENAS_PILAR, GRUPOS_PILAR } from './escenas_pilar.js?v=98123c2452';
+import { ESCENAS_SORPRESAS, GRUPOS_SORPRESAS } from './escenas_sorpresas.js?v=98123c2452';
 const AZUL = 0x2f6fde, ROJO = 0xd6453a, VERDE = 0x3aa655, GRIS = 0x8a8f98, NARANJA = 0xe08a1e, BLANCO = 0xe9e9ee;
 const A = (ruta, x = {}) => ({ id: 'A', nombre: 'A (tú)', tipo: 'turismo', color: AZUL, ruta, ...x });
 const B = (ruta, x = {}) => ({ id: 'B', nombre: 'B', tipo: 'turismo', color: ROJO, ruta, ...x });
 const C = (ruta, x = {}) => ({ id: 'C', nombre: 'C', tipo: 'turismo', color: VERDE, ruta, ...x });
 
 // Los grupos, en el orden del catálogo (Autoescuela\GRUPOS_de_casos.md).
-const ORDEN = ['cruces', 'senales', 'glorietas', 'estrechos', 'peatones', 'sorpresas', 'pilar', 'bicis', 'urgencias', 'animales', 'carriles', 'incorporaciones', 'adelantar', 'lentos', 'autovia', 'giros', 'estacionar', 'frenada', 'fisica', 'visibilidad', 'remolques', 'choques', 'temario'];
+const ORDEN = ['cruces', 'senales', 'glorietas', 'estrechos', 'peatones', 'sorpresas', 'pilar', 'bicis', 'urgencias', 'animales', 'carriles', 'incorporaciones', 'adelantar', 'lentos', 'autovia', 'imprevistos', 'nieve', 'especiales', 'giros', 'estacionar', 'frenada', 'fisica', 'visibilidad', 'remolques', 'choques', 'temario'];
 const puesto = g => { const i = ORDEN.indexOf(g.id); return i < 0 ? 99 : i; };
-export const GRUPOS = [...GRUPOS_CRUCES, { id: 'glorietas', nombre: 'Glorietas' }, ...GRUPOS_PEATONES, ...GRUPOS_TRAMOS, ...GRUPOS_CARRETERA2, ...GRUPOS_CIUDAD2, ...GRUPOS_CHOQUES, ...GRUPOS_ESTACIONAR, ...GRUPOS_LENTOS, ...GRUPOS_FRENADA, ...GRUPOS_FISICA, ...GRUPOS_ANIMALES, ...GRUPOS_VISIBILIDAD, ...GRUPOS_REMOLQUES, ...GRUPOS_PILAR, ...GRUPOS_SORPRESAS, ...GRUPOS_TEMARIO].sort((a, b) => puesto(a) - puesto(b));
+export const GRUPOS = [...GRUPOS_CRUCES, { id: 'glorietas', nombre: 'Glorietas' }, ...GRUPOS_PEATONES, ...GRUPOS_TRAMOS, ...GRUPOS_CARRETERA2, ...GRUPOS_CIUDAD2, ...GRUPOS_CHOQUES, ...GRUPOS_ESTACIONAR, ...GRUPOS_LENTOS, ...GRUPOS_FRENADA, ...GRUPOS_FISICA, ...GRUPOS_ANIMALES, ...GRUPOS_VISIBILIDAD, ...GRUPOS_REMOLQUES, ...GRUPOS_PILAR, ...GRUPOS_SORPRESAS, ...GRUPOS_TEMARIO, ...GRUPOS_AUTOPISTA, ...GRUPOS_NIEVE, ...GRUPOS_CARRILES_ESPECIALES].sort((a, b) => puesto(a) - puesto(b));
 
 export const ESCENAS = [
   {
@@ -157,4 +160,4 @@ export const ESCENAS = [
     ],
   },
 ];
-ESCENAS.push(...ESCENAS_CRUCES, ...ESCENAS_PEATONES, ...ESCENAS_TRAMOS, ...ESCENAS_CARRETERA2, ...ESCENAS_CIUDAD2, ...ESCENAS_CHOQUES, ...ESCENAS_ESTACIONAR, ...ESCENAS_LENTOS, ...ESCENAS_FRENADA, ...ESCENAS_FISICA, ...ESCENAS_ANIMALES, ...ESCENAS_VISIBILIDAD, ...ESCENAS_REMOLQUES, ...ESCENAS_PILAR, ...ESCENAS_SORPRESAS, ...ESCENAS_TEMARIO);
+ESCENAS.push(...ESCENAS_CRUCES, ...ESCENAS_PEATONES, ...ESCENAS_TRAMOS, ...ESCENAS_CARRETERA2, ...ESCENAS_CIUDAD2, ...ESCENAS_CHOQUES, ...ESCENAS_ESTACIONAR, ...ESCENAS_LENTOS, ...ESCENAS_FRENADA, ...ESCENAS_FISICA, ...ESCENAS_ANIMALES, ...ESCENAS_VISIBILIDAD, ...ESCENAS_REMOLQUES, ...ESCENAS_PILAR, ...ESCENAS_SORPRESAS, ...ESCENAS_TEMARIO, ...ESCENAS_AUTOPISTA, ...ESCENAS_NIEVE, ...ESCENAS_CARRILES_ESPECIALES);

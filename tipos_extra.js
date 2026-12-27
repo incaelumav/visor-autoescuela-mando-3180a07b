@@ -23,6 +23,10 @@ export const TIPOS_EXTRA = {
   vaca: { L: 2.35, W: 0.75, alto: true, nombre: 'Vaca', clase: 'animal', vmax: 1.3 },                      // andando
   silla_ruedas: { L: 1.05, W: 0.65, alto: false, nombre: 'Persona en silla de ruedas', clase: 'persona', vmax: 1.3 },
   bomberos: { L: 6.8, W: 2.5, alto: true, nombre: 'Camión de bomberos', clase: 'vehiculo', vmax: 27.8 },   // autobomba urbana
+  // los de vehiculos_autopista.js: quitanieves (con su cuchilla delante), furgón de conservación y transporte especial (góndola con carga ancha)
+  quitanieves: { L: 7.9, W: 3.0, alto: true, nombre: 'Quitanieves', clase: 'vehiculo', vmax: 22 },
+  conservacion: { L: 5.4, W: 2.0, alto: true, nombre: 'Vehículo de conservación', clase: 'vehiculo', vmax: 25 },
+  especial: { L: 6.0, W: 2.5, alto: true, nombre: 'Transporte especial', clase: 'vehiculo', vmax: 19.4, rem: { L: 13.6, W: 3.4, eng: 1.5, eje: 7.7, del: 1.6 } },
 };
 
 // Lo que ve cada uno. Coordenadas propias: x hacia delante, y hacia la izquierda, origen en su centro. Zonas orientativas.
@@ -61,4 +65,16 @@ export const VISION_EXTRA = {
   bomberos: { ojo: [2.7, 0.62], alto: 2.55, perif: 100, pilares: [{ c: 38, w: 9 }, { c: -67, w: 6 }],
     espejos: [{ n: 'izq', pos: [3.35, 1.45], alto: 2.4, dir: 169, semi: 13 }, { n: 'der', pos: [3.35, -1.45], alto: 2.4, dir: -168, semi: 14 }],
     cerca: [[3.5, 5.7, -1.6, 1.6], [0.8, 4.1, -4.2, -1.25], [2.0, 3.8, 1.25, 2.0]] },
+  // el camión de bomberos, 0,55 m más atrás (el centro cuenta la cuchilla)
+  quitanieves: { ojo: [2.15, 0.62], alto: 2.55, perif: 100, pilares: [{ c: 38, w: 9 }, { c: -67, w: 6 }],
+    espejos: [{ n: 'izq', pos: [2.8, 1.45], alto: 2.4, dir: 169, semi: 13 }, { n: 'der', pos: [2.8, -1.45], alto: 2.4, dir: -168, semi: 14 }],
+    cerca: [[3.95, 6.2, -1.7, 1.7], [0.25, 3.55, -4.2, -1.25], [1.45, 3.25, 1.25, 2.0]] },
+  // la furgoneta de sim.js
+  conservacion: { ojo: [1.3, 0.45], alto: 1.55, perif: 100, pilares: [{ c: 32, w: 9 }, { c: -52, w: 6 }],
+    espejos: [{ n: 'izq', pos: [1.9, 1.12], alto: 1.4, dir: 170, semi: 10 }, { n: 'der', pos: [1.9, -1.12], alto: 1.4, dir: -168, semi: 12 }],
+    cerca: [[2.7, 4.0, -1.0, 1.0], [0.6, 2.7, -2.6, -1.0]] },
+  // el camión de sim.js
+  especial: { ojo: [2.2, 0.62], alto: 2.55, perif: 100, pilares: [{ c: 38, w: 9 }, { c: -67, w: 6 }],
+    espejos: [{ n: 'izq', pos: [2.85, 1.45], alto: 2.4, dir: 169, semi: 13 }, { n: 'der', pos: [2.85, -1.45], alto: 2.4, dir: -168, semi: 14 }],
+    cerca: [[3.0, 5.2, -1.6, 1.6], [0.3, 3.6, -4.2, -1.25], [1.5, 3.3, 1.25, 2.0]] },
 };

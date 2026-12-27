@@ -24,7 +24,7 @@
 //  · en poblado, con carriles delimitados, pasar por la derecha a otro no se apunta como «adelantaDerecha» (82.3);
 //  · pasos de peatones: se deja pasar al peatón (65.1).
 // Los números de física (frenada según el firme, empuje del viento) son ilustrativos, no un cálculo exacto.
-import { DT, TIPOS, AVISO, pos, esquinas, solapan, wrap, preparaRemolque } from './sim.js?v=74f487eb39';   // (solo se usan dentro de funciones: sim.js importa este archivo)
+import { DT, TIPOS, AVISO, pos, esquinas, solapan, wrap, preparaRemolque } from './sim.js?v=98123c2452';   // (solo se usan dentro de funciones: sim.js importa este archivo)
 
 const G = 9.81, hyp = Math.hypot, PI = Math.PI;
 const lim = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -46,6 +46,7 @@ export const VULNERABLES = ['peaton', 'ciclista', 'patinete', 'jinete', 'oveja',
 // autobuses 100 y 90; camiones y furgonetas 90 y 80); viento: cuánto lo mueve el viento de lado (turismo = 1). Lo demás es orientativo.
 const DIN = {
   turismo: { acel: 2.6, vA: 120, vC: 90, viento: 1 }, policia: { acel: 2.8, vA: 120, vC: 90, viento: 1 },
+  quitanieves: { acel: 0.8, vA: 80, vC: 80, viento: 0.5 }, especial: { acel: 0.5, vA: 70, vC: 60, viento: 0.5 }, conservacion: { acel: 1.5, vA: 90, vC: 80, viento: 1.4 },
   furgo: { acel: 1.5, vA: 90, vC: 80, viento: 1.4 }, ambulancia: { acel: 1.8, vA: 120, vC: 90, viento: 1.4 },
   bus: { acel: 1.0, vA: 100, vC: 90, viento: 1.1 }, camion: { acel: 0.7, vA: 90, vC: 80, viento: 0.5 },
   tractor: { acel: 0.6, vA: 40, vC: 40, viento: 0.5 }, moto: { acel: 3.0, vA: 120, vC: 90, viento: 1.6 },
@@ -88,6 +89,12 @@ export const FIRMES = { seco: 0.75, mojado: 0.45, nieve: 0.22, hielo: 0.12 };
 //             sin señal de prioridad pasa primero el que sube (art. 63.1),
 //   reservado: { carril: 1, tipo: 'bus', u0, u1, paso: [u0, u1] }   carril reservado (bus) del sentido +: línea continua gruesa, rótulo BUS y señal S-51;
 //             «paso» = trozo con línea discontinua por donde los demás pueden cruzarlo. Quien circula por él sin poder da el suceso «porReservado»,
+//             Con tipo: 'vao' lleva pintado el rombo alargado (M-6.16) y no pone señal: va en las piezas de la escena. Pueden usarlo sin dar «porReservado»
+//             los de PUEDE_VAO y quien lleve en el actor ocupantes: 2 (o más) o autorizado: true,
+//   trasvase: [{ u0, u1 }, …]   (autovía) pasos de mediana abiertos: ahí la mediana está asfaltada y sin barrera, para cruzar a la otra calzada (con un paso
+//             «carril» del plan y der negativo: der: −4.25 es el carril izquierdo de la otra calzada),
+//   reversible: true   (con carriles: [2, 1]) el carril 2 del sentido + es reversible: lleva a los dos lados doble línea discontinua (art. 40 y marca M-1.4
+//             del catálogo) y la flecha de dos puntas (M-5.1h); quien venga del otro sentido por él lleva der: −(w / 2),
 //   separa: [[hastaU, 'discontinua' | 'continua'], …]   línea entre carriles del mismo sentido (sentido +), por tramos; cruzar la continua da «pisaContinua»,
 //   central: true   (con carriles: [2, 1]) calzada de doble sentido con tres carriles: el 2 del sentido + es el carril central, que los dos
 //             sentidos comparten para adelantar (art. 30.1.b); quien sale a adelantar por él mira antes que no venga nadie usándolo,
@@ -104,6 +111,7 @@ export const FIRMES = { seco: 0.75, mojado: 0.45, nieve: 0.22, hielo: 0.12 };
 //   senales: [{ tipo, u, s, texto }]   señales verticales de más (las habituales se ponen solas),
 //   vista: medio largo de la zona donde pasa la escena (quien la deja da el suceso «fuera»),  encuadre: radio que se da a la cámara y al plano
 //          (Rout; si no se da, la mitad de «vista»: la vista desde arriba enseña cerca del doble de ese radio a cada lado),  largo: metros de vía que se calculan }
+export const PUEDE_VAO = ['bus', 'moto', 'ambulancia', 'policia', 'bomberos', 'conservacion', 'quitanieves'];
 export function geomTramo(c = {}) {
   const clase = ['convencional', 'autovia', 'calle', 'estrecha'].includes(c.clase) ? c.clase : 'convencional';
   const auto = clase === 'autovia', urb = clase === 'calle';
@@ -183,6 +191,8 @@ export function geomTramo(c = {}) {
   const pasoBase = estrecho || obra;
   const paso = pasoBase ? { u0: pasoBase.u0, u1: pasoBase.u1, trans: pasoBase.trans, senalizada: pasoBase.prioridad, prioridad: pasoBase.prioridad || (pendiente && pendiente.pct >= 7 ? pendiente.sube : 0), semaforo: !!(obra && obra.semaforo) } : null;
   // carril reservado (bus) y línea entre carriles del mismo sentido, para el sentido +
+  const trasvase = auto && c.trasvase ? c.trasvase.map(q => ({ u0: q.u0, u1: q.u1 })).sort((a, b) => a.u0 - b.u0) : null, enTrasvase = u => !!trasvase && trasvase.some(q => u >= q.u0 && u <= q.u1);
+  const reversible = !auto && !!c.reversible && n[0] === 2 && n[1] === 1;
   const reservado = c.reservado && n[0] > 1 ? { carril: c.reservado.carril ?? 1, tipo: c.reservado.tipo || 'bus', u0: c.reservado.u0 ?? -L, u1: c.reservado.u1 ?? L, paso: c.reservado.paso || null } : null;
   const enPasoReservado = u => !!reservado && !!reservado.paso && u >= reservado.paso[0] && u <= reservado.paso[1];
   const central = !auto && !!c.central && n[0] === 2 && n[1] === 1;
@@ -228,17 +238,18 @@ export function geomTramo(c = {}) {
   };
   const enCalzada = (u, lat, m = 0) => {          // ¿ese punto pisa asfalto? (m = margen)
     const d = -lat;
+    if (trasvase && Math.abs(lat) <= lat0 && enTrasvase(u)) return true;
     if (auto ? (d >= lat0 - arcenIzq - m && d <= pavDer(u, 1) + m) || (-d >= lat0 - arcenIzq - m && -d <= pavDer(u, -1) + m) : (d <= pavDer(u, 1) + m && -d <= pavDer(u, -1) + m)) return true;
     for (const r of ramales) if (u >= r.u0 && u <= r.u1 && Math.abs(d - derExtra(r.e, u)) <= r.e.w / 2 + 1 + m) return true;
     return false;
   };
 
   // --- línea del eje (vías de doble sentido) ---
-  const TL = ['discontinua', 'preaviso', 'continua', 'doble', 'mixta+', 'mixta-', 'ninguna'];
-  const tramosLinea = []; { let desde = -L; for (const [hasta, tipo] of (c.linea || [[Infinity, clase === 'estrecha' ? 'ninguna' : 'discontinua']])) { const h = Math.min(L, hasta); if (h > desde) tramosLinea.push({ u0: desde, u1: h, tipo: TL.includes(tipo) ? tipo : 'continua' }); desde = h; } if (desde < L) tramosLinea.push({ u0: desde, u1: L, tipo: tramosLinea.length ? tramosLinea[tramosLinea.length - 1].tipo : 'discontinua' }); }
+  const TL = ['discontinua', 'preaviso', 'continua', 'doble', 'mixta+', 'mixta-', 'ninguna', 'reversible'];
+  const tramosLinea = []; { let desde = -L; for (const [hasta, tipo] of (c.linea || [[Infinity, reversible ? 'reversible' : clase === 'estrecha' ? 'ninguna' : 'discontinua']])) { const h = Math.min(L, hasta); if (h > desde) tramosLinea.push({ u0: desde, u1: h, tipo: TL.includes(tipo) ? tipo : 'continua' }); desde = h; } if (desde < L) tramosLinea.push({ u0: desde, u1: L, tipo: tramosLinea.length ? tramosLinea[tramosLinea.length - 1].tipo : 'discontinua' }); }
   const linea = u => { for (const t of tramosLinea) if (u < t.u1) return t.tipo; return tramosLinea[tramosLinea.length - 1].tipo; };
   // ¿puede cruzar la línea del eje para adelantar quien va en el sentido s? (solo cuenta la línea de su lado: anexo I, marcas M-3)
-  const cruzable = (tipo, s) => tipo === 'discontinua' || tipo === 'preaviso' || tipo === 'ninguna' || tipo === (s > 0 ? 'mixta+' : 'mixta-');
+  const cruzable = (tipo, s) => tipo === 'discontinua' || tipo === 'preaviso' || tipo === 'ninguna' || tipo === 'reversible' || tipo === (s > 0 ? 'mixta+' : 'mixta-');
   const puedeAdelantar = (u, s) => !auto && cruzable(linea(u), s);
 
   // --- visibilidad: zonas a través de las cuales no se ve más allá de «vision» metros (curvas con arbolado, cambios de rasante) ---
@@ -293,15 +304,16 @@ export function geomTramo(c = {}) {
     if (obra.prioridad) pon(obra.prioridad === s ? 'R-6' : 'R-5', ent - s * 14, s, { obra: true });
   }
   if (pendiente) for (const s of [1, -1]) pon(s === pendiente.sube ? 'P-16b' : 'P-16a', pasoBase ? (s > 0 ? pasoBase.u0 - pasoBase.trans : pasoBase.u1 + pasoBase.trans) - s * 50 : -s * vista * 0.7, s, { texto: pendiente.pct + ' %' });
-  if (reservado) pon('S-51', Math.max(reservado.u0, -vista * 0.8), 1);
+  if (reservado && reservado.tipo === 'bus') pon('S-51', Math.max(reservado.u0, -vista * 0.8), 1);
   if (arcenMotos) pon('cartel', Math.max(arcenMotos.u0, -vista * 0.8), 1, { texto: c.arcenMotos.texto || 'MOTOS: ARCÉN|con retención|máx. 30' });
   for (const p of pasos) for (const s of [1, -1]) { pon('S-13', p.u - s * (p.ancho / 2 + 0.6), s); if (!urb) pon('P-20a', p.u - s * 90, s); }
   for (const e of extras) { if (e.tipo === 'acel') pon('R-1', e.u0 - 12, 1, { ramal: e.nombre }); if (e.tipo === 'decel') pon('salida', e.u0 - e.cuna - 40, 1); if (e.tipo === 'bus') pon('S-19', e.u1, 1); }
   if (pierde) pon(pierde.carril === 1 ? 'P-17a' : 'P-17b', pierde.u0 - 150, 1);      // estrechamiento por la derecha / por la izquierda
   if (viento) pon('P-29', (viento.zona ? viento.zona[0] : -vista) - 60, 1);
   if (rasante) { pon('P-50', rasante.u - 160, 1, { texto: 'cambio de rasante' }); if (!auto) pon('P-50', rasante.u + 160, -1, { texto: 'cambio de rasante' }); }
-  for (const x of c.senales || []) pon(x.tipo, x.u, x.s === -1 ? -1 : 1, { texto: x.texto });
-  if (c.sinSenales) for (let i = senales.length - 1; i >= 0; i--) if (c.sinSenales.includes(senales[i].tipo)) senales.splice(i, 1);      // sinSenales: ['P-17', …] quita las que se ponen solas
+  const nSolas = senales.length;
+  for (const x of c.senales || []) pon(x.tipo, x.u, x.s === -1 ? -1 : 1, { texto: x.texto, panel: x.panel, textoPanel: x.textoPanel, obra: x.obra, izq: x.izq, lat: x.lat, bajo: x.bajo });      // ver senales.js
+  if (c.sinSenales) for (let i = senales.length - 1; i >= 0; i--) if (i < nSolas && c.sinSenales.includes(senales[i].tipo)) senales.splice(i, 1);      // sinSenales: ['P-17', …] quita las que se ponen solas
 
   const mitad = Math.max(pavDer(0, 1), pavDer(0, -1));
   // --- obstáculos fijos junto a la vía (o en ella, con «lat»): se dibujan y se puede chocar contra ellos ---
@@ -350,7 +362,7 @@ export function geomTramo(c = {}) {
     Rout: lim(c.encuadre ?? vista * 0.5, 25, 140), R0: Math.max(3, Math.min(mitad, 12)), largo: 60, L0: 10, brazos: 0,
     eje, xy, der, bordeDer, bordeBase, bordeIzq, pavDer, enCalzada, finCarril, anchoExtra, derExtra, perdido, tE, tO,
     relieve, alto, uDe, ulDe: (x, y) => { const u = uDe(x, y); return [u, latDe]; }, alturaEn, relieveEn, cabeceoEn, altura: relieve ? alturaEn : null, obstaculos,
-    obra, paso, pendiente, cuesta, luzObra, reservado, enPasoReservado, separa, sepContinua, central, arcenMotos,
+    obra, paso, pendiente, cuesta, luzObra, reservado, trasvase, enTrasvase, reversible, enPasoReservado, separa, sepContinua, central, arcenMotos,
     ...(PN ? { pasoNivel: PN } : {}), ...(tunel ? { tunel, enTunel } : {}), ...(sinPlantas ? { sinPlantas } : {}),
     extras, ramales, pierde, estrecho, bici, hayBici, curvas, rasante, zonas, pasos, senales, tramosLinea, linea, cruzable, puedeAdelantar, seVen, vision,
   };
@@ -361,7 +373,9 @@ export function geomTramo(c = {}) {
 export function bandasTramo(g) {
   const B = [], { L, lat0, arcenIzq, acera } = g;
   if (g.auto) {
-    B.push({ mat: 'mediana', u0: -L, u1: L, a: () => -(lat0 - arcenIzq), b: () => lat0 - arcenIzq });
+    { let u = -L; for (const q of [...(g.trasvase || []), null]) {      // la mediana, cortada en los pasos abiertos (que van asfaltados)
+      const fin = q ? q.u0 : L; if (fin > u) B.push({ mat: 'mediana', u0: u, u1: fin, a: () => -(lat0 - arcenIzq), b: () => lat0 - arcenIzq });
+      if (q) { B.push({ mat: 'asfalto', u0: q.u0, u1: q.u1, a: () => -(lat0 - arcenIzq), b: () => lat0 - arcenIzq }); u = q.u1; } } }
     B.push({ mat: 'asfalto', u0: -L, u1: L, a: u => -g.pavDer(u, 1), b: () => -(lat0 - arcenIzq) });
     B.push({ mat: 'asfalto', u0: -L, u1: L, a: () => lat0 - arcenIzq, b: u => g.pavDer(u, -1) });
   } else B.push({ mat: 'asfalto', u0: -L, u1: L, a: u => -g.pavDer(u, 1), b: u => g.pavDer(u, -1) });
@@ -415,13 +429,15 @@ export function marcasTramo(g) {
   }
   // borde del otro lado y, en autovía, bordes interiores
   lin(x => g.bordeDer(x, -1), -L, L, { an: anB });
-  if (auto) { lin(x => -g.bordeIzq(x, 1), -L, L, { an: anB }); lin(() => lat0, -L, L, { an: anB }); }
+  if (auto) { let u = -L; for (const q of [...(g.trasvase || []), { u0: L, u1: L }]) { lin(x => -g.bordeIzq(x, 1), u, q.u0, { an: anB }); lin(() => lat0, u, q.u0, { an: anB }); u = q.u1; } }
   // separación entre carriles del mismo sentido
   for (const s of [1, -1]) for (let j = 1; j < (s > 0 ? n[0] : n[1]); j++) {
     const lat = -s * (lat0 + j * w), cortes = g.estrecho ? [[-L, g.estrecho.u0 - g.estrecho.trans], [g.estrecho.u1 + g.estrecho.trans, L]] : [[-L, L]];
     for (const [a, b] of cortes) {
       if (s > 0 && g.pierde && ((g.pierde.carril === 1 && j === n[0] - 1) || (g.pierde.carril !== 1 && j === 1))) { lin(lat, a, Math.min(b, g.pierde.u0), { tr: disc }); continue; }
-      if (s > 0 && g.reservado && j === n[0] - g.reservado.carril) {      // carril reservado: continua gruesa (M-2.4) y, donde se puede cruzar, discontinua gruesa
+      if (s > 0 && g.reversible) { lin(lat + 0.1, a, b, { tr: disc }); lin(lat - 0.1, a, b, { tr: disc });      // carril reversible: doble discontinua a cada lado (M-1.4) y flechas de dos puntas (M-5.1h)
+        for (let u = Math.ceil((a + 40) / 90) * 90; u < b - 40; u += 90) { const y = lat + w / 2; poli([[u - 1.3, y - 0.08], [u + 1.3, y - 0.08], [u + 1.3, y + 0.08], [u - 1.3, y + 0.08]]); for (const q of [1, -1]) poli([[u + q * 1.3, y - 0.4], [u + q * 2.8, y], [u + q * 1.3, y + 0.4]]); } continue; }
+      if (s > 0 && g.reservado && j === (g.reservado.carril > 1 ? n[0] - g.reservado.carril + 1 : n[0] - 1)) {      // carril reservado: continua gruesa (M-2.4) y, donde se puede cruzar, discontinua gruesa
         const R = g.reservado, r0 = Math.max(a, R.u0), r1 = Math.min(b, R.u1), p = R.paso;
         lin(lat, a, r0, { tr: disc }); lin(lat, r1, b, { tr: disc });
         if (p) { lin(lat, r0, Math.min(r1, p[0]), { an: 0.3 }); lin(lat, Math.max(r0, p[0]), Math.min(r1, p[1]), { an: 0.3, tr: [1, 1] }); lin(lat, Math.max(r0, p[1]), r1, { an: 0.3 }); } else lin(lat, r0, r1, { an: 0.3 });
@@ -434,8 +450,12 @@ export function marcasTramo(g) {
   // rótulo BUS en el carril reservado, cada 60 m (letras alargadas, hechas con rectángulos, para leerlas desde el coche)
   if (g.reservado) {
     const R = g.reservado, latC = -(lat0 + (n[0] - R.carril + 0.5) * w), LET = { B: ['##.', '#.#', '##.', '#.#', '##.'], U: ['#.#', '#.#', '#.#', '#.#', '###'], S: ['###', '#..', '###', '..#', '###'] };
+    if (R.tipo === 'vao') for (let u = Math.ceil(Math.max(R.u0, -L + 30) / 60) * 60 - 20; u < Math.min(R.u1, L - 30) - 5; u += 60) {      // rombo alargado (M-6.16), cada 60 m: cuatro lados
+      const a = g.auto ? 3.6 : 2.4, b = g.auto ? 0.9 : 0.62, k = 0.68, uc = u + a;
+      for (const [sx, sy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) poli([[uc + sx * a, latC], [uc, latC + sy * b], [uc, latC + sy * b * k], [uc + sx * a * k, latC]]);
+    }
     const cw = 0.24, ch = 0.8, sepL = 0.2, ancho = 3 * (3 * cw) + 2 * sepL;
-    for (let u = Math.ceil(Math.max(R.u0, -L + 30) / 60) * 60 - 20; u < Math.min(R.u1, L - 30) - 5; u += 60) {
+    if (R.tipo === 'bus') for (let u = Math.ceil(Math.max(R.u0, -L + 30) / 60) * 60 - 20; u < Math.min(R.u1, L - 30) - 5; u += 60) {
       if (R.paso && u > R.paso[0] - 6 && u < R.paso[1] + 2) continue;
       [...R.tipo.toUpperCase()].slice(0, 3).forEach((letra, i) => {
         const F = LET[letra]; if (!F) return;
@@ -459,6 +479,7 @@ export function marcasTramo(g) {
       else if (t.tipo === 'preaviso') lin(0, a, b, { tr: urb ? [2, 1] : [3.5, 1.5] });
       else if (t.tipo === 'continua') lin(0, a, b);
       else if (t.tipo === 'doble') { lin(0.1, a, b); lin(-0.1, a, b); }
+      else if (t.tipo === 'reversible') { lin(0.1, a, b, { tr: disc }); lin(-0.1, a, b, { tr: disc }); }
       else if (t.tipo === 'mixta+') { lin(0.1, a, b); lin(-0.1, a, b, { tr: disc }); }
       else if (t.tipo === 'mixta-') { lin(-0.1, a, b); lin(0.1, a, b, { tr: disc }); }
     }
@@ -1029,7 +1050,7 @@ export function simulaTramo(esc, variante, desf = {}) {
         // línea continua entre carriles del mismo sentido (via.separa): cruzarla con el centro del vehículo
         if (g.separa && a.dir > 0 && g.sepContinua(a.u)) { const k0 = Math.floor((der0 - g.lat0) / g.w), k1 = Math.floor((a.der - g.lat0) / g.w); if (k0 !== k1 && Math.min(k0, k1) >= 0 && Math.max(k0, k1) < g.N) una(t, a, 'pisaContinua', true); }
         // carril reservado (via.reservado): circular por él sin ser de los autorizados, fuera del trozo donde se puede cruzar
-        if (g.reservado && a.dir > 0 && !['bus', 'ambulancia', 'policia', 'bomberos'].includes(a.d.tipo)) {
+        if (g.reservado && a.dir > 0 && !(g.reservado.tipo === 'vao' ? PUEDE_VAO.includes(a.d.tipo) || a.d.ocupantes >= 2 || a.d.autorizado : ['bus', 'ambulancia', 'policia', 'bomberos'].includes(a.d.tipo))) {
           const R = g.reservado, dentroR = a.u >= R.u0 && a.u <= R.u1 && !g.enPasoReservado(a.u) && Math.abs(a.der - (g.lat0 + (g.N - R.carril + 0.5) * g.w)) < g.w / 2 - 0.3 && a.v > 1.4;
           a.tRes = dentroR ? (a.tRes || 0) + DT : 0; una(t, a, 'porReservado', a.tRes > 1);
         }
