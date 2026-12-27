@@ -1,14 +1,14 @@
 // sala.js — la clase juega: los alumnos entran con su móvil (alumno.html), contestan, y el visor enseña lo que pasa con lo que han elegido.
 // Modos: «Una pregunta» (la escena que está puesta) y «Llegar vivos» (muchos casos seguidos, unidos por un túnel; si se quedan sin vidas, otra vez los mismos).
 // Reglas en juego.js, fichas de alumnos en fichas.js, preguntas en preguntas.js, conexión en canal_sala.js. Se carga al pulsar «Sala».
-import { abreSala, codigoSala } from './canal_sala.js?v=a4ec4d849a';
+import { abreSala, codigoSala } from './canal_sala.js?v=aea6db8815';
 import { cargaGuion } from './canal.js?v=11';
-import { creaFichas, limpiaNombre } from './fichas.js?v=a4ec4d849a';
-import { baraja, creaPartida, eligeAlAzar, recuento } from './juego.js?v=a4ec4d849a';
-import { creaPaso } from './paso_tunel.js?v=a4ec4d849a';
-import { conduce, puedeConducir, FALTAS } from './conduce.js?v=a4ec4d849a';
-import { creaModos } from './modos_clase.js?v=a4ec4d849a';      // «Aquí hay 5 fallos», «¿Dónde estaba el error?», «El mismo accidente, visto por todos» y «Fallos encadenados»
-import { PREGUNTAS } from './preguntas.js?v=a4ec4d849a';
+import { creaFichas, limpiaNombre } from './fichas.js?v=aea6db8815';
+import { baraja, creaPartida, eligeAlAzar, recuento } from './juego.js?v=aea6db8815';
+import { creaPaso } from './paso_tunel.js?v=aea6db8815';
+import { conduce, puedeConducir, FALTAS } from './conduce.js?v=aea6db8815';
+import { creaModos } from './modos_clase.js?v=aea6db8815';      // «Aquí hay 5 fallos», «¿Dónde estaba el error?», «El mismo accidente, visto por todos» y «Fallos encadenados»
+import { PREGUNTAS } from './preguntas.js?v=aea6db8815';
 const WEB = 'https://incaelumav.github.io/visor-autoescuela-mando-3180a07b/', LETRA = 'ABCDEF';
 const QR_URL = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js', QR_SRI = 'sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k';
 const PAR = new URLSearchParams(location.search), VIA = PAR.get('via') === 'bc' ? 'bc' : 'peer', EN_CASA = /^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)$/.test(location.hostname);

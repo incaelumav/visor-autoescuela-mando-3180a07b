@@ -24,11 +24,12 @@
 //  · en poblado, con carriles delimitados, pasar por la derecha a otro no se apunta como «adelantaDerecha» (82.3);
 //  · pasos de peatones: se deja pasar al peatón (65.1).
 // Los números de física (frenada según el firme, empuje del viento) son ilustrativos, no un cálculo exacto.
-import { DT, TIPOS, AVISO, pos, esquinas, solapan, wrap, preparaRemolque } from './sim.js?v=a4ec4d849a';   // (solo se usan dentro de funciones: sim.js importa este archivo)
+import { DT, TIPOS, AVISO, pos, esquinas, solapan, wrap, preparaRemolque } from './sim.js?v=aea6db8815';   // (solo se usan dentro de funciones: sim.js importa este archivo)
 
-import { TIPOS_ESPECIALES, DIN_ESPECIALES, LENTOS } from './tipos_especiales.js?v=a4ec4d849a';
-import { geomFrenado, preparaEstado, pasoEstado, sigueEstado, creaCargas, pasoCargas } from './malestado_sim.js?v=a4ec4d849a';      // frenos calientes, lecho de grava y carga suelta
-import { creaDerrame, gotea, pasoDerrape, apunta, remDe } from './derrapes_sim.js?v=a4ec4d849a';      // aceite, tijera y coletazo
+import { TIPOS_ESPECIALES, DIN_ESPECIALES, LENTOS } from './tipos_especiales.js?v=aea6db8815';
+import { geomFrenado, preparaEstado, pasoEstado, sigueEstado, creaCargas, pasoCargas } from './malestado_sim.js?v=aea6db8815';      // frenos calientes, lecho de grava y carga suelta
+import { pasoFisica, apuntaFisica, ponAvisos } from './averias_sim.js?v=aea6db8815';      // coches con sus cuatro ruedas de verdad (averías, tracción y frenadas)
+import { creaDerrame, gotea, pasoDerrape, apunta, remDe } from './derrapes_sim.js?v=aea6db8815';      // aceite, tijera y coletazo
 const G = 9.81, hyp = Math.hypot, PI = Math.PI;
 const lim = (x, a, b) => Math.max(a, Math.min(b, x));
 const sstep = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -603,7 +604,7 @@ export function simulaTramo(esc, variante, desf = {}) {
   });
   const porId = id => A.find(a => a.d.id === id);
   for (const a of A) preparaEstado(a, nT); const cargas = creaCargas(A, nT);      // frenos con temperatura y carga suelta (malestado_sim.js)
-  let kAhora = 0; const derrame = creaDerrame(g, esc, variante);
+  const SUELOS_V = [...(esc.suelos || []), ...(variante.suelos || [])]; let kAhora = 0; const derrame = creaDerrame(g, esc, variante);
 
   // ---- condiciones de los pasos del plan ----
   const cumple = (a, c, t) => {
@@ -832,7 +833,7 @@ export function simulaTramo(esc, variante, desf = {}) {
         if (LARGOS[a.d.tipo]) a.rem = sigueRem(a, R, enTraza);      // vehículos largos: cada remolque va detrás de su enganche y recorta en la curva
         else a.rem = enTraza(d1);
       }
-      if (a.fis) { apunta(a, k); if (a.T.rem) a.rem = remDe(a.fis); }      // va suelto: lo mueve derrapes_sim.js
+      if (a.fis) { (a.fis.propia ? apuntaFisica : apunta)(a, k); if (a.T.rem) a.rem = remDe(a.fis); }      // va suelto: lo mueve derrapes_sim.js
       if (a.d.gotea && !a.fin) gotea(derrame, a, { x: a.px, y: a.py, h: a.ph, u: a.u, mov: k ? a.SG[k] - a.SG[k - 1] : 0 }, t, DT, c => { const [id, q] = c.split(':'), o = porId(id); return o && o.ocurrido[q]; });
       a.cuerpos = [esquinas(a.px, a.py, a.ph, a.T.L, a.T.W)]; if (a.rem) a.cuerpos.push(esquinas(a.rem[0], a.rem[1], a.rem[2], a.T.rem.L, a.T.rem.W)); if (a.rem && a.rem.rem) a.cuerpos.push(esquinas(...a.rem.rem, a.T.rem.rem.L, a.T.rem.rem.W));
     }
@@ -1049,6 +1050,7 @@ export function simulaTramo(esc, variante, desf = {}) {
     // integración
     for (const a of A) {
       if (a.choque >= 0 || a.fin) continue;
+      if (a.d.fisica && !a.libre && pasoFisica(a, { g, t, k, DT, una, porId, nT, suelos: SUELOS_V })) continue;      // averías y tracción: averias_sim.js
       if (derrame && pasoDerrape(a, { g, D: derrame, t, k, DT, evento, una, porId })) continue;      // pisa aceite o lleva ruedas bloqueadas
       const x0 = a.px, y0 = a.py, der0 = a.der;
       if (a.libre) {            // peatones y animales: de punto a punto
@@ -1122,7 +1124,7 @@ export function simulaTramo(esc, variante, desf = {}) {
   let dur = (nT - 1) * DT;
   if (tChoque >= 0) dur = Math.min(dur, tChoque + 5);
   else if (A.some(a => a.plan.length || a.libre || a.orden.length) && A.every(a => a.tPlan >= 0 && a.tOrd >= 0)) dur = Math.min(dur, Math.max(Math.max(...A.map(a => Math.max(a.tPlan, a.tOrd))) + (variante.cola ?? esc.cola ?? 4), esc.durMin ?? 8));
-  eventos.sort((x, y) => x.t - y.t);
+  eventos.sort((x, y) => x.t - y.t); ponAvisos(A, eventos);      // cuándo se enciende cada luz del cuadro (actor.enciende)
   return { g, actores: A, eventos, dur, nT, derrame, ...(cargas ? { cargas } : {}) };
 }
 

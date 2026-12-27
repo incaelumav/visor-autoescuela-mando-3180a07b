@@ -2,11 +2,12 @@
 // medidor, y la carga suelta. Lo llama piezas_temario.js; la física está en malestado_sim.js.
 //   montaMalEstado(sim, esc, variante, THREE, grupo) → { ponTiempo(t), sobre(t, { veh, cabina }), libera() } o null
 // Todo sale del segundo t: vale hacia atrás y a cámara lenta. No pone luces de verdad ni estorba al pulsar. No importa three: se le pasa.
-import { DT } from './sim.js?v=a4ec4d849a';
-import { estadoTras as estado } from './tras_golpe.js?v=a4ec4d849a';      // el estado de siempre y, después de un golpe, dónde acaba cada uno
-import { taller } from './piezas_util.js?v=a4ec4d849a';
-import { hondoGrava } from './malestado_sim.js?v=a4ec4d849a';
-import { montaPegado } from './piezas_pegadas.js?v=a4ec4d849a';
+import { DT } from './sim.js?v=aea6db8815';
+import { estadoTras as estado } from './tras_golpe.js?v=aea6db8815';      // el estado de siempre y, después de un golpe, dónde acaba cada uno
+import { taller } from './piezas_util.js?v=aea6db8815';
+import { hondoGrava } from './malestado_sim.js?v=aea6db8815';
+import { montaPegado } from './piezas_pegadas.js?v=aea6db8815';
+import { montaAverias, hayAverias } from './piezas_averias.js?v=aea6db8815';      // ruedas una a una, reventón, vapor, barro y flechas
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), suave = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
 const azar = n => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 const ruido = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = suave(x - i), g = suave(y - j), h = (a, b) => azar(a * 57.3 + b * 131.9); return (h(i, j) * (1 - f) + h(i + 1, j) * f) * (1 - g) + (h(i, j + 1) * (1 - f) + h(i + 1, j + 1) * f) * g; };
@@ -21,7 +22,7 @@ const EJES = {
 };
 const ejesDe = tipo => EJES[tipo] || (/^furgo/.test(tipo) ? EJES.furgo : /^bus/.test(tipo) ? EJES.bus : EJES.turismo);
 
-export const hayMalEstado = sim => !!((sim.g && sim.g.frenado) || sim.cargas || sim.actores.some(a => a.TF || a.d.floja || a.d.humo || a.d.portabicis || a.d.dibujo != null || a.d.bota || a.d.tumbada || a.d.baja));
+export const hayMalEstado = (sim, esc = {}, v = {}) => hayAverias(sim, esc, v) || !!((sim.g && sim.g.frenado) || sim.cargas || sim.actores.some(a => a.TF || a.d.floja || a.d.humo || a.d.portabicis || a.d.dibujo != null || a.d.bota || a.d.tumbada || a.d.baja));
 
 export function montaMalEstado(sim, esc, variante, THREE, raiz, VEH, cuando) {
   const g = sim.g, G = new THREE.Group(); G.name = 'mal-estado'; raiz.add(G); const T = taller(THREE, G), L = [], S = [], tira = [], guarda = x => { tira.push(x); return x; }, uT = { value: 0 }, noche = !!g.noche;
@@ -187,6 +188,7 @@ export function montaMalEstado(sim, esc, variante, THREE, raiz, VEH, cuando) {
     const m = guarda(new THREE.ShaderMaterial({ uniforms: { uT }, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, vertexShader: 'attribute float aT; varying float vT; void main(){ vT = aT; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: `uniform float uT; varying float vT; void main(){ if (vT > uT) discard; gl_FragColor = vec4(vec3(${noche ? '0.12' : '0.55'}), 0.3);${SALIDA}}` }));
     const o = new THREE.Mesh(geo, m); o.name = 'arrastre'; o.raycast = () => {}; o.renderOrder = 2; G.add(o); nacen(polvo, { color: 0xa8a49c, nombre: 'polvo-carga' }); return () => {};
   }
+  if (hayAverias(sim, esc, variante || {})) montaAverias({ sim, esc, variante: variante || {}, g, G, THREE, cuando: cuando || (() => 0), alto, nacen, L, S, T, estado });
   montaPegado({ sim, g, G, THREE, VEH, cuando, alto, nacen, L, S, T, estado });      // rueda floja, humo del motor, portabicis, dibujo de los neumáticos, amortiguadores
   return { ponTiempo(t) { uT.value = t; for (const f of L) f(t); }, sobre(t, q) { for (const f of S) f(t, q); }, libera() { for (const f of L) if (f.libera) f.libera(); T.libera(); for (const x of tira) x.dispose(); G.removeFromParent(); } };
 }

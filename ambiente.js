@@ -26,13 +26,13 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { creaLluvia } from './lluvia.js?v=a4ec4d849a';
-import { creaGranizo } from './granizo.js?v=a4ec4d849a';
-import { recogeLuces, ponSuelo, creaHaces } from './luz_gotas.js?v=a4ec4d849a';
-import { creaCieloTiempo } from './cielo_tiempo.js?v=a4ec4d849a';
-import { creaOclusion } from './oclusion.js?v=a4ec4d849a';
-import { ponTecho } from './techo.js?v=a4ec4d849a';
-import { visteNieve, ponNieve, ponGranizo, ponTono, creaNevada } from './nieve.js?v=a4ec4d849a';
+import { creaLluvia } from './lluvia.js?v=aea6db8815';
+import { creaGranizo } from './granizo.js?v=aea6db8815';
+import { recogeLuces, ponSuelo, creaHaces } from './luz_gotas.js?v=aea6db8815';
+import { creaCieloTiempo } from './cielo_tiempo.js?v=aea6db8815';
+import { creaOclusion } from './oclusion.js?v=aea6db8815';
+import { ponTecho } from './techo.js?v=aea6db8815';
+import { visteNieve, ponNieve, ponGranizo, ponTono, creaNevada } from './nieve.js?v=aea6db8815';
 
 const RAD = Math.PI / 180;
 // az: de dónde viene el sol en el plano de three (grados; 0 = +X, 90 = +Z). El cielo se gira para que su sol caiga ahí.
@@ -432,7 +432,7 @@ export function creaAmbiente(renderer, scene, cam) {
       if (Math.hypot(x - centro.x, z - centro.z) < 25) return;
       centro.set(Math.round(x / 5) * 5, 0, Math.round(z / 5) * 5);
     },
-    pinta() {
+    pinta(soloAntes) {      // soloAntes: deja todo listo (sombras, detalle, lluvia) pero no dibuja; lo usa comparador.js, que dibuja cada franja por su cuenta
       if (nivel > 0) sigueVista();
       sombrasFaros();
       // versión de cada vehículo según lo lejos que está y la calidad (niveles.js)
@@ -446,6 +446,7 @@ export function creaAmbiente(renderer, scene, cam) {
       if (mueve) aplica();
       ct.pinta(dt); muevePrecipitacion(dt);
       if (sucias > 0 && nivel > 0) { renderer.shadowMap.needsUpdate = true; sucias--; }
+      if (soloAntes === true) return;
       const luna = pCristal && pCristal.enabled; pBloom.enabled = nivel > 0;      // en baja, el postproceso solo se usa si hay algo en la luna
       if (nivel === 0 && !luna) { renderer.setRenderTarget(null); renderer.clear(); renderer.render(scene, cam); return; }
       // rayos de sol: dónde cae el sol en pantalla

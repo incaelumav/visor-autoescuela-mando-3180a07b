@@ -9,8 +9,8 @@
 // vale(esc, permiso)     → { si, por, propia }: si se ofrece con ese permiso y, si no, por qué, en una frase. Lo decide tabla_permisos.mjs simulando
 //                          (permisos_tabla.js); los textos se han repasado a mano (permisos_textos.js).
 // Una escena nueva que aún no esté en la tabla se queda con su vehículo de siempre. PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA.
-import { TABLA } from './permisos_tabla.js?v=a4ec4d849a';
-import { cambiaPalabras } from './permisos_textos.js?v=a4ec4d849a';
+import { TABLA } from './permisos_tabla.js?v=aea6db8815';
+import { cambiaPalabras } from './permisos_textos.js?v=aea6db8815';
 
 export const PERMISOS = [
   { id: 'AM', nombre: 'Ciclomotor', corto: 'AM', un: 'un ciclomotor', tipo: 'ciclomotor', vel: { auto: 0, conv: 45 }, din: { ac: 1.2, fr: 0.8 },
@@ -46,7 +46,7 @@ const FRASE = {      // por qué no se ofrece: lo que devuelve la simulación, d
   tiempo: 'A la velocidad de {un}, la escena ya no coincide.', lejos: 'Con {un}, no se guardarían los 50 metros con el de delante.', texto: 'Habla de cosas propias de un coche.', pilar: 'Va de lo que tapa el pilar del coche.',
   frena: 'Da los metros que necesita un coche para parar, y con {un} son otros.', nieve: 'Va de cómo se lleva un coche cuando el suelo resbala.', repasar: 'Todavía no se han repasado sus textos para {un}.',
   parada: 'Va de un sitio que es justo para el autobús.', electrico: 'Va de un coche eléctrico.', tunel: 'En un túnel, {un} tiene que dejar más distancia: 150 metros o 6 segundos.', descanso: 'Camiones y autobuses tienen sus propias normas de descanso.', furgo: 'Va de una furgoneta.',
-  ayudas: 'Va de los sistemas de ayuda de un coche.', luna: 'Va del parabrisas, y {un} no lleva.', aparca: 'Es una maniobra de aparcar pensada para un coche.', averia: 'Va de una avería o de la carga de un coche.', vel: 'Va de la velocidad de un coche, y {un} no puede ir tan deprisa.', sinmirar: 'Todavía no se ha comprobado con {un}.',
+  traccion: 'Va de qué ruedas empujan en un coche.', ayudas: 'Va de los sistemas de ayuda de un coche.', luna: 'Va del parabrisas, y {un} no lleva.', aparca: 'Es una maniobra de aparcar pensada para un coche.', averia: 'Va de una avería o de la carga de un coche.', vel: 'Va de la velocidad de un coche, y {un} no puede ir tan deprisa.', sinmirar: 'Todavía no se ha comprobado con {un}.',
 };
 export const frase = (cual, p) => (FRASE[cual] || cual || FRASE.sinmirar).replace(/\{un\}/g, POR[p].un).replace(/^./, c => c.toUpperCase());
 export function vale(esc, p) {

@@ -1,13 +1,13 @@
 // sim.js — motor de escenas de la línea autoescuela. Sin three.js: sirve igual en el navegador y en Node.
 // Plano: x al este, y al norte, en metros. Ángulos en radianes, positivos en sentido contrario a las agujas del reloj.
 // Las escenas de glorieta (esc.glorieta) se resuelven aquí; las de cruce (esc.cruce), en cruces.js. geomDe() y simula() valen para las dos.
-import { geomCruce, simulaCruce, creaRutaTraza, ordenesDe, velOrden, paraOrden } from './cruces.js?v=a4ec4d849a';
-import { geomTramo, simulaTramo } from './tramos.js?v=a4ec4d849a';
-import { apuntaPilar } from './pilar.js?v=a4ec4d849a';
-import { derrapaDespues, estadoSuelto } from './derrapes_sim.js?v=a4ec4d849a';
-import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=a4ec4d849a';
-import { TIPOS_REMOLQUES, creaVisionRemolques } from './tipos_remolques.js?v=a4ec4d849a';
-import { TIPOS_ESPECIALES, creaVisionEspeciales } from './tipos_especiales.js?v=a4ec4d849a';
+import { geomCruce, simulaCruce, creaRutaTraza, ordenesDe, velOrden, paraOrden } from './cruces.js?v=aea6db8815';
+import { geomTramo, simulaTramo } from './tramos.js?v=aea6db8815';
+import { apuntaPilar } from './pilar.js?v=aea6db8815';
+import { derrapaDespues, estadoSuelto } from './derrapes_sim.js?v=aea6db8815';
+import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=aea6db8815';
+import { TIPOS_REMOLQUES, creaVisionRemolques } from './tipos_remolques.js?v=aea6db8815';
+import { TIPOS_ESPECIALES, creaVisionEspeciales } from './tipos_especiales.js?v=aea6db8815';
 export const DT = 0.05;
 // Segundos que el intermitente va encendido antes de empezar a moverse. El art. 109.1 del Reglamento General de Circulación pide «antelación suficiente»,
 // sin dar una cifra: tres segundos es criterio nuestro (PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA).
@@ -466,7 +466,7 @@ function simulaSin(esc, variante, desf) {
 //   faros: 'no' | 'posicion' | 'cruce' | 'largas', o una lista que cambia con los sucesos: ['largas', ['A:cortas', 'cruce'], ['A:largas', 'largas']].
 //   motorApagado: 'A:apaga' (desde ese suceso, parado y sin pisar el freno: se le apagan las luces de freno).
 //   sinLuces: true equivale a faros: 'no'.   v16: true | 'A:baliza' (desde ese suceso, luz de avería ámbar en el techo).
-const FAROS = { no: {}, posicion: { pos: true }, cruce: { pos: true, cruce: true }, largas: { pos: true, carretera: true } };
+const FAROS = { no: {}, posicion: { pos: true }, cruce: { pos: true, cruce: true }, largas: { pos: true, carretera: true }, cruceTras: { pos: true, cruce: true, nieblaTras: true }, cruceNiebla: { pos: true, cruce: true, nieblaDel: true, nieblaTras: true } };
 const yaPaso = (sim, clave, t) => { const e = sim.eventos.find(e => e.id + ':' + e.tipo === clave); return !!e && t >= e.t; };
 function farosDe(sim, d, t) {
   const F = d.faros || (d.sinLuces ? 'no' : null); if (!F) return null;

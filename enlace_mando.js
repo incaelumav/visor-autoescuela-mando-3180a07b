@@ -19,9 +19,9 @@
 // La pantalla comprueba cada orden; lo que no está en esta lista no hace nada. Las órdenes de botones se hacen pulsando
 // el mismo botón de la pantalla, así el mando y el ratón hacen siempre lo mismo.
 import { abreCanal, nuevaSala, limpiaSala, salaBonita, cargaGuion } from './canal.js';
-import { U, grabadora, conLienzoDeMentira, prepara, pinta as pintaLineas } from './plano_lineas.js?v=a4ec4d849a';
+import { U, grabadora, conLienzoDeMentira, prepara, pinta as pintaLineas } from './plano_lineas.js?v=aea6db8815';
 
-const VERSION_MANDO = 26;   // súbelo al cambiar mando.html o mando_movil.js: va en el QR para que el móvil no use el programa guardado
+const VERSION_MANDO = 27;   // súbelo al cambiar mando.html o mando_movil.js: va en el QR para que el móvil no use el programa guardado
 // Dónde está publicada la página del mando. Vacío: la de al lado de esta página (vale si el visor está en una web; en «localhost» el móvil no llega).
 const WEB_MANDO = 'https://incaelumav.github.io/visor-autoescuela-mando-3180a07b/';   // repositorio aparte, solo con el mando (copia en Visor3D_trabajo\\github_autoescuela_mando)
 const QR_URL = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
@@ -179,7 +179,7 @@ export function iniciaMando(v) {
       permiso: v.permiso, permisoNo: v.permisos ? v.permisos.vale(E.esc, v.permiso).por || '' : undefined,
       titulo: v.permisos ? v.permisos.diceAhora(E.esc, E.esc.titulo) : E.esc.titulo, corto: v.cortoDe(E.esc), grupo: v.grupoDe(E.esc), n: v.nDe(E.esc), norma: E.esc.norma, fuente: E.esc.fuente, ve,
       favs: Array.isArray(v.favs) ? v.favs : undefined, golpe: golpe(), clase: v.clase ? v.clase.sitio() : undefined, letra: document.body.classList.contains('grande') ? 1 : 0,
-      mia: v.clase ? v.clase.ids() : undefined, enClase: $('#clase') ? ($('#clase').hidden ? 0 : 1) : undefined, vent: v.ventanas ? v.ventanas.vistas() : undefined, metros: metros(), sen: senal(), enEsc: v.senales && v.senales.enEscena ? v.senales.enEscena().slice(0, 40).map(q => [q.cod, q.nombre]) : undefined, volver: tarjeta() && tarjeta().querySelector('.vol') ? 1 : 0 };
+      mia: v.clase ? v.clase.ids() : undefined, enClase: $('#clase') ? ($('#clase').hidden ? 0 : 1) : undefined, vent: v.ventanas ? v.ventanas.vistas() : undefined, metros: metros(), sen: senal(), enEsc: v.senales && v.senales.enEscena ? v.senales.enEscena().slice(0, 40).map(q => [q.cod, q.nombre]) : undefined, volver: tarjeta() && tarjeta().querySelector('.vol') ? 1 : 0, tes: v.testigos ? v.testigos.actual() : undefined, tesV: v.testigos && v.testigos.volver() ? 1 : undefined, comp: v.comparador ? v.comparador.estado() : undefined };
   }
   let ultimo = '', tAnt = -1, playAnt = null, ultPos = '', ultCam = '', mapaDe = '', mapaUrl = '';
   const r3 = x => +x.toFixed(3);
@@ -348,6 +348,9 @@ export function iniciaMando(v) {
       case 'recarga': setTimeout(() => location.reload(), 150); return;
       case 'escena': if (TA()) TA().cierra(); if (esId(m.id) && v.ESCENAS.some(e => e.id === m.id)) { const e = v.ESCENAS.find(q => q.id === m.id); v.montaEscena(m.id, num(m.v) && e.variantes[m.v | 0] ? m.v | 0 : v.ordenVar(e)[0]); } break;      // sin decir la variante: la bien hecha
       case 'senLista': if (v.senales) canal.manda({ t: 'senLista', l: v.senales.familias.map(f => v.senales.lista(f.i).map(q => [q.cod, q.nombre])) }); return;      // los nombres de todas, por familias (una sola vez)
+      case 'testigo': if (v.testigos && typeof m.k === 'string') v.testigos.ejemplo(m.k, typeof m.id === 'string' ? m.id : undefined); break;      // una luz del cuadro: su ejemplo en la pantalla
+      case 'tesVolver': if (v.testigos) v.testigos.vuelve(); break;
+      case 'compara': if (v.compara) v.compara(); break;      // las versiones a la vez
       case 'senFicha': if (v.senales && esCod(m.cod)) v.senales.ficha(m.cod).then(f => canal && canal.manda({ t: 'senFicha', f })).catch(() => {}); return;
       case 'senal': if (v.senales && esCod(m.cod)) abreSenal(m.cod, esId(m.id) ? m.id : ''); return;
       case 'senVolver': { const b = tarjeta() && tarjeta().querySelector('.vol'); if (b) b.click(); break; }      // vuelve a la escena, el momento y la vista de antes

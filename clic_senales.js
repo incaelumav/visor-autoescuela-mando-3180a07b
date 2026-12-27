@@ -2,7 +2,7 @@
 //   creaClicSenales({ THREE, cam, lienzo, raices() → grupos con el decorado, vehiculos() → grupos de los vehículos, nombre(cod), libre() → ¿se puede pinchar ahora? })
 //     → { en(x, y, dedo) → { cod, d: metros, exacta } | null, lista() → [cod, …] (las de la escena, sin repetir), suelta() }
 // Las señales salen de dos sitios: las de senales.js (la malla lleva userData.senal, y los postes, «puestas») y las placas de piezas_util.js («placa:R-101»).
-import { esSenal } from './senales.js?v=a4ec4d849a';
+import { esSenal } from './senales.js?v=aea6db8815';
 const DEJA_VER = /cono|haz|halo|luz|copa|hoja|hierb|mata|lluvia|nieve|humo|lejan|cielo|sombra|zona/;      // lo que no tapa una señal (o la tapa a medias)
 export function creaClicSenales({ THREE, cam, lienzo, raices, vehiculos, nombre, libre }) {
   const rayo = new THREE.Raycaster(), v = new THREE.Vector3(), p2 = new THREE.Vector2(); let hechas = [], clave = [];

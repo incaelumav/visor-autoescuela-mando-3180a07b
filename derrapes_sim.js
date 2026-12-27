@@ -49,7 +49,7 @@ const GOTA = { tipo: 'aceite', mu: AGARRES.aceite };
 // D = lo derramado en esta escena
 export function creaDerrame(g, esc, variante) {
   const L = [...(esc.derrame || []), ...(variante.derrame || [])], gotea = variante.actores.some(a => a.gotea);
-  if (!L.length && !gotea && !variante.actores.some(a => a.agarre || a.pliegue != null)) return null;
+  if (!L.length && !gotea && !variante.actores.some(a => a.agarre || a.pliegue != null || a.fisica)) return null;
   const gotas = []; gotas.celdas = new Map(); return { manchas: manchasDe(g, L), gotas };
 }
 function echaGota(D, x, y, r, t, charco) {

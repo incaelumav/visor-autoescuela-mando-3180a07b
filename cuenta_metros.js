@@ -7,7 +7,7 @@
 // Cuándo aparece el peligro, por este orden: op.desde; el suceso al que espera el paso «frena» de su plan (tramos.js); y, si no hay ninguno de los dos,
 // se SUPONE un tiempo de reacción antes de tocar el freno (datos.supuesta = true, y el rótulo lleva «≈»).
 // Se mide desde el morro. Si acaba en golpe, en rojo claro va lo que le habría faltado para parar. Metros orientativos, no son un cálculo pericial.
-import { DT, pos } from './sim.js?v=a4ec4d849a';
+import { DT, pos } from './sim.js?v=aea6db8815';
 
 const AMBAR = 0xffb020, ROJO = 0xe5342b, GRIS1 = 0xc3c7ce, GRIS2 = 0x80868f, G = 9.81, PASO = 0.25;
 
@@ -67,7 +67,8 @@ export function creaCuentaMetros(sim, idActor, THREE, op = {}) {
     if (op.rotulos === false || typeof document === 'undefined') return { pon() {}, ver() {} };
     const cv = document.createElement('canvas'); cv.width = 512; cv.height = 96; const c = cv.getContext('2d'), tex = new THREE.CanvasTexture(cv); if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false })), [x, y, h] = pos(a.ru, s), l = lado + (gris ? -2.6 : 2.6), X = x - Math.sin(h) * l, Y = y + Math.cos(h) * l;
-    sp.position.set(X, alt(X, Y) + arriba, -Y); sp.scale.set(4.8, 0.9, 1); sp.renderOrder = 9; sp.raycast = () => {}; sp.visible = false; grupo.add(sp); letreros.push({ sp, tex });
+    sp.position.set(X, alt(X, Y) + arriba, -Y); sp.scale.set(4.8, 0.9, 1); sp.renderOrder = 9; sp.raycast = () => {}; sp.visible = false; sp.onBeforeRender = (r, e, cam) => { sp.material.opacity = cam.userData.espejo ? 0 : 1; }; grupo.add(sp);      // en los retrovisores salía del revés
+    letreros.push({ sp, tex });
     let ant = '';
     return { ver(si) { sp.visible = si; }, pon(txt) {
       if (txt === ant) return; ant = txt; c.clearRect(0, 0, 512, 96); c.font = '700 44px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';

@@ -21,7 +21,9 @@ const VETOS = [
   ['ayudas', [...DOS, ...PESADOS], 'AY-01 AY-02 AY-03 AY-04 AY-06 AY-07 AY-08 AY-09 AY-10'], ['ayudas', ['BR'], 'AY-01 AY-06 AY-09 AY-10'],
   ['texto', DOS, 'CO-01 CO-02 CO-03 CO-04 CO-05 CO-06 CO-07 CO-08 CO-09'], ['texto', PESADOS, 'CO-01 CO-03 CO-05 CO-08'], ['texto', ['D'], 'CO-02 CO-07 CO-09'],
 ];
-const DE_GRUPO = { cristal: ['luna', DOS], pilar: ['pilar', [...DOS, ...PESADOS]], nieve: ['nieve', DOS], derrapes: ['nieve', DOS], malestado: ['averia', DOS] }, SALVO = 'ME-01';
+const SINB = ['AM', 'A', 'BR', 'C', 'CR', 'D'];      // las luces del cuadro, la tracción y las tres frenadas llevan la física de un coche concreto
+const DE_GRUPO = { cristal: ['luna', DOS], pilar: ['pilar', [...DOS, ...PESADOS]], nieve: ['nieve', DOS], derrapes: ['nieve', DOS], malestado: ['averia', DOS],
+  averias: ['averia', SINB], traccion: ['traccion', SINB], tresfrenadas: ['frena', SINB] }, SALVO = 'ME-01';
 const c = (...x) => x, El = c('El coche', '{El}'), el = c('el coche', '{el}'), del = c('del coche', '{del}');
 export const CAMBIOS = {
   'RC-02': [del], 'C-02': [c('Tres coches', 'Tres vehículos')], 'C-05': [c('Cuatro coches', 'Cuatro vehículos')], 'S-04': [c('Dos coches', 'Dos vehículos')],

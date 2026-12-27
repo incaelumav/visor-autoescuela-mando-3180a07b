@@ -9,7 +9,7 @@
 //   cuesta: { brazo, a0, a1, pct }  (escena, en un cruce, donde el suelo es llano) la misma cuña como indicador: sube hacia el centro del cruce
 //   alcances: ['A', …]            de noche: hasta dónde alumbran las luces que lleva cada uno, con sus metros. 40 y 100 son cifras orientativas
 // PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA.
-import { DT, estado } from './sim.js?v=a4ec4d849a';
+import { DT, estado } from './sim.js?v=aea6db8815';
 
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), suave = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); }, CORTAS = 40, LARGAS = 100;
 
@@ -35,7 +35,8 @@ export function creaEfectos(sim, esc, variante, THREE) {
     const c = document.createElement('canvas'), x = c.getContext('2d'), f = 'bold 60px "Segoe UI", Arial, sans-serif'; x.font = f; c.width = Math.ceil(x.measureText(texto).width) + 52; c.height = 88;
     x.fillStyle = 'rgba(14,20,28,.82)'; x.beginPath(); x.roundRect(0, 0, c.width, c.height, 26); x.fill(); x.font = f; x.fillStyle = color; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(texto, c.width / 2, 47);
     const t = guarda(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(guarda(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false, toneMapped: false })));
-    s.scale.set(h * c.width / c.height, h, 1); s.renderOrder = 9; s.raycast = () => {}; const an = c.width / c.height; s.onBeforeRender = (r, e, cam) => { const k = Math.min(h, s.position.distanceTo(cam.position) * 0.045); if (Math.abs(k - s.scale.y) > 0.01) { s.scale.set(k * an, k, 1); s.updateMatrixWorld(true); } };      // de cerca no crece: llenaba media pantalla grupo.add(s); return s;
+    s.scale.set(h * c.width / c.height, h, 1); s.renderOrder = 9; s.raycast = () => {}; const an = c.width / c.height; s.onBeforeRender = (r, e, cam) => { s.material.opacity = cam.userData.espejo ? 0 : 1; if (cam.userData.espejo) return; const k = Math.min(h, s.position.distanceTo(cam.position) * 0.045); if (Math.abs(k - s.scale.y) > 0.01) { s.scale.set(k * an, k, 1); s.updateMatrixWorld(true); } };      // de cerca no crece: llenaba media pantalla
+    grupo.add(s); return s;
   };
   const enK = t => { const k = lim(Math.floor(t / DT), 0, sim.nT - 2); return [k, lim(t / DT - k, 0, 1)]; }, mezcla = (A, [k, f]) => A[k] + (A[k + 1] - A[k]) * f;
   const uv = (a, t) => { const q = enK(t); return [mezcla(a.U, q), -a.dir * mezcla(a.D, q), mezcla(a.V, q)]; };      // sitio en la vía: [u, lat (a la izquierda del sentido +), m/s]

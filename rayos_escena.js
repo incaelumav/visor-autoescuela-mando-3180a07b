@@ -1,7 +1,7 @@
 // rayos_escena.js — el botón «Rayos X» en las escenas de la calle: el vehículo elegido se vuelve transparente y se ve trabajar lo de dentro con la escena en marcha.
 //   creaRayosEscena({ veh, boton, avisa }) → { si, alterna(x), cuadro({ id, estado, antes, despues, dt, dentro, volante, avance }), rx() }
 // Lo que hace falta saber sale del estado de la escena: aceleración, cuánto frena, giro del volante. Para enseñar la tracción: rx().traccion y rx().bloqueo (ver rayosx.js).
-import { creaRayosX } from './rayosx.js?v=a4ec4d849a';
+import { creaRayosX } from './rayosx.js?v=aea6db8815';
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), VALE = /^(turismo|furgo|taxi|policia|ambulancia|suv|vtc)/;
 export function creaRayosEscena({ veh, boton, avisa }) {
   let si = false, k = 0, act = null, tAnt = null; const pon = b => { if (boton) boton.classList.toggle('on', b); };
