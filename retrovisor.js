@@ -69,14 +69,38 @@ function costado(grupo, c, id) {
 }
 
 export function creaRetrovisores({ renderer, scene, alTocar, contenedor, nombres }) {
-  const cam = new THREE.PerspectiveCamera(14, 2, 0.45, 1500), hud = new THREE.Scene(), camHud = new THREE.OrthographicCamera(0, 1, 1, 0, -1, 1);
+  const cam = new THREE.PerspectiveCamera(14, 2, 0.45, 1500); cam.userData.espejo = true; const hud = new THREE.Scene(), camHud = new THREE.OrthographicCamera(0, 1, 1, 0, -1, 1);
   const S = [0, 1, 2].map(() => {
     const rt = new THREE.WebGLRenderTarget(768, 384, { samples: 4, type: THREE.HalfFloatType });
     const malla = new THREE.Mesh(plano, new THREE.MeshBasicMaterial({ map: rt.texture, depthTest: false })); malla.visible = false; hud.add(malla);
     const mat = new THREE.MeshBasicMaterial({ map: rt.texture, side: THREE.DoubleSide, fog: false, color: 0xe6eaee });      // un espejo se come algo de luz
     const marco = document.createElement('div'); marco.className = 'marco'; marco.innerHTML = '<span></span>'; contenedor.appendChild(marco);
-    const s = { rt, malla, mat, marco, n: '', caja: null, vp: new THREE.Matrix4() }; marco.onclick = () => { if (s.n) alTocar(s.n); }; return s;
+    const s = { rt, malla, hud: malla.material, mat, marco, n: '', caja: null, vp: new THREE.Matrix4() }; marco.onclick = () => { if (s.n) alTocar(s.n); }; return s;
   });
+  // Lo que hay donde falta un espejo: la carcasa vacía, con sus trozos y sus cables; y en el de dentro, las cajas de la carga, que no dejan ver nada
+  const dibujos = {}; function dibujo(n) {
+    const k = n === 'int' ? 'carga' : 'roto'; if (dibujos[k]) return dibujos[k]; const c = document.createElement('canvas'), W = c.width = 384, H = c.height = k === 'carga' ? 112 : 240, x = c.getContext('2d'); let s = 7; const az = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    if (k === 'carga') {
+      x.fillStyle = '#2a221a'; x.fillRect(0, 0, W, H); for (const [a, b, w, h, q] of [[-6, 8, 138, 110, '#8a6a45'], [136, -8, 120, 74, '#9a784f'], [136, 69, 120, 50, '#7c5e3c'], [260, 14, 130, 104, '#8f6d46']]) { x.fillStyle = q; x.fillRect(a, b, w - 3, h - 3); x.fillStyle = 'rgba(0,0,0,.28)'; x.fillRect(a, b + h - 12, w - 3, 9); x.fillStyle = 'rgba(214,190,150,.55)'; x.fillRect(a + w * 0.42, b, 15, h - 3); }
+    } else {
+      x.fillStyle = '#0c0d0f'; x.fillRect(0, 0, W, H); x.strokeStyle = '#25282c'; x.lineWidth = 9; x.strokeRect(10, 10, W - 20, H - 20); x.fillStyle = '#1c1f23'; x.beginPath(); x.arc(W * 0.52, H * 0.5, 44, 0, 7); x.fill(); x.fillStyle = '#08090a'; x.beginPath(); x.arc(W * 0.52, H * 0.5, 21, 0, 7); x.fill();
+      x.lineWidth = 4; for (const [q, a] of [['#a33327', 0.2], ['#2d4a7c', 0.32], ['#5a5d62', 0.42]]) { x.strokeStyle = q; x.beginPath(); x.moveTo(W * 0.52, H * 0.5); x.bezierCurveTo(W * a, H * 0.45, W * (a + 0.2), H * 0.8, W * (a + 0.05), H); x.stroke(); }
+      for (const [a, b, d, e] of [[0, 0, 1, 1], [W, H, -1, -1], [W, 0, -1, 1]]) for (let i = 0; i < 4; i++) { x.fillStyle = `rgba(${150 + az() * 60},${165 + az() * 60},${180 + az() * 50},.8)`; x.beginPath(); const p = 12 + i * 26 + az() * 20; x.moveTo(a + d * (p + 8), b + e * 12); x.lineTo(a + d * (p + 34), b + e * 12); x.lineTo(a + d * (p + az() * 30), b + e * (30 + az() * 34)); x.fill(); }      // los picos de cristal que han quedado en el marco
+    }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return dibujos[k] = { t, m: new THREE.MeshStandardMaterial({ map: t, roughness: 0.9, metalness: 0, side: THREE.DoubleSide }), hud: new THREE.MeshBasicMaterial({ map: t, depthTest: false }) };
+  }
+  // Se cuelga del vehículo una sola vez y ahí se queda, para verlo también desde fuera
+  function rompe(o, tipo, V, n) {
+    const antes = puestos; puestos = null; const g = o.v.grupo, dentro = o.dentro, q = prepara(o, tipo, V).find(x => x.n === n); if (!q) { quita(); puestos = antes; return; }
+    const M = new THREE.Mesh(q.reflejo.geometry, dibujo(n).m); M.name = 'espejo que falta:' + n; M.raycast = () => {}; g.updateMatrixWorld(true); q.reflejo.updateMatrixWorld(true); M.matrix.copy(g.matrixWorld).invert().multiply(q.reflejo.matrixWorld); M.matrix.decompose(M.position, M.quaternion, M.scale); M.position.x -= 0.004; if (n !== 'int' && q.reflejo.geometry === plano) M.scale.multiplyScalar(1.04);
+    if (q.extra) { const e = q.extra; e.removeFromParent(); e.children.length = 0; g.add(e); q.extra = null; }
+    if (n === 'int') M.position.x -= 0.002; else { const mt = new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.8 }); for (const [dy, dz, l] of [[-0.10, 0.02, 0.10], [-0.11, -0.03, 0.14]]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, l, 6), mt); c.position.set(q.c.x - 0.01, q.c.y + dy - l / 2 + 0.04, q.c.z + dz); c.rotation.x = dz * 6; g.add(c); } }      // los cables que cuelgan
+    g.add(M); quita(); puestos = antes; if (o.v.ponInterior && dentro != null) o.v.ponInterior(!!dentro); else if (o.v.ponInterior) o.v.ponInterior(false);
+    if (n === 'int') {      // la carga hasta el techo, detrás de los asientos
+      const m = [0x9a784f, 0x8a6a45, 0xa9875c].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95 })), T = V.alto > 1.4 ? [-1.9, -0.2, 0.75, 1.7] : [-1.75, -0.78, 0.55, 1.36]; let i = 0;
+      for (let x = T[0]; x < T[1] - 0.2; x += 0.49) for (const z of [-0.4, 0.06, 0.45]) for (let y = T[2]; y < T[3] - 0.1; y += 0.405) { const al = Math.min(0.4, T[3] - y), k = new THREE.Mesh(new THREE.BoxGeometry(0.47, al, 0.41 + 0.03 * (i % 2)), m[i++ % 3]); k.position.set(x + 0.24, y + al / 2, z); k.name = 'carga'; g.add(k); }
+    }
+  }
   let puestos = null;      // { o, k, l: [{ n, e, reflejo, asp, c, a0, a1 }] }
   function quita() { if (!puestos) return; for (const q of puestos.l) { if (q.reflejo) q.reflejo.removeFromParent(); if (q.extra) { q.extra.removeFromParent(); q.extra.geometry.dispose(); q.extra.material.dispose(); } } puestos = null; }
   function prepara(o, tipo, V) {
@@ -110,9 +134,10 @@ export function creaRetrovisores({ renderer, scene, alTocar, contenedor, nombres
     puestos = { o, k, l, vez, otra: falta && vez < 6 ? performance.now() + 250 * (vez + 1) : 0 }; return l;
   }
   // Pinta lo que se ve en cada espejo. h: rumbo del vehículo; sube(rumbo): pendiente del suelo hacia ese lado; grande: el que se mira
-  function pinta(o, tipo, V, h, sube, grande) {
+  function pinta(o, tipo, V, h, sube, grande, falta) {
     const l = prepara(o, tipo, V), g = o.v.grupo; g.updateMatrixWorld(); for (const q of l) { if (q.reflejo) q.reflejo.visible = false; if (q.extra) q.extra.visible = false; }
     l.forEach((q, i) => {
+      if (S[i].falta = !!falta && falta.includes(q.n)) { S[i].n = q.n; S[i].asp = q.asp; if (q.reflejo) q.reflejo.material = dibujo(q.n).m; return; }      // no hay espejo: nada que reflejar
       const s = S[i], e = q.e, reg = e.reg || [0, 0], mira = (q.a0 + q.a1) / 2 - reg[0], mitad = Math.abs(q.a1 - q.a0) / 2 * RAD, dir = h + mira * RAD, alto = Math.tan(mitad) / q.asp, area = q.n === grande ? 1.0e6 : 3.0e5, H = Math.round(Math.sqrt(area / q.asp) / 8) * 8, W = Math.round(H * q.asp / 8) * 8;
       if (s.rt.width !== W || s.rt.height !== H) s.rt.setSize(W, H);
       if (o.v.ponInterior) o.v.ponInterior(q.n === 'int');      // los de fuera ven el costado del modelo real; el de dentro, la cabina
@@ -126,7 +151,7 @@ export function creaRetrovisores({ renderer, scene, alTocar, contenedor, nombres
       if (q.reflejo) q.reflejo.material = s.mat;
     });
     if (o.v.ponInterior) o.v.ponInterior(true); renderer.setRenderTarget(null);
-    for (const q of l) { if (q.reflejo) q.reflejo.visible = true; if (q.extra) q.extra.visible = true; }
+    for (const q of l) { if (q.reflejo) q.reflejo.visible = !(falta && falta.includes(q.n)); if (q.extra) q.extra.visible = !(falta && falta.includes(q.n)); }
     for (let i = l.length; i < 3; i++) S[i].n = '';
   }
   // Recuadros de la pantalla. grande: el elegido (o '' si van todos en pequeño)
@@ -149,8 +174,8 @@ export function creaRetrovisores({ renderer, scene, alTocar, contenedor, nombres
       }
     }
     for (const s of S) {
-      if (!s.n) { oculta(s); continue; } const [x, y, w, h] = s.caja; s.malla.visible = true; s.malla.scale.set(w, h, 1); s.malla.position.set(x + w / 2, H - y - h / 2, 0);
-      s.marco.style.cssText = `display:block;left:${x - 3}px;top:${y - 3}px;width:${w + 6}px;height:${h + 6}px`; s.marco.firstChild.textContent = nombres[s.n];
+      if (!s.n) { oculta(s); continue; } const [x, y, w, h] = s.caja; s.malla.visible = true; s.malla.material = s.falta ? dibujo(s.n).hud : s.hud; s.marco.classList.toggle('falta', !!s.falta); s.malla.scale.set(w, h, 1); s.malla.position.set(x + w / 2, H - y - h / 2, 0);
+      s.marco.style.cssText = `display:block;left:${x - 3}px;top:${y - 3}px;width:${w + 6}px;height:${h + 6}px`; s.marco.firstChild.textContent = nombres[s.n]; s.marco.dataset.falta = s.falta ? (s.n === 'int' ? 'Lo tapa la carga' : 'Falta este espejo') : '';
     }
     renderer.setViewport(0, 0, W, H); camHud.right = W; camHud.top = H; camHud.updateProjectionMatrix(); renderer.clearDepth(); renderer.render(hud, camHud);
   }
@@ -165,5 +190,5 @@ export function creaRetrovisores({ renderer, scene, alTocar, contenedor, nombres
   function mira(n) { const q = puestos && puestos.l.find(x => x.n === n); if (!q) return null; const o = puestos.o.v.ojo || V3(0, 1.2, 0), d = q.c.clone().sub(o), r = Math.hypot(d.x, d.z); return { yaw: Math.atan2(-d.z, d.x) / RAD, pitch: Math.atan2(d.y, r) / RAD, d: d.length() }; }
   // ¿Qué espejo del coche hay en ese punto de la pantalla?
   function toca(ndc, camara) { if (!puestos) return ''; const r = new THREE.Raycaster(); r.setFromCamera(ndc, camara); for (const q of puestos.l) if (q.reflejo) { const h = []; THREE.Mesh.prototype.raycast.call(q.reflejo, r, h); if (h.length) return q.n; } return ''; }
-  return { pinta, pantalla, sinPantalla, fuera, prepara, tapado, enEspejo, mira, toca, S };
+  return { pinta, rompe, pantalla, sinPantalla, fuera, prepara, tapado, enEspejo, mira, toca, S };
 }

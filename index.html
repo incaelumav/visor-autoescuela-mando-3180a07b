@@ -130,8 +130,11 @@
   .medida small { display: block; color: var(--suave); font-size: 11px; line-height: 1.25; margin-top: 1px; }
   .nombre.foto { border-style: dashed; opacity: .85; font-weight: 500; }
   .marco { pointer-events: auto; cursor: pointer; position: absolute; border: 3px solid #11151c; border-radius: 9px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .35), 0 4px 14px rgba(0, 0, 0, .5); display: none; }
+  .marco.falta::after { content: attr(data-falta); position: absolute; inset: 0; display: grid; place-items: center; text-align: center; font-weight: 600; font-size: 14px; color: #fff; background: rgba(120, 20, 20, .45); border-radius: 6px; padding: 4px; }
   .marco span { position: absolute; left: 50%; bottom: -21px; transform: translateX(-50%); font-size: 11.5px; background: rgba(10, 12, 18, .8); padding: 1px 8px; border-radius: 9px; white-space: nowrap; }
 #ojos { display: flex; gap: 5px; justify-content: center; flex-basis: 100%; } #ojos:empty { display: none; } #mira { flex-wrap: wrap; justify-content: center; width: max-content; max-width: min(500px, calc(100% - 20px)); } #mira button { white-space: nowrap; } .ojosDe b { font-weight: 600; align-self: center; padding: 0 3px 0 5px; opacity: .85; white-space: nowrap; }
+  #avisoDentro { position: absolute; left: 50%; bottom: 152px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 5px 6px 5px 12px; z-index: 5; font-size: 13px; white-space: nowrap; } #avisoDentro[hidden] { display: none; } #avisoVa { background: var(--marca); color: #fff; }
+  #luna { margin: 6px 0; } #luna > summary { font-size: 13px; } #luna .fila .nota { margin: 0; align-self: center; }
   #mira { position: absolute; left: 50%; bottom: 152px; transform: translateX(-50%); display: none; gap: 5px; padding: 5px; z-index: 5; }
   /* Pantallas de teléfono (de pie o tumbado): el panel empieza plegado y, abierto, deja sitio a su botón; la barra de arriba y la del tiempo van de lado a lado */
   @media (max-width: 760px), (max-height: 480px) {
@@ -144,6 +147,7 @@
     #rotulo { font-size: 14px; min-height: 0; margin-bottom: 4px; }
     #reloj { min-width: 0; font-size: 12px; }
     #tiempo { gap: 4px; } #tiempo button { min-width: 30px; padding: 5px 6px; }
+    #avisoDentro { bottom: 132px; }
     #mira { bottom: 132px; flex-wrap: wrap; justify-content: center; }
   }
   #prepara { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); background: rgba(16, 20, 26, 0.82); color: #fff; padding: 9px 16px; border-radius: 10px; font-size: 14px; z-index: 6; pointer-events: none; }
@@ -219,6 +223,7 @@ body.grande.parada #rotulo { font-size: clamp(22px, 3.1vw, 58px); line-height: 1
     #tiempo { flex-wrap: wrap; }
     #pista { order: -2; flex: 1 1 calc(100% - 110px); } #reloj { order: -1; flex: 0 0 100px; }
     #tiempo button { flex: 1 1 34px; } #clase button { padding: 5px 10px; }
+    #avisoDentro { bottom: calc(166px + var(--sb)); } body.mas #avisoDentro { bottom: calc(206px + var(--sb)); }
     #mira { bottom: calc(166px + var(--sb)); width: max-content; } body.mas #mira { bottom: calc(206px + var(--sb)); }
   }
   /* Tumbado: el panel a la derecha y la barra del tiempo se encoge para no quedar debajo */
@@ -236,6 +241,7 @@ body.grande.parada #rotulo { font-size: clamp(22px, 3.1vw, 58px); line-height: 1
     /* el QR, con el texto al lado: de arriba abajo no cabe */
     body #vMovil { top: max(8px, var(--sa)) !important; width: min(520px, calc(100% - 80px)); padding: 10px 12px; } body #vMovil.abierta { display: grid; grid-template-columns: 230px minmax(0, 1fr); grid-template-rows: auto auto auto auto 1fr; gap: 2px 14px; align-items: start; }
     body #vMovil canvas { grid-column: 1; grid-row: 1 / 6; } body #vMovil > :not(canvas) { grid-column: 2; margin: 2px 0; }
+    #avisoDentro { bottom: calc(92px + var(--sb)); } body.mas #avisoDentro { bottom: calc(136px + var(--sb)); }
     #mira { bottom: calc(92px + var(--sb)); max-width: calc(100% - 20px); flex-wrap: nowrap; overflow-x: auto; justify-content: safe center; } #ojos { flex-basis: auto; } body.mas #mira { bottom: calc(136px + var(--sb)); }
   }
   /* Tableta táctil: botones más altos sin cambiar el reparto */
@@ -328,7 +334,7 @@ body.grande.parada #rotulo { font-size: clamp(22px, 3.1vw, 58px); line-height: 1
     <details open>
       <summary>Ambiente</summary>
       <div id="ambiente">
-        <div class="fila"><button data-a="dia">Día</button><button data-a="atardecer">Atardecer</button><button data-a="noche">Noche</button></div>
+        <div class="fila"><button data-a="dia">Día</button><button data-a="amanecer">Amanecer</button><button data-a="atardecer">Atardecer</button><button data-a="noche">Noche</button></div>
         <div class="aj tmp"><button data-a="lluvia" title="Solo lluvia, en su cantidad normal; otra vez, la quita. Para mezclar, mueve los deslizadores">Lluvia</button><input type="range" min="0" max="1" step="0.05" value="0" data-t="lluvia" aria-label="Cantidad de lluvia"><output></output></div>
         <div class="aj tmp"><button data-a="granizo" title="Solo granizo, en su cantidad normal; otra vez, la quita. Para mezclar, mueve los deslizadores">Granizo</button><input type="range" min="0" max="1" step="0.05" value="0" data-t="granizo" aria-label="Cantidad de granizo"><output></output></div>
         <div class="aj tmp"><button data-a="niebla" title="Solo niebla, en su cantidad normal; otra vez, la quita. Para mezclar, mueve los deslizadores">Niebla</button><input type="range" min="0" max="1" step="0.05" value="0" data-t="niebla" aria-label="Cantidad de niebla"><output></output></div>
@@ -336,6 +342,18 @@ body.grande.parada #rotulo { font-size: clamp(22px, 3.1vw, 58px); line-height: 1
         <div class="fila"><button id="bDespejado">Despejado</button></div>
         <div class="nota">Solo cambia lo que se ve: las distancias de frenado son las del firme de cada escena.</div>
       </div>
+      <details id="luna">
+        <summary>Parabrisas</summary>
+          <div class="aj tmp"><span title="Gotas y regueros: más densos cuanto más deprisa se va">Agua</span><input type="range" min="0" max="1" step="0.05" value="0" data-c="agua" aria-label="Agua en el parabrisas"><output></output></div>
+          <div class="aj tmp"><span title="Barro, polvo y mosquitos">Suciedad</span><input type="range" min="0" max="1" step="0.05" value="0" data-c="sucio" aria-label="Suciedad en el parabrisas"><output></output></div>
+          <div class="aj tmp"><span title="Una película por dentro. Parece limpio hasta que da de cara el sol o unos faros">Grasa</span><input type="range" min="0" max="1" step="0.05" value="0" data-c="pelicula" aria-label="Grasa en el parabrisas"><output></output></div>
+          <div class="aj tmp"><span title="Hielo por fuera">Escarcha</span><input type="range" min="0" max="1" step="0.05" value="0" data-c="escarcha" aria-label="Escarcha en el parabrisas"><output></output></div>
+          <div class="aj tmp"><span title="Empañado por dentro; se va abriendo desde abajo">Vaho</span><input type="range" min="0" max="1" step="0.05" value="0" data-c="vaho" aria-label="Vaho en el parabrisas"><output></output></div>
+          <div class="aj tmp"><span title="Escobilla gastada: deja rayas y las luces se alargan">Escobilla</span><input type="range" min="0" max="1" step="0.05" value="0" data-c="desgaste" aria-label="Escobilla gastada"><output></output></div>
+          <div class="fila"><span class="nota">Limpias</span><button data-l="0">Parado</button><button data-l="1">Lento</button><button data-l="2">Rápido</button><button id="lunaHueco" title="Con escarcha: solo un agujero rascado">Solo un hueco</button></div>
+          <div class="fila"><button id="lunaLimpia">Limpio</button><button id="lunaEscena" title="Lo que pide la escena; y si no pide nada, con lluvia se moja y andan los limpias">Como venía</button></div>
+          <div class="nota">Solo se ve en «Desde dentro», y en vehículos con parabrisas.</div>
+      </details>
       <div id="ajustes">
         <div class="aj"><span>Brillo</span><input type="range" min="0" max="2" step="0.05" value="1" data-k="brillo"><output></output></div>
         <div class="aj"><span>Farolas</span><input type="range" min="0" max="2" step="0.05" value="1" data-k="farolas"><output></output></div>
@@ -363,6 +381,7 @@ body.grande.parada #rotulo { font-size: clamp(22px, 3.1vw, 58px); line-height: 1
   </div>
 </div>
 
+<div id="avisoDentro" class="caja" hidden><span>Se entiende mejor desde dentro</span><button id="avisoVa">Verlo desde dentro</button><button id="avisoNo" title="Cerrar el aviso" aria-label="Cerrar el aviso">×</button></div>
 <div id="mira" class="caja"><span class="ojosDe" id="ojos"></span><button data-k="I">◀ Izquierda</button><button data-k="F">Frente</button><button data-k="D">Derecha ▶</button><button data-k="T">Atrás</button><button data-k="O" title="La cabeza sigue al otro">Seguir con la mirada</button></div>
 
 <div id="abajo" class="caja">
@@ -396,6 +415,6 @@ body.grande.parada #rotulo { font-size: clamp(22px, 3.1vw, 58px); line-height: 1
   </div>
 </div>
 <div id="error"></div>
-<script type="module" src="app.js?v=9329d656f8"></script>
+<script type="module" src="app.js?v=94ea673638"></script>
 </body>
 </html>

@@ -27,10 +27,10 @@
 //   suelto      { en, t, hasta }                                            algo que se le cae a alguien (una bolsa de tela), entre esos dos segundos
 //   caja        { q }                                                     (cruces con todos los brazos de tierra) cubre también el centro
 // Formas y colores: catálogo oficial de marcas viales (anexo I del Reglamento General de Circulación, RD 465/2025). Las medidas son orientativas.
-import { taller } from './piezas_util.js?v=9329d656f8';
-import { prepara, dibuja } from './senales.js?v=9329d656f8';
-import { montaAutopista } from './piezas_autopista.js?v=9329d656f8';
-import { creaPersonaQueAnda } from './agente.js?v=9329d656f8';
+import { taller } from './piezas_util.js?v=94ea673638';
+import { prepara, dibuja } from './senales.js?v=94ea673638';
+import { montaAutopista } from './piezas_autopista.js?v=94ea673638';
+import { creaPersonaQueAnda } from './agente.js?v=94ea673638';
 
 const COL = { blanca: 0xe8e8e2, amarilla: 0xe3b417, azul: 0x2f6fc4, rojo: 0x9c3b31 }, DEG = Math.PI / 180;
 

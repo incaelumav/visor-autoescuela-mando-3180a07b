@@ -16,9 +16,9 @@
 // vehículo no se hunde nada. Las zonas de visión no salen de aquí (sim.js): por eso las fachadas van a 7 m del bordillo y las esquinas en
 // chaflán, y desde la línea de detención no tapan nada que las zonas den por visto.
 import * as THREE from 'three';
-import { ESCENAS } from './escenas.js?v=9329d656f8';
-import { geomDe } from './sim.js?v=9329d656f8';
-import { atlasPlantas, textura, comun, bosque, siembra, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=9329d656f8';
+import { ESCENAS } from './escenas.js?v=94ea673638';
+import { geomDe } from './sim.js?v=94ea673638';
+import { atlasPlantas, textura, comun, bosque, siembra, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=94ea673638';
 
 const TAU = Math.PI * 2;
 const ARCEN = 0.5, BORD = 0.25;                    // las de suelo.js
@@ -879,7 +879,7 @@ export function montaCiudad(pl, c) {
   function ponAmbiente(a, T) {      // T: como en suelo.js
     const noche = a === 'noche', gris = T ? T.tapado : a === 'niebla' || a === 'lluvia' ? 1 : 0;
     mFach.emissiveIntensity = noche ? (pl.g.farolas ? 0.3 : 0.7) : 0.35 * gris; mLejos.emissiveIntensity = noche ? 0.65 : 0.25 * gris;
-    uCuarto.value.set(...({ noche: [0.015, 1], atardecer: [0.3, 0.75], niebla: [0.3, 0.45], lluvia: [0.25, 0.5], nieve: [0.35, 0.35] }[a] || [0.42, 0.1]));
+    uCuarto.value.set(...({ noche: [0.015, 1], atardecer: [0.3, 0.75], amanecer: [0.27, 0.8], niebla: [0.3, 0.45], lluvia: [0.25, 0.5], nieve: [0.35, 0.35] }[a] || [0.42, 0.1]));
     if (T && !noche) uCuarto.value.set(0.42 - 0.16 * gris, 0.1 + 0.4 * gris);
     uH.value = T ? T.mojado : a === 'lluvia' ? 1 : a === 'niebla' ? 0.45 : 0; if (grupo.userData.charcos) grupo.userData.charcos.visible = noche && !baja;
   }

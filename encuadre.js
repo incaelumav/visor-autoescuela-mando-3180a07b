@@ -55,7 +55,8 @@ const noSeVe = (G, C, q, o) => Math.max(0, ...G.map(g => g.l.filter(p => (o && !
 
 // ---------- A quién hay que ver en cada momento ----------
 // A quién nombra un texto: por su letra («B»), por su nombre («ciervo») o por lo que es («la furgoneta», si solo hay una).
-const PALABRA = { turismo: 'coche', furgo: 'furgoneta|furgón', camion: 'camión', bus: 'autobús|bus', moto: 'moto|motorista|motociclista', ciclista: 'bici|bicicleta|ciclista', patinete: 'patinete', peaton: 'peatón|peatona', nino: 'niño|niña', ciervo: 'ciervo', jinete: 'jinete|caballo', tractor: 'tractor', ambulancia: 'ambulancia', policia: 'policía', oveja: 'oveja|ovejas|rebaño' };
+const PALABRA = { turismo: 'coche', furgo: 'furgoneta|furgón', camion: 'camión', bus: 'autobús|bus', moto: 'moto|motorista|motociclista', ciclista: 'bici|bicicleta|ciclista', patinete: 'patinete', peaton: 'peatón|peatona', nino: 'niño|niña', ciervo: 'ciervo', jinete: 'jinete|caballo', tractor: 'tractor', ambulancia: 'ambulancia', policia: 'policía', oveja: 'oveja|ovejas|rebaño',
+  gondola: 'góndola|remolque', casa: 'transporte|casa', pala: 'pala|transporte', tren: 'camión|tren de carretera', grua: 'grúa', hormigonera: 'hormigonera', camion_ganado: 'camión', tractor_remolque: 'tractor|remolque', cosechadora: 'cosechadora', bus_articulado: 'autobús|bus', piloto: 'piloto', acompanamiento: 'furgón', carruaje: 'carruaje|coche de caballos', caballo: 'caballo', turismo_caballos: 'remolque' };
 export function nombrados(txt, A, prot) {
   if (!txt) return []; const bajo = txt.toLowerCase(), hay = p => new RegExp('(^|[^a-záéíóúüñ])(' + p + ')(?![a-záéíóúüñ])').test(bajo);
   return A.filter(a => { if (a === prot) return false; const n = (a.d.nombre || a.d.id).replace(/ *\(.*\)/, ''), id = a.d.id;

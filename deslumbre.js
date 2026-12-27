@@ -8,28 +8,36 @@ const RECUPERA = 1.7;       // segundos en que se va casi dos tercios de la cegu
 const ATRAS = 5, PASO = 0.4;
 const suave = (a, b, x) => { const q = Math.min(1, Math.max(0, (x - a) / (b - a))); return q * q * (3 - 2 * q); };
 
-// c: { scene, cam, estado, largas(actor, estado) }
+// c: { scene, cam, sol (la luz, para mirar sus sombras), estado, largas(actor, estado) }
 export function creaDeslumbre(c) {
-  const U = { uP: { value: new THREE.Vector2() }, uAsp: { value: 1 }, uAhora: { value: 0 }, uResto: { value: 0 }, uSol: { value: 0 } };
-  let ahora = 0, resto = 0;
+  const U = { uP: { value: new THREE.Vector2() }, uAsp: { value: 1 }, uAhora: { value: 0 }, uResto: { value: 0 }, uSol: { value: 0 }, uTono: { value: new THREE.Color(1, 0.8, 0.52) }, tSomb: { value: null }, uSomb: { value: new THREE.Matrix4() }, uMira: { value: new THREE.Vector4() }, uAncho: { value: 1 } };
+  let ahora = 0, resto = 0, tapa = false, solAtras = null; const vE = new THREE.Vector3(), dE = new THREE.Vector3();
   const mat = new THREE.ShaderMaterial({
     uniforms: U, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false,
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation,
-    vertexShader: 'varying vec2 vP; void main() { vP = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-    fragmentShader: `uniform vec2 uP; uniform float uAsp; uniform float uAhora; uniform float uResto; uniform float uSol; varying vec2 vP;
+    // si entre los ojos y el sol hay una casa o un árbol, no deslumbra: se mira en el mapa de sombras, en unos cuantos puntos alrededor (uMira: el punto, y 1 si hay que mirarlo)
+    vertexShader: `#include <packing>
+      uniform sampler2D tSomb; uniform mat4 uSomb; uniform vec4 uMira; varying vec2 vP; varying float vDa;
+      void main() { vP = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); vDa = 1.0;
+        if (uMira.w > 0.5) { vec4 s = uSomb * vec4(uMira.xyz, 1.0); s.xyz /= s.w; vDa = 0.0; for (int j = -2; j < 3; j ++) for (int i = -2; i < 3; i ++) { vec2 q = s.xy + vec2(i, j) * 0.0022; vDa += (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0) ? 0.04 : 0.04 * step(s.z - 0.0012, unpackRGBAToDepth(texture2D(tSomb, q))); } } }`,
+    fragmentShader: `uniform vec2 uP; uniform float uAsp; uniform float uAhora; uniform float uResto; uniform float uSol; uniform float uAncho; uniform vec3 uTono; varying vec2 vP; varying float vDa;
       void main() {
-        vec2 q = (vP - uP) * vec2(uAsp, 1.0); float r2 = dot(q, q), r = sqrt(r2), ang = atan(q.y, q.x);
+        vec2 q = (vP - uP) * vec2(uAsp, 1.0) * uAncho; float r2 = dot(q, q), r = sqrt(r2), ang = atan(q.y, q.x);
         float rayo = 0.82 + 0.18 * sin(ang * 14.0) * sin(ang * 9.0 + 1.7);
-        float velo = uAhora * (1.7 * exp(-r2 * 30.0) + 0.042 / (r2 + 0.05) * exp(-r * 1.5) * rayo + mix(0.004, 0.03, uSol));
+        float da = uAhora * vDa, velo = da * (1.7 * exp(-r2 * 30.0) + 0.042 / (r2 + 0.05) * exp(-r * 1.5) * rayo + mix(0.004, 0.03, uSol));
         float quema = uResto * (0.8 + 0.2 * exp(-r2 * 9.0));                       // después: todo oscuro, y una mancha donde estaba la luz
-        vec3 luz = mix(vec3(1.0, 0.96, 0.86), vec3(1.0, 0.8, 0.52), uSol) * velo + vec3(0.05, 0.03, 0.07) * uResto * exp(-r2 * 14.0);
-        gl_FragColor = vec4(luz, clamp(max(quema, uAhora * (mix(0.62, 0.4, uSol) + 0.33 * exp(-r2 * 3.0))), 0.0, 0.97));
+        vec3 luz = mix(vec3(1.0, 0.96, 0.86), uTono, uSol) * velo + vec3(0.05, 0.03, 0.07) * uResto * exp(-r2 * 14.0);
+        gl_FragColor = vec4(luz, clamp(max(quema, da * (mix(0.62, 0.4, uSol) + 0.33 * exp(-r2 * 3.0))), 0.0, 0.97));
       }`,
   });
   const hoja = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); hoja.name = 'deslumbre'; hoja.frustumCulled = false; hoja.renderOrder = 9999; hoja.raycast = () => {}; hoja.visible = false;
   // los espejos y las ventanitas miran la misma escena con otra cámara: el velo es solo de quien está sentado
-  hoja.onBeforeRender = (r, s, cam) => { const si = cam === c.cam; U.uAhora.value = si ? ahora : 0; U.uResto.value = si ? resto : 0; };
-  c.scene.add(hoja);
+  // (salvo el sol cuando da en el espejo: ahí el velo es del propio espejo)
+  hoja.onBeforeRender = (r, s, cam) => {
+    if (cam.userData.espejo && solAtras) { cam.getWorldDirection(dE); const f = suave(0.72, 0.97, solAtras.dot(dE)); if (f > 0) { vE.copy(solAtras).multiplyScalar(500).add(cam.position).project(cam); U.uP.value.set(vE.x, vE.y); U.uAsp.value = cam.aspect; U.uAhora.value = f; U.uResto.value = 0; U.uSol.value = 1; U.uAncho.value = 0.2; U.uMira.value.w = 0; mat.uniformsNeedUpdate = true; return; } }
+    U.uP.value.copy(pY); U.uAsp.value = c.cam.aspect; U.uSol.value = solY; U.uAncho.value = 1; mat.uniformsNeedUpdate = true;
+    const si = cam === c.cam; U.uAhora.value = si ? ahora : 0; U.uResto.value = si ? resto : 0; const m = tapa && c.sol && c.sol.castShadow && c.sol.shadow.map; U.uMira.value.w = m ? 1 : 0; if (m) { U.tSomb.value = m.texture; U.uSomb.value.copy(c.sol.shadow.matrix); } };
+  const pY = new THREE.Vector2(); let solY = 0; c.scene.add(hoja);
   const v3 = new THREE.Vector3(), mira = new THREE.Vector3();
 
   // cuánto le da a «yo», en el segundo t, el que más le deslumbra: { k: 0..1, x, y }
@@ -50,19 +58,21 @@ export function creaDeslumbre(c) {
   }
 
   return {
-    // o: { sim, yo, t, dentro, noche (0..1), sol: dirección o null }
+    // o: { sim, yo, t, dentro, noche (0..1), sol: dirección o null, siempre: aunque algo lo tape }
     pon(o) {
-      ahora = resto = 0; hoja.visible = false; if (!o.dentro) return;
+      ahora = resto = 0; solAtras = o.dentro && o.sol && o.atras ? o.sol : null; hoja.visible = false; if (!o.dentro) return;
       c.cam.getWorldDirection(mira); let donde = null;
-      if (o.noche > 0.3) {
+      const deCara = o.sol ? suave(0.6, 0.97, o.sol.dot(mira)) : 0;
+      if (o.noche > 0.3 && deCara < 0.02) {      // (al amanecer y al atardecer «noche» vale 0,5: ahí manda el sol)
         const q = luzEn(o.sim, o.yo, o.t); let antes = 0;
         for (let s = PASO; s <= ATRAS && o.t - s >= 0; s += PASO) antes = Math.max(antes, luzEn(o.sim, o.yo, o.t - s).k * Math.exp(-s / RECUPERA));
         if (q.k) { v3.set(q.x, c.cam.position.y - 0.45, -q.y); const f = suave(-0.1, 0.75, v3.clone().sub(c.cam.position).normalize().dot(mira)); ahora = Math.min(1, q.k * 1.35) * o.noche * f; donde = v3; }
         resto = Math.max(0, Math.min(0.93, antes * 1.25) * o.noche - ahora); U.uSol.value = 0;
-      } else if (o.sol) {
-        const f = suave(0.6, 0.97, o.sol.dot(mira)); ahora = 0.85 * f; if (f) { v3.copy(o.sol).multiplyScalar(500).add(c.cam.position); donde = v3; } U.uSol.value = 1;
+        tapa = false;
+      } else if (o.sol) { tapa = !o.siempre; if (o.frio) U.uTono.value.setRGB(1, 0.8, 0.74); else U.uTono.value.setRGB(1, 0.8, 0.52); U.uMira.value.set(c.cam.position.x + o.sol.x * 2.4, c.cam.position.y + o.sol.y * 2.4, c.cam.position.z + o.sol.z * 2.4, 0);
+        const f = deCara; ahora = (o.fuerza ?? 0.62) * f; if (f) { v3.copy(o.sol).multiplyScalar(500).add(c.cam.position); donde = v3; } U.uSol.value = 1;
       }
-      if (donde) { donde.project(c.cam); U.uP.value.set(donde.x, donde.y); } U.uAsp.value = c.cam.aspect; hoja.visible = ahora + resto > 0.012;
+      if (donde) { donde.project(c.cam); U.uP.value.set(donde.x, donde.y); } U.uAsp.value = c.cam.aspect; pY.copy(U.uP.value); solY = U.uSol.value; hoja.visible = ahora + resto > 0.012 || !!solAtras;
     },
     get ahora() { return ahora; }, get resto() { return resto; },
   };

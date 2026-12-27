@@ -39,16 +39,17 @@
 // con las geometrías compartidas entre todos los vehículos del mismo tipo.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { TIPOS, VISION } from './sim.js?v=9329d656f8';
-import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=9329d656f8';
-import { UNOCHE, TAU, clamp, suave, quieta, sinRayo, QID, ABAJO, EJE_Y, BL, _f1, _f2, _f3, _f4, _f5, _fq, AC, geoEsf, geoCapsula, geoCajaRed, matrizDe, Pieza, fig, matFig, mallaFig, mechon, cap, eli, campo, piel, entre, geoHuesos, mallaHuesos, hueso } from './figuras_base.js?v=9329d656f8';
-import { HOM, HU, ASPECTOS, ADULTOS, turno, aspectoDe, adivina, personaje, creaPersona, tronco, planta, alcanza, alCuerpo, piernaPlana, posa, hazBrazos, HUECO, EJE_Z, llevaEnLaMano, plano, _q1, _q2, _m1 } from './gente.js?v=9329d656f8';      // las personas
-import { andarin, jinete, sacaBrazo } from './andares.js?v=9329d656f8';      // cómo se mueven
-import { conNiveles, pideSimple, numeros, suelta } from './niveles.js?v=9329d656f8';
-import { TIPOS_REMOLQUES } from './tipos_remolques.js?v=9329d656f8';
-import { creaTranvia } from './tranvia.js?v=9329d656f8';
-import { esDeAutopista, creaDeAutopista } from './vehiculos_autopista.js?v=9329d656f8';      // quitanieves, conservación y transporte especial
-import { creaConRemolque, esConRemolque, ponNocheRemolques } from './vehiculos_remolques.js?v=9329d656f8';
+import { TIPOS, VISION } from './sim.js?v=94ea673638';
+import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=94ea673638';
+import { UNOCHE, TAU, clamp, suave, quieta, sinRayo, QID, ABAJO, EJE_Y, BL, _f1, _f2, _f3, _f4, _f5, _fq, AC, geoEsf, geoCapsula, geoCajaRed, matrizDe, Pieza, fig, matFig, mallaFig, mechon, cap, eli, campo, piel, entre, geoHuesos, mallaHuesos, hueso } from './figuras_base.js?v=94ea673638';
+import { HOM, HU, ASPECTOS, ADULTOS, turno, aspectoDe, adivina, personaje, creaPersona, tronco, planta, alcanza, alCuerpo, piernaPlana, posa, hazBrazos, HUECO, EJE_Z, llevaEnLaMano, plano, _q1, _q2, _m1 } from './gente.js?v=94ea673638';      // las personas
+import { andarin, jinete, sacaBrazo } from './andares.js?v=94ea673638';      // cómo se mueven
+import { conNiveles, pideSimple, numeros, suelta } from './niveles.js?v=94ea673638';
+import { TIPOS_REMOLQUES } from './tipos_remolques.js?v=94ea673638';
+import { creaTranvia } from './tranvia.js?v=94ea673638';
+import { esDeAutopista, creaDeAutopista } from './vehiculos_autopista.js?v=94ea673638';      // quitanieves, conservación y transporte especial
+import { creaConRemolque, esConRemolque, ponNocheRemolques } from './vehiculos_remolques.js?v=94ea673638';
+import { creaEspecial, esEspecial, ponNocheEspeciales, repartoEspeciales } from './vehiculos_especiales.js?v=94ea673638';      // góndola, pala, grúa, hormigonera, cosechadora, carruaje…
 
 const RAD = Math.PI / 180, DL = THREE.DoubleSide;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -168,7 +169,7 @@ export function ponNoche(f) {
     else if (k.startsWith('haz')) MAT[k].opacity = MAT[k].userData.base * fHaz();
   }
   if (MAT.cristalDentro) MAT.cristalDentro.color.setHex(0xb9c9cf).multiplyScalar(1 - 0.9 * NOCHE);      // de noche la luna no devuelve luz: si no, todo se veía lechoso desde dentro
-  UVOL.value = fVol(); UNOCHE.value = NOCHE * NOCHE; ponNocheRemolques(NOCHE);
+  UVOL.value = fVol(); UNOCHE.value = NOCHE * NOCHE; ponNocheEspeciales(NOCHE); ponNocheRemolques(NOCHE);
 }
 // f = 0 aire limpio … 1 niebla cerrada: cuanto más hay en el aire, más se ven los haces de los faros.
 export function ponBruma(f) { BRUMA = Math.min(1, Math.max(0, +f || 0)); UVOL.value = fVol(); }
@@ -2277,8 +2278,8 @@ const CAPAS = {
 };
 const CABALLO = { dx: 0.47, dz: 0.13, dla: 0.5, dlb: 0.5, tx: -0.5, tz: 0.135, tla: 0.55, tlb: 0.52, tr1: -0.28, tr2: 0.36, cuello: [0.55, 1.38], cadera: [-0.03, 1.6] };
 const mezclaRgb = (a, b, t) => { a = rgb(a); b = rgb(b); return a.map((v, i) => v + (b[i] - v) * t); };
-function geosCaballo(clave) {
-  return fig('caballo:' + clave, () => {
+function geosCaballo(clave, tiro) {      // tiro: sin silla, sudadera, estribos ni riendas de montar (caballo suelto o enganchado a un carruaje)
+  return fig('caballo:' + clave + (tiro ? ':tiro' : ''), () => {
     const c = CAPAS[clave], K = CABALLO, pe = AC.pelo, patas = hazPatas(K, PASO4, 0.95, 0.75);
     return cierraAnimal(K, patas, 1, R => {
       const F = [cap([-0.34, 1.215, 0], [0.3, 1.2, 0], 0.275, 0.3, 0.1, [1, 1, 0.86]), eli([0.5, 1.2, 0], [0.24, 0.28, 0.2], 0.14), eli([-0.55, 1.29, 0], [0.31, 0.235, 0.235], 0.12), cap([0.12, 1.44, 0], [0.42, 1.47, 0], 0.05, 0.085, 0.14),
@@ -2300,9 +2301,9 @@ function geosCaballo(clave) {
       const l = [{ geo: piel(f, [-0.95, 0.55, -0.32, 0.935, 2.0, 0.33], 0.048), color: col }, { geo: piel(f, [0.915, 1.36, -0.13, 1.36, 2.17, 0.13], 0.026), color: col }];
       for (const q of patas) { const { k, p } = puntosPata(q), x0 = Math.min(k[0], p[0]) - 0.13; l.push({ geo: piel(f, [x0, 0.05, q.z - 0.09, x0 + 0.31, 0.6, q.z + 0.09], 0.029), color: col }); }
       // sudadera del color de la chaqueta, y silla con faldones: copias del lomo algo despegadas
-      l.push({ geo: piel((x, y, z) => plano(plano(f(x, y, z) - 0.012, Math.abs(x + 0.04) - 0.3 - (y - 1.2) * 0.12, 0.03), 1.02 - y, 0.03), [-0.42, 0.98, -0.33, 0.36, 1.58, 0.33], 0.054), color: BL, ac: AC.telaT, pesos: 0 });
-      l.push({ geo: piel((x, y, z) => plano(f(x, y, z) - 0.026, Math.hypot((x - 0.03) / 0.2, (y - 1.32) / 0.27) * 0.2 - 0.2, 0.03), [-0.22, 1.02, -0.34, 0.28, 1.58, 0.34], 0.05), color: 0x3a2416, ac: AC.cuero, pesos: 0 });
-      l.push({ geo: piel(campo([eli([-0.03, 1.495, 0], [0.23, 0.04, 0.155], 0.03), cap([-0.235, 1.535, -0.09], [-0.235, 1.535, 0.09], 0.042, 0.042, 0.06), cap([0.155, 1.53, -0.05], [0.155, 1.53, 0.05], 0.042, 0.042, 0.06)]), [-0.32, 1.42, -0.2, 0.24, 1.62, 0.2], 0.038), color: 0x3a2416, ac: AC.cuero, pesos: 0 });
+      if (!tiro) l.push({ geo: piel((x, y, z) => plano(plano(f(x, y, z) - 0.012, Math.abs(x + 0.04) - 0.3 - (y - 1.2) * 0.12, 0.03), 1.02 - y, 0.03), [-0.42, 0.98, -0.33, 0.36, 1.58, 0.33], 0.054), color: BL, ac: AC.telaT, pesos: 0 });
+      if (!tiro) l.push({ geo: piel((x, y, z) => plano(f(x, y, z) - 0.026, Math.hypot((x - 0.03) / 0.2, (y - 1.32) / 0.27) * 0.2 - 0.2, 0.03), [-0.22, 1.02, -0.34, 0.28, 1.58, 0.34], 0.05), color: 0x3a2416, ac: AC.cuero, pesos: 0 });
+      if (!tiro) l.push({ geo: piel(campo([eli([-0.03, 1.495, 0], [0.23, 0.04, 0.155], 0.03), cap([-0.235, 1.535, -0.09], [-0.235, 1.535, 0.09], 0.042, 0.042, 0.06), cap([0.155, 1.53, -0.05], [0.155, 1.53, 0.05], 0.042, 0.042, 0.06)]), [-0.32, 1.42, -0.2, 0.24, 1.62, 0.2], 0.038), color: 0x3a2416, ac: AC.cuero, pesos: 0 });
       // crin y cola
       const sorteo = (s => () => (s = Math.imul(s ^ s >>> 15, 2246822519) + 0x9e3779b9 >>> 0) / 4294967296)(77), tono = () => rgb(c.crin).map((q => v => v * q)(0.62 + 0.62 * sorteo()));
       const crin = new Pieza(), cola = new Pieza(), encima = (x, y, z, dx, dy, dz, d) => { for (let i = 0; i < 40; i++) { const k = 0.2 - i * 0.008; if (f(x + dx * k, y + dy * k, z + dz * k) < d) return k; } return null; };
@@ -2324,12 +2325,12 @@ function geosCaballo(clave) {
       for (const s of [-1, 1]) {
         C.esfera(0x0c0a09, AC.plast, [0.51, 0.472, s * 0.077], [0.017, 0.014, 0.011]);
         const b = [[0.68, 0.24, 0.0545], [0.6, 0.33, 0.069], [0.5, 0.42, 0.088], [0.4, 0.57, 0.079], [0.385, 0.64, 0.01]]; for (let i = 0; i < 4; i++) C.capsula(u, AC.cuero, [b[i][0], b[i][1], s * b[i][2]], [b[i + 1][0], b[i + 1][1], s * b[i + 1][2]], 0.0075, 0.0075, 5);
-        C.capsula(u, AC.cuero, [0.69, 0.2, s * 0.06], [0.1, 0.24, s * 0.17], 0.006, 0.006, 5); C.capsula(u, AC.cuero, [0.1, 0.24, s * 0.17], [-0.3, 0.33, s * 0.1], 0.006, 0.006, 5); C.toro(0xb8bcc2, AC.metal, [0.69, 0.195, s * 0.057], 0.022, 0.004, null, 4, 10);
+        if (!tiro) C.capsula(u, AC.cuero, [0.69, 0.2, s * 0.06], [0.1, 0.24, s * 0.17], 0.006, 0.006, 5); if (!tiro) C.capsula(u, AC.cuero, [0.1, 0.24, s * 0.17], [-0.3, 0.33, s * 0.1], 0.006, 0.006, 5); C.toro(0xb8bcc2, AC.metal, [0.69, 0.195, s * 0.057], 0.022, 0.004, null, 4, 10);
       }
       C.toro(u, AC.cuero, [0.615, 0.31, 0], 0.0755, 0.0075, [Math.PI / 2, 0.708, 0], 5, 16);
       l.push({ hecha: C.cierra(), m: R[1], pesos: 1 });
-      const E = new Pieza(); for (const s of [-1, 1]) { E.capsula(u, AC.cuero, [0.0, 1.3, s * 0.285], [0.05, 0.9, s * 0.33], 0.008, 0.008, 5); E.toro(0xb8bcc2, AC.metal, [0.07, 0.85, s * 0.33], 0.05, 0.008, [0, Math.PI / 2, 0], 5, 12); }
-      l.push({ hecha: E.cierra(), pesos: 0 });
+      const E = new Pieza(); if (!tiro) for (const s of [-1, 1]) { E.capsula(u, AC.cuero, [0.0, 1.3, s * 0.285], [0.05, 0.9, s * 0.33], 0.008, 0.008, 5); E.toro(0xb8bcc2, AC.metal, [0.07, 0.85, s * 0.33], 0.05, 0.008, [0, Math.PI / 2, 0], 5, 12); }
+      if (!tiro) l.push({ hecha: E.cierra(), pesos: 0 });
       patas.forEach((q, i) => { const { p } = puntosPata(q), H = new Pieza().pon(new THREE.CylinderGeometry(0.043, 0.062, 0.085, 14), matrizDe([p[0] + 0.045, 0.0425, q.z], null, [1.1, 1, 0.95]), 0x2a2420, AC.hueso); l.push({ hecha: H.cierra(), pesos: 3 + i * 2 }); });
       return l;
     });
@@ -3106,12 +3107,16 @@ export const VARIANTES = { peaton: Object.keys(ASPECTOS), ciclista: Object.keys(
   ciervo: ['macho', 'cierva'], oveja: ['blanca', 'negra'], ambulancia: ['blanca', 'amarilla'], tractor: [], policia: [],
   perro: Object.keys(PERROS), peaton_perro: Object.keys(ASPECTOS), jabali: [], vaca: Object.keys(VACAS), silla_ruedas: Object.keys(ASPECTOS), bomberos: [] };
 
+// Lo que usa vehiculos_especiales.js de aquí (se le pasa al llamarlo: así no se importan el uno al otro en redondo)
+const ENSERES = { hazRotativo, hazFaros, hazLuces, hazPaso, montaAnimal, geosCaballo, hazPatas, andaCuatro, PASO4, TROTE, CABALLO, CAPAS, creaPersona, posa, ASPECTOS, Pieza, AC, mallaFig, matFig, fig, giraRueda, matEspejo, plano: () => (unidades(), U.plano),
+  vidrio: () => mat('cubo:cristal', MATCUBO.cristal), vidrioDentro: () => matCristalDentro(), noche: () => NOCHE, geoRuedaSemi: (...a) => (unidades(), geoRuedaSemi(...a)), geoRuedaTractor: (...a) => (unidades(), geoRuedaTractor(...a)), bajaTecho, cubo: k => mat('cubo:' + k, MATCUBO[k]) };
 // Listas de reparto que no son coches sueltos: el coche que lleva remolque y las figuras con variantes. No salen al recorrer MODELOS, pero quien
 // reparte modelos por actor (app.js) las encuentra y así cada actor lleva siempre el mismo aspecto.
 {
   const oculta = (tipo, claves, nombre = c => c) => Object.defineProperty(MODELOS, tipo, { value: claves.map(clave => ({ clave, nombre: nombre(clave) })), enumerable: false }), adultos = Object.keys(ASPECTOS).filter(c => /^adulto[1-6]$/.test(c)), gira = (l, n) => [...l.slice(n), ...l.slice(0, n)];
   for (const [t, T] of Object.entries(TIPOS_REMOLQUES)) if (LISTAS[T.base]) oculta(t, T.base === 'turismo' ? ['tucson', 'duster', 'qashqai', 'peugeot_308', 'bmw_e90'] : LISTAS[T.base], c => CAT[c].nombre);
   oculta('peaton', adultos); oculta('ciclista', gira(adultos, 2)); oculta('patinete', gira(adultos, 4)); oculta('moto', gira(adultos, 1)); oculta('moto_sidecar', gira(adultos, 1)); oculta('jinete', Object.keys(CAPAS));
+  repartoEspeciales(oculta, { CAPAS: Object.keys(CAPAS), VACAS: Object.keys(VACAS) });
   oculta('perro', Object.keys(PERROS)); oculta('peaton_perro', gira(adultos, 3)); oculta('vaca', Object.keys(VACAS)); oculta('silla_ruedas', gira(adultos, 5));
 }
 // ---------- Lo que se exporta ----------
@@ -3120,7 +3125,7 @@ export const VARIANTES = { peaton: Object.keys(ASPECTOS), ciclista: Object.keys(
 // en la parte más alta posible del vehículo inmovilizado, visible en 360° y con 0,8 a 2 destellos por segundo; encendida, como mucho,
 // 0,4 del periodo, y apagada 0,1 s o más. Se crea la primera vez que se enciende.
 TL.v16 = { c: rgb(0xffa200, 2.4), halo: 0xffa000, op: 1, dia: 1 };
-const V16 = { hz: 1.25, on: 0.35 }, SITIO_V16 = {}, SIN_V16 = ['peaton', 'ciclista', 'moto', 'patinete', 'jinete', 'oveja', 'ciervo', 'moto_sidecar', 'perro', 'peaton_perro', 'jabali', 'vaca', 'silla_ruedas'];
+const V16 = { hz: 1.25, on: 0.35 }, SITIO_V16 = {}, SIN_V16 = ['peaton', 'ciclista', 'moto', 'patinete', 'jinete', 'oveja', 'ciervo', 'moto_sidecar', 'perro', 'peaton_perro', 'jabali', 'vaca', 'silla_ruedas', 'caballo', 'carruaje'];
 // Sitio ya calculado de cada modelo («modelo:tipo» → x, y, z): buscarlo con rayos paraba la página de 0,1 a 8 s la primera vez que se encendía.
 // Si se añade un modelo y no está aquí, se busca solo, una vez; para apuntarlo, leer la posición del grupo «v16».
 const SITIOS_V16 = {
@@ -3222,6 +3227,7 @@ export function creaVehiculo(tipo, color, op) {
 }
 function creaBase(tipo, color = 0x2f6fb5, op = {}) {
   if (esConRemolque(tipo)) return creaConRemolque(tipo, color, op, creaVehiculo);      // coche, furgoneta o autobús con remolque, y sidecar
+  if (esEspecial(tipo)) return creaEspecial(tipo, color, op || {}, creaVehiculo, ENSERES);
   if (esDeAutopista(tipo)) return creaDeAutopista(tipo, color, op || {}, creaVehiculo, { hazRotativo, NIVEL: () => NOCHE });
   if (tipo === 'tranvia') return creaTranvia(color);
   if (FIGURAS[tipo]) return FIGURAS[tipo](color, op || {});      // personas, dos ruedas, animales, tractor y urgencias

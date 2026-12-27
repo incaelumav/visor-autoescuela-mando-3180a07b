@@ -20,10 +20,11 @@
 //    tengan verde o preferencia (art. 69); ellos pueden pasar en rojo o sin prioridad, pero muy despacio y solo cuando
 //    los demás se han parado o les dejan (art. 67.2). Sin señales (urgencia: false) son un vehículo más. Quien va a pie
 //    no baja a la calzada mientras se acerca uno (art. 122.5).
-import { DT, TIPOS, velCalle, avisaConTiempo, pos, rects, preparaRemolque, remolque, esquinas, solapan } from './sim.js?v=9329d656f8';
+import { DT, TIPOS, velCalle, avisaConTiempo, pos, rects, preparaRemolque, remolque, largoRem, medDe, esquinas, solapan } from './sim.js?v=94ea673638';
 
 const hyp = Math.hypot;
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+const veAhora = (v, t) => { if (!Array.isArray(v)) return v; let m = v[0][1]; for (const [s, k] of v) if (t >= s) m = k; return m; };      // metros que alcanza a ver: un número o [[desde el segundo, metros], …]
 const BORDE = 0.5;      // del borde del carril al canto del bordillo (el mismo medio metro que deja suelo_cruce.js)
 
 // ---------- Geometría ----------
@@ -33,6 +34,7 @@ const BORDE = 0.5;      // del borde del carril al canto del bordillo (el mismo 
 //      semaforo: { ciclo: [{ dur, verde: [brazos] }, …], ambar: 3, despeje: 2, t0: 0, modo: 'normal' | 'intermitente' | 'apagado' },
 //        (cada fase dura «dur» segundos: verde, después «ambar» segundos de ámbar y «despeje» segundos con todo en rojo)
 //      pasos: true | [brazos] (pasos de peatones pintados), rc: radio de las esquinas (5 m), largo: 60,
+//      mojado: true (con el suelo mojado, frenando a fondo se frena menos: 4,4 m/s² en vez de 6,5),
 //      tierra: [brazos] (brazos sin asfaltar: ceden a los asfaltados), flechas: false (no pinta las flechas de carril;
 //        para cuando el carril de la derecha se usa de aparcamiento),
 //      bici: true | 'eo' | 'ns' (carril bici pintado a la derecha de cada sentido de esa calle; ancho wb, 1,5 m; se circula por él
@@ -422,7 +424,8 @@ export function creaRutaFija(g, f) {
 //   asoma: metros (desde la línea no ve: avanza esos metros muy despacio y es ahí donde cede; con stop, vuelve a parar),
 //   bloquea: true (entra en el cruce aunque no quepa al otro lado), cedePie: false (no se anticipa al peatón que va a cruzar: solo
 //   reacciona cuando ya lo tiene en la calzada) | 'nunca' (tampoco entonces: le pasa por delante),
-//   veA: metros (no ve a los peatones hasta tenerlos a esa distancia: de noche, o tapados por otro vehículo),
+//   veA: metros, o [[desde el segundo, metros], …] (no ve a los peatones hasta tenerlos a esa distancia: de noche, por el sol, por la lluvia o el hielo en el cristal,
+//     o tapados por otro vehículo). A un vehículo con «borrado: true» quien lleva veA tampoco lo ve hasta esos metros,
 //   hastaAcera: true (no arranca hasta que el peatón ha salido de la calzada, no solo de su camino), reac: segundos que tarda en reaccionar }
 // Actor a pie (ruta: { cruza, … }, ver creaRutaPie): dLin: metros hasta la línea de espera en t = 0 (negativo: ya está cruzando),
 //   vel: { anda: km/h } (4,7), paraEn: [{ dLin, hasta }] (se queda quieto ahí hasta ese segundo),
@@ -457,7 +460,7 @@ export function creaRutaFija(g, f) {
 //   parado), y de las maniobras libres: atras (empieza la marcha atrás), atrasFin, cede (espera a que pase alguien antes de
 //   maniobrar), fuera (ha acabado) y los que nombre cada tramo (suceso).
 export function simulaCruce(esc, variante, desf = {}) {
-  const g = geomCruce(esc.cruce), b = 2.0, ACEL = 2.0, nT = Math.round((esc.dur || 45) / DT) + 1;
+  const g = geomCruce(esc.cruce), b = 2.0, ACEL = 2.0, FMAX = esc.cruce.mojado ? 4.4 : 6.5, nT = Math.round((esc.dur || 45) / DT) + 1;
   const A = variante.actores.map(d => {
     const T = TIPOS[d.tipo];
     if (d.ruta.fijo || d.ruta.cruza != null || d.ruta.camina != null) {      // vehículo que no se mueve, o alguien que cruza la calle a pie
@@ -562,7 +565,7 @@ export function simulaCruce(esc, variante, desf = {}) {
     if (!mismo || Math.abs(i.ru.bEnt - j.ru.bEnt) >= 1) {
       const m = mismo ? 0.1 : 0.5, giroMin = mismo ? 0.3 : lib ? 0.45 : -1;
       const tramo = a => {
-        const o = [], r = a.ru, s0 = lib ? Math.min(0, a.s) : (r.sLat0 != null ? Math.min(r.sLat0, r.sLin) : r.sLin) - a.T.L / 2 - 1 - (mismo ? 10 : 0), s1 = lib ? r.len : r.sCaja1 + a.T.L / 2 + 8 + (a.T.rem ? a.T.rem.L : 0);
+        const o = [], r = a.ru, s0 = lib ? Math.min(0, a.s) : (r.sLat0 != null ? Math.min(r.sLat0, r.sLin) : r.sLin) - a.T.L / 2 - 1 - (mismo ? 10 : 0), s1 = lib ? r.len : r.sCaja1 + a.T.L / 2 + 8 + largoRem(a.T);
         for (let s = s0; s <= s1; s += 0.5) o.push([s, cuerpos(a, s, m), giroMin < 0 ? 0 : pos(r, s)[2]]);
         return o;
       };
@@ -619,7 +622,7 @@ export function simulaCruce(esc, variante, desf = {}) {
   const zonasP = new Map();
   const zonaPie = (v, p) => {
     const k = v.d.id + '|' + p.d.id; if (zonasP.has(k)) return zonasP.get(k);
-    let z = null; const r = p.ru, cp = [], lejos = v.T.L / 2 + (v.T.rem ? v.T.rem.L + 4 : 0) + p.T.L + 2;
+    let z = null; const r = p.ru, cp = [], lejos = v.T.L / 2 + (v.T.rem ? largoRem(v.T) + 4 : 0) + p.T.L + 2;
     for (let s = r.sCaja0 - 1; s <= r.sCaja1 + 1; s += 0.2) { const q = pos(r, s); cp.push([s, q, esquinas(q[0], q[1], q[2], p.T.L + 0.5, p.T.W + 0.5)]); }
     for (let s = Math.min(0, v.s); s <= v.ru.len; s += 0.5) {
       const c = pos(v.ru, s); let cu = null;
@@ -692,14 +695,15 @@ export function simulaCruce(esc, variante, desf = {}) {
   };
   // No comerse al de delante: se mira a lo largo del propio recorrido (en un giro, lo que hay de frente no es lo que estorba).
   // Devuelve la velocidad a la que se puede ir. Detrás de una bici o de un patinete, en el mismo carril, se dejan 5 m (art. 153.4).
-  const delante = (a, vd) => {
+  const delante = (a, vd, t = 0) => {
     const r = a.ru, d = a.d, hm = a.atras ? Math.PI : 0;
     for (const j of A) {
       if (j === a || (d.ignora && d.ignora.includes(j.d.id))) continue;      // (también el que ya ha acabado su recorrido: se sigue viendo y no se le puede atravesar)
+      if (j.d.borrado && d.veA && hyp(j.p[0] - a.p[0], j.p[1] - a.p[1]) > veAhora(d.veA, t)) continue;
       const vj = j.atras ? -j.v : j.v;
-      for (const q of [j.p, j.rem, j.pta]) {
+      for (const q of [j.p, j.rem, j.pta, j.rem?.rem]) {
         if (!q || hyp(q[0] - a.p[0], q[1] - a.p[1]) > 45) continue;
-        const Lj = (q === j.rem ? j.T.rem.L : q === j.pta ? 1.1 : j.T.L) / 2 + 0.3, Wj = (q === j.rem ? j.T.rem.W : q === j.pta ? 0.9 : j.T.W) / 2 + a.T.W / 2 + 0.3, c = Math.cos(q[2]), sn = Math.sin(q[2]);
+        const Lj = (q === j.pta ? 1.1 : medDe(j, q).L) / 2 + 0.3, Wj = (q === j.pta ? 0.9 : medDe(j, q).W) / 2 + a.T.W / 2 + 0.3, c = Math.cos(q[2]), sn = Math.sin(q[2]);
         for (let m = 0.5; m < a.T.L / 2 + 8 + a.v * 1.8; m += 0.5) {
           const P = pos(r, a.s + m), dx = P[0] - q[0], dy = P[1] - q[1];
           if (Math.abs(dx * c + dy * sn) > Lj || Math.abs(-dx * sn + dy * c) > Wj) continue;
@@ -748,7 +752,7 @@ export function simulaCruce(esc, variante, desf = {}) {
     } else if (r.def.quedaParado) { para(r.sP[nP]); limite = r.sP[nP]; }
     a.atras = a.s < r.sP[nP] && !!P[a.ip].atras;
     const vLibre = vd;
-    if (d.atento !== false) vd = delante(a, vd);
+    if (d.atento !== false) vd = delante(a, vd, t);
     const fr = Math.max(P[a.ip].frena ?? 0, i < nP ? P[i].frena ?? 0 : 0);
     a.a = Math.max(vd < vLibre ? -6.5 : -Math.max(2.5, fr), Math.min(P[a.ip].acel ?? (a.atras ? 1.2 : ACEL), (vd - a.v) / (fr ? 0.3 : 0.7)));
     if (dStop < 1e8) {
@@ -848,7 +852,7 @@ export function simulaCruce(esc, variante, desf = {}) {
         if (j === a || j.fin || j.pie || j.fijo || j.libre || (d.ignora && d.ignora.includes(j.d.id)) || !debe(a, j)) continue;
         const l = lado(a, j);
         if (d.soloMira && l !== (d.soloMira === 'izq' ? 3 : 1)) continue;
-        if (j.d.sinLuces && d.veA && hyp(j.p[0] - a.p[0], j.p[1] - a.p[1]) > d.veA) continue;      // de noche y sin luces: todavía no lo ve
+        if ((j.d.sinLuces || j.d.borrado) && d.veA && hyp(j.p[0] - a.p[0], j.p[1] - a.p[1]) > veAhora(d.veA, t)) continue;      // de noche y sin luces: todavía no lo ve
         const z = zona(a, j); if (!z) continue;
         const centro = r.giro === 'izq' && l === 2 && !r.maniobra, sp = r.maniobra ? (enLinea && z.a0 > r.sLin ? a.sStop : Math.max(0, z.a0 - 0.5)) : centro ? Math.min(a.sCentro, z.a0 - 0.3) : a.sCede;
         if (a.s > sp + 0.3 || sp - a.s > 45) continue;                                         // ya he pasado el sitio de esperar, o aún estoy lejos
@@ -863,7 +867,7 @@ export function simulaCruce(esc, variante, desf = {}) {
       let cedeBici = false; const cedB = a.cedB; a.cedB = false;
       if (r.giro !== 'recto' && d.cedeBici !== false && d.cede !== false && a.T.clase !== 'dosRuedas') for (const j of A) {
         if (j === a || j.fin || j.pie || j.fijo || j.libre || j.d.tipo !== 'ciclista' || j.ru.entra !== r.entra || j.choque >= 0) continue;
-        if (j.d.sinLuces && d.veA && hyp(j.p[0] - a.p[0], j.p[1] - a.p[1]) > d.veA) continue;
+        if ((j.d.sinLuces || j.d.borrado) && d.veA && hyp(j.p[0] - a.p[0], j.p[1] - a.p[1]) > veAhora(d.veA, t)) continue;
         const z = zona(a, j); if (!z || j.s > z.b1) continue;
         const sp = z.a0 - 0.6;
         if (a.s > sp + 0.3 || (!cedB && sp - a.s < a.v * a.v / 7) || !amenaza(a, j, z)) continue;
@@ -891,7 +895,7 @@ export function simulaCruce(esc, variante, desf = {}) {
         if (!p.pie || p.fin) continue;
         const z = zonaPie(a, p), pFin = z && d.hastaAcera ? Math.max(z.p1, p.ru.sCaja1) : z && z.p1;      // hastaAcera: no arranca hasta que el peatón pisa la otra acera
         if (!z || a.s > z.v1 || p.s > pFin) continue;
-        if (d.veA && z.v0 - a.s > d.veA) continue;                                             // todavía no lo ve
+        if (d.veA && z.v0 - a.s > veAhora(d.veA, t)) continue;                                             // todavía no lo ve
         const enCalzada = p.entro && p.s > p.ru.sLin + 0.1, prio = prioPie(p, t), vaACruzar = prio && !enCalzada && p.s > p.ru.sLin - (p.T.clase === 'persona' ? 4 : Math.max(4, p.vA * 3)) && !(g.luces && g.luzPeaton(p.ru.cruza, t) !== 'verde');
         if (!enCalzada && (!vaACruzar || urg(a))) continue;      // (ante un prioritario, quien va a pie espera en la acera: art. 122.5)
         // dónde se espera: ante la línea si el paso está entre ella y el cruce; para girar a la izquierda, en el centro (sin estorbar); si no, un metro antes
@@ -919,9 +923,9 @@ export function simulaCruce(esc, variante, desf = {}) {
         const fondo = g.paso[r.sale] ? g.aPaso[r.sale] + 4.3 - g.caja[r.sale] : 0, s0 = r.sCaja1 + fondo;      // pasado el cruce y, si lo hay, el paso de peatones
         for (const j of A) {
           if (j === a || j.fin || j.pie || j.v > 1.5 || j.choque >= 0 || noEntra) continue;      // (de los que han chocado se ocupa la regla de más abajo)
-          for (const q of [j.p, j.rem]) {
+          for (const q of [j.p, j.rem, j.rem?.rem]) {
             if (!q || noEntra) continue;
-            const Lj = (q === j.rem ? j.T.rem.L : j.T.L) / 2 + 0.3, Wj = (q === j.rem ? j.T.rem.W : j.T.W) / 2 + 0.6, c = Math.cos(q[2]), sn = Math.sin(q[2]);
+            const Lj = medDe(j, q).L / 2 + 0.3, Wj = medDe(j, q).W / 2 + 0.6, c = Math.cos(q[2]), sn = Math.sin(q[2]);
             for (let m = r.sCaja0; m < s0 + a.T.L + 1.5; m += 0.5) {
               const P = pos(r, m), dx = P[0] - q[0], dy = P[1] - q[1];
               if (Math.abs(dx * c + dy * sn) <= Lj && Math.abs(-dx * sn + dy * c) <= Wj) { noEntra = true; break; }
@@ -959,7 +963,7 @@ export function simulaCruce(esc, variante, desf = {}) {
       // alguien se me mete (ya está en mi paso, o viene tan lanzado que no va a parar): freno para no llegar hasta él
       if (d.atento !== false) for (const j of A) {
         if (j === a || j.fin || j.pie || j.fijo || (d.ignora && d.ignora.includes(j.d.id))) continue;
-        if (j.d.sinLuces && d.veA && hyp(j.p[0] - a.p[0], j.p[1] - a.p[1]) > d.veA) continue;
+        if ((j.d.sinLuces || j.d.borrado) && d.veA && hyp(j.p[0] - a.p[0], j.p[1] - a.p[1]) > veAhora(d.veA, t)) continue;
         const z = zona(a, j); if (!z || a.s > z.a1 || j.s > z.b1) continue;
         const dentro = j.s > z.b0 - 0.1, lanzado = j.v > 0.5 && z.b0 - j.s < j.v * j.v / 8 + 0.3;
         if (!dentro && !lanzado) continue;
@@ -968,11 +972,11 @@ export function simulaCruce(esc, variante, desf = {}) {
         para(z.a0 - 0.5);
       }
       // no comerse al de delante
-      if (d.atento !== false) vd = delante(a, vd);
-      a.a = Math.max(vd < vLibre ? -6.5 : -2.5, Math.min(ACEL, (vd - a.v) / 0.7));   // sin nadie delante no se frena fuerte: solo se deja de correr
+      if (d.atento !== false) vd = delante(a, vd, t);
+      a.a = Math.max(vd < vLibre ? -FMAX : -2.5, Math.min(ACEL, (vd - a.v) / 0.7));   // sin nadie delante no se frena fuerte: solo se deja de correr
       if (dStop < 1e8) { // frenada progresiva hasta el punto de parada
         if (dStop < 0.15) a.a = -Math.min(3, a.v / DT);
-        else { const nec = a.v * a.v / (2 * dStop); if (nec > 1.0) a.a = Math.max(-6.5, Math.min(a.a, -nec)); }
+        else { const nec = a.v * a.v / (2 * dStop); if (nec > 1.0) a.a = Math.max(-FMAX, Math.min(a.a, -nec)); }
       }
       if (d.pedales) a.a = d.pedales(t, a.v, a.a, vTraza);      // lo conduce una persona (conduce.js): el recorrido es el suyo; el gas y el freno, de quien conduce
       const s1 = a.s; a.v = Math.max(0, a.v + a.a * DT); a.s += a.v * DT;
@@ -1004,7 +1008,7 @@ export function simulaCruce(esc, variante, desf = {}) {
       if (d.grupo && a.ev.entra) gDentro[d.grupo] = true;
       // parado dentro del cruce detrás de otro que no se mueve (no cuenta el que espera en el centro para girar a la izquierda)
       if (a.tras && a.v < 0.1 && !a.cedC && a.s > r.sCaja0 - a.T.L / 2 && a.s < r.sCaja1 + a.T.L / 2) { a.tBloq ??= t; una('bloquea', t - a.tBloq >= 1.5); } else a.tBloq = null;
-      if (a.a < -4.5 && a.v > 2 && !a.ev.frenazo) { a.ev.frenazo = 1; evento(t, 'frenazo', a); }
+      if (a.a < Math.max(-4.5, 0.4 - FMAX) && a.v > 2 && !a.ev.frenazo) { a.ev.frenazo = 1; evento(t, 'frenazo', a); }
       if (a.s > r.len + 15) a.fin = true;
     }
   }

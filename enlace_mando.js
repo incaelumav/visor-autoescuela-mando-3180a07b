@@ -19,9 +19,9 @@
 // La pantalla comprueba cada orden; lo que no está en esta lista no hace nada. Las órdenes de botones se hacen pulsando
 // el mismo botón de la pantalla, así el mando y el ratón hacen siempre lo mismo.
 import { abreCanal, nuevaSala, limpiaSala, salaBonita, cargaGuion } from './canal.js';
-import { U, grabadora, conLienzoDeMentira, prepara, pinta as pintaLineas } from './plano_lineas.js?v=9329d656f8';
+import { U, grabadora, conLienzoDeMentira, prepara, pinta as pintaLineas } from './plano_lineas.js?v=94ea673638';
 
-const VERSION_MANDO = 18;   // súbelo al cambiar mando.html o mando_movil.js: va en el QR para que el móvil no use el programa guardado
+const VERSION_MANDO = 20;   // súbelo al cambiar mando.html o mando_movil.js: va en el QR para que el móvil no use el programa guardado
 // Dónde está publicada la página del mando. Vacío: la de al lado de esta página (vale si el visor está en una web; en «localhost» el móvil no llega).
 const WEB_MANDO = 'https://incaelumav.github.io/visor-autoescuela-mando-3180a07b/';   // repositorio aparte, solo con el mando (copia en Visor3D_trabajo\\github_autoescuela_mando)
 const QR_URL = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
@@ -161,7 +161,7 @@ export function iniciaMando(v) {
     const paraOtro = otroMando ? { mando: base().href, obj: { nombre: 'Mando equivocado: lee el QR con la cámara', largo: 4.3, ancho: 1.8, coche: 1 }, ver: { texto: avisoOtro, ok: 0 } } : {};
     const de = {}; for (const a of s.actores) { const d = v.D(a.d.id), o = de[a.d.id] = {}; for (const k of v.CLAVES) o[k] = d[k] ? 1 : 0; }
     const tr = E.bucle === 'marc' ? (E.tramo || v.tramoDe(E.t)).map(x => +(x / s.dur).toFixed(4)) : null;
-    return { ...paraOtro, t: 'estado', esc: E.esc.id, iVar: E.iVar, dur: +s.dur.toFixed(2), vel: E.vel, modo: E.modo, lado: E.lado, mirar: E.mirar, espejo: E.espejo, regula: v.reguladoDe ? v.reguladoDe(E.espejo) || [0, 0] : undefined, espPan: v.ponEspPan ? (E.espPan ? 1 : 0) : undefined, tocada: E.tocada ? 1 : 0, sel: E.sel, amb: E.amb, hora: E.hora, tiempo: Object.fromEntries(Object.entries(E.tiempo).map(([k, x]) => [k, r2(x)])), cal: String(E.calidad), ocl: E.nivel === 0 ? undefined : E.oclusion ? 1 : 0,
+    return { ...paraOtro, t: 'estado', esc: E.esc.id, iVar: E.iVar, dur: +s.dur.toFixed(2), vel: E.vel, modo: E.modo, lado: E.lado, mirar: E.mirar, espejo: E.espejo, regula: v.reguladoDe ? v.reguladoDe(E.espejo) || [0, 0] : undefined, espPan: v.ponEspPan ? (E.espPan ? 1 : 0) : undefined, tocada: E.tocada ? 1 : 0, sel: E.sel, amb: E.amb, hora: E.hora, tiempo: Object.fromEntries(Object.entries(E.tiempo).map(([k, x]) => [k, r2(x)])), cristal: v.cristalAhora ? (c => ({ ...Object.fromEntries(['agua', 'sucio', 'pelicula', 'escarcha', 'vaho', 'desgaste'].map(k => [k, E.cristalMano ? r2(c[k]) : Math.round(c[k] * 10) / 10])), hueco: c.hueco ? 1 : 0, limpia: c.limpia, mano: E.cristalMano ? 1 : 0 }))(v.cristalAhora()) : undefined, aviso: E.avisoDentro ? 1 : 0, cal: String(E.calidad), ocl: E.nivel === 0 ? undefined : E.oclusion ? 1 : 0,
       espejos: (v.VISION[(s.actores.find(a => a.d.id === E.sel) || s.actores[0]).d.tipo].espejos || []).map(e => e.n),
       actores: s.actores.map(a => { const T = v.TIPOS[a.d.tipo], o = v.veh[a.d.id]; return { id: a.d.id, nombre: v.nombreDe(a), nombre0: a.d.nombre, tipo: T.nombre, color: hex(a.d.color), modelo: (o && o.v.modelo) || '', L: T.L, W: T.W, rem: T.rem ? [T.rem.L, T.rem.W] : 0, cl: T.clase || '', quieto: a.fijo || a.d.parado ? 1 : undefined, z: (a.d.id !== E.sel && o && o.ve && o.ve.z) || '' }; }),
       R: s.g.Rout, R0: s.g.R0, suelo: s.g.tipo || 'glorieta', fijos: fijos(), lim: { polMin: 0.02, polMax: +v.ctl.maxPolarAngle.toFixed(3), rMin: v.ctl.minDistance, rMax: v.ctl.maxDistance },
@@ -360,8 +360,10 @@ export function iniciaMando(v) {
       case 'ojos': if (esId(m.id) && v.ponOjos) v.ponOjos(m.id); break;      // la vista desde dentro de otro: del conductor al peatón
       case 'sel': if (esId(m.id) && E.sim.actores.some(a => a.d.id === m.id)) v.elige(m.id); break;
       case 'amb': if (AMBS.includes(m.a)) (m.a in E.tiempo ? v.alternaTiempo : v.ponHora)(m.a); break;      // un tiempo por su nombre: solo ese, en su cantidad normal; otra vez, lo quita. La hora se queda
-      case 'hora': if (['dia', 'atardecer', 'noche'].includes(m.h)) v.ponHora(m.h); break;
+      case 'hora': if (['dia', 'amanecer', 'atardecer', 'noche'].includes(m.h)) v.ponHora(m.h); break;
       case 'tiempo': { const q = {}; if (m.q && typeof m.q === 'object') for (const k in E.tiempo) if (num(m.q[k])) q[k] = Math.max(0, Math.min(1, m.q[k])); if (Object.keys(q).length) v.ponTiempo(q); break; }      // { lluvia, granizo, niebla, nieve }, de 0 a 1: solo los que cambian
+      case 'cristal': if (m.q && typeof m.q === 'object') { const q = {}; for (const k of ['agua', 'sucio', 'pelicula', 'escarcha', 'vaho', 'desgaste', 'limpia']) if (num(m.q[k])) q[k] = Math.max(0, Math.min(k === 'limpia' ? 2 : 1, m.q[k])); if (typeof m.q.hueco === 'boolean') q.hueco = m.q.hueco; v.ponCristal(q); } break;      // la luna del coche: solo lo que cambia
+      case 'cristalCero': v.ponCristal(m.limpio === true ? { agua: 0, sucio: 0, pelicula: 0, escarcha: 0, hueco: false, vaho: 0, nieve: 0, cortina: 0, limpia: 0, desgaste: 0 } : null); break;      // limpia del todo, o como la pide la escena
       case 'ocl': v.ponOclusion(!!m.v); break;
       case 'aj': if (['brillo', 'niebla', 'farolas', 'sol'].includes(m.k) && num(m.v)) v.ponAjuste(m.k, Math.max(0, Math.min(2, m.v))); break;
       case 'ajCero': v.ajustesCero(); break;

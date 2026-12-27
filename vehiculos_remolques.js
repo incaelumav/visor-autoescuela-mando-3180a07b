@@ -7,7 +7,7 @@
 //   ponNocheRemolques(f) → 1 noche, 0 día: fuerza de los destellos (llamarla desde ponNoche).
 // Delante = +X, izquierda = −Z, arriba = +Y. Luces con las mismas claves que vehiculos.js: pos, freno, nieblaTras, atras, intIzq, intDer.
 import * as THREE from 'three';
-import { TIPOS_REMOLQUES, REMOLQUES } from './tipos_remolques.js?v=9329d656f8';
+import { TIPOS_REMOLQUES, REMOLQUES } from './tipos_remolques.js?v=94ea673638';
 
 const DL = THREE.DoubleSide, V3 = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI;
 const _c = new THREE.Color();
@@ -478,6 +478,8 @@ function creaSidecar(color, op, creaVehiculo) {
     ponRuedas(av = 0, dir = 0) { base.ponRuedas(av, dir, 0); s.ponRuedas(av); },
     ponLuces(e = {}) { base.ponLuces(e); s.ponLuces({ ...e, pos: op.cruceSiempre !== false || e.pos }); } };
 }
+
+export { Obra, CUBOS, monta as montaObra, geoPiel, geoCaja, rectRed, suaviza, NEGRO, GOMA, ZINC, ACERO, ALU, BLANCO, VIDRIO, ROJO, AMBAR };      // los aprovecha vehiculos_especiales.js
 
 // ---------- Lo que se enchufa en creaVehiculo ----------
 export const esConRemolque = tipo => tipo in TIPOS_REMOLQUES;

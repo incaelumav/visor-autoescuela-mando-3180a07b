@@ -11,7 +11,7 @@
 // y, lo que cambió desde la versión 6 (luces por vehículo, marcadores, capturas, medidas, grupos de escenas, «Mi clase», plano con tren y túnel…), en PROTOCOLO_mando_v6.md.
 import { abreCanal, limpiaSala, salaBonita, VERSION } from "./canal.js?v=11";      // con número, para que no se mezcle un canal.js viejo guardado con un mando nuevo
 import { prepara as preparaLineas, pinta as pintaLineas } from "./plano_lineas.js?v=10";      // el plano llega en líneas y se dibuja aquí, a la escala que se mira
-const VERSION_MANDO = 18;                                            // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
+const VERSION_MANDO = 20;                                            // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
 { const q = document.getElementById("ver"); if (q) q.textContent = "v" + VERSION_MANDO; }      // a la vista en la cabecera: así se sabe qué programa tiene cargado el móvil
 // Un QR o un enlace del mando de OTRO visor (el del BMW): en vez de quedarse en esta página con su código (enlazaría, pero con las opciones cambiadas),
 // se abre la página de ese mando. Solo dentro de esta misma web.
@@ -226,7 +226,7 @@ function inicia() {
       const antes = S.esc, frente = S.frente;
       Object.assign(S, m, { frente, actores: lista(m.actores).filter((a) => a && typeof a === "object"), marcas: lista(m.marcas), de: cosa(m.de), des: cosa(m.des), lim: m.lim && typeof m.lim === "object" ? m.lim : S.lim,
         lado: texto(m.lado), mirar: texto(m.mirar), espejo: texto(m.espejo), espejos: lista(m.espejos), regula: Array.isArray(m.regula) ? m.regula : null, marc: lista(m.marc), bucle: texto(m.bucle) || "no", tramo: Array.isArray(m.tramo) && m.tramo.length >= 2 ? m.tramo : null,
-        fotos: lista(m.fotos), aj: { ...AJ0, ...cosa(m.aj) }, hora: texto(m.hora), tiempo: cosa(m.tiempo), ocl: m.ocl, reglas: lista(m.reglas), frenos: lista(m.frenos).filter((f) => f && typeof f === "object"), rotulo: texto(m.rotulo), res: texto(m.res),
+        fotos: lista(m.fotos), aj: { ...AJ0, ...cosa(m.aj) }, hora: texto(m.hora), tiempo: cosa(m.tiempo), cristal: m.cristal && typeof m.cristal === "object" ? m.cristal : null, aviso: m.aviso ? 1 : 0, ocl: m.ocl, reglas: lista(m.reglas), frenos: lista(m.frenos).filter((f) => f && typeof f === "object"), rotulo: texto(m.rotulo), res: texto(m.res),
         clase: m.clase && typeof m.clase === "object" ? m.clase : null, favs: Array.isArray(m.favs) ? m.favs : null, golpe: m.golpe && typeof m.golpe === "object" && m.golpe.a && m.golpe.b ? m.golpe : null,
         mia: Array.isArray(m.mia) ? m.mia : null, vent: Array.isArray(m.vent) ? m.vent : null, metros: texto(m.metros), fijos: lista(m.fijos), suelo: texto(m.suelo), sen: m.sen && typeof m.sen === "object" && typeof m.sen.cod === "string" ? m.sen : null, enEsc: lista(m.enEsc).filter((q) => Array.isArray(q) && typeof q[0] === "string"), volver: m.volver ? 1 : 0 });      // un visor antiguo no los manda: null, y no se enseñan
       if (S.esc !== antes) { mapa = mapaL = losa = null; cola = null; aMano = false; ajusta = true; midiendo = null; sigueV = S.suelo === "tramo"; vistaLista = false; apuntaReciente(S.esc);      // en una carretera se corren cientos de metros: el plano sigue al vehículo
@@ -234,7 +234,7 @@ function inicia() {
       if (quien !== "todos" && !actor(quien)) quien = "todos";
       pintaNombre(); avisaInfo(); pintaSenal(); refrescaEnEsc();
       pintaMarcas(); pintaMitades(); botones(); rehaceFan();
-      if (hojaViva === "info") abreInfo(); else if (hojaViva === "norma") abreNorma(); else if (hojaViva === "escenas") refrescaEscenas(); else if (hojaViva === "aj") refrescaAjustes(); else if (hojaViva === "tiempo") refrescaTiempo(); else if (hojaViva === "golpe") refrescaGolpe();
+      if (hojaViva === "info") abreInfo(); else if (hojaViva === "norma") abreNorma(); else if (hojaViva === "escenas") refrescaEscenas(); else if (hojaViva === "aj") refrescaAjustes(); else if (hojaViva === "tiempo") refrescaTiempo(); else if (hojaViva === "luna") refrescaLuna(); else if (hojaViva === "golpe") refrescaGolpe();
       pinta();
     }
   }
@@ -827,6 +827,26 @@ function inicia() {
     cuerpo.append(el("div", { className: "fila", style: "margin-top:8px" }, pulsa("Despejado", () => { canal.manda({ t: "tiempo", q: DESPEJA }); for (const k in tiEl) { tiEl[k].r.value = 0; tiEl[k].o.textContent = pctT(0); tiEl[k].toca = 0; } }), pulsa("Listo", cierraHoja)));
   }
   const DESPEJA = { lluvia: 0, granizo: 0, niebla: 0, nieve: 0 };
+  // La luna del coche: agua, suciedad, grasa, escarcha, vaho y escobilla gastada, con los limpias. Solo se nota en la pantalla mirando desde dentro.
+  const LUNAS = [["agua", "Agua"], ["sucio", "Suciedad"], ["pelicula", "Grasa por dentro"], ["escarcha", "Escarcha"], ["vaho", "Vaho"], ["desgaste", "Escobilla gastada"]]; let luEl = {}, luBot = [];
+  function abreLuna() {
+    montaHoja("luna", "Parabrisas"); luEl = {}; luBot = []; const C = () => S.cristal || {};
+    for (const [k, nombre] of LUNAS) {
+      const v0 = entre(num(C()[k], 0), 0, 1), r = el("input", { type: "range", min: 0, max: 1, step: 0.05, value: v0 }), o = el("output", { textContent: pctT(v0) }), q = luEl[k] = { r, o, toca: 0 }; let tE = 0, ult = 0; r.setAttribute("aria-label", nombre + " en el parabrisas");
+      const manda = () => { clearTimeout(tE); tE = 0; ult = performance.now(); canal.manda({ t: "cristal", q: { [k]: +(+r.value).toFixed(2) } }); };
+      r.addEventListener("input", () => { q.toca = performance.now(); o.textContent = pctT(+r.value); if (!tE) tE = setTimeout(manda, Math.max(0, 90 - (performance.now() - ult))); });
+      r.addEventListener("change", () => { q.toca = performance.now(); manda(); });
+      cuerpo.append(el("div", { className: "talla ancha" }, el("span", { textContent: nombre }), r, o));
+    }
+    const lim = [["Limpias parado", 0], ["Lento", 1], ["Rápido", 2]].map(([t, n]) => { const b = pulsa(t, () => canal.manda({ t: "cristal", q: { limpia: n } })); luBot.push([b, () => num(C().limpia, 0) === n]); return b; });
+    const hu = pulsa("Solo un hueco", () => canal.manda({ t: "cristal", q: { hueco: !C().hueco } })); luBot.push([hu, () => !!C().hueco]);
+    cuerpo.append(el("div", { className: "fila", style: "margin-top:8px" }, ...lim), el("div", { className: "fila", style: "margin-top:8px" }, hu, pulsa("Limpio", () => canal.manda({ t: "cristalCero", limpio: true })), pulsa("Como venía", () => canal.manda({ t: "cristalCero" }))));
+    cuerpo.append(el("p", { textContent: "Se ve en la pantalla mirando desde dentro de un vehículo con parabrisas." }), el("div", { className: "fila" }, ...(dentro() ? [] : [pulsa("Ver desde dentro", () => { canal.manda({ t: "modo", m: "dentro" }); cierraHoja(); })]), pulsa("Listo", cierraHoja))); refrescaLuna();
+  }
+  function refrescaLuna() {
+    const a = performance.now(), c = S.cristal || {}; for (const k in luEl) { const q = luEl[k], v = entre(num(c[k], 0), 0, 1); if (a - q.toca > 700 && document.activeElement !== q.r) { q.r.value = v; q.o.textContent = pctT(v); } }
+    for (const [b, f] of luBot) b.classList.toggle("on", !!f());
+  }
   function refrescaTiempo() {
     const a = performance.now(); for (const k in tiEl) { const q = tiEl[k], v = entre(num(S.tiempo[k], 0), 0, 1); if (a - q.toca > 700 && document.activeElement !== q.r) { q.r.value = v; q.o.textContent = pctT(v); } }
   }
@@ -972,6 +992,8 @@ function inicia() {
     luzNieD: '<path d="M9 5a7 7 0 0 0 0 14c3 0 3-14 0-14z"/><path d="M13 8l7 2M13 12l7 2M13 16l7 2M17 5.500c-1.500 2 1.500 4 0 6.500s1.500 4 0 6.500"/>', luzNieT: '<path d="M15 5a7 7 0 0 1 0 14c-3 0-3-14 0-14z"/><path d="M11 8H4M11 12H4M11 16H4M7.500 5.500c-1.500 2 1.500 4 0 6.500s1.500 4 0 6.500"/>',
     momento: '<path d="M4 5l9 7-9 7zM16 5v14M20 5v14"/>', escSig: '<path d="M4 5l7 7-7 7zM12 5l7 7-7 7zM21 5v14"/>', lupa: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>', pizarra: '<path d="M3 5h18v11H3zM8 21l4-5 4 5M7 9h6M7 12h9"/>', ventana: '<rect x="3" y="4" width="18" height="16" rx="2"/><rect x="12" y="11" width="7" height="6" rx="1"/>', nieve: '<path d="M12 3v18M4.2 7.500l15.600 9M19.800 7.500l-15.600 9"/>',
     senal: '<path d="M12 2.500l8.500 14.500h-17z"/><path d="M12 7.500v4.500M12 14.300v.1M12 17v5"/>',
+    g_cristal: '<path d="M2.500 18L6.500 6h11l4 12z"/><path d="M12 8.500c1.600 2 2.400 3.100 2.400 4.300a2.400 2.400 0 0 1-4.800 0c0-1.200.800-2.300 2.400-4.300z"/>', g_solbajo: '<path d="M7.500 17a4.500 4.500 0 0 1 9 0M2 17h20M7 21h10M12 6.500v3M4.600 10l2 1.900M19.400 10l-2 1.900"/><path d="M9 3h6"/>', amanecer: '<path d="M6 17a6 6 0 0 1 12 0M2 17h20M5 21h14M12 7V2M9.500 4.500L12 2l2.500 2.500"/>',
+    g_largos: '<path d="M1.5 9.5h13V14h-13zM16 9h3.2l3.3 3v3H16zM14.5 13H16"/><path d="M4 9.5 6 6h4.5l2 3.5"/><circle cx="4.5" cy="16.5" r="1.7"/><circle cx="9" cy="16.5" r="1.7"/><circle cx="19" cy="17" r="1.8"/>',
     g_noche: '<path d="M15.5 3.5a7 7 0 1 0 5 9.5 5.5 5.5 0 0 1-5-9.5z"/><path d="M3 19h9M3 21.5h6"/>',
     g_pilar: '<path d="M3 19L9 5h12M9 5l-2.500 14M3 19h18"/><circle cx="15" cy="10" r="1.600"/><path d="M15 12v5"/>', g_sorpresas: '<circle cx="7" cy="16" r="4"/><path d="M4 14l6 4M17 4v9M17 17v1.500M11 8l2 2"/>',
     g_imprevistos: '<path d="M3 17h2.5M9 17h6M18.5 17H21v-4l-4-1.500-3-4H7l-2 4.500-2 .8z"/><circle cx="7.200" cy="17.500" r="1.800"/><circle cx="16.800" cy="17.500" r="1.800"/><path d="M10 4.500L8.500 2M14 4.500L15.500 2M12 4V1.500"/>', g_dosruedas: '<circle cx="5.500" cy="16" r="3.500"/><circle cx="18.500" cy="16" r="3.500"/><path d="M5.500 16l4-7h6l3 7M9.500 9L12 16h-6.500M15.500 9l-1-3h3"/>', g_carretera: '<path d="M8.500 3L3 21M15.500 3L21 21M12 4v2.500M12 9.500v3M12 16v4"/>', g_ciudad: '<path d="M3 21h18M5 21V8l6-3v16M11 10h8v11M7.500 11h1M7.500 14.500h1M7.500 18h1M14 13.500h2M14 17h2"/>', g_nieve: '<path d="M12 2v20M3.300 7l17.400 10M20.700 7L3.300 17M9.500 3.800L12 6l2.500-2.200M9.500 20.200L12 18l2.500 2.200M3.600 10.500l3.200-1-.8-3.200M20.400 13.500l-3.200 1 .8 3.200M20.400 10.500l-3.200-1 .8-3.200M3.600 13.500l3.200 1-.8 3.200"/>', g_especiales: '<path d="M4 2v20M20 2v20M12 5l3.500 7L12 19l-3.500-7z"/>', g_derrapes: '<path d="M3 5l12 5-1.600 4L1.400 9zM15.500 11l4.500-3.500 2.400 3.200-4.500 3.500z"/><path d="M9 16c-1.500 1.900-2.200 2.900-2.200 3.900a2.200 2.200 0 0 0 4.400 0c0-1-.7-2-2.200-3.900z"/>', g_manda: '<path d="M12 21v-7M8 21h8"/><circle cx="12" cy="4.500" r="2.300"/><path d="M12 7v7M4 9.500h16M20 9.500V6"/>', g_marcas: '<path d="M7 2L3 22M17 2l4 20"/><path d="M12 21v-9M9 14.500l3-4 3 4M12 3v3"/>', g_sinsenales: '<path d="M12 22v-8"/><circle cx="12" cy="8.500" r="5.500"/><path d="M4 2l16 20"/>',
@@ -1128,9 +1150,9 @@ function inicia() {
     // Luces: primero para quién y, en el mismo sitio, las luces y las señales (intermitentes, emergencia, freno y marcha atrás).
     l.push({ t: "Luces", i: "faro", sub: () => [...paraQuien(), pon("sin", "Sin luces", "sinLuz"), pon("auto", "Automáticas", "luzAuto"), pon("pos", "Posición", "luzPos"), pon("cruce", "Cortas", "luzCorta"), pon("carretera", "Largas", "faro"), pon("nieblaDel", "Antiniebla del.", "luzNieD"), pon("nieblaTras", "Antiniebla tras.", "luzNieT"),
       pon("intIzq", "Interm. izq.", "intIzq"), pon("intDer", "Interm. der.", "intDer"), pon("emerg", "Emergencia", "emerg"), pon("freno", "Freno", "freno"), pon("atras", "Marcha atrás", "atrasR")] });
-    if (S.hora) l.push({ t: "Ambiente", i: "sol", sub: () => [...["dia", "atardecer", "noche"].map((a) => uno("hora", NOM_AMB[a][0], NOM_AMB[a][1], { t: "hora", h: a }, a)),      // la hora por un lado y el tiempo por otro
+    if (S.hora) l.push({ t: "Ambiente", i: "sol", sub: () => [...["dia", ...(lista(S.ambs).includes("amanecer") ? ["amanecer"] : []), "atardecer", "noche"].map((a) => uno("hora", NOM_AMB[a][0], NOM_AMB[a][1], { t: "hora", h: a }, a)),      // la hora por un lado y el tiempo por otro
       ...TIEMPOS.map(([k, n]) => ({ t: n, i: k, puesto: S.tiempo[k] > 0.005, h: fija({ t: "amb", a: k }) })), { t: "Cantidad", i: "ajustes", cierra: true, h: abreTiempo }, { t: "Despejado", i: "quitar", apagado: !TIEMPOS.some(([k]) => S.tiempo[k] > 0.005), h: fija({ t: "tiempo", q: DESPEJA }) },
-      { t: "Brillo y luces", i: "calidad", cierra: true, h: abreAjustes }] });
+      ...(S.cristal ? [{ t: "Parabrisas", i: "g_cristal", puesto: !!S.cristal.mano, cierra: true, h: abreLuna }] : []), { t: "Brillo y luces", i: "calidad", cierra: true, h: abreAjustes }] });
     else l.push({ t: "Ambiente", i: "sol", sub: () => [...(lista(S.ambs).length ? S.ambs : ["dia", "atardecer", "noche", "niebla"]).map((a) => { const [n, i] = NOM_AMB[a] || [String(a)[0].toUpperCase() + String(a).slice(1), "sol"]; return uno("amb", n, i, { t: "amb", a }, a); }),
       { t: "Ajustes", i: "ajustes", cierra: true, h: abreAjustes }] });
     l.push({ t: "Ver", i: "zonas", sub: () => [
@@ -1155,7 +1177,7 @@ function inicia() {
       { t: "Este mando", i: "enlace", cierra: true, h: () => { location.replace(location.pathname + "?sala=" + sala + (via === "bc" ? "&via=bc" : "") + "&v=" + Date.now()); } }] });
     l.push({ t: "Enlace", i: "enlace", cierra: true, h: abreEnlace }); return l;
   }
-  const NOM_AMB = { dia: ["Día", "sol"], atardecer: ["Atardecer", "atardecer"], noche: ["Noche", "luna"], niebla: ["Niebla", "niebla"], lluvia: ["Lluvia", "lluvia"], granizo: ["Granizo", "granizo"], nieve: ["Nieve", "nieve"] };
+  const NOM_AMB = { dia: ["Día", "sol"], amanecer: ["Amanecer", "amanecer"], atardecer: ["Atardecer", "atardecer"], noche: ["Noche", "luna"], niebla: ["Niebla", "niebla"], lluvia: ["Lluvia", "lluvia"], granizo: ["Granizo", "granizo"], nieve: ["Nieve", "nieve"] };
   const NOM_ESPEJO = { izq: "Izquierdo", int: "Interior", der: "Derecho" };
 
   let pedido = false; function pinta() { if (pedido) return; pedido = true; requestAnimationFrame(() => { pedido = false; pintaPlano(); pintaBola(); }); }

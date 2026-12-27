@@ -24,13 +24,26 @@
 //  · en poblado, con carriles delimitados, pasar por la derecha a otro no se apunta como «adelantaDerecha» (82.3);
 //  · pasos de peatones: se deja pasar al peatón (65.1).
 // Los números de física (frenada según el firme, empuje del viento) son ilustrativos, no un cálculo exacto.
-import { DT, TIPOS, AVISO, pos, esquinas, solapan, wrap, preparaRemolque } from './sim.js?v=9329d656f8';   // (solo se usan dentro de funciones: sim.js importa este archivo)
+import { DT, TIPOS, AVISO, pos, esquinas, solapan, wrap, preparaRemolque } from './sim.js?v=94ea673638';   // (solo se usan dentro de funciones: sim.js importa este archivo)
 
-import { creaDerrame, gotea, pasoDerrape, apunta, remDe } from './derrapes_sim.js?v=9329d656f8';      // aceite, tijera y coletazo
+import { TIPOS_ESPECIALES, DIN_ESPECIALES, LENTOS } from './tipos_especiales.js?v=94ea673638';
+import { creaDerrame, gotea, pasoDerrape, apunta, remDe } from './derrapes_sim.js?v=94ea673638';      // aceite, tijera y coletazo
 const G = 9.81, hyp = Math.hypot, PI = Math.PI;
 const lim = (x, a, b) => Math.max(a, Math.min(b, x));
 const sstep = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
 
+// Remolques de los vehículos largos (tipos_especiales.js): el eje de cada uno persigue a su enganche, como en preparaRemolque() de sim.js, así que se ve y
+// cuenta para los choques lo que recorta por dentro y lo que barre la cola. Los demás remolques siguen, como siempre, la huella de quien tira.
+const LARGOS = Object.fromEntries(Object.entries(TIPOS_ESPECIALES).filter(([, T]) => T.rem));
+function sigueRem(a, R, enTraza) {
+  const q = a.colas || (a.colas = []); let px = a.px, py = a.py, ph = a.ph, sal = null, ult = null, i = 0;
+  for (let r = R; r; r = r.rem, i++) {
+    const hx = px - Math.cos(ph) * r.eng, hy = py - Math.sin(ph) * r.eng, c = q[i] || (q[i] = { x: hx, y: hy, h: a.sig > 0.01 ? enTraza(r.eng + r.eje)[2] : ph }), d = hyp(hx - c.x, hy - c.y);
+    if (d > 1e-6) c.h += d / r.eje * Math.sin(wrap(Math.atan2(hy - c.y, hx - c.x) - c.h)); c.x = hx; c.y = hy;
+    const k = r.L / 2 - r.del, w = [hx - Math.cos(c.h) * k, hy - Math.sin(c.h) * k, c.h]; if (ult) ult.rem = w; else sal = w; ult = w; px = w[0]; py = w[1]; ph = c.h;
+  }
+  return sal;
+}
 // ---------- medidas y dinámica de cada tipo ----------
 // Medidas de reserva para los tipos que todavía no estén en TIPOS de sim.js.
 export const RESERVA = {
@@ -42,12 +55,13 @@ export const RESERVA = {
 };
 export const medidasDe = tipo => TIPOS[tipo] || RESERVA[tipo] || { L: 4.3, W: 1.8, alto: false, nombre: tipo };
 // A quién hay que adelantar con 1,5 m y 20 km/h menos (RGC 85.4). La moto no está en la lista del artículo.
-export const VULNERABLES = ['peaton', 'ciclista', 'patinete', 'jinete', 'oveja', 'ciervo', 'ciclomotor', 'peaton_perro', 'silla_ruedas', 'perro', 'jabali', 'vaca'];
+export const VULNERABLES = ['peaton', 'ciclista', 'patinete', 'jinete', 'oveja', 'ciervo', 'ciclomotor', 'peaton_perro', 'silla_ruedas', 'perro', 'jabali', 'vaca', 'caballo', 'carruaje'];
 // acel: m/s² al acelerar; vA / vC: tope genérico en autovía y en carretera convencional, km/h (RGC 48.1.a: turismos y motos 120 y 90;
 // autobuses 100 y 90; camiones y furgonetas 90 y 80); viento: cuánto lo mueve el viento de lado (turismo = 1). Lo demás es orientativo.
 const DIN = {
   turismo: { acel: 2.6, vA: 120, vC: 90, viento: 1 }, policia: { acel: 2.8, vA: 120, vC: 90, viento: 1 },
   quitanieves: { acel: 0.8, vA: 80, vC: 80, viento: 0.5 }, especial: { acel: 0.5, vA: 70, vC: 60, viento: 0.5 }, conservacion: { acel: 1.5, vA: 90, vC: 80, viento: 1.4 },
+  ...DIN_ESPECIALES,
   furgo: { acel: 1.5, vA: 90, vC: 80, viento: 1.4 }, ambulancia: { acel: 1.8, vA: 120, vC: 90, viento: 1.4 },
   bus: { acel: 1.0, vA: 100, vC: 90, viento: 1.1 }, camion: { acel: 0.7, vA: 90, vC: 80, viento: 0.5 },
   tractor: { acel: 0.6, vA: 40, vC: 40, viento: 0.5 }, moto: { acel: 3.0, vA: 120, vC: 90, viento: 1.6 },
@@ -112,6 +126,7 @@ export const FIRMES = { seco: 0.75, mojado: 0.45, nieve: 0.22, hielo: 0.12 };
 //   senales: [{ tipo, u, s, texto }]   señales verticales de más (las habituales se ponen solas),
 //   vista: medio largo de la zona donde pasa la escena (quien la deja da el suceso «fuera»),  encuadre: radio que se da a la cámara y al plano
 //          (Rout; si no se da, la mitad de «vista»: la vista desde arriba enseña cerca del doble de ese radio a cada lado),  largo: metros de vía que se calculan }
+const veHasta = (v, t) => { if (!Array.isArray(v)) return v ?? 1e9; let m = v[0][1]; for (const [s, k] of v) if (t >= s) m = k; return m; };      // «alcance»: un número o [[desde el segundo, metros], …]
 export const PUEDE_VAO = ['bus', 'moto', 'ambulancia', 'policia', 'bomberos', 'conservacion', 'quitanieves'];
 export function geomTramo(c = {}) {
   const clase = ['convencional', 'autovia', 'calle', 'estrecha'].includes(c.clase) ? c.clase : 'convencional';
@@ -516,7 +531,7 @@ function flecha(M, u, lat, hacia, ancho, s = 1) {
 // Actor: { id, nombre, tipo, color, reserva: tipo que se usa si «tipo» todavía no está en TIPOS (si no se da, se simula con medidas de reserva),
 //   sentido: 1 | -1,  carril: 1 | 2 | 1.5 | 'acel' | 'arcen' | 'contrario'…,  orilla: metros hacia la derecha dentro del carril (negativo, a la izquierda),
 //   der: metros a la derecha del eje (en vez de carril),  u: estación al empezar,  v: km/h al empezar,  vel: km/h de crucero,  parado: true,
-//   t0: segundos de retraso,  distancia: segundos que deja con el de delante (2),  hueco0: metros que deja al parar detrás de otro (2,5),  alcance: metros a los que empieza a ver a los de delante,  reac: segundos que tarda en reaccionar (0,8),
+//   t0: segundos de retraso,  distancia: segundos que deja con el de delante (2),  hueco0: metros que deja al parar detrás de otro (2,5),  alcance: metros a los que empieza a ver a los de delante (o [[desde el segundo, metros], …]),  reac: segundos que tarda en reaccionar (0,8),
 //   luz: 'emerg' | 'izq' | 'der' (intermitentes puestos desde el principio),  averiado: true (vehículo inmovilizado: art. 88.1),
 //   camino: [[u, der], …] para peatones y animales (van de punto a punto a «vel» km/h, con «cuando» para empezar; der en el marco del sentido +),
 //   tFrente / tPeligro: segundos antes del encuentro a los que empieza a frenar (5) y frena a fondo (2,5) si le viene uno de frente por su sitio,
@@ -559,7 +574,7 @@ export function simulaTramo(esc, variante, desf = {}) {
     const tope = Math.min(g.vmax, g.auto ? din.vA : din.vC), parado = !!d.parado;
     const vel = parado ? 0 : (d.vel ?? tope) / 3.6, v0 = parado || d.camino ? 0 : (d.v ?? d.vel ?? tope) / 3.6;
     const a = { d, T, din, dir, vel, v: v0, a: 0, u: (d.u ?? 0) - dir * v0 * ((d.t0 || 0) + (desf[d.id] || 0)), carril: d.carril ?? 1, orilla: d.orilla || 0, derFijo: d.der ?? null,
-      W2: Math.max(T.W, T.rem ? T.rem.W : 0) / 2, Lf: T.L / 2, Lr: T.rem ? T.rem.eng + T.rem.L - T.rem.del : T.L / 2,
+      W2: Math.max(T.W, T.rem ? T.rem.W : 0) / 2, Lf: T.L / 2, Lr: T.rem ? T.rem.eng + T.rem.L - T.rem.del + (T.rem.rem ? T.rem.rem.eng - T.rem.L / 2 + T.rem.rem.L - T.rem.rem.del : 0) : T.L / 2,      // (rem.rem: segundo remolque)
       r0: 0, q: 1, durLat: 3, dz: 0, vdz: 0, cmp: 0, om: d.firmeza ?? 1.4, maniobra: false,
       plan: d.plan || [], iPaso: 0, ps: null, tPlan: (d.plan && d.plan.length) || d.camino ? -1 : 0, luz: d.luz || null, int: null, atras: false, nCambios: 0, adel: null, cenido: false, peligro: false,
       orden: (d.ordenes || []).map(o => ({ ...o })), tOrd: d.ordenes && d.ordenes.length ? -1 : 0, vulnerable: VULNERABLES.includes(d0.tipo), inmovil: !!d.averiado, libre: !!d.camino, sc: 0, enMarcha: false,
@@ -616,7 +631,7 @@ export function simulaTramo(esc, variante, desf = {}) {
   // 1/10/2026): al vehículo inmovilizado y, «con idénticos requisitos», a bicicletas y demás ciclos, ciclomotores, vehículos de movilidad personal,
   // peatones, animales, vehículos de tracción animal y «vehículos especiales agrícolas y sus conjuntos» cuando por su velocidad se les pueda
   // adelantar sin riesgo. Por eso entra el tractor, sin contarlo como vulnerable (no se le aplican el metro y medio ni los 20 km/h del 85.4).
-  const exentoLinea = j => j.vulnerable || j.inmovil || j.d.tipo === 'tractor';
+  const exentoLinea = j => j.vulnerable || j.inmovil || j.d.tipo === 'tractor' || LENTOS.includes(j.d.tipo);
   // En un paso de un solo carril, el que viene en sentido contrario no es un peligro «de frente» si yo estoy esperando fuera,
   // o si él está fuera, antes de su entrada, y parado, reculando o cediendo (cada uno saldrá por su carril).
   const noViene = (a, j) => {
@@ -796,18 +811,20 @@ export function simulaTramo(esc, variante, desf = {}) {
     for (const a of A) {
       a.PX[k] = a.px; a.PY[k] = a.py; a.PH[k] = a.ph; a.SG[k] = a.sig;
       if (a.T.rem) {
-        const atras = a.T.rem.eng + a.T.rem.L / 2 - a.T.rem.del, s = a.sig - atras; let m = k;
+        const enTraza = atras => { const s = a.sig - atras; let m = k;
         while (m > 0 && a.SG[m - 1] >= s) m--;
-        if (m === 0 || a.SG[m] <= s) a.rem = [a.PX[m] - Math.cos(a.PH[m]) * Math.max(0, a.SG[m] - s), a.PY[m] - Math.sin(a.PH[m]) * Math.max(0, a.SG[m] - s), a.PH[m]];
-        else { const f = (s - a.SG[m - 1]) / Math.max(1e-9, a.SG[m] - a.SG[m - 1]); a.rem = [a.PX[m - 1] + (a.PX[m] - a.PX[m - 1]) * f, a.PY[m - 1] + (a.PY[m] - a.PY[m - 1]) * f, a.PH[m - 1] + wrap(a.PH[m] - a.PH[m - 1]) * f]; }
+        if (m === 0 || a.SG[m] <= s) return [a.PX[m] - Math.cos(a.PH[m]) * Math.max(0, a.SG[m] - s), a.PY[m] - Math.sin(a.PH[m]) * Math.max(0, a.SG[m] - s), a.PH[m]];
+        else { const f = (s - a.SG[m - 1]) / Math.max(1e-9, a.SG[m] - a.SG[m - 1]); return [a.PX[m - 1] + (a.PX[m] - a.PX[m - 1]) * f, a.PY[m - 1] + (a.PY[m] - a.PY[m - 1]) * f, a.PH[m - 1] + wrap(a.PH[m] - a.PH[m - 1]) * f]; } }, R = a.T.rem, d1 = R.eng + R.L / 2 - R.del;
+        if (LARGOS[a.d.tipo]) a.rem = sigueRem(a, R, enTraza);      // vehículos largos: cada remolque va detrás de su enganche y recorta en la curva
+        else a.rem = enTraza(d1);
       }
       if (a.fis) { apunta(a, k); if (a.T.rem) a.rem = remDe(a.fis); }      // va suelto: lo mueve derrapes_sim.js
       if (a.d.gotea && !a.fin) gotea(derrame, a, { x: a.px, y: a.py, h: a.ph, u: a.u, mov: k ? a.SG[k] - a.SG[k - 1] : 0 }, t, DT, c => { const [id, q] = c.split(':'), o = porId(id); return o && o.ocurrido[q]; });
-      a.cuerpos = [esquinas(a.px, a.py, a.ph, a.T.L, a.T.W)]; if (a.rem) a.cuerpos.push(esquinas(a.rem[0], a.rem[1], a.rem[2], a.T.rem.L, a.T.rem.W));
+      a.cuerpos = [esquinas(a.px, a.py, a.ph, a.T.L, a.T.W)]; if (a.rem) a.cuerpos.push(esquinas(a.rem[0], a.rem[1], a.rem[2], a.T.rem.L, a.T.rem.W)); if (a.rem && a.rem.rem) a.cuerpos.push(esquinas(...a.rem.rem, a.T.rem.rem.L, a.T.rem.rem.W));
     }
     // choques
     for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) {
-      const a = A[i], c = A[j]; if (a.fin || c.fin || (a.choque >= 0 && c.choque >= 0) || hyp(a.px - c.px, a.py - c.py) > 40) continue;
+      const a = A[i], c = A[j]; if (a.fin || c.fin || (a.choque >= 0 && c.choque >= 0) || hyp(a.px - c.px, a.py - c.py) > Math.max(40, a.Lr + c.Lf + 6, c.Lr + a.Lf + 6)) continue;
       let toca = false;
       for (const p of a.cuerpos) for (const q of c.cuerpos) if (!toca && solapan(p, q)) toca = true;
       if (toca) {
@@ -957,7 +974,7 @@ export function simulaTramo(esc, variante, desf = {}) {
           const dj = (j.u - a.u) * a.dir; if (dj <= 0) { delete a.visto[j.d.id]; continue; }
           const igual = j.dir === a.dir || j.libre, hueco = dj - (igual ? j.Lr : j.Lf) - a.Lf;
           if (!igual && g.paso && noViene(a, j)) { delete a.visto[j.d.id]; continue; }
-          if (hueco > 400 || hueco > (d.alcance ?? 1e9) || Math.abs(latDe(a) - latDe(j)) - a.W2 - j.W2 > (d.margen ?? 0.3) || !g.seVen(a.u, j.u)) { delete a.visto[j.d.id]; continue; }
+          if (hueco > 400 || hueco > veHasta(d.alcance, t) || Math.abs(latDe(a) - latDe(j)) - a.W2 - j.W2 > (d.margen ?? 0.3) || !g.seVen(a.u, j.u)) { delete a.visto[j.d.id]; continue; }
           if (a.visto[j.d.id] === undefined) a.visto[j.d.id] = k === 0 ? -99 : t;
           if (t - a.visto[j.d.id] < (d.reac ?? 0.8)) continue;
           if (ctl.pasando && ctl.pasando.includes(j) && hueco > 2.5 + Math.max(0, a.v - j.v)) continue;
