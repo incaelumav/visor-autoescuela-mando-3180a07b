@@ -1,11 +1,11 @@
 // sim.js — motor de escenas de la línea autoescuela. Sin three.js: sirve igual en el navegador y en Node.
 // Plano: x al este, y al norte, en metros. Ángulos en radianes, positivos en sentido contrario a las agujas del reloj.
 // Las escenas de glorieta (esc.glorieta) se resuelven aquí; las de cruce (esc.cruce), en cruces.js. geomDe() y simula() valen para las dos.
-import { geomCruce, simulaCruce, creaRutaTraza, ordenesDe, velOrden, paraOrden } from './cruces.js?v=98123c2452';
-import { geomTramo, simulaTramo } from './tramos.js?v=98123c2452';
-import { apuntaPilar } from './pilar.js?v=98123c2452';
-import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=98123c2452';
-import { TIPOS_REMOLQUES, creaVisionRemolques } from './tipos_remolques.js?v=98123c2452';
+import { geomCruce, simulaCruce, creaRutaTraza, ordenesDe, velOrden, paraOrden } from './cruces.js?v=d64363c38c';
+import { geomTramo, simulaTramo } from './tramos.js?v=d64363c38c';
+import { apuntaPilar } from './pilar.js?v=d64363c38c';
+import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=d64363c38c';
+import { TIPOS_REMOLQUES, creaVisionRemolques } from './tipos_remolques.js?v=d64363c38c';
 export const DT = 0.05;
 // Segundos que el intermitente va encendido antes de empezar a moverse. El art. 109.1 del Reglamento General de Circulación pide «antelación suficiente»,
 // sin dar una cifra: tres segundos es criterio nuestro (PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA).

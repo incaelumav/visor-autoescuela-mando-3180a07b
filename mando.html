@@ -287,6 +287,17 @@ body.planoGrande #tostada { top: calc(var(--cabT) + 104px); }
 #hojaCuerpo .tarjetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; padding-top: 2px; }
 #hojaCuerpo .tarjeta { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 5px; min-height: 104px; padding: 11px 5px 8px; border-radius: 14px; background: #2a3036; font-size: 12.5px; font-weight: 600; line-height: 1.15; text-align: center; }
 #hojaCuerpo .tarjeta svg { width: 34px; height: 34px; flex: none; color: var(--acento); } #hojaCuerpo .tarjeta small { margin-top: auto; font-size: 11px; font-weight: 500; } #hojaCuerpo .tarjeta.puesta { border-color: var(--acento); } #hojaCuerpo .tarjeta.mias svg { color: var(--agua); }
+/* Señales: la tarjeta con la que está abierta (dibujo, nombre, anterior y siguiente) y la rejilla de la hoja */
+#senal { position: fixed; z-index: 2; left: calc(max(12px, var(--sl)) + 62px); top: calc(var(--cabT) + 8px); width: min(214px, calc(50% - 8px)); display: flex; flex-wrap: wrap; align-items: stretch; border-radius: 14px; border: 1px solid var(--linea); background: rgba(27, 31, 35, 0.94); overflow: hidden; }
+#senal[hidden], body.planoGrande #senal, body.sinEnlace #senal { display: none; } #senal button { border: none; border-radius: 0; background: none; min-height: 88px; padding: 0; } #senAnt, #senSig { flex: none; width: 34px; font-size: 24px; color: var(--acento); } #senal button:disabled { opacity: 0.25; }
+#senal #senVol { flex: 1 0 100%; min-height: 38px; font-size: 13px; color: #14171a; background: var(--acento); } #senal #senVol[hidden] { display: none; }
+#senFicha { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 7px 0 6px !important; } #senFicha img { width: 100%; height: 58px; object-fit: contain; } #senFicha span { display: block; width: 100%; text-align: center; line-height: 1.15; } #senFicha b { font-size: 13px; }
+#senFicha small { font-size: 11px; font-weight: 500; color: var(--tenue); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+@media (max-height: 480px) { #senal { width: min(250px, 34vw); } #senal button { min-height: 58px; } #senal #senVol { min-height: 32px; } #senFicha { flex-direction: row; gap: 7px; padding: 4px 0 !important; } #senFicha img { width: 50px; height: 48px; flex: none; } #senFicha span { text-align: left; width: auto; flex: 1; min-width: 0; } }
+@media (orientation: portrait) { body.conSenal #rueda { top: calc(var(--cabT) + 112px); } body.conSenal #zzC { top: calc(var(--cabT) + 106px); } body.conSenal.conVolver #rueda { top: calc(var(--cabT) + 152px); } body.conSenal.conVolver #zzC { top: calc(var(--cabT) + 146px); } }
+#abanico .b.sen { gap: 1px; padding: 2px 3px; } #abanico:not(.bajo) .b.sen img { height: 27px; } #abanico .b.sen span { font-size: 10.5px; line-height: 1.05; }
+#hojaCuerpo .tarjeta img { width: 100%; height: 56px; object-fit: contain; flex: none; } #hojaCuerpo .tarjeta b { font-size: 12.5px; } #hojaCuerpo .tarjeta small.nom { margin-top: 0; line-height: 1.18; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
+#hojaCuerpo .senGrande { display: block; width: 100%; height: 150px; object-fit: contain; margin: 2px 0 8px; }
 </style>
 </head>
 <body class="sinEnlace">
@@ -313,6 +324,7 @@ body.planoGrande #tostada { top: calc(var(--cabT) + 104px); }
   <div class="fila" id="barraQ"><button type="button" id="qMom" class="q" aria-label="Siguiente momento de la escena" title="Reproduce hasta el próximo momento y se para" hidden></button><div class="hueco"></div><button type="button" id="qVista" class="q" aria-label="Cambiar de vista (mantén el dedo para ver todas)" title="Cambiar de vista (mantén el dedo para ver todas)" hidden></button><button type="button" id="qEsc" class="q" aria-label="Siguiente escena" title="Siguiente escena" hidden></button></div>
   <div class="fila" id="barraT"><div class="g"><button type="button" id="tIni" aria-label="Al principio" title="Al principio"></button><button type="button" id="tAtr5" aria-label="Cinco fotogramas atrás (mantén el dedo para seguir)" title="Cinco fotogramas atrás (mantén el dedo para seguir)"></button><button type="button" id="tAtr" aria-label="Un fotograma atrás (mantén el dedo para seguir)" title="Un fotograma atrás (mantén el dedo para seguir)"></button><button type="button" id="tPlay" aria-label="Reproducir o parar" title="Reproducir o parar"></button></div><div class="hueco"></div><div class="g"><button type="button" id="tDel" aria-label="Un fotograma adelante (mantén el dedo para seguir)" title="Un fotograma adelante (mantén el dedo para seguir)"></button><button type="button" id="tDel5" aria-label="Cinco fotogramas adelante (mantén el dedo para seguir)" title="Cinco fotogramas adelante (mantén el dedo para seguir)"></button><button type="button" id="tVel" class="txt" aria-label="Velocidad" title="Velocidad">×1</button><button type="button" id="tVar" class="txt" aria-label="Cambiar entre la versión bien y la versión mal" title="Cambiar entre la versión bien y la versión mal"></button></div></div>
 </div>
+<div id="senal" hidden><button type="button" id="senAnt" aria-label="Señal anterior">‹</button><button type="button" id="senFicha" aria-label="Qué significa esta señal"><img alt=""><span><b></b><small></small></span></button><button type="button" id="senSig" aria-label="Señal siguiente">›</button><button type="button" id="senVol" hidden>Volver a donde estaba</button></div>
 <div id="bolaCaja">
   <canvas id="bola" aria-label="Bola de vista: arrastra para girar la vista de la pantalla grande"></canvas>
   <button type="button" id="bolaAsa" aria-label="Mover la bola de sitio" title="Arrastra para llevar la bola a otro sitio">⠿</button>
@@ -337,6 +349,6 @@ body.planoGrande #tostada { top: calc(var(--cabT) + 104px); }
   <button type="button" id="bApp" hidden>Pantalla completa y aplicación</button>
 </div></div>
 <div id="escaner" hidden><video playsinline muted></video><div class="marco"></div><p>Apunta al QR de la pantalla del ordenador</p><button type="button" id="bEscCierra">Cancelar</button></div>
-<script type="module" src="mando_movil.js?v=13"></script>
+<script type="module" src="mando_movil.js?v=14"></script>
 </body>
 </html>

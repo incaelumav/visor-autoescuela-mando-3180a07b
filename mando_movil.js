@@ -11,7 +11,7 @@
 // y, lo que cambió desde la versión 6 (luces por vehículo, marcadores, capturas, medidas, grupos de escenas, «Mi clase», plano con tren y túnel…), en PROTOCOLO_mando_v6.md.
 import { abreCanal, limpiaSala, salaBonita, VERSION } from "./canal.js?v=10";      // con número, para que no se mezcle un canal.js viejo guardado con un mando nuevo
 import { prepara as preparaLineas, pinta as pintaLineas } from "./plano_lineas.js?v=10";      // el plano llega en líneas y se dibuja aquí, a la escala que se mira
-const VERSION_MANDO = 13;                                            // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
+const VERSION_MANDO = 14;                                            // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
 { const q = document.getElementById("ver"); if (q) q.textContent = "v" + VERSION_MANDO; }      // a la vista en la cabecera: así se sabe qué programa tiene cargado el móvil
 // Un QR o un enlace del mando de OTRO visor (el del BMW): en vez de quedarse en esta página con su código (enlazaría, pero con las opciones cambiadas),
 // se abre la página de ese mando. Solo dentro de esta misma web.
@@ -203,7 +203,7 @@ function inicia() {
     if (m.t === "estado" && m.esc === undefined && (m.puede || m.obj)) { abreOtroMando(); return; }      // es el visor del BMW o el del flycase
     if (m.t === "pong") { const t0 = ecos.get(m.n); if (t0) { ida = performance.now() - t0; ecos.delete(m.n); pintaEstado(); } return; }
     if (m.t === "cat") {
-      cat = lista(m.escenas).filter((e) => e && typeof e === "object" && Array.isArray(e.variantes)); grupos = lista(m.grupos).filter((q) => q && typeof q === "object"); versionVisor = m.v; nCat++; pintaNombre();
+      cat = lista(m.escenas).filter((e) => e && typeof e === "object" && Array.isArray(e.variantes)); grupos = lista(m.grupos).filter((q) => q && typeof q === "object"); senF = lista(m.senales).filter(Array.isArray); versionVisor = m.v; nCat++; pintaNombre();
       if (m.v > VERSION_MANDO && window.top === window) {      // la pantalla es más nueva: este programa se vuelve a cargar solo, una vez por versión, sin perder el enlace
         let ya = true; try { ya = sessionStorage.getItem("mandovial.sube") === String(m.v); sessionStorage.setItem("mandovial.sube", String(m.v)); } catch (err) { /* sin almacén: no se intenta */ }
         if (!ya) { tostada("Poniendo el mando al día…", "", 4000); location.replace(location.pathname + "?sala=" + sala + (via === "bc" ? "&via=bc" : "") + "&v=" + m.v); return; }
@@ -211,6 +211,8 @@ function inicia() {
       if (m.v !== VERSION_MANDO && !avisado) { avisado = true; tostada("El visor y este mando son de versiones distintas. Si algo no responde: Menú › Refrescar.", "no", 9000); }
       if (hojaViva === "escenas") refrescaEscenas(); if (fan && !fan.gesto && !fan.izq) cierraFan(); botones(); return;
     }
+    if (m.t === "senLista") { senL = lista(m.l).map((f) => lista(f).filter((q) => Array.isArray(q) && typeof q[0] === "string").map((q) => [q[0], texto(q[1])])); if (hojaViva === "senales") pintaSenales(); if (fan && fan.fSen != null && !fan.gesto) { fan.items = itemsFam(fan.fSen); fan.sobre = -1; pintaFan(); } return; }
+    if (m.t === "senFicha") { if (hojaViva === "senFicha" && m.f && m.f.cod === senPide) pintaFicha(m.f); return; }
     if (m.t === "t") { T.x = +m.x || 0; T.s = +m.s || 0; T.dur = +m.dur || 1; const p = !!m.play; if (p !== T.play) { T.play = p; botones(); } pintaTiempo(); return; }
     if (m.t === "pos") { mueve(m); if (typeof m.fr === "number") S.frente = m.fr; pinta(); return; }
     if (m.t === "cam") { if (!arB && performance.now() > miaCam) { cam.az = +m.az || 0; cam.pol = +m.pol || 0; cam.r = +m.r || 1; } cam.tx = +m.tx || 0; cam.tz = +m.tz || 0; pinta(); return; }
@@ -226,11 +228,11 @@ function inicia() {
         lado: texto(m.lado), mirar: texto(m.mirar), espejo: texto(m.espejo), espejos: lista(m.espejos), regula: Array.isArray(m.regula) ? m.regula : null, marc: lista(m.marc), bucle: texto(m.bucle) || "no", tramo: Array.isArray(m.tramo) && m.tramo.length >= 2 ? m.tramo : null,
         fotos: lista(m.fotos), aj: { ...AJ0, ...cosa(m.aj) }, reglas: lista(m.reglas), frenos: lista(m.frenos).filter((f) => f && typeof f === "object"), rotulo: texto(m.rotulo), res: texto(m.res),
         clase: m.clase && typeof m.clase === "object" ? m.clase : null, favs: Array.isArray(m.favs) ? m.favs : null, golpe: m.golpe && typeof m.golpe === "object" && m.golpe.a && m.golpe.b ? m.golpe : null,
-        mia: Array.isArray(m.mia) ? m.mia : null, vent: Array.isArray(m.vent) ? m.vent : null, metros: texto(m.metros), fijos: lista(m.fijos), suelo: texto(m.suelo) });      // un visor antiguo no los manda: null, y no se enseñan
+        mia: Array.isArray(m.mia) ? m.mia : null, vent: Array.isArray(m.vent) ? m.vent : null, metros: texto(m.metros), fijos: lista(m.fijos), suelo: texto(m.suelo), sen: m.sen && typeof m.sen === "object" && typeof m.sen.cod === "string" ? m.sen : null, enEsc: lista(m.enEsc).filter((q) => Array.isArray(q) && typeof q[0] === "string"), volver: m.volver ? 1 : 0 });      // un visor antiguo no los manda: null, y no se enseñan
       if (S.esc !== antes) { mapa = mapaL = losa = null; cola = null; aMano = false; ajusta = true; midiendo = null; sigueV = S.suelo === "tramo"; vistaLista = false; apuntaReciente(S.esc);      // en una carretera se corren cientos de metros: el plano sigue al vehículo
         if (hojaViva === "desf") abreDesf(); else if (hojaViva === "nombres") abreNombres(); }      // otra escena: otro plano
       if (quien !== "todos" && !actor(quien)) quien = "todos";
-      pintaNombre(); avisaInfo();
+      pintaNombre(); avisaInfo(); pintaSenal(); refrescaEnEsc();
       pintaMarcas(); pintaMitades(); botones(); rehaceFan();
       if (hojaViva === "info") abreInfo(); else if (hojaViva === "norma") abreNorma(); else if (hojaViva === "escenas") refrescaEscenas(); else if (hojaViva === "aj") refrescaAjustes(); else if (hojaViva === "golpe") refrescaGolpe();
       pinta();
@@ -553,10 +555,10 @@ function inicia() {
   const NOM_V = { libre: ["Libre", "girar"], planta: ["Arriba", "arriba"], seguir: ["Seguir", "seguir"], dentro: ["Dentro", "conducir"], retro: ["Espejos", "espejo"] }, VUELTA = ["libre", "planta", "seguir", "dentro"];
   function rapidos() {
     const v = NOM_V[S.modo] || NOM_V.libre, k = S.clase, pon = (id, ico, tx) => { const b = $(id), h = icoDe(ico) + "<span></span>"; if (b.dataset.i !== ico) { b.innerHTML = h; b.dataset.i = ico; } b.lastChild.textContent = tx; };
-    pon("qMom", "momento", "Momento"); pon("qVista", v[1], v[0]); pon("qEsc", "escSig", k && k.n && k.i ? "Escena " + k.i + "/" + k.n : k && k.lista ? "Mi clase" : "Escena"); $("qMom").hidden = $("qEsc").hidden = !k; $("qVista").hidden = !S.esc;
+    pon("qMom", "momento", "Momento"); pon("qVista", v[1], v[0]); pon("qEsc", "escSig", S.sen && !(k && k.lista) ? "Señal " + S.sen.i + "/" + S.sen.n : k && k.n && k.i ? "Escena " + k.i + "/" + k.n : k && k.lista ? "Mi clase" : "Escena"); $("qMom").hidden = $("qEsc").hidden = !k; $("qVista").hidden = !S.esc;
   }
   $("qMom").addEventListener("click", () => canal.manda({ t: "clase", q: "mom" }));
-  $("qEsc").addEventListener("click", () => { const k = S.clase; if (k && k.i >= k.n) { tostada(k.lista ? "Es la última de «Mi clase»." : "Es la última de este grupo: elige otro en Escenas.", "", 3500); return; } canal.manda({ t: "clase", q: "esc" }); });
+  $("qEsc").addEventListener("click", () => { const k = S.clase; if (S.sen && !(k && k.lista)) { pasaSenal(1); return; } if (k && k.i >= k.n) { tostada(k.lista ? "Es la última de «Mi clase»." : "Es la última de este grupo: elige otro en Escenas.", "", 3500); return; } canal.manda({ t: "clase", q: "esc" }); });
   { const b = $("qVista"); let t1 = 0, largo = false;
     b.addEventListener("pointerdown", (e) => { largo = false; clearTimeout(t1); t1 = setTimeout(() => { largo = true; if (enlazado) abreMenuEn("Vista"); }, 420); });
     for (const n of ["pointerup", "pointercancel", "pointerleave"]) b.addEventListener(n, () => clearTimeout(t1)); b.addEventListener("contextmenu", (e) => e.preventDefault());
@@ -640,7 +642,7 @@ function inicia() {
   const CORTO_G = { cruces: "Cruces", senales: "Stop, ceda y semáforos", estrechos: "Estrechos", bicis: "Bicis y motos", urgencias: "Urgencias", carriles: "Carriles", incorporaciones: "Cambios de carril", adelantar: "Adelantar", autovia: "Autovía", giros: "Giros y marcha atrás", estacionar: "Estacionar", choques: "Choques", frenada: "Frenada", fisica: "Viento, agua y carga", lentos: "Lentos y parados", visibilidad: "Ver y ser visto", remolques: "Remolques", temario: "Agente, tren y más" };      // en las casillas del menú y en las pestañas de la lista caben dos líneas cortas; el nombre entero va en la lista
   const nomG = (g) => CORTO_G[g.id] || g.nombre || g.id;
   function porGrupos() {
-    const l = grupos.map((q) => ({ g: q, e: cat.filter((e) => e.grupo === q.id) })).filter((q) => q.e.length), resto = cat.filter((e) => !grupos.some((q) => q.id === e.grupo));
+    const l = grupos.map((q) => ({ g: q, e: cat.filter((e) => e.grupo === q.id) })).filter((q) => q.e.length), resto = cat.filter((e) => e.grupo !== "catalogo" && !grupos.some((q) => q.id === e.grupo));      // los casos de una señal (catalogo) tienen su propio menú
     if (resto.length) l.push({ g: { id: "", nombre: l.length ? "Otras" : "Escenas" }, e: resto });
     const de = (ids) => ids.map((id) => cat.find((e) => e.id === id)).filter(Boolean), pon = (id, nombre, ids) => { const e = de(ids); if (e.length) l.unshift({ g: { id, nombre }, e }); };
     pon(REC, "Recientes", recientes); pon(FAV, "Favoritos", S.favs || []); pon(MIA, "Mi clase", S.mia || []); return l;
@@ -653,7 +655,7 @@ function inicia() {
     montaHoja("escenas", "Escenas"); escCaja = null; escQ = "";
     if (!cat.length) { cuerpo.append(el("p", { textContent: enlazado ? "El visor todavía no ha mandado las escenas." : "Todavía no hay enlace con la pantalla." })); return; }
     const mia = escena(), gs = porGrupos(), suyo = gs.find((q) => !especial(q.g.id) && q.e.includes(mia)); escG = typeof g === "string" ? g : gs.length > 1 ? "*grupos" : suyo ? suyo.g.id : "*todas";      // de entrada, los grupos en tarjetas
-    const b = el("input", { type: "search", placeholder: "Buscar en las " + cat.length + " escenas", autocomplete: "off", spellcheck: false, enterKeyHint: "search", style: "width:100%;height:42px;margin:0 0 8px;padding:6px 12px;font:500 16px system-ui,sans-serif;color:var(--texto);background:var(--fondo);border:1px solid var(--linea);border-radius:10px;-webkit-user-select:text;user-select:text" });
+    const b = el("input", { type: "search", placeholder: "Buscar en las " + cat.filter((e) => e.grupo !== "catalogo").length + " escenas", autocomplete: "off", spellcheck: false, enterKeyHint: "search", style: "width:100%;height:42px;margin:0 0 8px;padding:6px 12px;font:500 16px system-ui,sans-serif;color:var(--texto);background:var(--fondo);border:1px solid var(--linea);border-radius:10px;-webkit-user-select:text;user-select:text" });
     b.setAttribute("aria-label", "Buscar escenas"); let tB = 0; b.addEventListener("input", () => { clearTimeout(tB); tB = setTimeout(() => { escQ = b.value; pintaEscenas(); cuerpo.scrollTop = 0; }, 120); }); b.addEventListener("keydown", (e) => { if (e.key === "Enter") b.blur(); });
     escCaja = el("div"); if (cat.length > 12) cuerpo.append(b); cuerpo.append(escCaja); pintaEscenas(); cuerpo.scrollTop = 0; if (busca) { b.focus(); return; }
     const viva = [...chips.children].find((x) => x.getAttribute("aria-pressed") === "true"); if (viva && viva.scrollIntoView) viva.scrollIntoView({ inline: "center", block: "nearest" });
@@ -664,7 +666,7 @@ function inicia() {
     escVisto = huellaE(); const y = cuerpo.scrollTop, xC = chips.scrollLeft, gs = porGrupos(), pal = llano(escQ).split(/\s+/).filter(Boolean); escCaja.textContent = ""; chips.textContent = "";
     if (escG !== "*todas" && escG !== "*grupos" && !gs.some((q) => q.g.id === escG)) escG = "*todas";      // se ha quitado la última favorita, por ejemplo
     const abre = (id) => { escG = id; escQ = ""; const b = cuerpo.querySelector("input"); if (b) b.value = ""; pintaEscenas(); cuerpo.scrollTop = 0; const p = chips.querySelector('[aria-pressed="true"]'); if (p) p.scrollIntoView({ inline: "center", block: "nearest" }); }, tarjetas = escG === "*grupos" && !pal.length;
-    chips.hidden = gs.length < 2; if (gs.length > 1) for (const [id, n, m] of [["*grupos", "Grupos", ""], ["*todas", "Todas", cat.length], ...(tarjetas ? [] : gs.map((q) => [q.g.id, (q.g.id === FAV ? "★ " : q.g.id === MIA ? "✓ " : "") + nomG(q.g), q.e.length]))]) chips.append(pulsa((n + " " + m).trim(), () => abre(id), !pal.length && id === escG));
+    chips.hidden = gs.length < 2; if (gs.length > 1) for (const [id, n, m] of [["*grupos", "Grupos", ""], ["*todas", "Todas", cat.filter((e) => e.grupo !== "catalogo").length], ...(tarjetas ? [] : gs.map((q) => [q.g.id, (q.g.id === FAV ? "★ " : q.g.id === MIA ? "✓ " : "") + nomG(q.g), q.e.length]))]) chips.append(pulsa((n + " " + m).trim(), () => abre(id), !pal.length && id === escG));
     if (tarjetas) {      // una tarjeta por grupo, con su dibujo; marcada, la de la escena que está puesta
       const mia = escena(), r = el("div", { className: "tarjetas" }); escCaja.append(r);
       for (const q of gs) { const b = el("button", { type: "button", className: "tarjeta" + (especial(q.g.id) ? " mias" : "") + (!especial(q.g.id) && mia && q.e.includes(mia) ? " puesta" : "") }); b.innerHTML = icoDe(icoGrupo(q.g)); b.append(el("span", { textContent: q.g.nombre || q.g.id }), el("small", { textContent: q.e.length + (q.e.length === 1 ? " escena" : " escenas") })); b.addEventListener("click", () => abre(q.g.id)); r.append(b); }
@@ -685,6 +687,69 @@ function inicia() {
     }
     if (!hay) escCaja.append(el("p", { textContent: "Ninguna escena con «" + escQ.trim() + "»." }));
     const dif = altoFav ? cuerpo.scrollHeight - altoFav : 0; altoFav = 0; cuerpo.scrollTop = Math.max(0, y + dif); chips.scrollLeft = xC;
+  }
+  // ---------- Señales ----------
+  // Las familias llegan con el catálogo; los nombres se piden la primera vez que se abre el menú y los dibujos los pinta el propio teléfono con senales.js, que baja solo
+  // los trazados de la familia que se está mirando. Al tocar una se abre su caso en la pantalla.
+  const ESTA = -2;      // la familia «En esta escena»: las que hay en la calle ahora mismo
+  let enEscV = "", senF = [], senL = null, senFam = -1, senQ = "", senCaja = null, senPide = "", senMod = null; const senDib = new Map(), VACIA = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E", verCod = (c) => c.replace("-excepto", " excepto");
+  const pideSen = () => { if (!senL) canal.manda({ t: "senLista" }); }, pasaSenal = (d) => { const q = S.sen; if (!q) return; if (!(d < 0 ? q.ant : q.sig)) { tostada(d < 0 ? "Es la primera de todas." : "Es la última de todas.", "", 2500); return; } canal.manda({ t: "senPaso", d }); };
+  const abreCasoSen = (cod, id) => canal.manda({ t: "senal", cod, id }), tocaSen = (cod) => { abreCasoSen(cod); abreFicha(cod); };      // al tocar una señal: su ejemplo en la pantalla y su ficha en el teléfono
+  const deFam = (f) => (f === ESTA ? S.enEsc || [] : senL && senL[f]);
+  function refrescaEnEsc() {      // otra escena, u otras señales: lo que esté abierto se pone al día
+    const k = JSON.stringify(S.enEsc || []) + S.volver; if (k === enEscV) return; enEscV = k; if (hojaViva === "senales" && senFam < 0) pintaSenales(); if (hojaViva === "senFicha") pintaVolver();
+    if (fan && fan.fSen === ESTA && !fan.gesto) { if ((S.enEsc || []).length) { fan.items = itemsFam(ESTA); fan.sobre = -1; pintaFan(); } else cierraFan(); }
+  }
+  const vuelve = () => { canal.manda({ t: "senVolver" }); cierraHoja(); };
+  function pintaVolver() { const b = cuerpo.querySelector(".senVolver"); if (b) b.hidden = !S.volver; }
+  // Pone el dibujo en una imagen en cuanto está; cada uno se pinta una sola vez.
+  function ponDibujo(im, cod, op, px) {
+    const k = cod + "|" + (px || 128) + "|" + JSON.stringify(op || 0), ya = senDib.get(k); im.dataset.sen = k; if (typeof ya === "string") { im.src = ya; return; } im.src = VACIA;
+    (ya || (senDib.set(k, (senMod ||= import("./senales.js?v=" + VERSION_MANDO)).then((q) => q.lienzo(cod, px || 128, op || {}).lista).then((c) => { const u = c.toDataURL(); senDib.set(k, u); return u; })), senDib.get(k))).then((u) => { if (im.dataset.sen === k) im.src = u; }).catch(() => { senDib.delete(k); });
+  }
+  const dibFan = () => { if (fan) for (const q of fan.pos) if (q.it.sen) ponDibujo(q.b.querySelector("img"), q.it.sen); };
+  const dibCuando = () => queueMicrotask(dibFan);      // la bandeja se pinta entera de una vez: los dibujos se ponen justo después
+  const itemSen = ([cod, nombre]) => ({ t: verCod(cod) + " " + nombre, img: VACIA, cl: "sen", sen: cod, puesto: !!S.sen && S.sen.cod === cod, h: () => tocaSen(cod) });
+  function itemsFam(f) {
+    dibCuando(); const l = deFam(f); if (!l) return [{ t: "Cargando…", i: "reloj", apagado: true }]; const i = S.sen && S.sen.f === f ? Math.max(0, Math.min(S.sen.i - 6, l.length - 19)) : 0, v = l.length <= 20 ? l : l.slice(i, i + 19);      // en la bandeja caben unas veinte (las de alrededor de la puesta); el resto, en la lista
+    return [...v.map(itemSen), ...(v.length < l.length ? [{ t: "Las " + l.length, i: "lista", h: () => abreSenales(f) }] : [])];
+  }
+  const itemsSen = () => { pideSen(); dibCuando(); return [{ t: "Buscar", i: "lupa", h: () => abreSenales(-1, true) }, ...((S.enEsc || []).length ? [{ t: "En esta escena", img: VACIA, cl: "sen", sen: S.enEsc[0][0], sub: () => { setTimeout(() => { if (fan) fan.fSen = ESTA; }); return itemsFam(ESTA); } }] : []), ...senF.map(([nombre, , muestra], f) => ({ t: nombre, img: VACIA, cl: "sen", sen: muestra, puesto: !!S.sen && S.sen.f === f, sub: () => { setTimeout(() => { if (fan) fan.fSen = f; }); return itemsFam(f); } })), { t: "Lista", i: "lista", h: () => abreSenales() }]; };
+  // La tarjeta de la señal abierta: dibujo y nombre, con la anterior y la siguiente a los lados. Al tocar el dibujo sale qué significa.
+  function pintaSenal() {
+    const q = S.sen, c = $("senal"); c.hidden = !q; document.body.classList.toggle("conSenal", !!q); if (!q) return; ponDibujo(c.querySelector("img"), q.cod, opSen(q), 192); c.querySelector("b").textContent = verCod(q.cod); c.querySelector("small").textContent = q.nombre; $("senAnt").disabled = !q.ant; $("senSig").disabled = !q.sig; $("senVol").hidden = !S.volver; document.body.classList.toggle("conVolver", !!S.volver);
+    if (hojaViva === "senales" && senCaja) for (const b of senCaja.querySelectorAll("[data-k]")) b.classList.toggle("puesta", b.dataset.k === q.cod);
+  }
+  const opSen = (q) => ({ ...(q.tx ? { texto: q.tx, ...(q.cod === "S-860" ? { letrero: q.tx } : {}) } : {}), ...(q.obra ? { obra: true } : {}) });
+  $("senAnt").addEventListener("click", () => pasaSenal(-1)); $("senSig").addEventListener("click", () => pasaSenal(1)); $("senVol").addEventListener("click", vuelve); $("senFicha").addEventListener("click", () => { if (S.sen) abreFicha(S.sen.cod); });
+  function abreFicha(cod) { senPide = cod; montaHoja("senFicha", verCod(cod)); cuerpo.append(el("p", { textContent: "Cargando…" })); canal.manda({ t: "senFicha", cod }); }
+  function pintaFicha(f) {
+    cuerpo.textContent = ""; const im = el("img", { className: "senGrande", alt: "" }), q = S.sen && S.sen.cod === f.cod ? S.sen : null; ponDibujo(im, f.cod, q ? opSen(q) : {}, 360); cuerpo.append(im, el("h3", { textContent: verCod(f.cod) + ". " + texto(f.nombre) }), el("p", { textContent: texto(f.texto) }));
+    { const b = pulsa("‹ Volver a donde estaba", vuelve); b.classList.add("senVolver"); b.style.cssText = "width:100%;margin:0 0 10px;background:var(--acento);color:#14171a;font-weight:600"; cuerpo.insertBefore(b, cuerpo.firstChild); pintaVolver(); }
+    for (const [i, k] of lista(f.casos).entries()) { if (i === 1) cuerpo.append(el("div", { className: "grupoT" }, el("span", { textContent: "Más casos sobre esto" }))); cuerpo.append(el("div", { className: "fila" }, pulsa(i ? texto(k.titulo) : k.propio ? "Ver el caso" : texto(k.titulo), () => { abreCasoSen(f.cod, k.id); cierraHoja(); }, k.id === S.esc))); }
+    if ((S.enEsc || []).length) cuerpo.append(el("div", { className: "fila" }, pulsa("Las de esta escena", () => abreSenales(ESTA)))); const fam = q ? q.f : senL ? senL.findIndex((l) => l.some((x) => x[0] === f.cod)) : -1; if (fam >= 0) cuerpo.append(el("div", { className: "fila" }, pulsa("Todas las de esta familia", () => abreSenales(fam)))); cuerpo.scrollTop = 0;
+  }
+  // La hoja: arriba las familias en tarjetas; dentro, sus señales con el dibujo. El buscador mira en todas («205», «altura»).
+  const senVen = new IntersectionObserver((l) => { for (const e of l) if (e.isIntersecting) { senVen.unobserve(e.target); ponDibujo(e.target, e.target.dataset.c); } }, { rootMargin: "250px" });
+  function abreSenales(f, busca) {
+    montaHoja("senales", "Señales"); senCaja = null; senQ = ""; senFam = typeof f === "number" ? f : S.sen ? S.sen.f : -1; pideSen();
+    if (!senF.length) { cuerpo.append(el("p", { textContent: enlazado ? "Esta pantalla no tiene el menú de señales." : "Todavía no hay enlace con la pantalla." })); return; }
+    const b = el("input", { type: "search", placeholder: "Buscar: 205, altura, ceda…", autocomplete: "off", spellcheck: false, enterKeyHint: "search", style: "width:100%;height:42px;margin:0 0 8px;padding:6px 12px;font:500 16px system-ui,sans-serif;color:var(--texto);background:var(--fondo);border:1px solid var(--linea);border-radius:10px;-webkit-user-select:text;user-select:text" }); b.setAttribute("aria-label", "Buscar señales");
+    let tB = 0; b.addEventListener("input", () => { clearTimeout(tB); tB = setTimeout(() => { senQ = b.value; pintaSenales(); cuerpo.scrollTop = 0; }, 120); }); b.addEventListener("keydown", (e) => { if (e.key === "Enter") b.blur(); });
+    senCaja = el("div"); cuerpo.append(b, senCaja); pintaSenales(); cuerpo.scrollTop = 0; if (busca) { b.focus(); return; }
+    const viva = chips.querySelector('[aria-pressed="true"]'); if (viva) viva.scrollIntoView({ inline: "center", block: "nearest" }); const p = senCaja.querySelector(".puesta"); if (p) p.scrollIntoView({ block: "center" });
+  }
+  function pintaSenales() {
+    if (!senCaja) return; const xC = chips.scrollLeft, y = cuerpo.scrollTop, q = llano(senQ).trim(), junto = q.replace(/[\s-]/g, ""), pal = q.split(/\s+/), ir = (f) => { senFam = f; senQ = ""; const b = cuerpo.querySelector("input"); if (b) b.value = ""; pintaSenales(); cuerpo.scrollTop = 0; const p = chips.querySelector('[aria-pressed="true"]'); if (p) p.scrollIntoView({ inline: "center", block: "nearest" }); };
+    senCaja.textContent = ""; chips.textContent = ""; chips.hidden = false; chips.append(pulsa("Familias", () => ir(-1), !q && senFam === -1)); if ((S.enEsc || []).length) chips.append(pulsa("En esta escena " + S.enEsc.length, () => ir(ESTA), !q && senFam === ESTA)); if (senFam !== -1 || q) senF.forEach(([n, m], f) => chips.append(pulsa(n + " " + m, () => ir(f), !q && senFam === f)));
+    const r = el("div", { className: "tarjetas" }); senCaja.append(r);
+    const tarjeta = (dib, tit, sub, puesta, h) => { const b = el("button", { type: "button", className: "tarjeta" + (puesta ? " puesta" : "") }), im = el("img", { alt: "", src: VACIA }); im.dataset.c = dib; senVen.observe(im); b.append(im, el("b", { textContent: tit }), el("small", { className: "nom", textContent: sub })); b.addEventListener("click", h); r.append(b); return b; };
+    if (senFam === ESTA && !(S.enEsc || []).length) senFam = -1;
+    if (!q && senFam === -1) { if ((S.enEsc || []).length) tarjeta(S.enEsc[0][0], "En esta escena", S.enEsc.length + (S.enEsc.length === 1 ? " señal" : " señales"), false, () => ir(ESTA)).classList.add("mias"); senF.forEach(([n, m, mu], f) => tarjeta(mu, n, m + (m === 1 ? " señal" : " señales"), !!S.sen && S.sen.f === f, () => ir(f))); cuerpo.scrollTop = y; return; }
+    if (!senL && (q || senFam !== ESTA)) { senCaja.append(el("p", { textContent: "Cargando…" })); return; }
+    let l = deFam(senFam) || []; if (q) { l = []; for (const fam of senL) for (const x of fam) { const c = llano(x[0]).replace(/-/g, ""), n = llano(x[1]), k = c === junto || c.slice(1) === junto ? 0 : junto.length > 1 && (c.startsWith(junto) || /^\d/.test(junto) && c.slice(1).startsWith(junto)) ? 1 : pal.every((w) => n.includes(w)) ? 2 : 9; if (k < 9) l.push([k, x]); } l = l.sort((a, b) => a[0] - b[0]).slice(0, 80).map((x) => x[1]); }
+    for (const [cod, nombre] of l) tarjeta(cod, verCod(cod), nombre, !!S.sen && S.sen.cod === cod, () => tocaSen(cod)).dataset.k = cod;
+    if (!l.length) senCaja.append(el("p", { textContent: "Ninguna señal con «" + senQ.trim() + "»." })); chips.scrollLeft = xC; cuerpo.scrollTop = y;
   }
   // La «i» de la cabecera: lo que está pasando en este instante (se pone al día sola mientras la hoja está abierta), la escena, su versión y el resultado.
   function abreInfo() {
@@ -887,6 +952,9 @@ function inicia() {
     sinLuz: '<path d="M10 5a7 7 0 0 0 0 14c3 0 3-14 0-14z"/><path d="M15 12h5M3 3l18 18"/>', luzAuto: '<path d="M9 5a7 7 0 0 0 0 14c3 0 3-14 0-14z"/><path d="M14.5 17L18 7l3.500 10M15.800 13.500h4.400"/>', luzPos: '<path d="M10 7a5 5 0 0 0 0 10c2.200 0 2.200-10 0-10z"/><path d="M15 9.500l2-1M15.500 12H18M15 14.500l2 1"/>', luzCorta: '<path d="M10 5a7 7 0 0 0 0 14c3 0 3-14 0-14z"/><path d="M14 8l6 3M14 12l6 3M14 16l6 3"/>',
     luzNieD: '<path d="M9 5a7 7 0 0 0 0 14c3 0 3-14 0-14z"/><path d="M13 8l7 2M13 12l7 2M13 16l7 2M17 5.500c-1.500 2 1.500 4 0 6.500s1.500 4 0 6.500"/>', luzNieT: '<path d="M15 5a7 7 0 0 1 0 14c-3 0-3-14 0-14z"/><path d="M11 8H4M11 12H4M11 16H4M7.500 5.500c-1.500 2 1.500 4 0 6.500s1.500 4 0 6.500"/>',
     momento: '<path d="M4 5l9 7-9 7zM16 5v14M20 5v14"/>', escSig: '<path d="M4 5l7 7-7 7zM12 5l7 7-7 7zM21 5v14"/>', lupa: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>', pizarra: '<path d="M3 5h18v11H3zM8 21l4-5 4 5M7 9h6M7 12h9"/>', ventana: '<rect x="3" y="4" width="18" height="16" rx="2"/><rect x="12" y="11" width="7" height="6" rx="1"/>', nieve: '<path d="M12 3v18M4.2 7.500l15.600 9M19.800 7.500l-15.600 9"/>',
+    senal: '<path d="M12 2.500l8.500 14.500h-17z"/><path d="M12 7.500v4.500M12 14.300v.1M12 17v5"/>',
+    g_pilar: '<path d="M3 19L9 5h12M9 5l-2.500 14M3 19h18"/><circle cx="15" cy="10" r="1.600"/><path d="M15 12v5"/>', g_sorpresas: '<circle cx="7" cy="16" r="4"/><path d="M4 14l6 4M17 4v9M17 17v1.500M11 8l2 2"/>',
+    g_imprevistos: '<path d="M3 17h2.5M9 17h6M18.5 17H21v-4l-4-1.500-3-4H7l-2 4.500-2 .8z"/><circle cx="7.200" cy="17.500" r="1.800"/><circle cx="16.800" cy="17.500" r="1.800"/><path d="M10 4.500L8.500 2M14 4.500L15.500 2M12 4V1.500"/>', g_nieve: '<path d="M12 2v20M3.300 7l17.400 10M20.700 7L3.300 17M9.500 3.800L12 6l2.500-2.200M9.500 20.200L12 18l2.500 2.200M3.600 10.500l3.200-1-.8-3.200M20.400 13.500l-3.200 1 .8 3.200M20.400 10.500l-3.200-1 .8-3.200M3.600 13.500l3.200 1-.8 3.200"/>', g_especiales: '<path d="M4 2v20M20 2v20M12 5l3.500 7L12 19l-3.500-7z"/>', g_manda: '<path d="M12 21v-7M8 21h8"/><circle cx="12" cy="4.500" r="2.300"/><path d="M12 7v7M4 9.500h16M20 9.500V6"/>', g_marcas: '<path d="M7 2L3 22M17 2l4 20"/><path d="M12 21v-9M9 14.500l3-4 3 4M12 3v3"/>', g_sinsenales: '<path d="M12 22v-8"/><circle cx="12" cy="8.500" r="5.500"/><path d="M4 2l16 20"/>',
     g_remolques: '<path d="M2 7h10v8H2zM12 13h3l2-3h4v5h-9"/><circle cx="6" cy="17.500" r="2"/><circle cx="18" cy="17.500" r="2"/>', g_temario: '<rect x="6" y="3" width="12" height="13.500" rx="3"/><path d="M6 10.500h12M12 3v7.500M9 13.500h.01M15 13.500h.01M9.500 16.500L7 21M14.500 16.500L17 21M8.200 19h7.600"/>', g_propios: '<path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4"/>',
     faro: '<path d="M10 5a7 7 0 0 0 0 14c3 0 3-14 0-14z"/><path d="M14 8h6M14 12h7M14 16h6"/>', sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>',
     atardecer: '<path d="M5 17a7 7 0 0 1 14 0M2 17h20M5 21h14M12 3v4M4.5 9.5l2 2M19.5 9.5l-2 2"/>', luna: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>', niebla: '<path d="M4 8h16M2 12h14M8 16h14M5 20h12"/>',
@@ -1007,7 +1075,7 @@ function inicia() {
     const cas = (e) => ({ t: e.corto || e.titulo || e.id, rot: e.n ? String(e.n) : "", puesto: e.id === S.esc, h: () => canal.manda({ t: "escena", id: e.id }) }), verLista = { t: "Lista", i: "lista", h: () => abreEscenas() }, busca = { t: "Buscar", i: "lupa", h: () => abreEscenas("*todas", true) };
     const gs = porGrupos(), mia = escena(), l = gs.length > 1 ? gs.map((q) => ({ t: nomG(q.g), i: icoGrupo(q.g), puesto: !especial(q.g.id) && !!mia && q.e.includes(mia), sub: () => [...q.e.slice(0, 24).map(cas), { ...verLista, h: () => abreEscenas(q.g.id) }] })) : cat.slice(0, 24).map(cas);
     if (S.favs && mia) l.push({ t: "Favorita", i: "fav", puesto: esFav(mia.id), h: () => { tostada(esFav(mia.id) ? "Quitada de favoritos" : "Guardada en favoritos", "si", 2500); ponFav(mia.id); } });      // la escena que está puesta
-    if (cat.length > 12) l.unshift(busca); l.push(verLista); return l;
+    if (senF.length) l.unshift({ t: "Señales", i: "senal", puesto: !!S.sen, sub: itemsSen }); if (cat.length > 12) l.unshift(busca); l.push(verLista); return l;
   }
   // El botón de la izquierda: el menú. No se cierra solo: se van tocando cosas y se cierra tocando fuera o su botón.
   // Tres clases de casilla: las que encienden y apagan algo (se marcan en el acto y el visor confirma), las de "una entre varias" y las que hacen algo
@@ -1070,5 +1138,5 @@ function inicia() {
   for (const [id, i] of [["tIni", "inicio"], ["tAtr5", "retro"], ["tAtr", "fotA"], ["tDel", "fotD"], ["tDel5", "avanza"]]) $(id).innerHTML = icoDe(i);
   botones(); pintaEstado(); pintaMitades(); pintaTiempo(); pinta();
   canal = abreCanal({ sala, papel: "mando", via, recibe, estado: alEstado });
-  window.__mando = { S, cam, T, pos, canal, sala, fan: () => fan, itemsMas, itemsMenu, planoGrande, abreEscenas, abreMenuEn, recientes: () => recientes, ex: () => ex, mapaZ: () => mapaZ, tamMapa: () => mapa && [mapa[0].naturalWidth || mapa[0].width, mapa[0].naturalHeight || mapa[0].height], losa: () => losa && { esc: losa.esc, W: losa.W, H: losa.H, ms: msLosa, lineas: !!mapaL }, cat: () => cat, grupos: () => grupos, quien: () => quien, midiendo: () => midiendo, icono: (k) => icoDe(k), enlazado: () => enlazado, geo: () => ({ esc, cx, cz, dpr, W: lz.width, H: lz.height, aMano, sigueV }), pintaAhora: () => { pedido = false; pintaPlano(); pintaBola(); } };
+  window.__mando = { S, cam, T, pos, canal, sala, fan: () => fan, itemsMas, itemsMenu, planoGrande, abreEscenas, abreSenales, abreMenuEn, recientes: () => recientes, ex: () => ex, mapaZ: () => mapaZ, tamMapa: () => mapa && [mapa[0].naturalWidth || mapa[0].width, mapa[0].naturalHeight || mapa[0].height], losa: () => losa && { esc: losa.esc, W: losa.W, H: losa.H, ms: msLosa, lineas: !!mapaL }, cat: () => cat, grupos: () => grupos, quien: () => quien, midiendo: () => midiendo, icono: (k) => icoDe(k), enlazado: () => enlazado, geo: () => ({ esc, cx, cz, dpr, W: lz.width, H: lz.height, aMano, sigueV }), pintaAhora: () => { pedido = false; pintaPlano(); pintaBola(); } };
 }

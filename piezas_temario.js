@@ -9,13 +9,13 @@
 //   y lo que dibuja efectos.js: viento, charco, cuesta y alcances
 //   vial:   [{ que: 'conos' | 'flecha' | 'panel' | 'galibo' | …, … }]                                              conos, flecha luminosa, paneles y demás: ver piezas_autopista.js
 //   placas: [{ u, s: 1 | -1 (para quién es), fuera: metros del borde, tipos: ['R-101', 'R-301:10', …] }]                           señales que no tiene suelo_tramo.js
-import { taller } from './piezas_util.js?v=98123c2452';
-import { creaAgente, creaPersonaQueAnda } from './agente.js?v=98123c2452';
-import { montaPasoNivel } from './paso_nivel.js?v=98123c2452';
-import { montaTunel } from './tunel.js?v=98123c2452';
-import { montaPortico, montaFlecha, montaCebra } from './piezas_luces.js?v=98123c2452';
-import { creaEfectos } from './efectos.js?v=98123c2452';
-import { montaAutopista } from './piezas_autopista.js?v=98123c2452';
+import { taller } from './piezas_util.js?v=d64363c38c';
+import { creaAgente, creaPersonaQueAnda } from './agente.js?v=d64363c38c';
+import { montaPasoNivel } from './paso_nivel.js?v=d64363c38c';
+import { montaTunel } from './tunel.js?v=d64363c38c';
+import { montaPortico, montaFlecha, montaCebra } from './piezas_luces.js?v=d64363c38c';
+import { creaEfectos } from './efectos.js?v=d64363c38c';
+import { montaAutopista } from './piezas_autopista.js?v=d64363c38c';
 
 export function creaPiezas(sim, esc, variante, THREE, VEH) {
   const g = sim.g, v = variante || {}, agente = v.agente || esc.agente, gente = v.gente || esc.gente, placas = v.placas || esc.placas, porticos = v.porticos || esc.porticos, vial = [...(esc.vial || []), ...(v.vial || [])];

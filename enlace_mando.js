@@ -19,9 +19,9 @@
 // La pantalla comprueba cada orden; lo que no está en esta lista no hace nada. Las órdenes de botones se hacen pulsando
 // el mismo botón de la pantalla, así el mando y el ratón hacen siempre lo mismo.
 import { abreCanal, nuevaSala, limpiaSala, salaBonita, cargaGuion } from './canal.js';
-import { U, grabadora, conLienzoDeMentira, prepara, pinta as pintaLineas } from './plano_lineas.js?v=98123c2452';
+import { U, grabadora, conLienzoDeMentira, prepara, pinta as pintaLineas } from './plano_lineas.js?v=d64363c38c';
 
-const VERSION_MANDO = 13;   // súbelo al cambiar mando.html o mando_movil.js: va en el QR para que el móvil no use el programa guardado
+const VERSION_MANDO = 14;   // súbelo al cambiar mando.html o mando_movil.js: va en el QR para que el móvil no use el programa guardado
 // Dónde está publicada la página del mando. Vacío: la de al lado de esta página (vale si el visor está en una web; en «localhost» el móvil no llega).
 const WEB_MANDO = 'https://incaelumav.github.io/visor-autoescuela-mando-3180a07b/';   // repositorio aparte, solo con el mando (copia en Visor3D_trabajo\\github_autoescuela_mando)
 const QR_URL = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
@@ -117,7 +117,24 @@ export function iniciaMando(v) {
   }
 
   // ---------- lo que se le cuenta al mando ----------
-  const cat = () => ({ t: 'cat', v: VERSION_MANDO, grupos: v.GRUPOS.filter(g => v.ESCENAS.some(e => v.grupoDe(e) === g.id)).map(g => ({ id: g.id, nombre: g.nombre })),
+  // Señales (visor.senales): las familias van con el catálogo de escenas; los nombres, cuando el mando los pide; los dibujos los pinta el móvil con senales.js.
+  // Al abrir una señal desde el mando se recuerda cuál era: algunas no tienen caso propio y enseñan una escena de otra.
+  let senPedida = null, senN = 0; const sitioSen = {};
+  // La tarjeta de la pantalla (#tarjetaSenal, de menu_senales.js): qué señal explica y si deja volver a donde se estaba. Así también cuenta lo que se pincha en la propia pantalla.
+  const tarjeta = () => { const J = $('#tarjetaSenal'); return J && !J.hidden ? J : null; }, enTarjeta = () => { const b = tarjeta() && tarjeta().querySelector('b'), c = b ? b.textContent.split('. ')[0].replace(' excepto', '-excepto') : ''; return esCod(c) ? c : ''; };
+  const esCod = x => typeof x === 'string' && /^[PRS]-[\w-]{1,20}$/.test(x);
+  function senal() {
+    const X = v.senales; if (!X) return undefined; const e = E.esc, c = enTarjeta() || (senPedida && senPedida.esc === e.id ? senPedida.cod : e.senal); if (!c) return null;
+    if (!sitioSen[c]) { const T = []; for (const f of X.familias) X.lista(f.i).forEach((q, i, l) => T.push(sitioSen[q.cod] = { cod: q.cod, nombre: q.nombre, f: f.i, i: i + 1, n: l.length })); T.forEach((q, i) => { q.ant = i ? T[i - 1].cod : ''; q.sig = i < T.length - 1 ? T[i + 1].cod : ''; }); } if (!sitioSen[c]) return null;
+    const sn = [...((e.via && e.via.senales) || []), ...(e.senales || [])].find(q => q.tipo === c || q.panel === c) || {}, tx = sn.panel === c ? sn.textoPanel : sn.texto; return { ...sitioSen[c], tx: tx == null ? undefined : String(tx).slice(0, 60), obra: sn.obra ? 1 : undefined };      // tx: la cifra que lleva en la escena, para que el dibujo del mando sea el mismo
+  }
+  async function abreSenal(cod, id) {      // la señal en la pantalla: su caso o, si se dice, otra escena en la que sale
+    const X = v.senales, n = ++senN; if (!X) return;
+    if (!id && X.ejemplo) { if (enTarjeta() !== cod) { senPedida = null; X.ejemplo(cod); if (E.esc.senal !== cod) senPedida = { cod, esc: E.esc.id }; } cuenta(false); return; }      // su ejemplo, con la tarjeta que lo explica y deja volver; si ya se está viendo, nada
+    let f; try { f = await X.ficha(cod); } catch (err) { return; } if (n !== senN || !f || !f.casos.length) return;
+    const k = f.casos.find(q => q.id === id) || f.casos[0], ant = senPedida; senPedida = { cod, esc: k.id }; if (!X.abre(k.id)) senPedida = ant; cuenta(false);
+  }
+  const cat = () => ({ t: 'cat', v: VERSION_MANDO, senales: v.senales ? v.senales.familias.map(f => [f.nombre, f.n, f.muestra]) : undefined, grupos: v.GRUPOS.filter(g => v.ESCENAS.some(e => v.grupoDe(e) === g.id)).map(g => ({ id: g.id, nombre: g.nombre })),
     escenas: v.ESCENAS.map(e => ({ id: e.id, titulo: e.titulo, corto: v.cortoDe(e), grupo: v.grupoDe(e), n: v.nDe(e), variantes: e.variantes.map(x => ({ n: x.n, ok: !!x.ok })) })) });
   const r2 = x => +(+x).toFixed(2);
   // Los metros de frenada: '' si en esta escena no se pueden pintar; si no, lo que hay puesto (no | si | comp).
@@ -157,7 +174,7 @@ export function iniciaMando(v) {
       marcas: (E.rotulos || []).filter(r => r.t > 0).map(r => +(r.t / s.dur).toFixed(4)), choque: E.choque ? +(E.choque.t / s.dur).toFixed(4) : -1,
       titulo: E.esc.titulo, corto: v.cortoDe(E.esc), grupo: v.grupoDe(E.esc), n: v.nDe(E.esc), norma: E.esc.norma, fuente: E.esc.fuente, ve,
       favs: Array.isArray(v.favs) ? v.favs : undefined, golpe: golpe(), clase: v.clase ? v.clase.sitio() : undefined, letra: document.body.classList.contains('grande') ? 1 : 0,
-      mia: v.clase ? v.clase.ids() : undefined, enClase: $('#clase') ? ($('#clase').hidden ? 0 : 1) : undefined, vent: v.ventanas ? v.ventanas.vistas() : undefined, metros: metros() };
+      mia: v.clase ? v.clase.ids() : undefined, enClase: $('#clase') ? ($('#clase').hidden ? 0 : 1) : undefined, vent: v.ventanas ? v.ventanas.vistas() : undefined, metros: metros(), sen: senal(), enEsc: v.senales && v.senales.enEscena ? v.senales.enEscena().slice(0, 40).map(q => [q.cod, q.nombre]) : undefined, volver: tarjeta() && tarjeta().querySelector('.vol') ? 1 : 0 };
   }
   let ultimo = '', tAnt = -1, playAnt = null, ultPos = '', ultCam = '', mapaDe = '', mapaUrl = '';
   const r3 = x => +x.toFixed(3);
@@ -324,6 +341,11 @@ export function iniciaMando(v) {
       case 'ping': if (num(m.n)) canal.manda({ t: 'pong', n: m.n }, true); return;
       case 'recarga': setTimeout(() => location.reload(), 150); return;
       case 'escena': if (esId(m.id) && v.ESCENAS.some(e => e.id === m.id)) { const e = v.ESCENAS.find(q => q.id === m.id); v.montaEscena(m.id, num(m.v) && e.variantes[m.v | 0] ? m.v | 0 : v.ordenVar(e)[0]); } break;      // sin decir la variante: la bien hecha
+      case 'senLista': if (v.senales) canal.manda({ t: 'senLista', l: v.senales.familias.map(f => v.senales.lista(f.i).map(q => [q.cod, q.nombre])) }); return;      // los nombres de todas, por familias (una sola vez)
+      case 'senFicha': if (v.senales && esCod(m.cod)) v.senales.ficha(m.cod).then(f => canal && canal.manda({ t: 'senFicha', f })).catch(() => {}); return;
+      case 'senal': if (v.senales && esCod(m.cod)) abreSenal(m.cod, esId(m.id) ? m.id : ''); return;
+      case 'senVolver': { const b = tarjeta() && tarjeta().querySelector('.vol'); if (b) b.click(); break; }      // vuelve a la escena, el momento y la vista de antes
+      case 'senPaso': { const q = senal(), c = q && (m.d < 0 ? q.ant : q.sig); if (c) abreSenal(c); return; }      // la señal anterior o la siguiente (al acabar una familia sigue con la próxima)
       case 'play': pulsa('#bPlay'); break;
       case 'ini': pulsa('#bIni'); break;
       case 'paso': v.paso(m.d < 0 ? -1 : 1, m.f === true || m.f === 1 ? 1 : m.n === 5 || m.f === 5 ? 5 : 0); break;      // de uno (f) o de cinco fotogramas (n: 5; el mando 10 decía f: 5); sin nada, medio segundo (mandos anteriores)

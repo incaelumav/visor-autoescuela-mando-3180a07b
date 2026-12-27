@@ -20,13 +20,13 @@
 //  · Los árboles cercanos son mallas con hojas en tarjetas; los lejanos, carteles con la foto de esos mismos árboles
 //    sacada al arrancar (render a textura).
 import * as THREE from 'three';
-import { creaRuta } from './sim.js?v=98123c2452';
-import { calculaCruce, pintaCruce, pintaDesgasteCruce, ACERA } from './suelo_cruce.js?v=98123c2452';
-import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=98123c2452';
-import { planCiudad, montaCiudad } from './ciudad.js?v=98123c2452';
-import { atlasPlantas, textura, comun, bosque, modeloArbol, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=98123c2452';
-import { visteNieve } from './nieve.js?v=98123c2452';
-import { creaSenales, placasDe, esSenal } from './senales.js?v=98123c2452';
+import { creaRuta } from './sim.js?v=d64363c38c';
+import { calculaCruce, pintaCruce, pintaDesgasteCruce, ACERA } from './suelo_cruce.js?v=d64363c38c';
+import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=d64363c38c';
+import { planCiudad, montaCiudad } from './ciudad.js?v=d64363c38c';
+import { atlasPlantas, textura, comun, bosque, modeloArbol, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=d64363c38c';
+import { visteNieve } from './nieve.js?v=d64363c38c';
+import { creaSenales, placasDe, esSenal } from './senales.js?v=d64363c38c';
 
 const TAU = Math.PI * 2, RAD = Math.PI / 180;
 const LIENZO = 2048;        // lado del lienzo «plano» de depuración (userData.lienzo)
@@ -818,7 +818,7 @@ export function creaSuelo(g, renderer, op = {}) {
     if (X) for (let q = 0; q < 4; q++) {
       if (!B.hay(q) || !g.senal[q]) continue;
       const p = B.poste(q, g.sem ? 1.7 : 0.3);
-      oficial(p, gira([1, 0], q), [{ tipo: g.senal[q] === 'stop' ? 'R-2' : 'R-1' }], BORD_AL);
+      oficial(p, gira([1, 0], q), [{ tipo: g.senal[q] === 'stop' ? 'R-2' : 'R-1' }, ...((op.esc && op.esc.senales) || []).filter(sn => sn.junto && sn.q === q).flatMap(placasDe)], BORD_AL);      // junto: true = la señal va en el poste del ceda o del stop de ese brazo
     }
     for (let q = 0; q < 4 && !X; q++) {
       const u = gira([1, 0], q);
@@ -835,7 +835,7 @@ export function creaSuelo(g, renderer, op = {}) {
     }
     // las que pide la escena: senales: [{ tipo, q: brazo, d: metros antes de la línea, sale, izq, texto, panel }] (ver senales.js)
     for (const sn of (op.esc && op.esc.senales) || []) {
-      const q = sn.q ?? 3; if (!esSenal(sn.tipo) || (X && !B.hay(q))) continue;
+      const q = sn.q ?? 3; if (!esSenal(sn.tipo) || (X && (!B.hay(q) || (sn.junto && g.senal[q])))) continue;
       const lado = !!sn.sale !== !!sn.izq ? -1 : 1, d = sn.d ?? 2, a = X ? g.aLin[q] + d : Rout + d, b = X ? B.bBorde(q, a, -ARCEN) + (sn.fuera ?? 0.75) : (lado > 0 ? B.bE : B.bS) + ARCEN + (sn.fuera ?? 1.2);
       oficial(gira([a, lado * b], q), gira([sn.sale ? -1 : 1, 0], q), placasDe(sn), X ? BORD_AL : 0);
     }

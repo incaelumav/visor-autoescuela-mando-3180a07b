@@ -39,12 +39,12 @@
 // con las geometrías compartidas entre todos los vehículos del mismo tipo.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { TIPOS, VISION } from './sim.js?v=98123c2452';
-import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=98123c2452';
-import { conNiveles, pideSimple, numeros, suelta } from './niveles.js?v=98123c2452';
-import { TIPOS_REMOLQUES } from './tipos_remolques.js?v=98123c2452';
-import { esDeAutopista, creaDeAutopista } from './vehiculos_autopista.js?v=98123c2452';      // quitanieves, conservación y transporte especial
-import { creaConRemolque, esConRemolque, ponNocheRemolques } from './vehiculos_remolques.js?v=98123c2452';
+import { TIPOS, VISION } from './sim.js?v=d64363c38c';
+import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=d64363c38c';
+import { conNiveles, pideSimple, numeros, suelta } from './niveles.js?v=d64363c38c';
+import { TIPOS_REMOLQUES } from './tipos_remolques.js?v=d64363c38c';
+import { esDeAutopista, creaDeAutopista } from './vehiculos_autopista.js?v=d64363c38c';      // quitanieves, conservación y transporte especial
+import { creaConRemolque, esConRemolque, ponNocheRemolques } from './vehiculos_remolques.js?v=d64363c38c';
 
 const RAD = Math.PI / 180, DL = THREE.DoubleSide;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);

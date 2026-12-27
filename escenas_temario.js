@@ -190,13 +190,13 @@ export const ESCENAS_TEMARIO = [
   },
   {
     id: 'TE-13', grupo: 'temario', corto: 'Calle para jugar', titulo: 'Zona de estancia y juego: los peatones van primero', yo: 'A', dur: 34, via: ZONA,
-    placas: [{ u: -30, s: 1, fuera: 0.8, tipos: ['S-28', 'R-301:10'] }, { u: 30, s: -1, fuera: 0.8, tipos: ['S-28', 'R-301:10'] }],
+    placas: [{ u: -30, s: 1, fuera: 0.8, tipos: ['S-28', 'R-301:10'] }, { u: 30, s: -1, fuera: 0.8, tipos: ['S-28', 'R-301:10'] }, { u: 29.5, s: 1, fuera: 0.8, tipos: ['S-29'] }, { u: -29.5, s: -1, fuera: 0.8, tipos: ['S-29'] }],
     norma: 'Señales S-28 y S-47 (catálogo del RD 465/2025); RGC art. 46.1', fuente: 'Norma',
     variantes: [
       { n: 'Bien: a 10 y esperando lo que haga falta', ok: true,
         actores: [A({ u: -36, v: 10, vel: 10, plan: [{ haz: 'para', u: -4.5, hasta: { tras: 'Q:llega' }, suceso: 'losVe' }, { haz: 'vel', v: 10 }] }), nino('P', NARANJA, [[1.5, 4.4], [-0.5, 0.6], [2.4, -1.2], [1.4, -4.6]], 5, 6.5), nino('Q', VERDE, [[5.5, 4.2], [3.2, 1.6], [4.6, -4.4]], 4, 7.5)],
         textos: { inicio: 'La señal azul con la casa y el niño abre una zona de estancia y juego. A entra a 10 por hora, que es el máximo.', 'P:cruza': 'Dos niños juegan en mitad de la calle. Aquí está permitido: los peatones pueden usar toda la calzada.', 'A:para': 'A se detiene y espera. No toca el claxon ni avanza para que se aparten.', 'Q:llega': 'Ya se han apartado. A sigue a 10.', fin: 'En esta zona no hay pasos de peatones pintados: todo es de los peatones y el coche es el invitado.' } },
-      { n: 'Bien: zona de coexistencia, a 20', ok: true, cond: { vmax: 20 }, placas: [{ u: -30, s: 1, fuera: 0.8, tipos: ['S-47'] }, { u: 30, s: -1, fuera: 0.8, tipos: ['S-47'] }],
+      { n: 'Bien: zona de coexistencia, a 20', ok: true, cond: { vmax: 20 }, placas: [{ u: -30, s: 1, fuera: 0.8, tipos: ['S-47'] }, { u: 30, s: -1, fuera: 0.8, tipos: ['S-47'] }, { u: 29.5, s: 1, fuera: 0.8, tipos: ['S-48'] }, { u: -29.5, s: -1, fuera: 0.8, tipos: ['S-48'] }],
         actores: [A({ u: -48, v: 20, vel: 20, hueco0: 3.5, distancia: 2.5, plan: [{ cuando: { t: 1.6 }, haz: 'vel', v: 9, suceso: 'afloja' }, { cuando: { u: -21 }, haz: 'vel', v: 5, suceso: 'sigueDetras' }, { cuando: { tras: 'P:llega', mas: 0.3 }, haz: 'vel', v: 18 }] }), { id: 'P', nombre: 'Peatona', tipo: 'peaton', modelo: 'adulto2', color: NARANJA, camino: [[-17, 1.5], [-3.5, 1.3], [0.5, 3.2], [1.2, 4.5]], vel: 4.6, t0: 0 }],
         cola: 6.5, textos: { inicio: 'Otra señal parecida: zona de coexistencia. Aquí el máximo es 20 por hora y no se juega en la calle.', 'A:afloja': 'Una persona camina por el centro. Puede hacerlo: tiene prioridad en toda la calle.', 'A:sigueDetras': 'A va detrás, a su paso y sin agobiarla.', 'P:llega': 'Se ha apartado cuando ha querido. A continúa.', fin: 'Estancia y juego, 10 por hora. Coexistencia, 20. En las dos pasan primero los peatones.' } },
       { n: 'Mal: entra a 30', ok: false, espera: 'A:frenazo',
