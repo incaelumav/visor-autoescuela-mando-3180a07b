@@ -25,13 +25,31 @@
   #bEscena svg { width: 26px; height: 26px; flex: none; color: #8fc1ff; }
   #bEscena span { display: flex; flex-direction: column; line-height: 1.2; font-weight: 600; min-width: 0; }
   #bEscena small { font-weight: 400; color: var(--suave); font-size: 11.5px; }
-  #vEscenas { position: absolute; left: 10px; top: 60px; z-index: 9; width: min(560px, calc(100% - 20px)); max-height: calc(100% - 190px); overflow-y: auto; padding: 10px; }
-  #vEscenas .grupos { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 9px; }
-  #vEscenas .grupo { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 104px; padding: 8px 6px 7px; font-weight: 600; }
-  #vEscenas .grupo svg { width: 34px; height: 34px; }
+  #vEscenas { position: absolute; left: 10px; top: 60px; z-index: 9; width: min(800px, calc(100% - 20px)); max-height: calc(100% - 190px); padding: 10px; display: grid; grid-template-columns: 238px 1fr; gap: 10px; overflow: hidden; }
+  #vEscenas[hidden] { display: none; }
+  #fichaGolpe { position: absolute; left: 10px; top: 60px; z-index: 9; width: min(470px, calc(100% - 20px)); max-height: calc(100% - 200px); overflow-y: auto; padding: 10px 12px; font-size: 13.5px; line-height: 1.38; }
+  #fichaGolpe .cab { display: grid; grid-template-columns: 1fr 30px; gap: 0 8px; align-items: start; margin-bottom: 6px; }
+  #fichaGolpe .cab b { font-size: 16px; } #fichaGolpe .cab span { grid-column: 1; color: var(--suave); font-size: 12.5px; }
+  #fichaGolpe .cab button { grid-column: 2; grid-row: 1 / 3; padding: 2px 0; font-size: 17px; }
+  #fichaGolpe .quien { border-top: 1px solid var(--borde); padding: 7px 0 2px; } #fichaGolpe p { margin: 3px 0 6px; }
+  #fichaGolpe .ops { margin: 6px 0; gap: 5px; flex-wrap: wrap; align-items: center; } #fichaGolpe .ops span { color: var(--suave); margin-left: 6px; }
+  #fichaGolpe .dato { border-left: 3px solid #ffd34d; padding-left: 8px; } #fichaGolpe .dato small { color: var(--suave); white-space: nowrap; }
+  #fichaGolpe .carga { border-left: 3px solid #ff9c92; padding-left: 8px; }
+  #fichaGolpe .aviso { color: var(--suave); font-size: 11.5px; margin-top: 8px; }
+  #bGolpe { font-weight: 600; }
+  #vEscenas .grupos { display: flex; flex-direction: column; gap: 4px; overflow-y: auto; min-height: 0; }
+  #vEscenas .grupo { display: flex; align-items: center; gap: 8px; text-align: left; padding: 6px 8px; font-weight: 600; flex: none; }
+  #vEscenas .grupo span { flex: 1; }
+  #vEscenas .grupo svg { width: 22px; height: 22px; flex: none; }
   #vEscenas .grupo small { font-weight: 400; color: var(--suave); font-size: 11.5px; }
   #vEscenas .grupo.on small { color: #e3eeff; }
-  #vEscenas .lista { display: flex; flex-direction: column; gap: 4px; }
+  #vEscenas .lista { display: flex; flex-direction: column; gap: 4px; overflow-y: auto; min-height: 0; }
+  @media (max-width: 640px) {
+    #vEscenas { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+    #vEscenas .grupos { flex-direction: row; overflow-x: auto; overflow-y: hidden; padding-bottom: 4px; }
+    #vEscenas .grupo { flex-direction: column; gap: 2px; min-width: 92px; max-width: 110px; text-align: center; }
+    #vEscenas .grupo svg { width: 26px; height: 26px; }
+  }
   #vEscenas .fila { display: grid; grid-template-columns: 1fr 38px; gap: 4px; }
   #vEscenas .fav { font-size: 19px; line-height: 1; padding: 0; color: var(--suave); }
   #vEscenas .fav.on { color: #ffd34d; }
@@ -128,7 +146,9 @@
   <button id="bEscena" title="Elegir escena"></button>
   <span id="variantes" class="fila" style="margin:0"></span>
   <span id="resultado"></span>
+  <button id="bGolpe" hidden title="Las cuentas del golpe: velocidades, lo que nota quien va dentro y lo que dicen la DGT y la OMS">El golpe</button>
 </div>
+<div id="fichaGolpe" class="caja" hidden></div>
 <div id="vEscenas" class="caja" hidden></div>
 
 <div id="panel" class="caja">
@@ -230,6 +250,6 @@
   </div>
 </div>
 <div id="error"></div>
-<script type="module" src="app.js?v=17"></script>
+<script type="module" src="app.js?v=19"></script>
 </body>
 </html>

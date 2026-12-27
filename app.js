@@ -7,6 +7,8 @@ import * as ESC from './escenas.js';
 import * as VEH from './vehiculos.js?v=9';
 import { creaSuelo } from './suelo.js?v=7';
 import { creaSueloTramo } from './suelo_tramo.js?v=1';
+import { analizaChoque } from './choque.js?v=1';
+import { abolla, ponAbolladura, liberaAbolladura } from './deforma.js?v=1';
 import { creaAmbiente, AMBIENTES } from './ambiente.js?v=8';
 const { TIPOS, VISION, simula, estado, rects, queVe, geom, pos, wrap, DT } = SIM;
 const { creaVehiculo, ponNoche } = VEH;
@@ -38,6 +40,7 @@ const E = {
   desf: {}, yaw: 0, pitch: -4, fovDentro: 72,
   calidad: 'auto', nivel: TELEFONO ? 1 : 2, pr: Math.min(devicePixelRatio, TELEFONO ? 1.5 : 2),
 };
+E.opGolpe = { cinturon: true, carga: 0 };
 try { E.marcDe = JSON.parse(localStorage.getItem('autoescuela-marcas') || '{}') || {}; } catch (e) { E.marcDe = {}; }
 
 const fluidez = { ms: 16, espera: 240 };   // tiempo medio por fotograma y espera hasta el próximo ajuste
@@ -419,9 +422,9 @@ function calcula() {
       const o = creaVehiculo(a.d.tipo, a.d.color, { modelo, maqueta: PAR.has('maqueta') });
       o.grupo.traverse(x => { x.userData.actor = id; }); scene.add(o.grupo);
       if (o.remolque) { o.remolque.traverse(x => { x.userData.actor = id; }); scene.add(o.remolque); }
-      if (o.listo) o.listo.then(() => { o.grupo.traverse(x => { x.userData.actor = id; }); if (o.remolque) o.remolque.traverse(x => { x.userData.actor = id; }); if (veh[id]) veh[id].dentro = null; amb.sombras(60); }).catch(e => console.warn('modelo', e));
+      if (o.listo) o.listo.then(() => { o.grupo.traverse(x => { x.userData.actor = id; }); if (o.remolque) o.remolque.traverse(x => { x.userData.actor = id; }); if (veh[id]) { veh[id].dentro = null; veh[id].cargado = true; if (veh[id].abo) { liberaAbolladura(veh[id].abo.lista); veh[id].abo = null; } } amb.sombras(60); }).catch(e => console.warn('modelo', e));
       const nombre = document.createElement('div'); nombre.className = 'nombre'; nombre.style.borderColor = hex(a.d.color); $('#rotulos').appendChild(nombre);
-      veh[id] = { v: o, clave, tipo: a.d.tipo, halo: halo(a.T.L, a.T.W), haloRem: a.T.rem ? halo(a.T.rem.L, a.T.rem.W) : null, nombre };
+      veh[id] = { cargado: !o.listo, v: o, clave, tipo: a.d.tipo, halo: halo(a.T.L, a.T.W), haloRem: a.T.rem ? halo(a.T.rem.L, a.T.rem.W) : null, nombre };
     }
     veh[id].nombre.textContent = nombreDe(a);
   }
@@ -440,9 +443,53 @@ function calcula() {
   }
   if (tx.fin) R.push({ t: Math.max(E.sim.dur - 3, (R[R.length - 1].t || 0) + 1.5), txt: tx.fin, mal: hayChoque });
   E.rotulos = R; E.choque = E.sim.eventos.find(e => e.tipo === 'choque') || null;
+  E.golpe = analizaChoque(E.sim, E.choque, E.opGolpe);      // las cuentas del golpe (choque.js): para la ficha y para abollar
 }
+// El golpe en los vehículos: quien va a pie o en dos ruedas cae al suelo; los demás se abollan por donde les han dado (deforma.js).
+// Antes del instante del golpe (o al rebobinar) todo vuelve a estar entero.
+function ponGolpe(o, id, t) {
+  const G = E.golpe, r = G && (G.a.id === id ? G.a : G.b.id === id ? G.b : null), tras = !!r && t >= G.t, gr = o.v.grupo;
+  if (r && (r.persona || r.animal)) { const k = tras ? Math.min(1, (t - G.t) / 0.45) : 0; gr.rotation.order = 'YXZ'; gr.rotation.x = (r.ang > 0 ? 1 : -1) * 1.45 * k * k; if (k) gr.position.y += 0.1 * k; }
+  else if (gr.rotation.x) gr.rotation.x = 0;
+  const toca = !!r && r.hondo >= 0.03 && E.verGolpe !== false;
+  if (o.abo && (!toca || o.abo.simN !== E.simN)) { liberaAbolladura(o.abo.lista); o.abo = null; amb.sombras(4); }
+  if (!toca) return;
+  if (!o.abo && tras && o.cargado !== false) {
+    const lista = abolla(gr, new THREE.Vector3(r.px, 0.55, r.pz), new THREE.Vector3(r.dirx, 0, r.dirz), r.hondo, 0.75 + r.hondo * 1.5);
+    o.abo = { simN: E.simN, lista, puesto: false };
+  }
+  if (o.abo && o.abo.puesto !== tras) { ponAbolladura(o.abo.lista, tras); o.abo.puesto = tras; amb.sombras(4); }
+}
+const kmh0 = x => coma(x, 0), veces = g => (g >= 100 ? 'más de 100' : g >= 10 ? coma(Math.round(g), 0) : coma(g, 1));
+function montaGolpe() {
+  const G = E.golpe, b = $('#bGolpe'), F = $('#fichaGolpe'); b.hidden = !G; if (!G) { F.hidden = true; return; }
+  if (F.hidden) return;
+  const nom = id => { const a = E.sim.actores.find(x => x.d.id === id); return `<i class="punto" style="background:${hex(a.d.color)}"></i> <b>${nombreDe(a)}</b> · ${a.T.nombre.toLowerCase()}`; };
+  const LADO = { delante: 'por delante', detras: 'por detrás', izquierda: 'por su izquierda', derecha: 'por su derecha' }, cint = E.opGolpe.cinturon !== false;
+  const uno = (r, o) => {
+    if (r.persona || r.animal) return `<div class="quien">${nom(r.id)}<p>${r.animal ? 'Recibe el golpe' : 'Le da'} ${o.persona ? 'el otro' : 'un vehículo'} que va a <b>${kmh0(G.debil === r ? G.vAtropello : o.v)} km/h</b>. No lleva carrocería que le proteja: todo el golpe es para su cuerpo.</p></div>`;
+    const cuerpo = r.dv < 4 ? 'Dentro apenas se nota.' : cint
+      ? `Con el cinturón puesto, el cuerpo se frena a la vez que el coche: durante un instante pesa unas <b>${veces(r.gCon)} veces</b> más.`
+      : `Sin cinturón, el cuerpo sigue a ${kmh0(r.dv)} km/h hasta dar contra el volante, el salpicadero o el cristal: ahí pesa unas <b>${veces(r.gSin)} veces</b> más, y en un solo punto.`;
+    return `<div class="quien">${nom(r.id)}<p>Iba a <b>${kmh0(r.v)} km/h</b>${r.atras ? ' marcha atrás' : ''} y el golpe le llega ${LADO[r.lado]}. Cambia de velocidad de golpe en <b>${kmh0(r.dv)} km/h</b>${r.dv >= 8 ? `: para quien va dentro, como caer desde <b>${coma(r.caida, 1)} m</b> de altura` : ''}. ${cuerpo}</p></div>`;
+  };
+  const carga = G.carga && !G.a.persona ? `<p class="carga">Un bulto suelto de ${G.carga.kg} kg sigue hacia delante a ${kmh0(G.carga.v)} km/h: llega a quien tenga delante como si le cayera desde ${coma(G.carga.caida, 1)} m.</p>` : '';
+  F.innerHTML = `<div class="cab"><b>${G.nombre}</b><span>Se dan a ${kmh0(G.vRel)} km/h · ${kmh0(G.kJ)} kJ que se van en deformar</span><button id="gCierra" title="Cerrar">×</button></div>`
+    + uno(G.a, G.b) + uno(G.b, G.a)
+    + (G.debil ? '' : `<div class="fila ops"><button data-c="1" class="${cint ? 'on' : ''}">Con cinturón</button><button data-c="0" class="${cint ? '' : 'on'}">Sin cinturón</button><span>Bulto suelto:</span>${[0, 10, 25].map(k => `<button data-k="${k}" class="${(+E.opGolpe.carga || 0) === k ? 'on' : ''}">${k ? k + ' kg' : 'no'}</button>`).join('')}</div>`)
+    + carga
+    + `<div class="fila ops"><button id="gAbolla" class="${E.verGolpe !== false ? 'on' : ''}">Abolladura</button><button id="gIr">Ir al golpe</button></div>`
+    + G.notas.map(n => `<p class="dato">${n.txt} <small>${n.de}</small></p>`).join('')
+    + `<p class="aviso">${G.aviso}</p>`;
+  $('#gCierra').onclick = () => { F.hidden = true; };
+  F.querySelectorAll('[data-c]').forEach(x => x.onclick = () => { E.opGolpe.cinturon = x.dataset.c === '1'; E.golpe = analizaChoque(E.sim, E.choque, E.opGolpe); montaGolpe(); });
+  F.querySelectorAll('[data-k]').forEach(x => x.onclick = () => { E.opGolpe.carga = +x.dataset.k; E.golpe = analizaChoque(E.sim, E.choque, E.opGolpe); montaGolpe(); });
+  $('#gAbolla').onclick = () => { E.verGolpe = E.verGolpe === false; montaGolpe(); };
+  $('#gIr').onclick = () => { E.play = false; E.t = Math.min(E.sim.dur, G.t + 0.6); };
+}
+function abreGolpe(si) { const F = $('#fichaGolpe'); F.hidden = si == null ? !F.hidden : !si; if (!F.hidden) { F.style.top = Math.round($('#arriba').getBoundingClientRect().bottom + 8) + 'px'; $('#vEscenas').hidden = true; montaGolpe(); } }
 function quitaVeh(id) {
-  const o = veh[id]; scene.remove(o.v.grupo); if (o.v.remolque) scene.remove(o.v.remolque);
+  const o = veh[id]; if (o.abo) { liberaAbolladura(o.abo.lista); o.abo = null; } scene.remove(o.v.grupo); if (o.v.remolque) scene.remove(o.v.remolque);
   scene.remove(o.halo); if (o.haloRem) scene.remove(o.haloRem); o.nombre.remove(); delete veh[id];
 }
 
@@ -540,6 +587,7 @@ function pinta() {
   for (const a of sim.actores) {
     const e = estados[a.d.id], o = veh[a.d.id], es = a === aSel, p = D(a.d.id), gen = lucesDe(a.d.id);
     o.v.grupo.position.set(e.x, sim.g.altura ? sim.g.altura(e.x, e.y) : 0, -e.y); o.v.grupo.rotation.y = e.h;
+    ponGolpe(o, a.d.id, t);
     const dentro = cab && es;   // desde dentro se enseña la cabina; desde fuera, el modelo real
     if (o.v.ponInterior && o.dentro !== dentro) { o.dentro = dentro; o.v.ponInterior(dentro); amb.sombras(4); }
     if (o.v.ponRuedas) { const k = wrap(pos(a.ru, e.s + 1.5)[2] - pos(a.ru, e.s - 1.5)[2]) / 3; o.v.ponRuedas(e.s, Math.atan((a.T.rem ? 3.8 : a.T.L * 0.62) * k), e.v); }
@@ -717,10 +765,12 @@ function montaChips() {
   $('#para').innerHTML = '<button data-id="todos">Todos</button>' + E.sim.actores.map(a => fila(a, false)).join('');
   document.querySelectorAll('#para button').forEach(b => b.onclick = () => { E.para = b.dataset.id; marcaBotones(); });
 }
+$('#bGolpe').onclick = () => abreGolpe();
 function montaResultado() {
   const ch = !!E.choque, fr = E.sim.eventos.some(e => e.tipo === 'frenazo'), bl = E.sim.eventos.some(e => e.tipo === 'bloquea');
   const R = $('#resultado'); R.className = ch || bl ? 'mal' : 'ok';
   R.textContent = ch ? 'Acaba en golpe' : bl ? 'Cruce bloqueado' : fr ? 'Sin golpe, con frenazo' : 'Sin golpe';
+  montaGolpe();
   const M = $('#marcas'); M.innerHTML = ''; const dur = E.sim.dur;
   if (E.bucle === 'marc') { const [a, b] = E.tramo || tramoDe(E.t), d = document.createElement('b'); d.style.left = (a / dur * 100) + '%'; d.style.width = ((b - a) / dur * 100) + '%'; M.appendChild(d); }
   for (const r of E.rotulos) if (r.t > 0) { const i = document.createElement('i'); i.style.left = (r.t / dur * 100) + '%'; if (r.mal && E.choque && Math.abs(r.t - E.choque.t) < 0.01) i.className = 'choque'; M.appendChild(i); }
@@ -775,7 +825,7 @@ function montaEscenas() {
   let gA = grupoAbierto || grupoDe(E.esc); if (gA === '*fav' && !FAVS.length) gA = grupoDe(E.esc);
   const deG = g => (g === '*fav' ? FAVS.map(id => ESCENAS.find(e => e.id === id)) : ESCENAS.filter(e => grupoDe(e) === g));
   const nomG = e => { const g = GRUPOS.find(x => x.id === grupoDe(e)); return (g ? g.nombre : '') + ' ' + nDe(e); };
-  $('#vEscenas').innerHTML = `<div class="grupos">${gs.map(g => `<button class="grupo${g.id === gA ? ' on' : ''}" data-g="${g.id}">${icono(g.id)}<span>${g.nombre}</span><small>${deG(g.id).length} casos</small></button>`).join('')}</div>`
+  $('#vEscenas').innerHTML = `<div class="grupos">${gs.map(g => `<button class="grupo${g.id === gA ? ' on' : ''}" data-g="${g.id}">${icono(g.id)}<span>${g.nombre}</span><small>${deG(g.id).length}</small></button>`).join('')}</div>`
     + `<div class="lista">${deG(gA).map(e => `<div class="fila"><button class="esc${e === E.esc ? ' on' : ''}" data-id="${e.id}"><b>${nDe(e)}</b><span>${e.titulo}${gA === '*fav' ? `<small>${nomG(e)}</small>` : ''}</span></button><button class="fav${esFav(e.id) ? ' on' : ''}" data-f="${e.id}" title="${esFav(e.id) ? 'Quitar de favoritos' : 'Guardar en favoritos'}">${esFav(e.id) ? '★' : '☆'}</button></div>`).join('')}</div>`;
   document.querySelectorAll('#vEscenas .fav').forEach(b => b.onclick = () => { if (gA === '*fav') grupoAbierto = '*fav'; ponFav(b.dataset.f); });
   document.querySelectorAll('#vEscenas .grupo').forEach(b => b.onclick = () => { grupoAbierto = b.dataset.g; montaEscenas(); });
@@ -791,7 +841,7 @@ function montaUI() {
   montaChips(); montaDesfases(); montaResultado(); montaFotos(); marcaBotones(); ultRot = null; ultVe = '';
 }
 
-$('#bEscena').onclick = () => { const v = $('#vEscenas'); v.hidden = !v.hidden; if (!v.hidden) { v.style.top = Math.round($('#arriba').getBoundingClientRect().bottom + 8) + 'px'; montaEscenas(); } };
+$('#bEscena').onclick = () => { const v = $('#vEscenas'); v.hidden = !v.hidden; if (!v.hidden) { const y = Math.round($('#arriba').getBoundingClientRect().bottom + 8); v.style.top = y + 'px'; v.style.maxHeight = Math.max(200, innerHeight - y - 12) + 'px'; montaEscenas(); const on = v.querySelector('.grupo.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } };
 addEventListener('pointerdown', e => { const v = $('#vEscenas'); if (!v.hidden && !v.contains(e.target) && !$('#bEscena').contains(e.target)) v.hidden = true; });
 document.querySelectorAll('#modos button').forEach(b => b.onclick = () => ponModo(b.dataset.m, true));
 document.querySelectorAll('#lados button').forEach(b => b.onclick = () => ponLado(b.dataset.l));
@@ -969,6 +1019,6 @@ const manejo = {
 // Para pruebas desde la consola y para el mando del móvil.
 window.visor = { E, D, pinta, ponModo, ponLado, ponMirar, ponEspejo, elige, montaEscena, ponAmbiente, ponAjuste, ajustesCero, ponCalidad, pon, vale, alguno, ponNombre, nombreDe,
   paso, marca, marcaIr, marcasFuera, ponBucle, tramoDe, foto, quitaFoto, irFoto, ponRegla, quitaRegla, mide, avanza,
-  veh, cam, ctl, scene, renderer, amb, ordenVar, fluidez, THREE, manejo, ponFav, esFav, get favs() { return FAVS.slice(); }, ESCENAS, GRUPOS, TIPOS, VISION, grupoDe, nDe, cortoDe, CLAVES, get suelo() { return suelo; } };
+  veh, cam, ctl, scene, renderer, amb, ordenVar, fluidez, THREE, manejo, abreGolpe, get golpe() { return E.golpe; }, ponFav, esFav, get favs() { return FAVS.slice(); }, ESCENAS, GRUPOS, TIPOS, VISION, grupoDe, nDe, cortoDe, CLAVES, get suelo() { return suelo; } };
 import('./enlace_mando.js?v=9').then(m => { window.__enlaceMando = m.iniciaMando(window.visor); }).catch(e => console.warn('Mando del móvil: no se pudo cargar', e));
 if (PAR.has('promo')) import('./promo.js?v=' + Date.now()).then(m => m.iniciaPromo(window.visor)).catch(e => console.warn('Vídeo: no se pudo cargar', e));      // el recorrido del vídeo explicativo (solo en este ordenador)
