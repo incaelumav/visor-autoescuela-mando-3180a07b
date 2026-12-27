@@ -1,7 +1,7 @@
 // suelo_tramo.js — el suelo de los tramos de carretera (escenas con esc.via): calzada, arcenes, líneas, mediana, ramales,
 // cunetas, señales, hitos, barreras, terreno y árboles. Hermano de suelo.js (glorietas y cruces): devuelve lo mismo.
 //
-//   import { creaSueloTramo } from './suelo_tramo.js?v=06314a088c';
+//   import { creaSueloTramo } from './suelo_tramo.js?v=74f487eb39';
 //   const s = creaSueloTramo(geomTramo(esc.via), renderer, { calidad: 'alta' });     // g = geomTramo() de ./tramos.js
 //   escena.add(s.grupo);  await s.listo;  s.ponAmbiente('noche');  s.libera();
 //
@@ -19,12 +19,13 @@
 //
 // Las utilidades marcadas como «copia de suelo.js» son las mismas funciones de ese archivo, que no las exporta.
 import * as THREE from 'three';
-import { bandasTramo, marcasTramo } from './tramos.js?v=06314a088c';
-import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=06314a088c';
-import { U_TECHO, GLSL_TECHO, techoDe } from './techo.js?v=06314a088c';
-import { planCiudad, montaCiudad } from './ciudad.js?v=06314a088c';
-import { atlasPlantas, textura, comun, bosque, siembra, modeloArbol, geoMata, sombreaHojas, materialSombraCopas } from './plantas.js?v=06314a088c';
-import { visteNieve } from './nieve.js?v=06314a088c';
+import { bandasTramo, marcasTramo } from './tramos.js?v=74f487eb39';
+import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=74f487eb39';
+import { U_TECHO, GLSL_TECHO, techoDe } from './techo.js?v=74f487eb39';
+import { planCiudad, montaCiudad } from './ciudad.js?v=74f487eb39';
+import { atlasPlantas, textura, comun, bosque, siembra, modeloArbol, geoMata, sombreaHojas, materialSombraCopas } from './plantas.js?v=74f487eb39';
+import { visteNieve } from './nieve.js?v=74f487eb39';
+import { CAT, creaSenales, placasDe, esSenal } from './senales.js?v=74f487eb39';
 
 const TAU = Math.PI * 2;
 const LIENZO = 2048;        // lado del lienzo «plano» (userData.lienzo), el que usa el mando del móvil
@@ -670,6 +671,7 @@ export function creaSueloTramo(g, renderer, op = {}) {
       const c = [cx, cy, CEL * (doble ? 2 : 1), tipo === 'panel' ? 256 : CEL]; casillas.set(clave, c); return c;
     };
     const Af = new Acu(), Ad = new Acu(), o = new THREE.Object3D(), h = new THREE.Object3D(); o.add(h);
+    const SE = creaSenales(THREE, { clase: auto ? 'autovia' : urb ? 'calle' : g.clase === 'estrecha' ? 'estrecha' : 'convencional', px: alta ? 512 : 256, aniso: anis });      // las del catálogo oficial (senales.js)
     const uvDe = (c, espejo) => (u, v) => [(c[0] + (espejo ? 1 - u : u) * c[2]) / AT, 1 - (c[1] + (1 - v) * c[3]) / AT];
     // señal en el punto (x, y) del plano, mirando hacia «hacia»; placas: [{ c: casilla, y, an, al, espejo }], pies: [[x, alto]]
     const senal = (x, y, hacia, placas, pies, suelo = 0) => {
@@ -688,10 +690,14 @@ export function creaSueloTramo(g, renderer, op = {}) {
       const e = sn.ramal && g.extras.find(x => x.nombre === sn.ramal);
       for (let k = 0; k < 4 && puestas.some(p => p.s === s && !!p.e === !!e && Math.abs(p.u - u) < 9); k++) u -= s * 14;   // dos señales no van en el mismo poste: la segunda, un poco antes
       puestas.push({ u, s, e });
-      const doble = sn.tipo === 'salida' || sn.tipo === 'cartel', d = doble ? 2.3 : urb ? -g.acera + 0.7 : 1.5;
+      const oficial = esSenal(sn.tipo), ancha = oficial ? CAT[sn.tipo][0] / 2000 : 0, doble = sn.tipo === 'salida' || sn.tipo === 'cartel', d = doble ? 2.3 : urb ? -g.acera + 0.7 : Math.max(1.5, ancha + 0.7);
       const dentro = sn.tipo === 'R-301' || sn.tipo === 'P-16a' || sn.tipo === 'P-16b';      // señales que llevan su cifra dentro
       const der = e ? g.derExtra(e, u) + e.w / 2 + 1 + 1.4 : fuera(u, s) + d, p = g.xy(u, -s * der), hacia = [-s * Math.cos(p[2]), -s * Math.sin(p[2])];
       const suelo = urb ? hAcera : altoFranja(u, s, Math.max(0, der - fuera(u, s))) - 0.02;
+      if (oficial) {      // con su dibujo, su tamaño y su panel; izq: en el lado izquierdo (en la mediana, en autovía)
+        let x = p[0], y = p[1], h0 = suelo; if (sn.izq) { const q = g.xy(u, -s * (auto ? (lat0 - g.arcenIzq) * 0.5 : -(fuera(u, -s) + d))); x = q[0]; y = q[1]; h0 = auto ? -0.05 : urb ? hAcera : altoFranja(u, -s, d) - 0.02; }
+        SE.pon({ x, z: -y, y: h0, hacia, placas: placasDe(sn), bajo: sn.bajo }); continue;
+      }
       if (doble) senal(p[0], p[1], hacia, [{ c: casilla(sn.tipo, sn.texto, true), y: 2.7, an: 2.6, al: 1.3 }], [[-0.95, 3.3], [0.95, 3.3]], suelo);
       else {
         const placas = [{ c: casilla(sn.tipo, dentro ? sn.texto : '', false, sn.obra), y: yC, an: lado, al: lado }];
@@ -710,8 +716,11 @@ export function creaSueloTramo(g, renderer, op = {}) {
         senal(p[0], p[1], [-s * Math.cos(p[2]), -s * Math.sin(p[2])], [{ c, y: 1.0, an: 1.6, al: 0.4, espejo: tuerceIzq }], [[-0.55, 1.15], [0.55, 1.15]], altoFranja(u, sF, d) - 0.02);
       }
     }
-    M.placa.map = texLienzo(lz); M.dorso.map = texLienzo(lienzoDorso(lz));
-    malla(Af.geo(), M.placa, 'senales', true, false); malla(Ad.geo(), M.dorso, 'senales-dorso', false, false);
+    SE.cierra(grupo);
+    if (Af.n) {
+      M.placa.map = texLienzo(lz); M.dorso.map = texLienzo(lienzoDorso(lz));
+      malla(Af.geo(), M.placa, 'senales', true, false); malla(Ad.geo(), M.dorso, 'senales-dorso', false, false);
+    }
   }
   {
     // 5c. hitos de arista cada 50 m (fuera de poblado): blancos con franja negra; captafaros ámbar de cara a su sentido y blanco por detrás

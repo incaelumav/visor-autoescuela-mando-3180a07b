@@ -20,7 +20,7 @@
 //    tengan verde o preferencia (art. 69); ellos pueden pasar en rojo o sin prioridad, pero muy despacio y solo cuando
 //    los demás se han parado o les dejan (art. 67.2). Sin señales (urgencia: false) son un vehículo más. Quien va a pie
 //    no baja a la calzada mientras se acerca uno (art. 122.5).
-import { DT, TIPOS, velCalle, avisaConTiempo, pos, rects, preparaRemolque, remolque, esquinas, solapan } from './sim.js?v=06314a088c';
+import { DT, TIPOS, velCalle, avisaConTiempo, pos, rects, preparaRemolque, remolque, esquinas, solapan } from './sim.js?v=74f487eb39';
 
 const hyp = Math.hypot;
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
@@ -208,6 +208,7 @@ export function creaRutaCruce(g, d, adelantada) {
 //      pasos: [{ m: metros de este tramo, giro: grados que gira el vehículo en él (positivo, a la izquierda; 0 = recto),
 //               atras: true (marcha atrás), ab: (tramo recto) acaba a esos metros del eje del brazo, con el signo de «b»,
 //               v: km/h (20; marcha atrás, 8), int: 'izq' | 'der' (intermitente), hasta: segundo antes del cual no lo empieza,
+//               frena: m/s² con los que baja a la velocidad de este tramo (1,5; 5 es un frenazo),
 //               pausa: segundos parado antes de empezarlo, mira: true (no lo empieza mientras venga alguien a quien estorbaría,
 //               ni en este tramo ni en los siguientes hasta el que lleve finMira), suceso: nombre del suceso al empezarlo }],
 //      quedaParado: true (al acabar el último tramo se queda ahí; si no, sigue recto y se aleja) }
@@ -713,12 +714,13 @@ export function simulaCruce(esc, variante, desf = {}) {
         para(sb); limite = sb;
         if (espera) { a.espera = true; a.ret = 'cede'; a.tB = null; }
         else if (a.s >= sb - 1e-4) { a.tB ??= t; if (t - a.tB >= (P[i].pausa ?? 0.8)) empieza(i); }
-      } else { vd = Math.min(vd, Math.sqrt(vDe(i) ** 2 + 3 * Math.max(0, sb - a.s))); if (a.s >= sb) empieza(i); }
+      } else { vd = Math.min(vd, Math.sqrt(vDe(i) ** 2 + 2 * (P[i].frena ?? 1.5) * Math.max(0, sb - a.s))); if (a.s >= sb) empieza(i); }
     } else if (r.def.quedaParado) { para(r.sP[nP]); limite = r.sP[nP]; }
     a.atras = a.s < r.sP[nP] && !!P[a.ip].atras;
     const vLibre = vd;
     if (d.atento !== false) vd = delante(a, vd);
-    a.a = Math.max(vd < vLibre ? -6.5 : -2.5, Math.min(a.atras ? 1.2 : ACEL, (vd - a.v) / 0.7));
+    const fr = Math.max(P[a.ip].frena ?? 0, i < nP ? P[i].frena ?? 0 : 0);
+    a.a = Math.max(vd < vLibre ? -6.5 : -Math.max(2.5, fr), Math.min(a.atras ? 1.2 : ACEL, (vd - a.v) / (fr ? 0.3 : 0.7)));
     if (dStop < 1e8) {
       if (dStop < 0.15) a.a = -Math.min(3, a.v / DT);
       else { const nec = a.v * a.v / (2 * dStop); if (nec > 1.6) a.a = Math.max(-6.5, Math.min(a.a, -nec)); }

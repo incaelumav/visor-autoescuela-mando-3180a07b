@@ -39,11 +39,11 @@
 // con las geometrías compartidas entre todos los vehículos del mismo tipo.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { TIPOS, VISION } from './sim.js?v=06314a088c';
-import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=06314a088c';
-import { conNiveles, pideSimple, numeros, suelta } from './niveles.js?v=06314a088c';
-import { TIPOS_REMOLQUES } from './tipos_remolques.js?v=06314a088c';
-import { creaConRemolque, esConRemolque, ponNocheRemolques } from './vehiculos_remolques.js?v=06314a088c';
+import { TIPOS, VISION } from './sim.js?v=74f487eb39';
+import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=74f487eb39';
+import { conNiveles, pideSimple, numeros, suelta } from './niveles.js?v=74f487eb39';
+import { TIPOS_REMOLQUES } from './tipos_remolques.js?v=74f487eb39';
+import { creaConRemolque, esConRemolque, ponNocheRemolques } from './vehiculos_remolques.js?v=74f487eb39';
 
 const RAD = Math.PI / 180, DL = THREE.DoubleSide;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);

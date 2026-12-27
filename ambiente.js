@@ -16,9 +16,9 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { creaLluvia } from './lluvia.js?v=06314a088c';
-import { ponTecho } from './techo.js?v=06314a088c';
-import { visteNieve, ponNieve, creaNevada } from './nieve.js?v=06314a088c';
+import { creaLluvia } from './lluvia.js?v=74f487eb39';
+import { ponTecho } from './techo.js?v=74f487eb39';
+import { visteNieve, ponNieve, creaNevada } from './nieve.js?v=74f487eb39';
 
 const RAD = Math.PI / 180;
 // az: de dónde viene el sol en el plano de three (grados; 0 = +X, 90 = +Z). El cielo se gira para que su sol caiga ahí.

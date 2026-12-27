@@ -16,9 +16,9 @@
 // vehículo no se hunde nada. Las zonas de visión no salen de aquí (sim.js): por eso las fachadas van a 7 m del bordillo y las esquinas en
 // chaflán, y desde la línea de detención no tapan nada que las zonas den por visto.
 import * as THREE from 'three';
-import { ESCENAS } from './escenas.js?v=06314a088c';
-import { geomDe } from './sim.js?v=06314a088c';
-import { atlasPlantas, textura, comun, bosque, siembra, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=06314a088c';
+import { ESCENAS } from './escenas.js?v=74f487eb39';
+import { geomDe } from './sim.js?v=74f487eb39';
+import { atlasPlantas, textura, comun, bosque, siembra, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=74f487eb39';
 
 const TAU = Math.PI * 2;
 const ARCEN = 0.5, BORD = 0.25;                    // las de suelo.js
@@ -130,6 +130,7 @@ export function planCiudad(g, esc) {
     else if (m.tipo === 'vado') libres.push([q, sg, m.a - 3, m.a + 3]);
     else if (m.tipo === 'bus') libres.push([q, sg, m.a0 - 1, m.a1 + 1]);
   }
+  for (const sn of (esc && esc.senales) || []) { const q = sn.q ?? 3, d = sn.d ?? 2, a = (X ? g.aLin[q] : g.Rout) + d; if (hay(q)) libres.push([((q % 4) + 4) % 4, !!sn.sale !== !!sn.izq ? -1 : 1, a - (sn.sale ? 24 : 2), a + (sn.sale ? 2 : 24)]); }      // que ningún árbol tape las señales de la escena (senales.js)
   for (const e of l) for (const v of e.variantes) for (const a of v.actores) {
     const r = a.ruta || {}; if (r.cruza != null && r.a != null) for (const sg of [1, -1]) libres.push([r.cruza, sg, r.a - 4, r.a + 4]);
     if (r.libre && Math.abs(r.libre.b || 0) > media(r.libre.brazo ?? 3, 1)) for (const sg of [1, -1]) libres.push([3, sg, 24, 36]);

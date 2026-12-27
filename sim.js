@@ -1,10 +1,11 @@
 // sim.js — motor de escenas de la línea autoescuela. Sin three.js: sirve igual en el navegador y en Node.
 // Plano: x al este, y al norte, en metros. Ángulos en radianes, positivos en sentido contrario a las agujas del reloj.
 // Las escenas de glorieta (esc.glorieta) se resuelven aquí; las de cruce (esc.cruce), en cruces.js. geomDe() y simula() valen para las dos.
-import { geomCruce, simulaCruce, creaRutaTraza, ordenesDe, velOrden, paraOrden } from './cruces.js?v=06314a088c';
-import { geomTramo, simulaTramo } from './tramos.js?v=06314a088c';
-import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=06314a088c';
-import { TIPOS_REMOLQUES, creaVisionRemolques } from './tipos_remolques.js?v=06314a088c';
+import { geomCruce, simulaCruce, creaRutaTraza, ordenesDe, velOrden, paraOrden } from './cruces.js?v=74f487eb39';
+import { geomTramo, simulaTramo } from './tramos.js?v=74f487eb39';
+import { apuntaPilar } from './pilar.js?v=74f487eb39';
+import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=74f487eb39';
+import { TIPOS_REMOLQUES, creaVisionRemolques } from './tipos_remolques.js?v=74f487eb39';
 export const DT = 0.05;
 // Segundos que el intermitente va encendido antes de empezar a moverse. El art. 109.1 del Reglamento General de Circulación pide «antelación suficiente»,
 // sin dar una cifra: tres segundos es criterio nuestro (PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA).
@@ -231,6 +232,12 @@ export function velCalle(esc, g, ru) {
 
 // ---------- Simulación ----------
 export function simula(esc, variante, desf = {}) {
+  const s = simulaSin(esc, variante, desf);
+  for (const a of s.actores) for (const v of a.d.avisos || []) s.eventos.push({ t: v.t + (desf[a.d.id] || 0), tipo: v.suceso, id: a.d.id });      // avisos: [{ t, suceso }]: algo que se ve y el motor no cuenta (sale un balón, sube una puerta), para que tenga su texto
+  if (s.actores.some(a => a.d.avisos)) s.eventos.sort((x, y) => x.t - y.t);
+  return esc.pilar ? apuntaPilar(s, esc.pilar) : s;
+}      // esc.pilar: [quién mira, a quién le tapa el pilar] (pilar.js)
+function simulaSin(esc, variante, desf) {
   if (esc.via) return simulaTramo(esc, variante, desf);
   if (esc.cruce) return simulaCruce(esc, variante, desf);
   const g = geom(esc.glorieta), b = 2.0, nT = Math.round((esc.dur || 60) / DT) + 1;
@@ -354,7 +361,7 @@ export function simula(esc, variante, desf = {}) {
       a.cediendo = cediendo;
       // paradas marcadas en la escena
       let marcada = false;
-      for (const pe of (d.paraEn || [])) { const sp = pe.ang != null ? r.sDeTau(pe.ang * RAD) : pe.s; if (t < pe.hasta && a.s <= sp + 0.3) { para(sp); marcada = true; } }
+      for (const pe of (d.paraEn || [])) { const sp = pe.ang != null ? r.sDeTau(pe.ang * RAD) : pe.s; if (t < pe.hasta && !(t < pe.desde) && a.s <= sp + 0.3) { para(sp); marcada = true; } }
       if (paraOrden(a, t, para)) marcada = true;
       a.atras = !!r.enAtras && r.enAtras(a.s + 0.05) && !(a.orden.para.find(o => !o.hecha && Math.abs(o.s - a.s) < 0.3));
       // cambios de carril cediendo
@@ -444,18 +451,26 @@ function farosDe(sim, d, t) {
   return FAROS[q];
 }
 
-// Estado de un actor en el instante t (interpolado). luces y v16: ver farosDe.
+// Movimiento de cabeza del conductor: cabeza: [{ t, x, y, dur }] = desde el segundo t lleva los ojos x metros hacia delante y y hacia la izquierda de su sitio
+// (dur: lo que tarda, 0,5 s). Sirve para mirar por el otro lado del pilar. → [x, y] o null si no lo pide la escena.
+function cabezaDe(L, t) {
+  if (!L) return null; let x = 0, y = 0;
+  for (const q of L) { if (t < q.t) break; const f = sstep((t - q.t) / (q.dur ?? 0.5)); x += ((q.x || 0) - x) * f; y += ((q.y || 0) - y) * f; }
+  return Math.abs(x) + Math.abs(y) < 1e-4 ? null : [x, y];
+}
+
+// Estado de un actor en el instante t (interpolado). luces y v16: ver farosDe. cab: ver cabezaDe.
 export function estado(sim, a, t) {
   const k = Math.max(0, Math.min(sim.nT - 2, Math.floor(t / DT))), f = Math.max(0, Math.min(1, t / DT - k));
   const s = a.S[k] + (a.S[k + 1] - a.S[k]) * f, v = a.V[k] + (a.V[k + 1] - a.V[k]) * f, ac = a.AC[k];
   const p = pos(a.ru, s), chocado = a.choque >= 0 && t >= a.choque;
   let inter = null;
   for (const q of a.ru.ints) if (s >= q.a && s <= q.b) inter = q.lado;
-  if (chocado) inter = 'emerg';
+  if (chocado || a.d.emerg) inter = 'emerg';      // emerg: true = lleva puestas las luces de emergencia
   // aparcado, averiado o sin nadie dentro (sinConductor): nadie pisa el freno, así que no lleva encendida su luz
   const solo = !!(a.fijo || a.inmovil || a.d.sinConductor || (a.d.parado && /^(aparca|arcen)$/.test(a.d.carril)) || (a.d.motorApagado && yaPaso(sim, a.d.motorApagado, t)));
   return { x: p[0], y: p[1], h: p[2], s, v, a: ac, freno: !chocado && !solo && (ac < -0.6 || Math.abs(v) < 0.2), atras: v < -0.05, inter, chocado,
-    luces: farosDe(sim, a.d, t), v16: !!a.d.v16 && (a.d.v16 === true || yaPaso(sim, a.d.v16, t)),
+    luces: farosDe(sim, a.d, t), cab: cabezaDe(a.d.cabeza, t), v16: !!a.d.v16 && (a.d.v16 === true || yaPaso(sim, a.d.v16, t)),
     rem: a.T.rem ? remolque(a.ru, a.T.rem, s, p) : null };
 }
 
@@ -477,9 +492,20 @@ export const VISION = {
     cerca: [[6.0, 7.8, -1.5, 1.5], [3.0, 6.0, -3.6, -1.28]] },
 };
 Object.assign(VISION, VISION_EXTRA); Object.assign(VISION, creaVisionRemolques(VISION));      // peatón, ciclista, moto, patinete, jinete, tractor, ambulancia, policía, oveja y ciervo (tipos_extra.js)
-// Clasifica un punto (coordenadas del vehículo) → { z: 'directo' | 'espejo' | 'ciego', via, desde }
-export function clasifica(tipo, px, py) {
-  const V = VISION[tipo];
+// Con la cabeza movida (cab: [x, y], ver cabezaDe) el pilar sigue en su sitio: se ve en otra dirección y con otro ancho. Pasa a la altura del ojo pegado al costado.
+const ulP = { tipo: '', x: 0, y: 0, P: null };
+function pilaresCon(tipo, V, cab) {
+  if (tipo === ulP.tipo && cab[0] === ulP.x && cab[1] === ulP.y) return ulP.P;      // se pregunta por miles de puntos seguidos con la misma postura
+  const lado = TIPOS[tipo].W / 2 * (TIPOS[tipo].alto ? 0.96 : 0.893); ulP.tipo = tipo; ulP.x = cab[0]; ulP.y = cab[1];
+  return ulP.P = V.pilares.map(p => {
+    const yl = Math.sign(p.c) * lado - V.ojo[1], xl = yl / Math.tan(p.c * RAD), d = hyp(xl, yl), x = xl - cab[0], y = yl - cab[1];
+    return { c: Math.atan2(y, x) / RAD, w: 2 * Math.atan(d * Math.tan(p.w * RAD / 2) / hyp(x, y)) / RAD };
+  });
+}
+// Clasifica un punto (coordenadas del vehículo) → { z: 'directo' | 'espejo' | 'ciego', via, desde }. cab: cabeza movida del conductor.
+export function clasifica(tipo, px, py, cab) {
+  let V = VISION[tipo];
+  if (cab) V = { ...V, ojo: [V.ojo[0] + cab[0], V.ojo[1] + cab[1]], pilares: pilaresCon(tipo, V, cab) };
   for (const c of V.cerca) if (px >= c[0] && px <= c[1] && py >= c[2] && py <= c[3]) return { z: 'ciego', via: 'cerca', desde: V.ojo };
   const be = Math.atan2(py - V.ojo[1], px - V.ojo[0]) / RAD;
   if (Math.abs(be) <= V.perif) {
@@ -496,7 +522,7 @@ export function clasifica(tipo, px, py) {
 // ¿Qué ve el conductor de "obs" de un punto del mundo? tapan: rectángulos de vehículos altos (y su propio remolque).
 export function queVe(tipo, eo, x, y, tapan) {
   const c = Math.cos(eo.h), s = Math.sin(eo.h), dx = x - eo.x, dy = y - eo.y;
-  const r = clasifica(tipo, dx * c + dy * s, -dx * s + dy * c);
+  const r = clasifica(tipo, dx * c + dy * s, -dx * s + dy * c, eo.cab);
   if (r.z !== 'ciego') {
     const ox = eo.x + r.desde[0] * c - r.desde[1] * s, oy = eo.y + r.desde[0] * s + r.desde[1] * c;
     for (const R of tapan) if (segRect(ox, oy, x, y, R)) return { z: 'tapado', via: R.de };

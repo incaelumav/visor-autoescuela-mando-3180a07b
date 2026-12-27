@@ -4,6 +4,7 @@
 // Las señales están dibujadas de nuevo a partir de las láminas acotadas del catálogo oficial de señales (Real Decreto 465/2025, de 10 de junio,
 // BOE-A-2025-12199): P-7 (lámina de la pág. 79248 del BOE), P-8 (79249), P-9a a P-9c (79250 y siguientes), P-10a a P-10c, P-11 (79256), S-5 (79416),
 // S-970 y S-980 (79224), S-13 (79426), S-28 (79453), S-47 (79473), y panel S-880 con la palabra «EXCEPTO» (apartado 2.3 de las instrucciones del catálogo).
+import { CAT, prepara, dibuja } from './senales.js?v=74f487eb39';
 export const ROJO = '#d5121b', AZUL = '#0a4fc4', VERDE = '#0b9a3c', NEGRO = '#0b0b0c';
 
 export function taller(THREE, grupo) {
@@ -65,6 +66,7 @@ export function taller(THREE, grupo) {
     let y = techo;
     for (const p of T) {
       const cl = p.tipo + '|' + (p.texto || ''), t = lienzo(Math.round(512 * Math.min(1, p.w / p.h)), Math.round(512 * Math.min(1, p.h / p.w)), (c, w, h) => { c.scale(w / p.w, h / p.h); DIBUJOS[p.tipo](c, p.w, p.h, p.texto); });
+      if (t && CAT[p.tipo] && !mats[cl]) prepara([p.tipo]).then(() => { const x = t.image.getContext('2d'), { width: w, height: h } = t.image; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, w, h); if (dibuja(x, p.tipo, 0, 0, w, h, { texto: p.texto })) t.needsUpdate = true; else DIBUJOS[p.tipo](x, w, h, p.texto); }).catch(() => {});      // el dibujo oficial, en cuanto llega (senales.js)
       const m = mats[cl] ||= std(0xffffff, { map: t, alphaTest: 0.5, roughness: 0.45, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: p.luz ? 0.55 : 0.04 }), g = new THREE.PlaneGeometry(p.w, p.h); geos.push(g);
       const a = new THREE.Mesh(g, m); a.position.set(0, y - p.h / 2, 0.045); a.castShadow = false; a.receiveShadow = true; a.name = 'placa:' + p.tipo; G.add(a);
       const d = mats[cl + '|dorso'] ||= std(0x8b9196, { map: null, alphaMap: null, roughness: 0.5, metalness: 0.6 }); { const q = new THREE.Mesh(p.forma ? forma(p) : g, d); if (!p.forma) q.scale.set(0.985, 0.985, 1); q.position.set(0, y - p.h / 2, 0.035); q.rotation.y = Math.PI; q.castShadow = true; q.name = 'placa-dorso'; G.add(q); }

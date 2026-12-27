@@ -11,10 +11,11 @@
 //   'bus'       parada de autobús: zigzag, letras BUS (M-6.2), poste con su placa (S-19) y marquesina
 //   'garaje'    garaje abierto en a, con la boca a «fondo» metros del bordillo (3,4); abre: [t0, t1] = segundos en que sube su puerta (sin él, ya está abierta)
 // Además, sin pedirlo en esc.marcas: los brazos sin asfaltar (cruce.tierra) se cubren de tierra con sus dos rodadas, y quien va a pie con
-// llevaBici: true en su actor lleva una bici de la mano, a su izquierda.
+// llevaBici: true en su actor lleva una bici de la mano, a su izquierda. A quien lleve balon: { t, … } se le escapa un balón a la calzada (balon.js).
 // Los colores y las formas de las marcas constan en Autoescuela\SENALES_catalogo_vigente.md; las MEDIDAS (anchos de línea, largo de los
 // trazos, tamaño de letras) y el dibujo de las placas NO constan ahí: son aproximados y hay que cotejarlos con el catálogo del BOE.
-import { estadoTras as estado } from './tras_golpe.js?v=06314a088c';      // el mismo que usa app.js: sabe también lo que pasa después de un golpe
+import { creaBalones } from './balon.js?v=74f487eb39';
+import { estadoTras as estado } from './tras_golpe.js?v=74f487eb39';      // el mismo que usa app.js: sabe también lo que pasa después de un golpe
 
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]], BORDE = 0.5, Y = 0.03, ACERA = 0.15;
 
@@ -166,7 +167,10 @@ export function creaExtras(sim, esc, THREE) {
     for (const o of local(cj => cj('oscuro', DEL - LARGO + 0.03, DEL - 0.03, 0.31, cint - 0.02, s > 0 ? W2 - 0.03 : -W2 - 0.012, s > 0 ? W2 + 0.012 : -W2 + 0.03))) hueco.add(o);
     coche.add(hoja, hueco); coche.visible = false; grupo.add(coche); puertas.push({ a, s, coche, hoja });
   }
+  // en la acera, 15 cm más alto
+  const balones = creaBalones(sim, THREE, estado, (x, y) => (g.altura ? g.altura(x, y) || 0 : 0) + (g.tipo === 'cruce' && g.hw && Math.abs(x) > g.hw[3] + BORDE && Math.abs(y) > g.hw[0] + BORDE ? ACERA : 0)); if (balones) grupo.add(balones.grupo);
   const ponTiempo = t => {
+    if (balones) balones.ponTiempo(t);
     for (const q of bicis) {
       const e = estado(sim, q.a, t), c = Math.cos(e.h), s = Math.sin(e.h), x = e.x + c * 0.2 - s * 0.46, y = e.y + s * 0.2 + c * 0.46;
       q.G.position.set(x, g.altura ? g.altura(x, y) || 0 : 0, -y); q.G.rotation.y = e.h; for (const w of q.ruedas) w.rotation.z = -e.s / q.R;
@@ -182,5 +186,5 @@ export function creaExtras(sim, esc, THREE) {
     }
   };
   ponTiempo(0);
-  return { grupo, ponTiempo, libera() { if (grupo.parent) grupo.parent.remove(grupo); geos.forEach(x => x.dispose()); texs.forEach(x => x.dispose()); Object.values(mats).forEach(x => x.dispose()); } };
+  return { grupo, ponTiempo, libera() { if (balones) balones.libera(); if (grupo.parent) grupo.parent.remove(grupo); geos.forEach(x => x.dispose()); texs.forEach(x => x.dispose()); Object.values(mats).forEach(x => x.dispose()); } };
 }

@@ -20,12 +20,13 @@
 //  · Los árboles cercanos son mallas con hojas en tarjetas; los lejanos, carteles con la foto de esos mismos árboles
 //    sacada al arrancar (render a textura).
 import * as THREE from 'three';
-import { creaRuta } from './sim.js?v=06314a088c';
-import { calculaCruce, pintaCruce, pintaDesgasteCruce, ACERA } from './suelo_cruce.js?v=06314a088c';
-import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=06314a088c';
-import { planCiudad, montaCiudad } from './ciudad.js?v=06314a088c';
-import { atlasPlantas, textura, comun, bosque, modeloArbol, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=06314a088c';
-import { visteNieve } from './nieve.js?v=06314a088c';
+import { creaRuta } from './sim.js?v=74f487eb39';
+import { calculaCruce, pintaCruce, pintaDesgasteCruce, ACERA } from './suelo_cruce.js?v=74f487eb39';
+import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=74f487eb39';
+import { planCiudad, montaCiudad } from './ciudad.js?v=74f487eb39';
+import { atlasPlantas, textura, comun, bosque, modeloArbol, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=74f487eb39';
+import { visteNieve } from './nieve.js?v=74f487eb39';
+import { creaSenales, placasDe, esSenal } from './senales.js?v=74f487eb39';
 
 const TAU = Math.PI * 2, RAD = Math.PI / 180;
 const LIENZO = 2048;        // lado del lienzo «plano» de depuración (userData.lienzo)
@@ -812,28 +813,38 @@ export function creaSuelo(g, renderer, op = {}) {
         h.position.set(0, pl.y, -0.008); h.rotation.set(0, Math.PI, 0); o.updateMatrixWorld(true); Ad.suma(new THREE.PlaneGeometry(an, al), h.matrixWorld, uvCelda(pl.t));
       }
     };
+    const SE = creaSenales(THREE, { clase: CI ? 'calle' : 'convencional', px: alta ? 512 : 256, aniso: anis }), oficial = (p, hacia, placas, y) => SE.pon({ x: p[0], z: -p[1], y, hacia, placas });      // las del catálogo oficial (senales.js)
     // cruce: ceda el paso (R-1) o stop (R-2) en la acera, a la derecha de quien llega, a la altura de la línea
     if (X) for (let q = 0; q < 4; q++) {
       if (!B.hay(q) || !g.senal[q]) continue;
       const p = B.poste(q, g.sem ? 1.7 : 0.3);
-      senal(p[0], p[1], gira([1, 0], q), [{ t: g.senal[q] === 'stop' ? 'R2' : 'R1', y: 2.72 }], [[0, 3.1]], BORD_AL);
+      oficial(p, gira([1, 0], q), [{ tipo: g.senal[q] === 'stop' ? 'R-2' : 'R-1' }], BORD_AL);
     }
     for (let q = 0; q < 4 && !X; q++) {
       const u = gira([1, 0], q);
       // ceda el paso (R-1) y, debajo, sentido giratorio obligatorio (R-402): a la derecha de la entrada, junto al anillo
       const an = -Math.PI / 2 + 0.65 * (-Math.PI / 2 + B.E.th), rr = Math.max(0.6, B.E.Rf - ARCEN - 0.9);
       const p1 = gira([B.E.ac + rr * Math.cos(an), B.bE + B.E.Rf + rr * Math.sin(an)], q);
-      senal(p1[0], p1[1], u, [{ t: 'R402', y: 1.95 }, { t: 'R1', y: 2.84 }], [[0, 3.22]]);
+      oficial(p1, u, [{ tipo: 'R-1' }, { tipo: 'R-402' }], 0);
       // peligro, glorieta (P-4): unos 50 m antes de la línea de ceda el paso
       const p2 = gira([Rout + 50, B.bE + ARCEN + 1.2], q);
-      senal(p2[0], p2[1], u, [{ t: 'P4', y: 2.2 }], [[0, 2.62]]);
+      oficial(p2, u, [{ tipo: 'P-4' }], 0);
       // panel direccional en la isleta central, enfrente de los carriles de entrada
       const bp = med + nEnt * w / 2, rp = R0 - 1.7, ap = Math.sqrt(Math.max(1, rp * rp - bp * bp)), p3 = gira([ap, bp], q);
       senal(p3[0], p3[1], u, [{ t: 'panel', y: 0.95 }], [[-0.55, 1.1], [0.55, 1.1]], domo(rp));
     }
-    const atlas = atlasSenales();
-    M.placa.map = texLienzo(atlas); M.dorso.map = texLienzo(lienzoDorso(atlas));
-    malla(Af.geo(), M.placa, 'senales', true, false); malla(Ad.geo(), M.dorso, 'senales-dorso', false, false);
+    // las que pide la escena: senales: [{ tipo, q: brazo, d: metros antes de la línea, sale, izq, texto, panel }] (ver senales.js)
+    for (const sn of (op.esc && op.esc.senales) || []) {
+      const q = sn.q ?? 3; if (!esSenal(sn.tipo) || (X && !B.hay(q))) continue;
+      const lado = !!sn.sale !== !!sn.izq ? -1 : 1, d = sn.d ?? 2, a = X ? g.aLin[q] + d : Rout + d, b = X ? B.bBorde(q, a, -ARCEN) + (sn.fuera ?? 0.75) : (lado > 0 ? B.bE : B.bS) + ARCEN + (sn.fuera ?? 1.2);
+      oficial(gira([a, lado * b], q), gira([sn.sale ? -1 : 1, 0], q), placasDe(sn), X ? BORD_AL : 0);
+    }
+    SE.cierra(grupo);
+    if (Af.n) {
+      const atlas = atlasSenales();
+      M.placa.map = texLienzo(atlas); M.dorso.map = texLienzo(lienzoDorso(atlas));
+      malla(Af.geo(), M.placa, 'senales', true, false); malla(Ad.geo(), M.dorso, 'senales-dorso', false, false);
+    }
   }
 
   // --- 4b. semáforos del cruce: báculo y caja en una malla; cada luz es una malla suelta con su material (ponTiempo las enciende) ---
