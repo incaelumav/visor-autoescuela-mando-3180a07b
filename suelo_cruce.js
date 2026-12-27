@@ -4,10 +4,12 @@
 // a lo largo del eje; b = hacia la izquierda de quien sale (los carriles que llegan están en b > 0).
 // Marcas (catálogo vigente, anexo I del RGC): línea de detención M-4.1, línea de ceda el paso M-4.2, paso de peatones M-4.3,
 // STOP pintado M-6.4, triángulo de ceda M-6.5 y flechas M-5.2. Las medidas son orientativas, no de proyecto.
+// Un brazo de g.tierra (camino sin asfaltar) no lleva marcas y, en el plano, va de color de tierra. Con g.flechas === false
+// no se pintan las flechas de carril (calles en las que el carril de la derecha se usa para aparcar).
 const TAU = Math.PI * 2;
 const ARCEN = 0.5, SEMI = 0.1, PERIODO = 30, TRAZO = [2, 5.5];   // las mismas medidas que en suelo.js
 export const ACERA = 2.4;                                          // ancho de la acera junto al cruce
-const COL = { hierba: [84, 120, 56], asfalto: [60, 62, 66], marca: 'rgba(236,236,230,0.94)', bordillo: '#a5a59d', acera: '#b7b3a8' };
+const COL = { hierba: [84, 120, 56], asfalto: [60, 62, 66], tierra: [150, 122, 86], marca: 'rgba(236,236,230,0.94)', bordillo: '#a5a59d', acera: '#b7b3a8' };
 
 const gira = (p, q) => { q = ((q % 4) + 4) % 4; return q === 0 ? [p[0], p[1]] : q === 1 ? [-p[1], p[0]] : q === 2 ? [-p[0], -p[1]] : [p[1], -p[0]]; };
 function arcoPts(cx, cy, r, a0, a1, paso = 0.2) {
@@ -97,8 +99,14 @@ export function pintaCruce(ctx, g, B, lado, ppm, ox, oy, plano) {
   ctx.strokeStyle = ctx.fillStyle = marca;
   // bordes de la calzada: continuos, también por la esquina
   for (let q = 0; q < 4; q++) linea(B.cadena(q, SEMI), 0.15);
+  // brazos sin asfaltar (g.tierra): en el plano, de color de tierra; en la máscara, sin ninguna marca. Empiezan donde acaba la calle asfaltada.
+  for (let q = 0; q < 4; q++) if (g.tierra && g.tierra[q]) {
+    const a0 = g.caja[q] + ARCEN, b = hw[q] + ARCEN + (plano ? 0 : 0.2);
+    relleno([[a0, -b], [B.aFin, -b], [B.aFin, b], [a0, b]].map(p => gira(p, q)), plano ? `rgb(${COL.tierra})` : '#000');
+  }
+  ctx.strokeStyle = ctx.fillStyle = marca;
   for (let q = 0; q < 4; q++) {
-    if (!g.hay(q)) continue;
+    if (!g.hay(q) || (g.tierra && g.tierra[q])) continue;
     const F = pts => pts.map(p => gira(p, q)), aL = g.aLin[q], sen = g.senal[q], conLinea = !!sen || !!g.sem;
     const a0 = conLinea ? aL : g.caja[q] + 0.3;                       // dónde empiezan las líneas a lo largo
     // discontinua (2 m de trazo cada 7,5 m, siempre en los mismos sitios: así casa con el trozo que se repite en los brazos)
@@ -123,7 +131,7 @@ export function pintaCruce(ctx, g, B, lado, ppm, ox, oy, plano) {
         linea(F([[aL + 5.1, b], [aL + 1.5, b + 0.6], [aL + 1.5, b - 0.6]]), 0.2, null, true);
         ctx.lineJoin = 'round';
       }
-      if (carr[q] > 1) { // flechas de selección de carril: de frente y, en los carriles de los lados, además hacia su lado
+      if (carr[q] > 1 && g.flechas !== false) { // flechas de selección de carril: de frente y, en los carriles de los lados, además hacia su lado
         const p = aL + (sen ? 9 : 5);
         relleno(F([[p, b], [p + 1.9, b + 0.45], [p + 1.9, b + 0.09], [p + 5, b + 0.09], [p + 5, b - 0.09], [p + 1.9, b - 0.09], [p + 1.9, b - 0.45]]));
         for (const sg of [j === 0 ? -1 : 0, j === carr[q] - 1 ? 1 : 0]) {

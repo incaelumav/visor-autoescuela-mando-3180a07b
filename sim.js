@@ -2,6 +2,7 @@
 // Plano: x al este, y al norte, en metros. Ángulos en radianes, positivos en sentido contrario a las agujas del reloj.
 // Las escenas de glorieta (esc.glorieta) se resuelven aquí; las de cruce (esc.cruce), en cruces.js. geomDe() y simula() valen para las dos.
 import { geomCruce, simulaCruce } from './cruces.js';
+import { geomTramo, simulaTramo } from './tramos.js';
 import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js';
 export const DT = 0.05;
 const TAU = Math.PI * 2, RAD = Math.PI / 180;
@@ -31,9 +32,9 @@ export function geom(c) {
 }
 
 // Geometría de una escena, sea del tipo que sea. Siempre trae tipo ('glorieta' | 'cruce'), Rout y R0 (radios de la zona de interés).
-export function geomDe(esc) { return esc.cruce ? geomCruce(esc.cruce) : geom(esc.glorieta); }
+export function geomDe(esc) { return esc.via ? geomTramo(esc.via) : esc.cruce ? geomCruce(esc.cruce) : geom(esc.glorieta); }
 // Dos escenas con la misma clave comparten suelo (no hace falta volver a crearlo al pasar de una a otra).
-export function claveSuelo(esc) { return esc.cruce ? 'cruce:' + JSON.stringify(esc.cruce) : 'glorieta:' + JSON.stringify(esc.glorieta); }
+export function claveSuelo(esc) { return esc.via ? 'via:' + JSON.stringify(esc.via) : esc.cruce ? 'cruce:' + JSON.stringify(esc.cruce) : 'glorieta:' + JSON.stringify(esc.glorieta); }
 
 function bez(p0, p1, p2, p3, n, out) {
   for (let i = 1; i <= n; i++) {
@@ -183,6 +184,7 @@ function segRect(ax, ay, bx, by, R) { // ¿el segmento corta el rectángulo?
 
 // ---------- Simulación ----------
 export function simula(esc, variante, desf = {}) {
+  if (esc.via) return simulaTramo(esc, variante, desf);
   if (esc.cruce) return simulaCruce(esc, variante, desf);
   const g = geom(esc.glorieta), b = 2.0, nT = Math.round((esc.dur || 60) / DT) + 1;
   const A = variante.actores.map(d => {

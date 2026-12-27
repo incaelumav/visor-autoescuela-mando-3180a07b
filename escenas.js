@@ -2,13 +2,16 @@
 // las de cruces están en escenas_cruces.js y se añaden al final. Cada escena lleva grupo (ver GRUPOS) y corto (nombre para los menús).
 // Brazos: 0 este, 1 norte, 2 oeste, 3 sur. Carril del anillo: 0 interior, 1 exterior.
 // PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA.
-import { ESCENAS_CRUCES } from './escenas_cruces.js';
+import { ESCENAS_CRUCES, GRUPOS_CRUCES } from './escenas_cruces.js';
+import { ESCENAS_PEATONES, GRUPOS_PEATONES } from './escenas_peatones.js';
+import { ESCENAS_TRAMOS, GRUPOS_TRAMOS } from './escenas_tramos.js';
 const AZUL = 0x2f6fde, ROJO = 0xd6453a, VERDE = 0x3aa655, GRIS = 0x8a8f98, NARANJA = 0xe08a1e, BLANCO = 0xe9e9ee;
 const A = (ruta, x = {}) => ({ id: 'A', nombre: 'A (tú)', tipo: 'turismo', color: AZUL, ruta, ...x });
 const B = (ruta, x = {}) => ({ id: 'B', nombre: 'B', tipo: 'turismo', color: ROJO, ruta, ...x });
 const C = (ruta, x = {}) => ({ id: 'C', nombre: 'C', tipo: 'turismo', color: VERDE, ruta, ...x });
 
-export const GRUPOS = [{ id: 'glorietas', nombre: 'Glorietas' }, { id: 'cruces', nombre: 'Cruces' }];
+// Los grupos, en el orden del catálogo (Autoescuela\GRUPOS_de_casos.md).
+export const GRUPOS = [...GRUPOS_CRUCES, { id: 'glorietas', nombre: 'Glorietas' }, ...GRUPOS_PEATONES, ...GRUPOS_TRAMOS];
 
 export const ESCENAS = [
   {
@@ -139,4 +142,4 @@ export const ESCENAS = [
     ],
   },
 ];
-ESCENAS.push(...ESCENAS_CRUCES);
+ESCENAS.push(...ESCENAS_CRUCES, ...ESCENAS_PEATONES, ...ESCENAS_TRAMOS);

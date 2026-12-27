@@ -87,6 +87,7 @@ export function creaAmbiente(renderer, scene, cam) {
   const sc = sol.shadow.camera; sc.left = -105; sc.right = 105; sc.top = 105; sc.bottom = -105; sc.near = 20; sc.far = 520;
   sol.shadow.bias = -0.00035; sol.shadow.normalBias = 0.05;
   scene.add(sol, sol.target);
+  const centro = new THREE.Vector3();                       // dónde caen las sombras (ver centra)
   const hemi = new THREE.HemisphereLight(0x9fb4ff, 0x20242c, 0); scene.add(hemi);
   scene.fog = new THREE.FogExp2(0xb7c9dc, 0.001);
   // campo lejano: un disco enorme bajo el terreno, para que nunca se vea el borde del mundo ni la mitad de abajo del cielo
@@ -181,7 +182,7 @@ export function creaAmbiente(renderer, scene, cam) {
         scene.backgroundRotation.set(0, -giro, 0); scene.environmentRotation.set(0, -giro, 0);
         scene.backgroundIntensity = c.fondo; scene.environmentIntensity = c.env;
         const alt = Math.max(vSol.y, 0.2), dS = new THREE.Vector3(vSol.x, alt, vSol.z).normalize();
-        sol.position.copy(dS).multiplyScalar(260); sol.target.position.set(0, 0, 0); sol.target.updateMatrixWorld();
+        A.dS = dS.clone(); sol.position.copy(dS).multiplyScalar(260).add(centro); sol.target.position.copy(centro); sol.target.updateMatrixWorld();
         pRayos.uniforms.uColor.value.setHex(c.colSol);
         sucias = 90;
       });
@@ -197,6 +198,12 @@ export function creaAmbiente(renderer, scene, cam) {
       sucias = 90; A.pon(A.actual);
     },
     sombras(n = 30) { sucias = Math.max(sucias, n); },
+    // En una carretera larga la acción se va lejos del centro: las sombras (que cubren 105 m a cada lado) se llevan adonde se mira.
+    centra(x, z) {
+      if (Math.hypot(x - centro.x, z - centro.z) < 25) return;
+      centro.set(Math.round(x / 5) * 5, 0, Math.round(z / 5) * 5);
+      if (A.dS) { sol.position.copy(A.dS).multiplyScalar(260).add(centro); sol.target.position.copy(centro); sol.target.updateMatrixWorld(); sucias = Math.max(sucias, 3); }
+    },
     pinta() {
       if (sucias > 0 && nivel > 0) { renderer.shadowMap.needsUpdate = true; sucias--; }
       if (nivel === 0) { renderer.setRenderTarget(null); renderer.clear(); renderer.render(scene, cam); return; }

@@ -32,6 +32,10 @@
   #vEscenas .grupo small { font-weight: 400; color: var(--suave); font-size: 11.5px; }
   #vEscenas .grupo.on small { color: #e3eeff; }
   #vEscenas .lista { display: flex; flex-direction: column; gap: 4px; }
+  #vEscenas .fila { display: grid; grid-template-columns: 1fr 38px; gap: 4px; }
+  #vEscenas .fav { font-size: 19px; line-height: 1; padding: 0; color: var(--suave); }
+  #vEscenas .fav.on { color: #ffd34d; }
+  #vEscenas .esc span small { display: block; margin-top: 1px; }
   #vEscenas .esc { display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; align-items: center; text-align: left; padding: 7px 9px; }
   #vEscenas .esc b { width: 24px; height: 24px; border-radius: 50%; background: rgba(255, 255, 255, .14); display: grid; place-items: center; font-size: 12.5px; }
   #vEscenas .esc small { color: var(--suave); font-size: 11px; }
@@ -226,6 +230,6 @@
   </div>
 </div>
 <div id="error"></div>
-<script type="module" src="app.js?v=15"></script>
+<script type="module" src="app.js?v=17"></script>
 </body>
 </html>

@@ -6,7 +6,8 @@ import * as SIM from './sim.js';
 import * as ESC from './escenas.js';
 import * as VEH from './vehiculos.js?v=9';
 import { creaSuelo } from './suelo.js?v=7';
-import { creaAmbiente, AMBIENTES } from './ambiente.js?v=7';
+import { creaSueloTramo } from './suelo_tramo.js?v=1';
+import { creaAmbiente, AMBIENTES } from './ambiente.js?v=8';
 const { TIPOS, VISION, simula, estado, rects, queVe, geom, pos, wrap, DT } = SIM;
 const { creaVehiculo, ponNoche } = VEH;
 const ESCENAS = ESC.ESCENAS, GRUPOS = ESC.GRUPOS || [{ id: 'glorietas', nombre: 'Glorietas' }];
@@ -383,12 +384,17 @@ function montaEscena(id, iVar = 0, conserva = false) {
   }
   if (cambiaSuelo) {
     if (suelo) { scene.remove(suelo.grupo); suelo.libera && suelo.libera(); }
-    const s = suelo = creaSuelo(geomDe(esc), renderer, { calidad: E.nivel >= 2 ? 'alta' : 'media' }); scene.add(s.grupo);
+    const gS = geomDe(esc), s = suelo = (gS.tipo === 'tramo' ? creaSueloTramo : creaSuelo)(gS, renderer, { calidad: E.nivel >= 2 ? 'alta' : 'media' }); scene.add(s.grupo);
+    if (gS.tipo !== 'tramo') amb.centra(0, 0);
     amb.ponFarolas(s.grupo.userData.farolas || []);   // luz y cono de las farolas (solo de noche, al atardecer y con niebla)
     if (s.listo) s.listo.then(() => { if (suelo === s) { amb.ponFarolas(s.grupo.userData.farolas || []); amb.sombras(90); } });
     ponAmbiente(E.amb);
   }
+  // Una escena puede pedir su ambiente (de noche…): se pone al entrar y al salir vuelve el que había.
+  if (otra) { if (esc.ambiente && AMBIENTES[esc.ambiente]) { if (E.ambAntes == null) E.ambAntes = E.amb; ponAmbiente(esc.ambiente); } else if (E.ambAntes != null) { const a = E.ambAntes; E.ambAntes = null; ponAmbiente(a); } }
   calcula();
+  // En una carretera los coches recorren cientos de metros: se abre siguiendo al protagonista por detrás (y al volver a un cruce o una glorieta, vista libre).
+  if (otra && !conserva && !enCabina()) { const tr = E.sim.g.tipo === 'tramo'; if (tr && E.modo !== 'seguir') { E.modo = 'seguir'; E.lado = 'T'; E.autoSeguir = true; } else if (!tr && E.autoSeguir) { E.autoSeguir = false; if (E.modo === 'seguir') { E.sel = esc.yo || E.sel; ponModo('libre', true, true); } } }
   const l = ids();
   if (!l.includes(E.sel)) E.sel = esc.yo || l[0];
   if (!conserva) { E.sel = esc.yo || l[0]; if (E.modo === 'seguir' || enCabina()) ponModo(E.modo, true); }
@@ -486,8 +492,14 @@ function ponModo(m, forzar, salto) {
   ctl.enabled = !cab; ctl.enableRotate = m !== 'planta';
   cam.fov = cab ? E.fovDentro : 50; cam.near = cab ? 0.06 : 0.3; cam.updateProjectionMatrix();
   const R = E.sim ? E.sim.g.Rout : 20, O = new THREE.Vector3();
+  const tramo = E.sim && E.sim.g.tipo === 'tramo';
+  if (tramo) { const e = estado(E.sim, actorSel(), E.t); O.set(e.x, 0, -e.y);      // carretera: la vista parte de donde está el vehículo elegido
+    if (m === 'libre') { const c = Math.cos(e.h), s = Math.sin(e.h); vuela(new THREE.Vector3(e.x - 38 * c + 18 * s, 17, -(e.y - 38 * s - 18 * c)), new THREE.Vector3(e.x + 30 * c, 0, -(e.y + 30 * s)), salto); }
+    if (m === 'planta') vuela(new THREE.Vector3(O.x, Math.min(ctl.maxDistance, Math.max(R * 2.4 + 34, (E.sim.g.vista || 180) / (Math.tan(25 * Math.PI / 180) * Math.max(0.4, cam.aspect)))), O.z + 0.01), O, salto);
+  } else {
   if (m === 'libre') vuela(new THREE.Vector3(R * 1.25 + 10, R * 1.0 + 16, R * 2.0 + 30), O, salto);
-  if (m === 'planta') vuela(new THREE.Vector3(0, R * 2.4 + 34, 0.01), O, salto);      // lo justo para que quepa la zona de la escena
+  if (m === 'planta') vuela(new THREE.Vector3(0, R * 2.4 + 34, 0.01), O, salto);
+  }      // lo justo para que quepa la zona de la escena
   if (cab && !eraCabina) ponMirar('F');
   $('#mira').style.display = m === 'dentro' ? 'flex' : 'none';
   amb.sombras(10);
@@ -527,7 +539,7 @@ function pinta() {
 
   for (const a of sim.actores) {
     const e = estados[a.d.id], o = veh[a.d.id], es = a === aSel, p = D(a.d.id), gen = lucesDe(a.d.id);
-    o.v.grupo.position.set(e.x, 0, -e.y); o.v.grupo.rotation.y = e.h;
+    o.v.grupo.position.set(e.x, sim.g.altura ? sim.g.altura(e.x, e.y) : 0, -e.y); o.v.grupo.rotation.y = e.h;
     const dentro = cab && es;   // desde dentro se enseña la cabina; desde fuera, el modelo real
     if (o.v.ponInterior && o.dentro !== dentro) { o.dentro = dentro; o.v.ponInterior(dentro); amb.sombras(4); }
     if (o.v.ponRuedas) { const k = wrap(pos(a.ru, e.s + 1.5)[2] - pos(a.ru, e.s - 1.5)[2]) / 3; o.v.ponRuedas(e.s, Math.atan((a.T.rem ? 3.8 : a.T.L * 0.62) * k), e.v); }
@@ -593,6 +605,7 @@ function pinta() {
   const corr = (!$('#panel').classList.contains('cerrado') && W > 900) ? 168 : 0;
   if (corr !== pinta.corr) { pinta.corr = corr; if (corr) cam.setViewOffset(W, H, corr, 0, W, H); else cam.clearViewOffset(); }
   // dibujo principal
+  if (sim.g.tipo === 'tramo') amb.centra(ctl.target.x, ctl.target.z);
   if (t !== pinta.tAnt) { pinta.tAnt = t; amb.sombras(2); }
   renderer.setViewport(0, 0, W, H); amb.pinta();
 
@@ -705,9 +718,9 @@ function montaChips() {
   document.querySelectorAll('#para button').forEach(b => b.onclick = () => { E.para = b.dataset.id; marcaBotones(); });
 }
 function montaResultado() {
-  const ch = !!E.choque, fr = E.sim.eventos.some(e => e.tipo === 'frenazo');
-  const R = $('#resultado'); R.className = ch ? 'mal' : 'ok';
-  R.textContent = ch ? 'Acaba en golpe' : fr ? 'Sin golpe, con frenazo' : 'Sin golpe';
+  const ch = !!E.choque, fr = E.sim.eventos.some(e => e.tipo === 'frenazo'), bl = E.sim.eventos.some(e => e.tipo === 'bloquea');
+  const R = $('#resultado'); R.className = ch || bl ? 'mal' : 'ok';
+  R.textContent = ch ? 'Acaba en golpe' : bl ? 'Cruce bloqueado' : fr ? 'Sin golpe, con frenazo' : 'Sin golpe';
   const M = $('#marcas'); M.innerHTML = ''; const dur = E.sim.dur;
   if (E.bucle === 'marc') { const [a, b] = E.tramo || tramoDe(E.t), d = document.createElement('b'); d.style.left = (a / dur * 100) + '%'; d.style.width = ((b - a) / dur * 100) + '%'; M.appendChild(d); }
   for (const r of E.rotulos) if (r.t > 0) { const i = document.createElement('i'); i.style.left = (r.t / dur * 100) + '%'; if (r.mal && E.choque && Math.abs(r.t - E.choque.t) < 0.01) i.className = 'choque'; M.appendChild(i); }
@@ -726,14 +739,45 @@ const ICONO_GRUPO = {
   peatones: '<path d="M3 20l3-16M9 20l1.5-16M15 20L13.5 4M21 20L18 4"/>',
   semaforos: '<rect x="8" y="2" width="8" height="20" rx="3"/><circle cx="12" cy="7" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="17" r="1.6"/>',
   adelantamientos: '<path d="M6 21V9a4 4 0 0 1 8 0v3a4 4 0 0 0 4 4M16 13l2 3-3 1"/>',
+  senales: '<path d="M8.5 3h7L20 7.5v7L15.5 19h-7L4 14.5v-7z"/><path d="M12 19v3M8.5 11h7"/>',
+  estrechos: '<path d="M5 2v6l4 4v10M19 2v6l-4 4v10"/>',
+  bicis: '<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M10 9l3 7M9 7h3"/>',
+  urgencias: '<path d="M7 18v-5a5 5 0 0 1 10 0v5M5 18h14v3H5zM12 3v2M4.5 6L6 7.5M19.5 6L18 7.5"/>',
+  animales: '<circle cx="7" cy="10" r="1.8"/><circle cx="11" cy="6.5" r="1.8"/><circle cx="16" cy="7.5" r="1.8"/><circle cx="18.5" cy="12" r="1.8"/><path d="M8.5 17.5c0-3 2-5 4.5-5s4 2 4 4.5-2 3-4.2 3-4.3-.5-4.3-2.5z"/>',
+  carriles: '<path d="M4 2v20M20 2v20M12 3v3M12 9v3M12 15v3M12 21v1"/>',
+  incorporaciones: '<path d="M8 22V2M18 22v-5c0-5-10-5-10-11M5 5l3-3 3 3"/>',
+  adelantar: '<path d="M6 21V9a4 4 0 0 1 8 0v3a4 4 0 0 0 4 4M16 13l2 3-3 1"/>',
+  lentos: '<path d="M12 3l9.5 17h-19zM12 10v5M12 17.5v.5"/>',
+  autovia: '<path d="M3 2v20M10 2v20M14 2v20M21 2v20M6.5 4v3M6.5 10v3M6.5 16v3M17.5 4v3M17.5 10v3M17.5 16v3"/>',
+  giros: '<path d="M7 22V9a5 5 0 0 1 10 0v6M14 12l3 3 3-3"/>',
+  estacionar: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M9.5 17V7H13a3 3 0 0 1 0 6H9.5"/>',
+  frenada: '<path d="M4 17a8 8 0 1 1 16 0M12 17l4-6M3 20h18"/>',
+  fisica: '<path d="M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/>',
+  visibilidad: '<path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>',
+  '*fav': '<path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9l-5.4 2.9 1.1-6.1-4.5-4.3 6.1-.8z"/>',
   otro: '<path d="M4 20L10 4M20 20L14 4M12 6v3M12 12v3M12 18v2"/>',
 };
+// Favoritos: las escenas que el profesor marca con la estrella. Se guardan en este navegador y salen en un grupo aparte, el primero.
+let FAVS = []; try { FAVS = (JSON.parse(localStorage.getItem('autoescuela-favoritos') || '[]') || []).filter(id => ESCENAS.some(e => e.id === id)); } catch (e) { FAVS = []; }
+const esFav = id => FAVS.includes(id);
+function ponFav(id, si) {
+  if (!ESCENAS.some(e => e.id === id)) return;
+  if (si == null) si = !esFav(id);
+  FAVS = FAVS.filter(x => x !== id); if (si) FAVS.push(id);
+  try { localStorage.setItem('autoescuela-favoritos', JSON.stringify(FAVS)); } catch (e) { /* sin sitio: no pasa nada */ }
+  if (!$('#vEscenas').hidden) montaEscenas();
+  window.dispatchEvent(new Event('favoritos'));
+}
 const icono = g => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONO_GRUPO[g] || ICONO_GRUPO.otro}</svg>`;
 let grupoAbierto = '';
 function montaEscenas() {
-  const gA = grupoAbierto || grupoDe(E.esc), gs = GRUPOS.filter(g => ESCENAS.some(e => grupoDe(e) === g.id));
-  $('#vEscenas').innerHTML = `<div class="grupos">${gs.map(g => `<button class="grupo${g.id === gA ? ' on' : ''}" data-g="${g.id}">${icono(g.id)}<span>${g.nombre}</span><small>${ESCENAS.filter(e => grupoDe(e) === g.id).length} casos</small></button>`).join('')}</div>`
-    + `<div class="lista">${ESCENAS.filter(e => grupoDe(e) === gA).map(e => `<button class="esc${e === E.esc ? ' on' : ''}" data-id="${e.id}"><b>${nDe(e)}</b><span>${e.titulo}</span><small></small></button>`).join('')}</div>`;
+  const gs = GRUPOS.filter(g => ESCENAS.some(e => grupoDe(e) === g.id)); if (FAVS.length) gs.unshift({ id: '*fav', nombre: 'Favoritos' });
+  let gA = grupoAbierto || grupoDe(E.esc); if (gA === '*fav' && !FAVS.length) gA = grupoDe(E.esc);
+  const deG = g => (g === '*fav' ? FAVS.map(id => ESCENAS.find(e => e.id === id)) : ESCENAS.filter(e => grupoDe(e) === g));
+  const nomG = e => { const g = GRUPOS.find(x => x.id === grupoDe(e)); return (g ? g.nombre : '') + ' ' + nDe(e); };
+  $('#vEscenas').innerHTML = `<div class="grupos">${gs.map(g => `<button class="grupo${g.id === gA ? ' on' : ''}" data-g="${g.id}">${icono(g.id)}<span>${g.nombre}</span><small>${deG(g.id).length} casos</small></button>`).join('')}</div>`
+    + `<div class="lista">${deG(gA).map(e => `<div class="fila"><button class="esc${e === E.esc ? ' on' : ''}" data-id="${e.id}"><b>${nDe(e)}</b><span>${e.titulo}${gA === '*fav' ? `<small>${nomG(e)}</small>` : ''}</span></button><button class="fav${esFav(e.id) ? ' on' : ''}" data-f="${e.id}" title="${esFav(e.id) ? 'Quitar de favoritos' : 'Guardar en favoritos'}">${esFav(e.id) ? '★' : '☆'}</button></div>`).join('')}</div>`;
+  document.querySelectorAll('#vEscenas .fav').forEach(b => b.onclick = () => { if (gA === '*fav') grupoAbierto = '*fav'; ponFav(b.dataset.f); });
   document.querySelectorAll('#vEscenas .grupo').forEach(b => b.onclick = () => { grupoAbierto = b.dataset.g; montaEscenas(); });
   document.querySelectorAll('#vEscenas .esc').forEach(b => b.onclick = () => { $('#vEscenas').hidden = true; montaEscena(b.dataset.id, ordenVar(ESCENAS.find(e => e.id === b.dataset.id))[0]); });
 }
@@ -829,7 +873,8 @@ if (VEH.precarga && !PAR.has('maqueta')) VEH.precarga();
 ponAmbiente(PAR.get('amb') || 'dia');
 { const e0 = ESCENAS.find(e => e.id === PAR.get('e')) || ESCENAS[0]; montaEscena(e0.id, PAR.has('v') ? +PAR.get('v') : ordenVar(e0)[0]); }      // sin decir cuál, se abre la forma correcta
 if (PAR.get('sel')) elige(PAR.get('sel'));
-ponModo(PAR.get('modo') || 'libre', true, true);
+if (PAR.get('t')) E.t = Math.min(E.sim.dur, +PAR.get('t'));
+if (!PAR.get('modo') && E.sim.g.tipo === 'tramo') { E.autoSeguir = true; ponModo('seguir', true, true); } else ponModo(PAR.get('modo') || 'libre', true, true);
 if (PAR.get('lado')) ponLado(PAR.get('lado'), true);
 if (PAR.get('espejo')) ponEspejo(PAR.get('espejo'));
 if (PAR.get('cal')) ponCalidad(PAR.get('cal'));
@@ -924,6 +969,6 @@ const manejo = {
 // Para pruebas desde la consola y para el mando del móvil.
 window.visor = { E, D, pinta, ponModo, ponLado, ponMirar, ponEspejo, elige, montaEscena, ponAmbiente, ponAjuste, ajustesCero, ponCalidad, pon, vale, alguno, ponNombre, nombreDe,
   paso, marca, marcaIr, marcasFuera, ponBucle, tramoDe, foto, quitaFoto, irFoto, ponRegla, quitaRegla, mide, avanza,
-  veh, cam, ctl, scene, renderer, amb, ordenVar, fluidez, THREE, manejo, ESCENAS, GRUPOS, TIPOS, VISION, grupoDe, nDe, cortoDe, CLAVES, get suelo() { return suelo; } };
+  veh, cam, ctl, scene, renderer, amb, ordenVar, fluidez, THREE, manejo, ponFav, esFav, get favs() { return FAVS.slice(); }, ESCENAS, GRUPOS, TIPOS, VISION, grupoDe, nDe, cortoDe, CLAVES, get suelo() { return suelo; } };
 import('./enlace_mando.js?v=9').then(m => { window.__enlaceMando = m.iniciaMando(window.visor); }).catch(e => console.warn('Mando del móvil: no se pudo cargar', e));
 if (PAR.has('promo')) import('./promo.js?v=' + Date.now()).then(m => m.iniciaPromo(window.visor)).catch(e => console.warn('Vídeo: no se pudo cargar', e));      // el recorrido del vídeo explicativo (solo en este ordenador)
