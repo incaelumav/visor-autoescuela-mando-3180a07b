@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import * as SIM from './sim.js';
 import * as ESC from './escenas.js';
-import * as VEH from './vehiculos.js?v=8';
+import * as VEH from './vehiculos.js?v=9';
 import { creaSuelo } from './suelo.js?v=7';
 import { creaAmbiente, AMBIENTES } from './ambiente.js?v=7';
 const { TIPOS, VISION, simula, estado, rects, queVe, geom, pos, wrap, DT } = SIM;
@@ -530,10 +530,10 @@ function pinta() {
     o.v.grupo.position.set(e.x, 0, -e.y); o.v.grupo.rotation.y = e.h;
     const dentro = cab && es;   // desde dentro se enseña la cabina; desde fuera, el modelo real
     if (o.v.ponInterior && o.dentro !== dentro) { o.dentro = dentro; o.v.ponInterior(dentro); amb.sombras(4); }
-    if (o.v.ponRuedas) { const k = wrap(pos(a.ru, e.s + 1.5)[2] - pos(a.ru, e.s - 1.5)[2]) / 3; o.v.ponRuedas(e.s, Math.atan((a.T.rem ? 3.8 : a.T.L * 0.62) * k)); }
+    if (o.v.ponRuedas) { const k = wrap(pos(a.ru, e.s + 1.5)[2] - pos(a.ru, e.s - 1.5)[2]) / 3; o.v.ponRuedas(e.s, Math.atan((a.T.rem ? 3.8 : a.T.L * 0.62) * k), e.v); }
     if (o.v.remolque && e.rem) { o.v.remolque.position.set(e.rem[0], 0, -e.rem[1]); o.v.remolque.rotation.y = e.rem[2]; }
     const izq = e.inter === 'izq' || e.inter === 'emerg' || p.intIzq || p.emerg, der = e.inter === 'der' || e.inter === 'emerg' || p.intDer || p.emerg;
-    o.v.ponLuces({ pos: !!gen.pos, cruce: !!gen.cruce, carretera: !!gen.carretera, nieblaDel: !!gen.nieblaDel, nieblaTras: !!gen.nieblaTras,
+    o.v.ponLuces({ emergenciaAzul: a.d.urgencia !== false, rotativo: a.d.rotativo !== false, pos: !!gen.pos, cruce: !!gen.cruce, carretera: !!gen.carretera, nieblaDel: !!gen.nieblaDel, nieblaTras: !!gen.nieblaTras,
       freno: e.freno || !!p.freno, atras: e.atras || !!p.atras, intIzq: !!izq && dest, intDer: !!der && dest });
     // color bajo el vehículo según lo vea o no el conductor elegido
     let z = null; if (!es && zSel) z = comoVe(aSel, eSel, a, e, estados);

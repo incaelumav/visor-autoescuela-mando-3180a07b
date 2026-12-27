@@ -2,6 +2,7 @@
 // Plano: x al este, y al norte, en metros. Ángulos en radianes, positivos en sentido contrario a las agujas del reloj.
 // Las escenas de glorieta (esc.glorieta) se resuelven aquí; las de cruce (esc.cruce), en cruces.js. geomDe() y simula() valen para las dos.
 import { geomCruce, simulaCruce } from './cruces.js';
+import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js';
 export const DT = 0.05;
 const TAU = Math.PI * 2, RAD = Math.PI / 180;
 export const wrap = a => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };
@@ -17,6 +18,7 @@ export const TIPOS = {
   // del = del frente del remolque al enganche.
   camion: { L: 6.0, W: 2.5, alto: true, nombre: 'Camión articulado', rem: { L: 13.6, W: 2.55, eng: 1.5, eje: 7.7, del: 1.6 } },
 };
+Object.assign(TIPOS, TIPOS_EXTRA);
 
 // ---------- Glorieta ----------
 export function geom(c) {
@@ -362,6 +364,7 @@ export const VISION = {
     espejos: [{ n: 'izq', pos: [6.25, 1.45], alto: 2.2, dir: 170, semi: 12 }, { n: 'der', pos: [6.25, -1.45], alto: 2.2, dir: -169, semi: 13 }],
     cerca: [[6.0, 7.8, -1.5, 1.5], [3.0, 6.0, -3.6, -1.28]] },
 };
+Object.assign(VISION, VISION_EXTRA);      // peatón, ciclista, moto, patinete, jinete, tractor, ambulancia, policía, oveja y ciervo (tipos_extra.js)
 // Clasifica un punto (coordenadas del vehículo) → { z: 'directo' | 'espejo' | 'ciego', via, desde }
 export function clasifica(tipo, px, py) {
   const V = VISION[tipo];
