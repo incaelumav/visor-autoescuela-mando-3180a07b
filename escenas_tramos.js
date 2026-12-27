@@ -26,7 +26,7 @@ const AUTOVIA = { clase: 'autovia', carriles: 2, vmax: 120, vista: 200 };
 const ADELANTAR = [
   {
     id: 'AD-01', grupo: 'adelantar', corto: 'Adelantamiento completo', titulo: 'Adelantar en una recta: mirar, avisar, pasar y volver', via: { ...CONV }, yo: 'A', dur: 22,
-    norma: 'RGC arts. 82.1, 84.1, 85.1 y 85.3', fuente: 'Norma',
+    norma: 'RGC arts. 82.1, 84.1, 85.1, 85.3 y 48.1', fuente: 'Norma',
     variantes: [
       { n: 'Bien: espera a que pase C y adelanta', ok: true,
         actores: [A({ u: -150, v: 50, vel: 90, plan: [{ cuando: { t: 1.6 }, haz: 'adelanta', a: 'B' }] }), B({ tipo: 'furgo', u: -125, vel: 50 }), C({ sentido: -1, u: -50, vel: 90 })],
@@ -39,7 +39,7 @@ const ADELANTAR = [
   {
     id: 'AD-02', grupo: 'adelantar', corto: 'Viene uno de frente', titulo: 'A mitad del adelantamiento aparece un coche de frente: desistir',
     via: { ...CONV, curva: { u0: 300, u1: 560, radio: 320, lado: 'izq', vision: 300 } }, yo: 'A', dur: 22,
-    norma: 'RGC arts. 85.2 y 86.2', fuente: 'Norma',
+    norma: 'RGC arts. 85.2, 86.2 y 48.1', fuente: 'Norma',
     variantes: [
       { n: 'Bien: frena y vuelve detrás', ok: true,
         actores: [A({ u: -150, v: 60, vel: 90, plan: [{ haz: 'adelanta', a: 'B', mira: { vision: false }, reintenta: false }] }), B({ tipo: 'camion', color: GRIS, u: -110, vel: 60 }), D({ sentido: -1, u: 372, vel: 90 })],
@@ -75,7 +75,7 @@ const ADELANTAR = [
   },
   {
     id: 'AD-05', grupo: 'adelantar', corto: 'Volver sin cerrar', titulo: 'Volver al carril sin cerrar al adelantado', via: { ...CONV }, yo: 'A', dur: 22,
-    norma: 'RGC art. 85.3', fuente: 'Norma',
+    norma: 'RGC arts. 85.3 y 53.1', fuente: 'Norma',
     variantes: [
       { n: 'Bien: vuelve con hueco', ok: true,
         actores: [A({ u: -160, v: 50, vel: 90, plan: [{ haz: 'adelanta', a: 'B' }] }), B({ tipo: 'bus', color: NARANJA, u: -128, vel: 50 })],
@@ -101,7 +101,7 @@ const ADELANTAR = [
   {
     id: 'AD-07', grupo: 'adelantar', corto: 'Curva sin visibilidad', titulo: 'No se adelanta en una curva sin visibilidad',
     via: { ...CONV, curva: { u0: -150, u1: -40, radio: 85, lado: 'izq', vision: 55 }, linea: [[-250, 'discontinua'], [-190, 'preaviso'], [-28, 'continua'], [Infinity, 'discontinua']] }, yo: 'A', dur: 26,
-    norma: 'RGC art. 87.1.a', fuente: 'Norma',
+    norma: 'RGC art. 87.1.a; anexo I, línea continua', fuente: 'Norma',
     variantes: [
       { n: 'Bien: espera a salir de la curva', ok: true,
         actores: [A({ u: -130, v: 50, vel: 90, plan: [{ cuando: { t: 1.6 }, haz: 'adelanta', a: 'B' }] }), B({ tipo: 'furgo', u: -105, vel: 50 }), C({ sentido: -1, u: -20, vel: 80 })],
@@ -114,7 +114,7 @@ const ADELANTAR = [
   {
     id: 'AD-08', grupo: 'adelantar', corto: 'Cambio de rasante', titulo: 'No se adelanta antes de un cambio de rasante',
     via: { ...CONV, rasante: { u: -70, vision: 75 }, linea: [[-235, 'discontinua'], [-170, 'preaviso'], [-70, 'mixta-'], [5, 'mixta+'], [Infinity, 'discontinua']] }, yo: 'A', dur: 24,
-    norma: 'RGC art. 87.1.a', fuente: 'Norma',
+    norma: 'RGC art. 87.1.a; anexo I, línea continua', fuente: 'Norma',
     variantes: [
       { n: 'Bien: espera a coronar', ok: true,
         actores: [A({ u: -160, v: 50, vel: 90, plan: [{ cuando: { t: 1.6 }, haz: 'adelanta', a: 'B' }] }), B({ tipo: 'furgo', u: -135, vel: 50 }), C({ sentido: -1, u: -10, vel: 90 })],
@@ -143,7 +143,7 @@ const ADELANTAR = [
   {
     id: 'AD-10', grupo: 'adelantar', corto: 'Viento al adelantar un camión', titulo: 'Viento lateral al adelantar a un camión',
     via: { ...AUTOVIA, vista: 145, viento: { de: 'der', a: 1.7 } }, yo: 'A', dur: 12,
-    norma: 'Efecto físico. Se apoya en RGC arts. 85.1, 45 y 46.1.g', fuente: 'Física (ilustrativo)',
+    norma: 'Efecto físico. Se apoya en RGC arts. 85.1 y 45', fuente: 'Física (ilustrativo)',
     variantes: [
       { n: 'Bien: más despacio, dos manos y más separación', ok: true,
         actores: [A({ u: -120, carril: 2, orilla: -0.45, vel: 105, manos: 0.25, firmeza: 2.2 }), B({ tipo: 'camion', color: GRIS, u: -92, carril: 1, vel: 85 })],
@@ -170,7 +170,7 @@ const CAMIONES = [-100, -158, -216, -274].map((u, i) => ({ id: 'K' + (i + 1), no
 const AUTOPISTA = [
   {
     id: 'AU-01', grupo: 'autovia', corto: 'Carril de aceleración', titulo: 'Entrar en la autovía por el carril de aceleración', via: { ...ACEL }, yo: 'A', dur: 18,
-    norma: 'RGC art. 72.4', fuente: 'Norma',
+    norma: 'RGC arts. 72.1, 72.4, 57.1.d y 49.1', fuente: 'Norma',
     variantes: [
       { n: 'Bien: acelera, mira y entra', ok: true,
         actores: [A({ u: -150, carril: 'acel', v: 60, vel: 60, plan: [{ cuando: { u: -112 }, haz: 'vel', v: 100, suceso: 'acelera' }, { cuando: { u: -72 }, haz: 'carril', a: 1, ajusta: true, avisa: 1.5, suceso: 'entra' }] }), B({ u: -62, carril: 1, vel: 100 }), C({ u: -262, carril: 1, vel: 100 })],
@@ -196,7 +196,7 @@ const AUTOPISTA = [
   },
   {
     id: 'AU-03', grupo: 'autovia', corto: 'Volver a la derecha', titulo: 'Después de adelantar, vuelta al carril derecho', via: { ...AUTOVIA }, yo: 'A', dur: 16,
-    norma: 'RGC art. 31.1', fuente: 'Norma',
+    norma: 'RGC arts. 31.1, 82.1 y 83.1', fuente: 'Norma',
     variantes: [
       { n: 'Bien: adelanta y vuelve a la derecha', ok: true,
         actores: [A({ u: -150, carril: 2, vel: 120, plan: [{ cuando: { delante: ['B', 30] }, haz: 'carril', a: 1, avisa: 1.2, suceso: 'vuelve', sucesoFin: 'yaDerecha' }] }), B({ tipo: 'camion', color: GRIS, u: -150, carril: 1, vel: 85 }), C({ u: -230, carril: 2, vel: 120 })],
@@ -208,14 +208,14 @@ const AUTOPISTA = [
   },
   {
     id: 'AU-04', grupo: 'autovia', corto: 'Coche lento en el carril central', titulo: 'Tres carriles y un coche lento por el central: se le adelanta por la izquierda', via: { ...AUTOVIA, carriles: 3 }, yo: 'A', dur: 18,
-    norma: 'RGC arts. 82.1 y 31.1', fuente: 'Norma',
+    norma: 'RGC arts. 82 y 31.1', fuente: 'Norma',
     variantes: [
       { n: 'Bien: por la izquierda', ok: true,
         actores: [A({ u: -190, carril: 2, vel: 115, plan: [{ haz: 'adelanta', a: 'B', avisa: 1.2 }, { haz: 'carril', a: 1, avisa: 1.5, suceso: 'derecha' }] }), B({ u: -130, carril: 2, vel: 75 })],
         textos: { inicio: 'B va despacio por el carril central con el derecho vacío. A lo alcanza.', 'A:saleAdelantar': 'B está mal colocado, pero eso no cambia la regla: A lo adelanta por la izquierda.', 'A:vuelve': 'Rebasado con margen, vuelve hacia la derecha.', 'A:derecha': 'Y sigue hasta el carril derecho, que está libre.', fin: 'Se adelanta por la izquierda, también cuando el otro circula mal por el carril central.' } },
       { n: 'Mal: intenta pasarle por la derecha', ok: false, espera: 'A:frenazo',
         actores: [A({ u: -190, carril: 2, vel: 115, plan: [{ cuando: { t: 0.2 }, haz: 'carril', a: 1, avisa: 0.8, dur: 2.4, suceso: 'derecha' }] }), B({ u: -130, carril: 2, vel: 75, plan: [{ cuando: { cerca: ['A', 46], t: 1 }, haz: 'carril', a: 1, cede: false, avisa: 1.3, suceso: 'vuelve' }] })],
-        textos: { inicio: 'B va despacio por el carril central con el derecho vacío. A lo alcanza.', 'A:derecha': 'A se cambia al carril derecho para pasarle por ahí.', 'B:vuelve': 'B, justo entonces, se acuerda de que debe ir por la derecha y empieza a cambiarse.', 'A:frenazo': 'A se lo encuentra entrando en su carril y frena a fondo.', choque: 'Golpe lateral. Nadie espera que le adelanten por la derecha.', fin: 'Por la derecha no se adelanta: el otro puede volver a su derecha en cualquier momento.' } },
+        textos: { inicio: 'B va despacio por el carril central con el derecho vacío. A lo alcanza.', 'A:derecha': 'A se cambia al carril derecho para pasarle por ahí.', 'B:vuelve': 'B, justo entonces, se acuerda de que debe ir por la derecha y empieza a cambiarse.', 'A:frenazo': 'A se lo encuentra entrando en su carril y frena a fondo.', choque: 'Golpe lateral. Nadie espera que le adelanten por la derecha.', fin: 'Fuera de poblado, por la derecha no se adelanta: el otro puede volver a su derecha en cualquier momento.' } },
     ],
   },
   {
@@ -253,11 +253,11 @@ const AUTOPISTA = [
       { n: 'Bien: frena pronto y avisa', ok: true,
         actores: [A({ u: -142, carril: 1, vel: 100, hueco0: 5, plan: [{ cuando: { u: -112 }, haz: 'luces', que: 'emerg', suceso: 'avisa' }, { cuando: { parado: 'A' }, haz: 'luces', que: 'emerg', suceso: 'parado' }] }), C({ tipo: 'camion', color: NARANJA, u: -235, carril: 1, vel: 85 }),
           ...fila('Q', 1, [72, 79.5, 87, 94.5], { parado: true }), ...fila('W', 2, [70, 77.5, 85, 92.5], { parado: true })],
-        textos: { inicio: 'Autovía con tráfico. Al fondo, los coches están parados. Detrás de A viene un camión.', 'A:avisa': 'A ve la cola de lejos: frena poco a poco y enciende las luces de emergencia para avisar al camión.', 'C:alcanza': 'El camión ve el aviso y empieza a frenar con tiempo.', 'A:parado': 'A se detiene dejando unos metros con el último coche: su hueco de escape.', fin: 'A una retención se llega frenando pronto, avisando a los de detrás y dejando hueco delante.' } },
+        textos: { inicio: 'Autovía con tráfico. Al fondo, los coches están parados. Detrás de A viene un camión.', 'A:avisa': 'A ve la cola de lejos y frena poco a poco: las luces de freno ya avisan. Enciende también las de emergencia, como refuerzo (consejo).', 'C:alcanza': 'El camión ve el aviso y empieza a frenar con tiempo.', 'A:parado': 'A se detiene con las luces de emergencia puestas y deja unos metros con el último coche: su hueco de escape.', fin: 'A una retención se llega frenando pronto, avisando a los de detrás y dejando hueco delante.' } },
       { n: 'Mal: llega distraído', ok: false, espera: 'choque',
         actores: [A({ u: -142, carril: 1, vel: 100, alcance: 44 }), C({ tipo: 'camion', color: NARANJA, u: -235, carril: 1, vel: 85 }),
           ...fila('Q', 1, [72, 79.5, 87, 94.5], { parado: true }), ...fila('W', 2, [70, 77.5, 85, 92.5], { parado: true })],
-        textos: { inicio: 'Autovía con tráfico. Al fondo, los coches están parados. Detrás de A viene un camión.', 'A:frenazo': 'A iba mirando otra cosa. Cuando levanta la vista, la cola está encima: frenazo.', choque: 'No hay metros: alcance al último coche de la cola.', fin: 'A 100 km/h se recorren casi 28 metros cada segundo. Un despiste de tres segundos es un campo de fútbol a ciegas.' } },
+        textos: { inicio: 'Autovía con tráfico. Al fondo, los coches están parados. Detrás de A viene un camión.', 'A:frenazo': 'A iba mirando otra cosa. Cuando levanta la vista, la cola está encima: frenazo.', choque: 'No hay metros: alcance al último coche de la cola.', fin: 'A 100 km/h se recorren casi 28 metros cada segundo. Un despiste de tres segundos son más de 80 metros a ciegas.' } },
     ],
   },
   {
@@ -268,7 +268,7 @@ const AUTOPISTA = [
         actores: [A({ u: -170, carril: 1, vel: 90, averiado: true, plan: [{ cuando: { u: -128 }, haz: 'luces', que: 'emerg', suceso: 'averia' }, { haz: 'vel', v: 30 }, { cuando: { tras: 'A:averia', mas: 3.2 }, haz: 'carril', a: 'arcen', orilla: 0.3, int: false, cede: false, dur: 4, suceso: 'arcen' }, { haz: 'para', ya: true, dec: 2 }] }),
           B({ u: -262, carril: 1, vel: 100, plan: [{ cuando: { tras: 'A:averia', mas: 0.2 }, haz: 'carril', a: 2, suceso: 'seAparta' }] }),
           D({ u: -560, carril: 1, vel: 95, plan: [{ cuando: { cerca: ['A', 190] }, haz: 'carril', a: 2, suceso: 'seAparta' }] })],
-        textos: { inicio: 'A circula por la autovía y el coche empieza a fallar.', 'A:averia': 'Luces de emergencia enseguida, para que los de detrás lo sepan.', 'B:seAparta': 'B lo ve y se cambia al carril izquierdo.', 'A:arcen': 'Con lo que le queda de inercia, A sale del carril hacia el arcén derecho.', 'A:para': 'Parado lo más a la derecha posible. Luz V-16 en el techo; los ocupantes salen por el lado contrario al tráfico o esperan dentro con el cinturón.', 'D:seAparta': 'D pasa dejando un carril entero y sin correr.', fin: 'Con avería: fuera de los carriles cuanto antes, luces de emergencia y nadie andando por la calzada.' } },
+        textos: { inicio: 'A circula por la autovía y el coche empieza a fallar.', 'A:averia': 'Luces de emergencia enseguida, para que los de detrás lo sepan.', 'B:seAparta': 'B lo ve y se cambia al carril izquierdo.', 'A:arcen': 'Con lo que le queda de inercia, A sale del carril hacia el arcén derecho.', 'A:para': 'Parado lo más a la derecha posible. Luz V-16 en el techo; los ocupantes salen por el lado contrario al tráfico y esperan fuera de la carretera, no en el arcén. Solo si salir es peligroso, se quedan dentro con el cinturón.', 'D:seAparta': 'D pasa dejando un carril entero y sin correr.', fin: 'Con avería: fuera de los carriles cuanto antes, luces de emergencia y nadie andando por la calzada ni por el arcén.' } },
       { n: 'Mal: se para en el carril', ok: false, espera: 'B:frenazo',
         actores: [A({ u: -170, carril: 1, vel: 90, averiado: true, plan: [{ cuando: { u: -128 }, haz: 'para', ya: true, dec: 3.2, suceso: 'averia' }] }),
           B({ u: -204, carril: 1, vel: 90, distancia: 1, alcance: 24 })],
@@ -277,7 +277,7 @@ const AUTOPISTA = [
   },
   {
     id: 'AU-09', grupo: 'autovia', corto: 'Carril de deceleración', titulo: 'Salir de la autovía: se frena en el carril de deceleración', via: { ...DECEL }, yo: 'A', dur: 16,
-    norma: 'RGC art. 77', fuente: 'Norma',
+    norma: 'RGC arts. 77, 74.2 y 53.1', fuente: 'Norma',
     variantes: [
       { n: 'Bien: entra pronto y frena dentro', ok: true,
         actores: [A({ u: -180, carril: 1, vel: 100, plan: [{ cuando: { u: -140 }, haz: 'luces', que: 'der', suceso: 'avisa' }, { cuando: { u: -84 }, haz: 'carril', a: 'decel', int: false, cede: false, dur: 3, suceso: 'entra' }, { haz: 'luces', que: null }, { haz: 'vel', v: 60, suceso: 'frena' }] }), C({ u: -246, carril: 1, vel: 100 })],

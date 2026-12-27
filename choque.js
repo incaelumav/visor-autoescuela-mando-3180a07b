@@ -46,15 +46,30 @@ const NOMBRE_TIPO = (a, b, la, lb) => {
   return 'Golpe lateral';
 };
 
-// Analiza el golpe de una simulación. op: { cinturon: true, carga: 0 (kg sueltos dentro), pasajeros: 1 }
+// Supuestos de la sillita y la sobrecarga (nuestros, para las cuentas; no salen de ninguna fuente).
+export const NINO_KG = 15;                    // peso del niño del ejemplo
+export const FRENO_SECO = 0.75 * G;           // frenada a fondo en asfalto seco, m/s² (el mismo rozamiento 0,75 que usan las escenas)
+// Metros que se recorren frenando a fondo desde v (km/h), sin contar el tiempo de reacción. SUPUESTO: el coche con su peso normal frena a
+// FRENO_SECO y los frenos no pueden hacer más fuerza que esa, así que con más peso la distancia crece en la misma proporción que el peso.
+// Es el caso desfavorable (con frenos de sobra el peso apenas la cambiaría) y no hay cifra oficial: enseñarlo siempre como orientativo.
+export const metrosFrenando = (v, masa, extra = 0) => (v / KMH) ** 2 / (2 * FRENO_SECO) * (masa + extra) / masa;
+
+// Analiza el golpe de una simulación. op: { cinturon: true, carga: 0 (kg sueltos dentro), pasajeros: 1,
+//   (el bulto, el niño y la sobrecarga van en el vehículo «propio»)
+//   sillita: true = va un niño en su sillita | 'sin' = va un niño sin ella (si no se pone, no va ningún niño),
+//   sobrecarga: kg de más que lleva el vehículo,  propio: id del vehículo al que se refieren las tres (por defecto 'A'; si no está en el golpe, el primero) }
+// Con sillita devuelve además «nino» y con sobrecarga, «sobrecarga» (ver abajo). La sobrecarga cambia el peso y, con él, la energía y el
+// cambio de velocidad de los dos; la velocidad del golpe es la de la simulación, que no se repite.
 // Devuelve null si no hay golpe. Velocidades en km/h, energía en kJ, distancias en m.
 export function analizaChoque(sim, ev, op = {}) {
   if (!ev || ev.tipo !== 'choque') return null;
   const A = sim.actores.find(a => a.d.id === ev.id), B = sim.actores.find(a => a.d.id === ev.con);
   if (!A || !B) return null;
   const tA = Math.max(0, ev.t - 0.08);                                    // un instante antes de tocarse (después se quedan clavados)
+  const conCarroceria = [A, B].filter(q => !esPersona(q.d.tipo) && !esAnimal(q.d.tipo));
+  const propio = conCarroceria.find(q => q.d.id === (op.propio || 'A')) || conCarroceria[0] || null, extra = propio && +op.sobrecarga > 0 ? +op.sobrecarga : 0;
   const uno = a => {
-    const e = estado(sim, a, tA), e1 = estado(sim, a, ev.t), v = e.v || 0, m = MASAS[a.d.tipo] || 1400;
+    const e = estado(sim, a, tA), e1 = estado(sim, a, ev.t), v = e.v || 0, m = (MASAS[a.d.tipo] || 1400) + (a === propio ? extra : 0);
     return { id: a.d.id, tipo: a.d.tipo, m, e: e1, v, vx: v * Math.cos(e.h), vy: v * Math.sin(e.h), persona: esPersona(a.d.tipo), animal: esAnimal(a.d.tipo) };
   };
   const a = uno(A), b = uno(B), M = a.m + b.m;
@@ -93,7 +108,24 @@ export function analizaChoque(sim, ev, op = {}) {
     if (op.sillita) notas.push(FUENTES.sillita);
     if (op.atras) notas.push(FUENTES.atras);
   }
-  const carga = +op.carga > 0 ? { kg: +op.carga, v: ra.dv, caida: ra.caida } : null;      // un bulto suelto sigue a la velocidad que llevaba el coche
-  return { t: ev.t, x: ev.x, y: ev.y, nombre: NOMBRE_TIPO(a, b, la.lado, lb.lado), vRel: vRel * KMH, kJ, a: ra, b: rb, debil, vAtropello, notas, carga,
+  const rc = propio && rb.id === propio.d.id ? rb : ra;                    // el bulto va en el vehículo propio (A, si participa en el golpe)
+  const carga = +op.carga > 0 ? { id: rc.id, kg: +op.carga, v: rc.dv, caida: rc.caida } : null;      // un bulto suelto sigue a la velocidad que llevaba el coche
+  const mas = {}, rp = propio && (ra.id === propio.d.id ? ra : rb);
+  if (extra) {
+    let vMarcha = rp.v;                                                     // la velocidad más alta que llevó antes del golpe: desde ahí se cuenta la frenada
+    for (let t = 0; t < tA; t += 0.1) vMarcha = Math.max(vMarcha, Math.abs(estado(sim, propio, t).v || 0) * KMH);
+    const normal = rp.masa - extra, ec = m => 0.5 * m * (vMarcha / KMH) ** 2 / 1000;
+    mas.sobrecarga = { id: rp.id, kg: extra, masa: rp.masa, masaNormal: normal, vMarcha, kJ: ec(rp.masa), kJNormal: ec(normal),      // kJ: la energía que lleva y que los frenos tienen que quitarle
+      frenada: metrosFrenando(vMarcha, normal, extra), frenadaNormal: metrosFrenando(vMarcha, normal),
+      aviso: 'Cuenta orientativa: supone que los frenos hacen la misma fuerza con más peso y no incluye el tiempo de reacción. No hemos encontrado una cifra oficial.' };
+  }
+  if (op.sillita && !debil && rp) {
+    const lleva = op.sillita !== 'sin';
+    mas.nino = { id: rp.id, sillita: lleva, kg: NINO_KG, v: rp.dv, caida: rp.caida, kgEnBrazos: NINO_KG * rp.gCon,      // lo que «pesaría» para quien quisiera sujetarlo
+      txt: lleva ? 'En su sillita, bien sujeto, el niño se frena a la vez que el coche.'
+        : 'Suelto o en brazos, el niño sigue a la velocidad que llevaba el coche hasta que algo lo para.',
+      aviso: `Cuenta orientativa con un niño de ${NINO_KG} kg.` };
+  }
+  return { t: ev.t, x: ev.x, y: ev.y, nombre: NOMBRE_TIPO(a, b, la.lado, lb.lado), vRel: vRel * KMH, kJ, a: ra, b: rb, debil, vAtropello, notas, carga, ...mas, propio: propio ? propio.d.id : null, cinturon: op.cinturon !== false,      // (las dos últimas, para ocupante.js)
     aviso: 'Cuentas orientativas (choque sin rebote, pesos típicos). Los porcentajes son de la fuente que se cita, no un cálculo de este caso.' };
 }

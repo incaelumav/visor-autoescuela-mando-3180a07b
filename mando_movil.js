@@ -10,7 +10,7 @@
 // El mando no guarda nada suyo: pide cosas al visor y dibuja lo que el visor le cuenta. Los mensajes están descritos en enlace_mando.js
 // y, lo que cambió en la versión 6 (luces por vehículo, marcadores, capturas, medidas, grupos de escenas…), en PROTOCOLO_mando_v6.md.
 import { abreCanal, limpiaSala, salaBonita, VERSION } from "./canal.js";
-const VERSION_MANDO = 6;                                             // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
+const VERSION_MANDO = 7;                                             // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
 { const q = document.getElementById("ver"); if (q) q.textContent = "v" + VERSION_MANDO; }      // a la vista en la cabecera: así se sabe qué programa tiene cargado el móvil
 // Un QR o un enlace del mando de OTRO visor (el del BMW): en vez de quedarse en esta página con su código (enlazaría, pero con las opciones cambiadas),
 // se abre la página de ese mando. Solo dentro de esta misma web.
@@ -143,7 +143,7 @@ function inicia() {
   const AJ0 = { brillo: 1, niebla: 1, farolas: 1, sol: 1 };          // ajustes del ambiente: 1 = como viene
   const S = { esc: "", iVar: 0, dur: 1, vel: 1, modo: "libre", lado: "", mirar: "", espejo: "", espejos: [], sel: "", amb: "dia", cal: "auto", actores: [], de: {}, zonas: true, rutas: false, nombres: true, des: {},
     marc: [], bucle: "no", tramo: null, fotos: [], aj: { ...AJ0 }, reglas: [], frenos: [],
-    R: 20, R0: 12, lim: { polMin: 0.02, polMax: 1.54, rMin: 2.5, rMax: 420 }, rotulo: "", rotMal: false, res: "", resMal: false, marcas: [], choque: -1, titulo: "", norma: "", fuente: "", frente: 0 };
+    R: 20, R0: 12, lim: { polMin: 0.02, polMax: 1.54, rMin: 2.5, rMax: 420 }, rotulo: "", rotMal: false, res: "", resMal: false, marcas: [], choque: -1, favs: null, golpe: null, titulo: "", norma: "", fuente: "", frente: 0 };
   const cam = { az: 0.6, pol: 0.9, r: 80, tx: 0, tz: 0 }, T = { x: 0, s: 0, dur: 1, play: false }, pos = new Map();      // pos: vehículo -> [id, x, z, giro, y lo mismo del remolque]
   let cat = [], grupos = [], enlazado = false, fase = "buscando", textoEstado = "Buscando la pantalla…", versionVisor = VERSION_MANDO, ida = 0, miaCam = 0, mapa = null, mapaLado = 0, avisado = false;
   const ecos = new Map(); let nPing = 0;
@@ -214,12 +214,13 @@ function inicia() {
       const antes = S.esc, frente = S.frente;
       Object.assign(S, m, { frente, actores: lista(m.actores).filter((a) => a && typeof a === "object"), marcas: lista(m.marcas), de: cosa(m.de), des: cosa(m.des), lim: m.lim && typeof m.lim === "object" ? m.lim : S.lim,
         lado: texto(m.lado), mirar: texto(m.mirar), espejo: texto(m.espejo), espejos: lista(m.espejos), marc: lista(m.marc), bucle: texto(m.bucle) || "no", tramo: Array.isArray(m.tramo) && m.tramo.length >= 2 ? m.tramo : null,
-        fotos: lista(m.fotos), aj: { ...AJ0, ...cosa(m.aj) }, reglas: lista(m.reglas), frenos: lista(m.frenos).filter((f) => f && typeof f === "object"), rotulo: texto(m.rotulo), res: texto(m.res) });
+        fotos: lista(m.fotos), aj: { ...AJ0, ...cosa(m.aj) }, reglas: lista(m.reglas), frenos: lista(m.frenos).filter((f) => f && typeof f === "object"), rotulo: texto(m.rotulo), res: texto(m.res),
+        favs: Array.isArray(m.favs) ? m.favs : null, golpe: m.golpe && typeof m.golpe === "object" && m.golpe.a && m.golpe.b ? m.golpe : null });      // un visor antiguo no los manda: null, y no se enseñan
       if (S.esc !== antes) { mapa = null; aMano = false; ajusta = true; midiendo = null; if (hojaViva === "desf") abreDesf(); else if (hojaViva === "nombres") abreNombres(); }      // otra escena: otro plano
       if (quien !== "todos" && !actor(quien)) quien = "todos";
       pintaNombre(); avisaInfo();
       pintaMarcas(); pintaMitades(); botones(); rehaceFan();
-      if (hojaViva === "info") abreInfo(); else if (hojaViva === "norma") abreNorma(); else if (hojaViva === "escenas") abreEscenas(); else if (hojaViva === "aj") refrescaAjustes();
+      if (hojaViva === "info") abreInfo(); else if (hojaViva === "norma") abreNorma(); else if (hojaViva === "escenas") abreEscenas(); else if (hojaViva === "aj") refrescaAjustes(); else if (hojaViva === "golpe") refrescaGolpe();
       pinta();
     }
   }
@@ -466,11 +467,19 @@ function inicia() {
   const AVISO = "Contenido de prueba: las normas se han cotejado con el Reglamento General de Circulación, pero falta que lo revise un profesor de autoescuela.";
   // Escenas: la lista entera, por grupos, con el título completo y sus versiones: la bien hecha SIEMPRE a la izquierda y la mal hecha a la derecha
   // (lo que se manda es el número de la versión tal como viene en el catálogo, no el sitio en que se enseña).
-  const icoGrupo = (q) => { const s = ((q && q.id) || "") + " " + ((q && q.nombre) || ""); return /glorieta|rotonda/i.test(s) ? "glorieta" : /sem[aá]foro/i.test(s) ? "semaforo" : /peat|cebra|paso/i.test(s) ? "cebra" : /cruce|intersec/i.test(s) ? "cruce" : "escena"; };
+  // Favoritos: los guarda el visor (cada ordenador, los suyos); aquí se enseñan en un grupo aparte, el primero, y se ponen y quitan con la estrella.
+  const FAV = "*fav", esFav = (id) => !!S.favs && S.favs.includes(id), ponFav = (id) => canal.manda({ t: "fav", id, si: !esFav(id) }); let altoFav = 0;
+  function estrella(e, enFav) {
+    const si = esFav(e.id), b = el("button", { type: "button", textContent: si ? "★" : "☆", style: "flex:none;width:46px;min-height:40px;padding:0;font-size:20px;line-height:1;" + (si ? "color:var(--acento)" : "color:var(--tenue)") });
+    b.setAttribute("aria-label", si ? "Quitar de favoritos" : "Guardar en favoritos"); b.setAttribute("aria-pressed", String(si));
+    b.addEventListener("click", () => { altoFav = enFav ? 0 : cuerpo.scrollHeight; ponFav(e.id); }); return b;      // al crecer o encoger el grupo de arriba, la lista se recoloca para que la escena tocada no se mueva
+  }
+  const icoGrupo = (q) => { if (q && q.id === FAV) return "fav"; const s = ((q && q.id) || "") + " " + ((q && q.nombre) || ""); return /glorieta|rotonda/i.test(s) ? "glorieta" : /sem[aá]foro/i.test(s) ? "semaforo" : /peat|cebra|paso/i.test(s) ? "cebra" : /cruce|intersec/i.test(s) ? "cruce" : "escena"; };
   // Los grupos, en el orden en que los manda el visor, cada uno con sus escenas; las que no digan grupo (o digan uno que no está) van aparte, al final.
   function porGrupos() {
     const l = grupos.map((q) => ({ g: q, e: cat.filter((e) => e.grupo === q.id) })).filter((q) => q.e.length), resto = cat.filter((e) => !grupos.some((q) => q.id === e.grupo));
-    if (resto.length) l.push({ g: { id: "", nombre: l.length ? "Otras" : "Escenas" }, e: resto }); return l;
+    if (resto.length) l.push({ g: { id: "", nombre: l.length ? "Otras" : "Escenas" }, e: resto });
+    const f = S.favs ? S.favs.map((id) => cat.find((e) => e.id === id)).filter(Boolean) : []; if (f.length) l.unshift({ g: { id: FAV, nombre: "Favoritos" }, e: f }); return l;
   }
   function abreEscenas() {
     const y = montaHoja("escenas", "Escenas");
@@ -482,10 +491,11 @@ function inicia() {
         const fila = el("div", { className: "fila" }), boton = (v, i) => { const b = pulsa((v.ok ? "✓ " : "✗ ") + v.n, () => { canal.manda({ t: "escena", id: e.id, v: i }); cierraHoja(); }, e.id === S.esc && i === S.iVar); b.classList.add(v.ok ? "bien" : "mal"); return b; };
         const vs = e.variantes.map((v, i) => [v, i]), bien = vs.filter(([v]) => v.ok), mal = vs.filter(([v]) => !v.ok);
         for (let k = 0; k < Math.max(bien.length, mal.length); k++) fila.append(bien[k] ? boton(...bien[k]) : el("span"), mal[k] ? boton(...mal[k]) : el("span"));
-        cuerpo.append(el("h3", {}, el("b", { textContent: e.n ? e.n + " · " : "" }), e.titulo || e.corto || "", el("small", { textContent: e.id })), fila);
+        const tit = [el("b", { textContent: e.n ? e.n + " · " : "" }), e.titulo || e.corto || "", el("small", { textContent: e.id })];
+        cuerpo.append(S.favs ? el("h3", { style: "display:flex;align-items:center;gap:8px" }, el("span", { style: "flex:1;min-width:0" }, ...tit), estrella(e, q.g.id === FAV)) : el("h3", {}, ...tit), fila);
       }
     }
-    cuerpo.scrollTop = y;
+    const dif = altoFav ? cuerpo.scrollHeight - altoFav : 0; if (dif) altoFav = 0; cuerpo.scrollTop = y + dif;
   }
   // La «i» de la cabecera: lo que está pasando en este instante (se pone al día sola mientras la hoja está abierta), la escena, su versión y el resultado.
   function abreInfo() {
@@ -494,7 +504,42 @@ function inicia() {
     cuerpo.append(el("h3", { textContent: "Escena" }), el("p", {}, el("b", { textContent: nomEsc(e) || S.esc }), e && S.titulo && S.titulo !== e.corto ? " — " + S.titulo : ""));
     if (v) cuerpo.append(el("p", {}, "Versión: ", el("b", { className: v.ok ? "bien" : "mal", textContent: v.ok ? "bien hecha" : "mal hecha" }), " (" + v.n + ")"));
     if (S.res) cuerpo.append(el("p", {}, "Resultado: ", el("b", { className: S.resMal ? "mal" : "bien", textContent: S.res })));
-    cuerpo.append(el("div", { className: "fila", style: "margin-top:8px" }, pulsa("Qué dice la norma", abreNorma), pulsa("Cerrar", cierraHoja)));
+    cuerpo.append(el("div", { className: "fila", style: "margin-top:8px" }, pulsa("Qué dice la norma", abreNorma), ...(S.golpe ? [pulsa("El golpe", abreGolpe)] : []), ...(S.favs && e ? [pulsa(esFav(e.id) ? "★ En favoritos" : "☆ Guardar en favoritos", () => ponFav(e.id), esFav(e.id))] : []), pulsa("Cerrar", cierraHoja)));
+    cuerpo.scrollTop = y;
+  }
+  // El golpe: lo mismo que la ficha de la pantalla grande. Las cuentas las hace el visor; aquí se escriben y se cambian sus opciones.
+  const LADO_G = { delante: "por delante", detras: "por detrás", izquierda: "por su izquierda", derecha: "por su derecha" }, veces = (g) => (g >= 100 ? "más de 100" : coma(g, g >= 10 ? 0 : 1)); let golpeVisto = "";
+  const huellaG = () => JSON.stringify([S.golpe, S.actores.map((a) => [a.id, a.nombre, a.color])]);
+  function refrescaGolpe() { if (!S.golpe) cierraHoja(); else if (huellaG() !== golpeVisto) abreGolpe(); }      // solo si ha cambiado algo: así no se repinta con el dedo encima
+  function abreGolpe() {
+    const G = S.golpe; if (!G) return; const y = montaHoja("golpe", "El golpe"), n = (x) => el("b", { textContent: x }), kmh = (x) => coma(x, 0) + " km/h", manda = (o) => () => canal.manda({ t: "golpe", ...o }); golpeVisto = huellaG();
+    cuerpo.append(el("p", { className: "ahora mal", textContent: G.nombre || "Golpe" }), el("p", {}, "Se dan a ", n(kmh(G.vRel)), " · ", n(coma(G.kJ, 0) + " kJ"), " que se van en deformar."));
+    for (const r of [G.a, G.b]) {
+      const a = actor(r.id) || {}, p = el("p", {});
+      if (r.blando) p.append((r.blando === 2 ? "Recibe el golpe " : "Le da ") + (r.deBlando ? "el otro" : "un vehículo") + " que va a ", n(kmh(r.vDa)), ". No lleva carrocería que le proteja: todo el golpe es para su cuerpo.");
+      else {
+        p.append("Iba a ", n(kmh(r.v)), (r.atras ? " marcha atrás" : "") + " y el golpe le llega " + (LADO_G[r.lado] || "de lado") + ". Cambia de velocidad de golpe en ", n(kmh(r.dv)));
+        if (r.dv >= 8) p.append(": para quien va dentro, como caer desde ", n(coma(r.caida, 1) + " m"), " de altura");
+        if (r.dv < 4) p.append(". Dentro apenas se nota.");
+        else if (G.cint) p.append(". Con el cinturón puesto, el cuerpo se frena a la vez que el coche: durante un instante pesa unas ", n(veces(r.gCon) + " veces"), " más.");
+        else p.append(". Sin cinturón, el cuerpo sigue a " + kmh(r.dv) + " hasta dar contra el volante, el salpicadero o el cristal: ahí pesa unas ", n(veces(r.gSin) + " veces"), " más, y en un solo punto.");
+      }
+      cuerpo.append(el("h3", {}, el("span", { textContent: "● ", style: "color:" + (a.color || "#9fb6d0") }), n(a.nombre || r.id), a.tipo ? " · " + String(a.tipo).toLowerCase() : ""), p);
+    }
+    const tres = (l) => el("div", { className: "talla3" }, ...l.map(([t, si, o]) => { const b = pulsa(t, manda(o), si); if (si) b.classList.add("puesto"); return b; }));
+    if (G.opc) {
+      cuerpo.append(el("h3", { textContent: "Quien va dentro" }), tres([["Con cinturón", !!G.cint, { cint: true }], ["Sin cinturón", !G.cint, { cint: false }]]));
+      cuerpo.append(el("h3", { textContent: "Bulto suelto" }), tres([0, 10, 25].map((k) => [k ? k + " kg" : "No", G.carga === k, { carga: k }])));
+      if (typeof G.nino === "string") cuerpo.append(el("h3", { textContent: "Niño" }), tres([["", "No"], ["si", "Con sillita"], ["sin", "Sin sillita"]].map(([k, t]) => [t, G.nino === k, { nino: k }])));      // un visor antiguo no manda estas dos
+      if (typeof G.sobre === "number") cuerpo.append(el("h3", { textContent: "Sobrecarga" }), tres([0, 300].map((k) => [k ? k + " kg" : "No", G.sobre === k, { sobre: k }])));
+    }
+    if (G.bulto) cuerpo.append(el("p", {}, "Un bulto suelto de " + G.bulto.kg + " kg sigue hacia delante a ", n(kmh(G.bulto.v)), ": llega a quien tenga delante como si le cayera desde ", n(coma(G.bulto.caida, 1) + " m"), "."));
+    const N = G.dNino, X = G.dSobre;
+    if (N) cuerpo.append(el("p", {}, texto(N.txt) + (!N.sillita && N.v >= 8 ? " Para sujetar en brazos a un niño de " + N.kg + " kg habría que aguantar unos " + coma(N.brazos, 0) + " kg." : "") + " ", el("small", { textContent: texto(N.aviso) })));
+    if (X) cuerpo.append(el("p", {}, "Con " + X.kg + " kg de más, frenar a fondo desde " + kmh(X.v) + " pasa de " + coma(X.d0, 1) + " a ", n(coma(X.d, 1) + " m"), ". ", el("small", { textContent: texto(X.aviso) })));
+    cuerpo.append(el("h3", { textContent: "En la pantalla grande" }), tres([["Ir al golpe", false, { ir: 1 }], ["Abolladura", !!G.abolla, { abolla: !G.abolla }], ["Ver la ficha", !!G.ficha, { ficha: !G.ficha }]]));
+    for (const q of lista(G.notas)) cuerpo.append(el("p", {}, texto(q.txt) + " ", el("small", { textContent: texto(q.de) })));
+    if (G.aviso) cuerpo.append(el("p", {}, el("small", { textContent: G.aviso })));
     cuerpo.scrollTop = y;
   }
   // Adelantar o retrasar la llegada de cada vehículo: la escena se vuelve a calcular y cambia lo que pasa.
@@ -649,6 +694,7 @@ function inicia() {
     flArr: '<path d="M12 20V5M6 11l6-6 6 6"/>', flAba: '<path d="M12 4v15M6 13l6 6 6-6"/>', flDer: '<path d="M4 12h15M13 6l6 6-6 6"/>', flIzq: '<path d="M20 12H5M11 6l-6 6 6 6"/>',
     glorieta: '<circle cx="12" cy="12" r="3"/><path d="M12 4a8 8 0 0 1 7.5 5.2M20 12a8 8 0 0 1-5.2 7.5M12 20a8 8 0 0 1-7.5-5.2M4 12a8 8 0 0 1 5.2-7.5"/><path d="M19.9 5.8l-.4 3.4-3.3-.9"/>',
     cruce: '<path d="M9 3v6H3M15 3v6h6M9 21v-6H3M15 21v-6h6"/>', cebra: '<path d="M3 5.5h18M3 18.5h18"/><path d="M6 9v6M10 9v6M14 9v6M18 9v6"/>',
+    fav: '<path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1L3.2 9.6l6.1-.8z"/>', golpe: '<path d="M12 2.5l2 5 5-2-2 5 4.5 1.5L17 14l2 5-5-2-2 4.5L10 17l-5 2 2-5-4.5-2L7 10.5 5 5.5l5 2z"/>',
     semaforo: '<rect x="8" y="2.5" width="8" height="19" rx="3"/><circle cx="12" cy="7" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="17" r="1.6"/>', escena: '<path d="M8 3L4 21M16 3l4 18M12 4v3M12 10.5v3M12 17v3"/>' });
   const icoDe = (k) => (ICO[k] ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ICO[k] + "</svg>" : "");
   const ab = $("abanico"); let fan = null;
@@ -726,7 +772,8 @@ function inicia() {
   // sus escenas; con un solo grupo, las escenas directamente. Cada escena, con su número y su nombre corto. "Lista" las enseña todas con el título entero y sus versiones.
   function itemsMas() {
     const cas = (e) => ({ t: e.corto || e.titulo || e.id, rot: e.n ? String(e.n) : "", puesto: e.id === S.esc, h: () => canal.manda({ t: "escena", id: e.id }) }), verLista = { t: "Lista", i: "lista", h: abreEscenas };
-    const gs = porGrupos(), mia = escena(), l = gs.length > 1 ? gs.map((q) => ({ t: q.g.nombre || q.g.id, i: icoGrupo(q.g), puesto: !!mia && q.e.includes(mia), sub: () => [...q.e.slice(0, 24).map(cas), verLista] })) : cat.slice(0, 24).map(cas);
+    const gs = porGrupos(), mia = escena(), l = gs.length > 1 ? gs.map((q) => ({ t: q.g.nombre || q.g.id, i: icoGrupo(q.g), puesto: q.g.id !== FAV && !!mia && q.e.includes(mia), sub: () => [...q.e.slice(0, 24).map(cas), verLista] })) : cat.slice(0, 24).map(cas);
+    if (S.favs && mia) l.push({ t: "Favorita", i: "fav", puesto: esFav(mia.id), h: () => { tostada(esFav(mia.id) ? "Quitada de favoritos" : "Guardada en favoritos", "si", 2500); ponFav(mia.id); } });      // la escena que está puesta
     l.push(verLista); return l;
   }
   // El botón de la izquierda: el menú. No se cierra solo: se van tocando cosas y se cierra tocando fuera o su botón.
@@ -767,6 +814,7 @@ function inicia() {
     l.push({ t: "Medir", i: "medida", puesto: S.reglas.length > 0, sub: () => [{ t: "Entre dos puntos", i: "medida", cierra: true, h: empiezaMedir }, { t: "Quitar medidas", i: "borrar", apagado: !S.reglas.length, h: fija({ t: "reglaQuita", i: -1 }) }] });
     l.push({ t: "Calidad", i: "calidad", sub: () => [["auto", "Automática"], ["2", "Alta"], ["1", "Media"], ["0", "Baja"]].map(([c, t]) => uno("cal", t, "calidad", { t: "cal", q: c }, c)) });
     l.push({ t: "Plano", i: "plano", puesto: grande(), h: () => planoGrande(!grande()) });
+    if (S.golpe) l.push({ t: "El golpe", i: "golpe", cierra: true, h: abreGolpe });      // solo si la escena acaba en golpe
     l.push({ t: "Norma", i: "norma", cierra: true, h: abreNorma });
     l.push({ t: "Refrescar", i: "girar", sub: [      // volver a cargar la página (para coger la última versión) sin perder el enlace
       { t: "Pantalla grande", i: "plano", cierra: true, h: orden({ t: "recarga" }) },

@@ -65,13 +65,13 @@ export const ESCENAS_PEATONES = [
   {
     id: 'P-04', grupo: 'peatones', corto: 'Verde, pero aún cruza', titulo: 'Se pone verde y todavía hay alguien cruzando', yo: 'A',
     cruce: { forma: 'cruz', carriles: { eo: 2, ns: 1 }, pasos: true, semaforo: { ciclo: [{ dur: 14, verde: [NORTE, SUR] }, { dur: 24, verde: [ESTE, OESTE] }], ambar: 3, despeje: 2, t0: 11 } },
-    norma: 'RGC arts. 46.1.a y 121.1; anexo I, 4.1.b (el verde da paso: pendiente de confirmar)', fuente: 'Norma e interpretación',
+    norma: 'RGC arts. 65.1.a, 46.1.a y 121.1; anexo I, 4.1.b y 4.2.e (el verde da paso: pendiente de confirmar)', fuente: 'Norma e interpretación',
     variantes: [
       { n: 'Bien: nadie arranca', ok: true,
         actores: [A({ entra: ESTE, cEnt: 1 }, { dLin: 2.6, v0: 0, hastaAcera: true }),
           { id: 'F', nombre: 'Furgoneta', tipo: 'furgo', color: BLANCO, ruta: { entra: ESTE, cEnt: 0 }, dLin: 3.1, v0: 0, hastaAcera: true },
           P({ cruza: ESTE, lado: 'izq' }, { nombre: 'Señora mayor', modelo: 'mayor', dLin: -8.2, vel: { anda: 2.9 } })],
-        textos: { inicio: 'A y una furgoneta esperan en rojo. Una señora mayor empezó a cruzar con su verde y va por la mitad.', 'sem:verde0': 'Se pone verde para los coches y la señora aún no ha terminado. Nadie arranca.', 'P:sale': 'La señora llega a la otra acera.', 'A:entra': 'Ahora sí, salen los dos.', fin: 'El verde no permite arrancar si queda alguien en la calzada: se espera a que termine de cruzar.' } },
+        textos: { inicio: 'A y una furgoneta esperan en rojo. Una señora mayor empezó a cruzar con su verde y va por la mitad.', 'sem:verde0': 'Se pone verde para los coches y la señora aún no ha terminado. Nadie arranca.', 'P:sale': 'La señora llega a la otra acera.', 'A:entra': 'Ahora sí, salen los dos.', fin: 'Aunque esté verde, si queda alguien cruzando se espera a que termine.' } },
       { n: 'Mal: arranca mirando solo al semáforo', ok: false,
         actores: [A({ entra: ESTE, cEnt: 1 }, { dLin: 2.6, v0: 0, atento: false }),
           { id: 'F', nombre: 'Furgoneta', tipo: 'furgo', color: BLANCO, ruta: { entra: ESTE, cEnt: 0 }, dLin: 3.1, v0: 0, hastaAcera: true },
@@ -146,7 +146,7 @@ export const ESCENAS_PEATONES = [
   {
     id: 'P-09', grupo: 'peatones', corto: 'Cruzar sin paso', titulo: 'Cruzar por mitad de la calle, sin paso de peatones', yo: 'A',
     cruce: { forma: 'cruz', carriles: { eo: 1, ns: 2 }, flechas: false, senal: CEDA_EO },
-    norma: 'RGC arts. 64.1, 124.2 y 46.1.a', fuente: 'Norma',
+    norma: 'RGC arts. 64.1, 124.2, 124.3 y 46.1.a', fuente: 'Norma',
     variantes: [
       { n: 'Bien: el peatón espera y A modera', ok: true,
         actores: [A({ entra: SUR, cEnt: 0 }, { dLin: 70, vel: { llega: 30, cruza: 30 }, veA: 12 }), P({ cruza: SUR, lado: 'der', a: 30, llega: 'frente', antes: 2.5 }, { dLin: 1.8 }),
@@ -165,7 +165,7 @@ export const ESCENAS_PEATONES = [
   {
     id: 'P-10', grupo: 'peatones', corto: 'Bici por el paso', titulo: 'Cruzar el paso de peatones con la bici: a pie o montado', yo: 'A',
     cruce: { forma: 'cruz', carriles: 1, pasos: true, senal: CEDA_EO },
-    norma: 'LSV anexo I, punto 4; RGC arts. 65.1.a y 64.2.a (la norma no trata el caso de forma expresa)', fuente: 'Norma e interpretación',
+    norma: 'LSV anexo I, punto 4; RGC arts. 122.2.a, 65.1.a y 64.2.a (la norma no trata el caso de forma expresa)', fuente: 'Norma e interpretación',
     variantes: [
       { n: 'Bien: se baja y cruza a pie', ok: true,
         actores: [A({ entra: SUR }, { dLin: 62 }), P({ cruza: SUR, lado: 'der' }, { nombre: 'Ciclista a pie', modelo: 'adulto3', dLin: 7.5 })],
@@ -173,7 +173,7 @@ export const ESCENAS_PEATONES = [
       { n: 'Mal: entra montada y deprisa', ok: false,
         actores: [A({ entra: SUR }, { dLin: 62 }),
           { id: 'P', nombre: 'Ciclista', tipo: 'ciclista', color: NARANJA, ruta: { cruza: SUR, lado: 'der', llega: 'frente', sigue: 'frente', antes: 14, despues: 12 }, dLin: 12, t0: 2.4, vel: { anda: 17 }, mira: false, atento: false }],
-        textos: { inicio: 'Una ciclista llega montada y deprisa a un paso de peatones, convencida de que tiene la preferencia de un peatón.', 'P:entra': 'Entra al paso sin frenar ni mirar. A esa velocidad, A no ha podido verla venir.', choque: 'A frena a fondo, pero no le da tiempo: golpe. Montada en la bici no es un peatón: el paso de peatones no le daba prioridad.', fin: 'El paso de peatones es para quien va a pie. En bici se cruza desmontado o por un paso para ciclistas. (Deducido de las definiciones: pendiente de confirmar.)' } },
+        textos: { inicio: 'Una ciclista llega montada y deprisa a un paso de peatones, convencida de que tiene la preferencia de un peatón.', 'P:entra': 'Entra al paso sin frenar ni mirar. A esa velocidad, A no ha podido verla venir.', choque: 'A frena a fondo, pero no le da tiempo: golpe. Montada en la bici no es un peatón: el paso de peatones no le daba prioridad.', fin: 'Montado no tienes la prioridad del peatón. Para tenerla, bájate y cruza a pie, o usa un paso para ciclistas. (Deducido de las definiciones: pendiente de confirmar.)' } },
     ],
   },
 ];

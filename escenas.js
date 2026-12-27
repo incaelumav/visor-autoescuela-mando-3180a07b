@@ -5,18 +5,22 @@
 import { ESCENAS_CRUCES, GRUPOS_CRUCES } from './escenas_cruces.js';
 import { ESCENAS_PEATONES, GRUPOS_PEATONES } from './escenas_peatones.js';
 import { ESCENAS_TRAMOS, GRUPOS_TRAMOS } from './escenas_tramos.js';
+import { ESCENAS_CARRETERA2, GRUPOS_CARRETERA2 } from './escenas_carretera2.js';
+import { ESCENAS_CHOQUES, GRUPOS_CHOQUES } from './escenas_choques.js';
 const AZUL = 0x2f6fde, ROJO = 0xd6453a, VERDE = 0x3aa655, GRIS = 0x8a8f98, NARANJA = 0xe08a1e, BLANCO = 0xe9e9ee;
 const A = (ruta, x = {}) => ({ id: 'A', nombre: 'A (tú)', tipo: 'turismo', color: AZUL, ruta, ...x });
 const B = (ruta, x = {}) => ({ id: 'B', nombre: 'B', tipo: 'turismo', color: ROJO, ruta, ...x });
 const C = (ruta, x = {}) => ({ id: 'C', nombre: 'C', tipo: 'turismo', color: VERDE, ruta, ...x });
 
 // Los grupos, en el orden del catálogo (Autoescuela\GRUPOS_de_casos.md).
-export const GRUPOS = [...GRUPOS_CRUCES, { id: 'glorietas', nombre: 'Glorietas' }, ...GRUPOS_PEATONES, ...GRUPOS_TRAMOS];
+const ORDEN = ['cruces', 'senales', 'glorietas', 'estrechos', 'peatones', 'bicis', 'urgencias', 'animales', 'carriles', 'incorporaciones', 'adelantar', 'lentos', 'autovia', 'giros', 'estacionar', 'frenada', 'fisica', 'visibilidad', 'choques'];
+const puesto = g => { const i = ORDEN.indexOf(g.id); return i < 0 ? 99 : i; };
+export const GRUPOS = [...GRUPOS_CRUCES, { id: 'glorietas', nombre: 'Glorietas' }, ...GRUPOS_PEATONES, ...GRUPOS_TRAMOS, ...GRUPOS_CARRETERA2, ...GRUPOS_CHOQUES].sort((a, b) => puesto(a) - puesto(b));
 
 export const ESCENAS = [
   {
     id: 'G-01', grupo: 'glorietas', corto: 'Entrar en la glorieta', titulo: 'Entrar: el que está dentro pasa primero', glorieta: { carriles: 1 }, yo: 'A',
-    norma: 'RGC art. 57.1.c', fuente: 'Norma',
+    norma: 'Señal R-1; RGC arts. 56.5 y 57.1.c', fuente: 'Norma',
     variantes: [
       { n: 'Bien: espera', ok: true,
         actores: [A({ entra: 3, salidas: 2 }, { t0: 0.6 }), B({ entra: 2, salidas: 2 }, { s0: 30 })],
@@ -28,7 +32,7 @@ export const ESCENAS = [
   },
   {
     id: 'G-03', grupo: 'glorietas', corto: 'No vale «la derecha»', titulo: 'Aquí no vale «la derecha»', glorieta: { carriles: 1 }, yo: 'A',
-    norma: 'RGC art. 57.1.c', fuente: 'Norma',
+    norma: 'Señal R-1; RGC arts. 56.5 y 57.1.c', fuente: 'Norma',
     variantes: [
       { n: 'Bien: B espera', ok: true,
         actores: [A({ entra: 2, salidas: 2 }, { s0: 30 }), B({ entra: 3, salidas: 2 }, { t0: 0.6 })],
@@ -40,7 +44,7 @@ export const ESCENAS = [
   },
   {
     id: 'G-05', grupo: 'glorietas', corto: 'Dentro por el interior', titulo: 'El de dentro va por el carril interior', glorieta: { carriles: 2 }, yo: 'A',
-    norma: 'RGC art. 57.1.c (a confirmar por un profesor)', fuente: 'Norma; Profesor',
+    norma: 'Señal R-1; RGC arts. 56.5 y 57.1.c (a confirmar por un profesor)', fuente: 'Norma; Profesor',
     variantes: [
       { n: 'Espera aunque vaya por el interior', ok: true,
         actores: [A({ entra: 3, cEnt: 1, anillo: 1, salidas: 2 }, { t0: 5.3 }), B({ entra: 1, cEnt: 0, anillo: 0, salidas: 3, cambios: [{ en: 206, a: 1 }] }, { s0: 14 })],
@@ -76,11 +80,11 @@ export const ESCENAS = [
   },
   {
     id: 'G-14', grupo: 'glorietas', corto: 'Adelantar dentro', titulo: 'Adelantar dentro de la glorieta', glorieta: { carriles: 2 }, yo: 'A',
-    norma: 'RGC arts. 87.1.c.1.º, 82.1 y 74.2', fuente: 'Norma',
+    norma: 'RGC arts. 87.1.c.1.º, 82 y 74.2', fuente: 'Norma',
     variantes: [
       { n: 'Bien: vuelve con hueco', ok: true, finCon: 'A',
         actores: [A({ entra: 3, cEnt: 0, anillo: 0, salidas: 3, cambios: [{ en: 200, a: 1 }] }, { vel: { anillo: 30 }, atento: false }), B({ entra: 3, cEnt: 1, anillo: 1, salidas: 4 }, { s0: 40, vel: { llega: 30, anillo: 13, sale: 30 } })],
-        textos: { inicio: 'B va despacio por el carril exterior. A viene detrás, más rápido.', 'A:entra': 'A entra por el interior y adelanta a B por su izquierda. Está permitido.', 'A:cambia0': 'Con B ya lejos por detrás, A pasa al exterior.', 'A:sale': 'A sale.', fin: 'En una glorieta se puede adelantar, por la izquierda.' } },
+        textos: { inicio: 'B va despacio por el carril exterior. A viene detrás, más rápido.', 'A:entra': 'A entra por el interior y adelanta a B por su izquierda. Está permitido.', 'A:cambia0': 'Con B ya lejos por detrás, A pasa al exterior.', 'A:sale': 'A sale.', fin: 'En una glorieta se puede adelantar. Como norma general, por la izquierda.' } },
       { n: 'Mal: vuelve demasiado pronto', ok: false,
         actores: [A({ entra: 3, cEnt: 0, anillo: 0, salidas: 2, cambios: [{ en: 100, a: 1, cede: false, dur: 20 }] }, { vel: { anillo: 30 }, t0: 1.3 }), B({ entra: 3, cEnt: 1, anillo: 1, salidas: 4 }, { s0: 22, vel: { llega: 30, anillo: 18, sale: 30 } })],
         textos: { inicio: 'B va despacio por el carril exterior. A viene detrás, más rápido.', 'A:entra': 'A adelanta a B por el interior.', 'A:cambia0': 'A se echa al exterior pegado al morro de B para no perder su salida.', 'B:frenazo': 'B tiene que frenar a fondo.', choque: 'Golpe. A ha vuelto al exterior sin hueco.', fin: 'A no podía volver al exterior sin dejar hueco a B.' } },
@@ -129,7 +133,7 @@ export const ESCENAS = [
   },
   {
     id: 'G-28', grupo: 'glorietas', corto: 'Camión articulado', titulo: 'Camión articulado: no ponerse a su lado', glorieta: { carriles: 2 }, yo: 'A', dur: 70,
-    norma: 'Criterio DGT (prudencia)', fuente: 'DGT; Prudencia',
+    norma: 'Criterio DGT (prudencia); RGC art. 74.2', fuente: 'DGT; Prudencia',
     variantes: [
       { n: 'Bien: detrás del camión', ok: true,
         actores: [A({ entra: 3, cEnt: 1, anillo: 1, salidas: 3 }, { s0: -40 }),
@@ -138,8 +142,8 @@ export const ESCENAS = [
       { n: 'Mal: se mete por el interior', ok: false,
         actores: [A({ entra: 3, cEnt: 0, anillo: 0, salidas: 3, cambios: [{ en: 200, a: 1 }] }, { s0: -50, vel: { anillo: 24 }, atento: false }),
           { id: 'K', nombre: 'Camión', tipo: 'camion', color: BLANCO, ruta: { entra: 3, cEnt: 1, anillo: 0.6, salidas: 3, cSal: 1 }, vel: { llega: 30, anillo: 15, sale: 28 } }],
-        textos: { inicio: 'Un camión articulado entra en la glorieta. A viene detrás y ve libre el carril interior.', 'A:entra': 'A se mete por el interior para adelantarlo.', choque: 'El remolque, que corta la curva por dentro, atrapa a A contra la isleta.', fin: 'A estaba en la zona que barre el remolque y en el ángulo muerto del camión.' } },
+        textos: { inicio: 'Un camión articulado entra en la glorieta. A viene detrás y ve libre el carril interior.', 'A:entra': 'A se mete por el interior para adelantarlo.', choque: 'El remolque, que corta la curva por dentro, atrapa a A contra la isleta.', fin: 'El camión también debe respetar a quien va por el otro carril, pero puede no verte. No te pongas donde barre el remolque.' } },
     ],
   },
 ];
-ESCENAS.push(...ESCENAS_CRUCES, ...ESCENAS_PEATONES, ...ESCENAS_TRAMOS);
+ESCENAS.push(...ESCENAS_CRUCES, ...ESCENAS_PEATONES, ...ESCENAS_TRAMOS, ...ESCENAS_CARRETERA2, ...ESCENAS_CHOQUES);

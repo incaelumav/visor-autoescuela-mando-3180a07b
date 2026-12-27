@@ -14,12 +14,13 @@
 //   { t:'vista', eje:'F|T|D|I|A' }   de frente, trasera, derecha, izquierda o desde arriba del vehículo elegido
 //   { t:'cabeza', dx, dy }  { t:'zoom', f }  { t:'mira', y }   desde dentro: girar la cabeza, acercar, mirar a un lado
 //   { t:'desf', id, d }  { t:'desfCero' }  { t:'ping', n }  { t:'recarga' }
-// Lo nuevo de la versión 6 (lados al seguir, retrovisores, cosas por vehículo, marcadores, capturas, ajustes, reglas) está en PROTOCOLO_mando_v6.md.
+// Lo nuevo de la versión 6 (lados al seguir, retrovisores, cosas por vehículo, marcadores, capturas, ajustes, reglas) está en PROTOCOLO_mando_v6.md,
+// con lo de la versión 7 (favoritos y ficha del golpe) al final.
 // La pantalla comprueba cada orden; lo que no está en esta lista no hace nada. Las órdenes de botones se hacen pulsando
 // el mismo botón de la pantalla, así el mando y el ratón hacen siempre lo mismo.
 import { abreCanal, nuevaSala, limpiaSala, salaBonita, cargaGuion } from './canal.js';
 
-const VERSION_MANDO = 6;   // súbelo al cambiar mando.html o mando_movil.js: va en el QR para que el móvil no use el programa guardado
+const VERSION_MANDO = 7;   // súbelo al cambiar mando.html o mando_movil.js: va en el QR para que el móvil no use el programa guardado
 // Dónde está publicada la página del mando. Vacío: la de al lado de esta página (vale si el visor está en una web; en «localhost» el móvil no llega).
 const WEB_MANDO = 'https://incaelumav.github.io/visor-autoescuela-mando-3180a07b/';   // repositorio aparte, solo con el mando (copia en Visor3D_trabajo\\github_autoescuela_mando)
 const QR_URL = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
@@ -116,6 +117,19 @@ export function iniciaMando(v) {
   const cat = () => ({ t: 'cat', v: VERSION_MANDO, grupos: v.GRUPOS.filter(g => v.ESCENAS.some(e => v.grupoDe(e) === g.id)).map(g => ({ id: g.id, nombre: g.nombre })),
     escenas: v.ESCENAS.map(e => ({ id: e.id, titulo: e.titulo, corto: v.cortoDe(e), grupo: v.grupoDe(e), n: v.nDe(e), variantes: e.variantes.map(x => ({ n: x.n, ok: !!x.ok })) })) });
   const r2 = x => +(+x).toFixed(2);
+  // La ficha del golpe en números: las frases las monta el mando. null: en esta escena no hay golpe. undefined (no viaja): este visor no lo tiene.
+  function golpe() {
+    const G = E.golpe; if (G === undefined) return undefined; if (!G) return null;
+    try {
+      const op = E.opGolpe || {}, uno = (r, o) => ({ id: r.id, blando: r.persona ? 1 : r.animal ? 2 : 0, deBlando: o.persona ? 1 : 0, vDa: r2(G.debil === r ? G.vAtropello : o.v), v: r2(r.v), atras: r.atras ? 1 : 0, lado: r.lado, dv: r2(r.dv), caida: r2(r.caida), gCon: r2(r.gCon), gSin: r2(r.gSin) });
+      return { nombre: G.nombre, x: +(G.t / E.sim.dur).toFixed(4), vRel: r2(G.vRel), kJ: r2(G.kJ), a: uno(G.a, G.b), b: uno(G.b, G.a), opc: G.debil ? 0 : 1, cint: op.cinturon !== false ? 1 : 0, carga: +op.carga || 0,
+        bulto: G.carga && !G.a.persona ? { kg: G.carga.kg, v: r2(G.carga.v), caida: r2(G.carga.caida) } : null, abolla: E.verGolpe !== false ? 1 : 0, ficha: $('#fichaGolpe') && !$('#fichaGolpe').hidden ? 1 : 0,
+        nino: op.sillita === true ? 'si' : op.sillita || '', sobre: +op.sobrecarga || 0,
+        dNino: G.nino ? { txt: G.nino.txt, aviso: G.nino.aviso, sillita: G.nino.sillita ? 1 : 0, v: r2(G.nino.v), kg: G.nino.kg, brazos: r2(G.nino.kgEnBrazos) } : null,
+        dSobre: G.sobrecarga && !G.debil ? { kg: G.sobrecarga.kg, v: r2(G.sobrecarga.vMarcha), d0: r2(G.sobrecarga.frenadaNormal), d: r2(G.sobrecarga.frenada), aviso: G.sobrecarga.aviso } : null,
+        notas: (G.notas || []).map(n => ({ txt: n.txt, de: n.de })), aviso: G.aviso };
+    } catch (err) { console.warn('Mando: sin ficha del golpe', err); return undefined; }
+  }
   function estado() {
     const s = E.sim, hex = c => '#' + c.toString(16).padStart(6, '0');
     const ve = [];      // (la hoja «Qué ve el conductor» del mando ya no existe: eso se mira en la pantalla grande)
@@ -135,7 +149,8 @@ export function iniciaMando(v) {
       frenos: E.frenos.map(f => ({ id: f.id, p: f.p, m: r2(f.m), v0: Math.round(f.v0), v1: Math.round(f.v1), x0: +(f.t0 / s.dur).toFixed(4), x1: +(f.t1 / s.dur).toFixed(4) })),
       rotulo: $('#rotulo').textContent, rotMal: $('#rotulo').className === 'mal', res: $('#resultado').textContent, resMal: $('#resultado').className === 'mal',
       marcas: (E.rotulos || []).filter(r => r.t > 0).map(r => +(r.t / s.dur).toFixed(4)), choque: E.choque ? +(E.choque.t / s.dur).toFixed(4) : -1,
-      titulo: E.esc.titulo, corto: v.cortoDe(E.esc), grupo: v.grupoDe(E.esc), n: v.nDe(E.esc), norma: E.esc.norma, fuente: E.esc.fuente, ve };
+      titulo: E.esc.titulo, corto: v.cortoDe(E.esc), grupo: v.grupoDe(E.esc), n: v.nDe(E.esc), norma: E.esc.norma, fuente: E.esc.fuente, ve,
+      favs: Array.isArray(v.favs) ? v.favs : undefined, golpe: golpe() };
   }
   let ultimo = '', tAnt = -1, playAnt = null, ultPos = '', ultCam = '', mapaDe = '', mapaUrl = '';
   const r3 = x => +x.toFixed(3);
@@ -171,6 +186,11 @@ export function iniciaMando(v) {
 
   // ---------- órdenes del mando ----------
   const pulsa = sel => { const x = $(sel); if (x) x.click(); };
+  // Pulsa un botón de la ficha del golpe. Esos botones solo existen con la ficha abierta: si no lo está, se abre, se pulsa y se deja todo como estaba.
+  function pulsaFicha(sel) {
+    const F = $('#fichaGolpe'), L = $('#vEscenas'); if (!F || !v.abreGolpe) return; const f = F.hidden, l = L && L.hidden;
+    if (f) v.abreGolpe(true); const x = F.querySelector(sel); if (x) x.click(); if (f) { F.hidden = true; if (L) L.hidden = l; }
+  }
   let panG = { g: 0, sx: 0, sy: 0 };
   const esId = x => typeof x === 'string' && /^[\w-]{1,24}$/.test(x), num = x => typeof x === 'number' && isFinite(x);
   function recibe(m) {
@@ -206,6 +226,16 @@ export function iniciaMando(v) {
       case 'fotoQuita': if (num(m.i)) v.quitaFoto(m.i < 0 ? -1 : m.i | 0); break;
       case 'regla': if (Array.isArray(m.a) && Array.isArray(m.b) && [m.a[0], m.a[1], m.b[0], m.b[1]].every(num)) v.ponRegla(m.a[0], m.a[1], m.b[0], m.b[1]); break;
       case 'reglaQuita': if (num(m.i)) v.quitaRegla(m.i < 0 ? -1 : m.i | 0); break;
+      case 'fav': if (v.ponFav && esId(m.id) && v.ESCENAS.some(e => e.id === m.id) && typeof m.si === 'boolean') v.ponFav(m.id, m.si); break;
+      case 'golpe': if (!E.golpe) break;      // la ficha del golpe: cinturón, bulto suelto, niño, sobrecarga, abolladura, ir al instante del golpe y enseñarla en la pantalla grande
+        if (typeof m.cint === 'boolean') pulsaFicha('[data-c="' + (m.cint ? 1 : 0) + '"]');
+        if ([0, 10, 25].includes(m.carga)) pulsaFicha('[data-k="' + m.carga + '"]');
+        if (['', 'si', 'sin'].includes(m.nino)) pulsaFicha('[data-s="' + m.nino + '"]');
+        if ([0, 300].includes(m.sobre)) pulsaFicha('[data-m="' + m.sobre + '"]');
+        if (typeof m.abolla === 'boolean' && m.abolla !== (E.verGolpe !== false)) pulsaFicha('#gAbolla');
+        if (m.ir) pulsaFicha('#gIr');
+        if (typeof m.ficha === 'boolean' && v.abreGolpe) v.abreGolpe(m.ficha);
+        break;
       case 'cam': if (num(m.az) && num(m.pol) && num(m.r)) { v.manejo.camara(m.az, m.pol, m.r); ultCam = ''; } return;
       case 'cabeza': if (num(m.dx) && num(m.dy)) v.manejo.orbita(m.dx, m.dy); return;
       case 'vista': if (['F', 'T', 'D', 'I', 'A'].includes(m.eje)) v.manejo.vista(m.eje); break;

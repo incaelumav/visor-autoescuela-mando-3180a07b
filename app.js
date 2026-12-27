@@ -6,8 +6,8 @@ import * as SIM from './sim.js';
 import * as ESC from './escenas.js';
 import * as VEH from './vehiculos.js?v=9';
 import { creaSuelo } from './suelo.js?v=7';
-import { creaSueloTramo } from './suelo_tramo.js?v=1';
-import { analizaChoque } from './choque.js?v=1';
+import { creaSueloTramo } from './suelo_tramo.js?v=2';
+import { analizaChoque } from './choque.js?v=2';
 import { abolla, ponAbolladura, liberaAbolladura } from './deforma.js?v=1';
 import { creaAmbiente, AMBIENTES } from './ambiente.js?v=8';
 const { TIPOS, VISION, simula, estado, rects, queVe, geom, pos, wrap, DT } = SIM;
@@ -476,14 +476,18 @@ function montaGolpe() {
   const carga = G.carga && !G.a.persona ? `<p class="carga">Un bulto suelto de ${G.carga.kg} kg sigue hacia delante a ${kmh0(G.carga.v)} km/h: llega a quien tenga delante como si le cayera desde ${coma(G.carga.caida, 1)} m.</p>` : '';
   F.innerHTML = `<div class="cab"><b>${G.nombre}</b><span>Se dan a ${kmh0(G.vRel)} km/h · ${kmh0(G.kJ)} kJ que se van en deformar</span><button id="gCierra" title="Cerrar">×</button></div>`
     + uno(G.a, G.b) + uno(G.b, G.a)
-    + (G.debil ? '' : `<div class="fila ops"><button data-c="1" class="${cint ? 'on' : ''}">Con cinturón</button><button data-c="0" class="${cint ? '' : 'on'}">Sin cinturón</button><span>Bulto suelto:</span>${[0, 10, 25].map(k => `<button data-k="${k}" class="${(+E.opGolpe.carga || 0) === k ? 'on' : ''}">${k ? k + ' kg' : 'no'}</button>`).join('')}</div>`)
+    + (G.debil ? '' : `<div class="fila ops"><button data-c="1" class="${cint ? 'on' : ''}">Con cinturón</button><button data-c="0" class="${cint ? '' : 'on'}">Sin cinturón</button><span>Bulto suelto:</span>${[0, 10, 25].map(k => `<button data-k="${k}" class="${(+E.opGolpe.carga || 0) === k ? 'on' : ''}">${k ? k + ' kg' : 'no'}</button>`).join('')}<span>Niño:</span>${[['', 'no'], ['si', 'con sillita'], ['sin', 'sin sillita']].map(([k, t]) => `<button data-s="${k}" class="${(E.opGolpe.sillita === true ? 'si' : E.opGolpe.sillita || '') === k ? 'on' : ''}">${t}</button>`).join('')}<span>Sobrecarga:</span>${[0, 300].map(k => `<button data-m="${k}" class="${(+E.opGolpe.sobrecarga || 0) === k ? 'on' : ''}">${k ? k + ' kg' : 'no'}</button>`).join('')}</div>`)
     + carga
+    + (G.nino ? `<p class="carga">${G.nino.txt}${!G.nino.sillita && G.nino.v >= 8 ? ` Para sujetar en brazos a un niño de ${G.nino.kg} kg habría que aguantar unos ${kmh0(G.nino.kgEnBrazos)} kg.` : ''} <small>${G.nino.aviso}</small></p>` : '')
+    + (G.sobrecarga && !G.debil ? `<p class="carga">Con ${G.sobrecarga.kg} kg de más, frenar a fondo desde ${kmh0(G.sobrecarga.vMarcha)} km/h pasa de ${coma(G.sobrecarga.frenadaNormal, 1)} a ${coma(G.sobrecarga.frenada, 1)} m. <small>${G.sobrecarga.aviso}</small></p>` : '')
     + `<div class="fila ops"><button id="gAbolla" class="${E.verGolpe !== false ? 'on' : ''}">Abolladura</button><button id="gIr">Ir al golpe</button></div>`
     + G.notas.map(n => `<p class="dato">${n.txt} <small>${n.de}</small></p>`).join('')
     + `<p class="aviso">${G.aviso}</p>`;
   $('#gCierra').onclick = () => { F.hidden = true; };
   F.querySelectorAll('[data-c]').forEach(x => x.onclick = () => { E.opGolpe.cinturon = x.dataset.c === '1'; E.golpe = analizaChoque(E.sim, E.choque, E.opGolpe); montaGolpe(); });
   F.querySelectorAll('[data-k]').forEach(x => x.onclick = () => { E.opGolpe.carga = +x.dataset.k; E.golpe = analizaChoque(E.sim, E.choque, E.opGolpe); montaGolpe(); });
+  F.querySelectorAll('[data-s]').forEach(x => x.onclick = () => { E.opGolpe.sillita = x.dataset.s === 'si' ? true : x.dataset.s || undefined; E.golpe = analizaChoque(E.sim, E.choque, E.opGolpe); montaGolpe(); });
+  F.querySelectorAll('[data-m]').forEach(x => x.onclick = () => { E.opGolpe.sobrecarga = +x.dataset.m; E.golpe = analizaChoque(E.sim, E.choque, E.opGolpe); montaGolpe(); });
   $('#gAbolla').onclick = () => { E.verGolpe = E.verGolpe === false; montaGolpe(); };
   $('#gIr').onclick = () => { E.play = false; E.t = Math.min(E.sim.dur, G.t + 0.6); };
 }
@@ -1020,5 +1024,5 @@ const manejo = {
 window.visor = { E, D, pinta, ponModo, ponLado, ponMirar, ponEspejo, elige, montaEscena, ponAmbiente, ponAjuste, ajustesCero, ponCalidad, pon, vale, alguno, ponNombre, nombreDe,
   paso, marca, marcaIr, marcasFuera, ponBucle, tramoDe, foto, quitaFoto, irFoto, ponRegla, quitaRegla, mide, avanza,
   veh, cam, ctl, scene, renderer, amb, ordenVar, fluidez, THREE, manejo, abreGolpe, get golpe() { return E.golpe; }, ponFav, esFav, get favs() { return FAVS.slice(); }, ESCENAS, GRUPOS, TIPOS, VISION, grupoDe, nDe, cortoDe, CLAVES, get suelo() { return suelo; } };
-import('./enlace_mando.js?v=9').then(m => { window.__enlaceMando = m.iniciaMando(window.visor); }).catch(e => console.warn('Mando del móvil: no se pudo cargar', e));
+import('./enlace_mando.js?v=10').then(m => { window.__enlaceMando = m.iniciaMando(window.visor); }).catch(e => console.warn('Mando del móvil: no se pudo cargar', e));
 if (PAR.has('promo')) import('./promo.js?v=' + Date.now()).then(m => m.iniciaPromo(window.visor)).catch(e => console.warn('Vídeo: no se pudo cargar', e));      // el recorrido del vídeo explicativo (solo en este ordenador)

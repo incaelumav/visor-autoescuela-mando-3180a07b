@@ -158,7 +158,7 @@ export const ESCENAS_CRUCES = [
         textos: { inicio: 'A llega a un ceda el paso. Por la calle preferente no viene nadie.', 'A:entra': 'A llega despacio, mira a los dos lados y pasa sin detenerse.', fin: 'El ceda el paso no obliga a parar si no hay a quién ceder.' } },
       { n: 'Mal: «me daba tiempo»', ok: false,
         actores: [A({ entra: SUR }, { dLin: 70, cede: false }), B({ entra: OESTE }, { dLin: 82 })],
-        textos: { inicio: 'A llega a un ceda el paso. B viene por la calle preferente.', 'A:seCuela': 'A ve venir a B y entra igualmente.', 'B:frenazo': 'B tiene que frenar a fondo para no llevárselo por delante.', fin: 'Obligar al otro a frenar o a desviarse ya es no ceder, aunque no lleguen a tocarse.' } },
+        textos: { inicio: 'A llega a un ceda el paso. B viene por la calle preferente.', 'A:seCuela': 'A ve venir a B y entra igualmente.', 'B:frenazo': 'B tiene que frenar a fondo para no llevárselo por delante.', fin: 'Obligar al otro a frenar o a desviarse de golpe ya es no ceder, aunque no lleguen a tocarse.' } },
     ],
   },
   {
@@ -221,7 +221,7 @@ export const ESCENAS_CRUCES = [
   {
     id: 'S-06', grupo: 'senales', corto: 'Girar con verde', titulo: 'Verde para los dos sentidos y giro a la izquierda', yo: 'A',
     cruce: { forma: 'cruz', carriles: 1, semaforo: { ciclo: [{ dur: 40, verde: [NORTE, SUR] }, { dur: 30, verde: [ESTE, OESTE] }], ambar: 3, despeje: 2, t0: 2 } },
-    norma: 'RGC arts. 74.1 y 59.2', fuente: 'Norma',
+    norma: 'RGC arts. 56.3, 74.1 y 59.2; anexo I, 4.2.e', fuente: 'Norma',
     variantes: [
       { n: 'Bien: espera en el centro', ok: true,
         actores: [A({ entra: SUR, gira: 'izq' }, { dLin: 44 }), B({ entra: NORTE }, { dLin: 64 }), C({ entra: NORTE }, { dLin: 84 })],
@@ -234,7 +234,7 @@ export const ESCENAS_CRUCES = [
   {
     id: 'S-07', grupo: 'senales', corto: 'Ámbar intermitente', titulo: 'Semáforo en ámbar intermitente: vuelve a mandar el stop', yo: 'A',
     cruce: { forma: 'cruz', carriles: 1, senal: STOP_NS, semaforo: { modo: 'intermitente' } },
-    norma: 'RGC anexo I, 4.2.d; señal R-2', fuente: 'Norma',
+    norma: 'RGC anexo I, 4.2.d; art. 133.1; señal R-2', fuente: 'Norma',
     variantes: [
       { n: 'Bien: hace el stop', ok: true,
         actores: [A({ entra: SUR }, { dLin: 60 }), B({ entra: ESTE }, { dLin: 96, vel: { cruza: 28 } })],

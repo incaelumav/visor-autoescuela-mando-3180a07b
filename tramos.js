@@ -19,7 +19,9 @@
 //  · al adelantar a peatones, ciclistas, patinetes, animales…, 1,5 m y, fuera de poblado, 20 km/h menos que el límite (85.4, desde el 1/10/2026);
 //    lo mismo al rebasar un vehículo inmovilizado por avería o accidente (88.1): el motor avisa con los sucesos «pasaCerca» y «pasaRapido»;
 //  · incorporación: cede quien entra (72.4); carriles que se acaban: quien va por ellos se detiene antes del final si no ha podido cambiarse;
-//  · estrechamientos: pasa quien tiene la prioridad señalizada (R-5 / R-6) o, sin señal, quien entra primero (60.1);
+//  · estrechamientos: pasa quien tiene la prioridad señalizada (R-5 / R-6) o, sin señal, quien entra primero (60.1); en cuesta de gran
+//    pendiente, quien sube (63.1); en obras con semáforo, quien lo tiene en verde; quien está metido en un apartadero no cuenta;
+//  · en poblado, con carriles delimitados, pasar por la derecha a otro no se apunta como «adelantaDerecha» (82.3);
 //  · pasos de peatones: se deja pasar al peatón (65.1).
 // Los números de física (frenada según el firme, empuje del viento) son ilustrativos, no un cálculo exacto.
 import { DT, TIPOS, pos, esquinas, solapan, wrap, preparaRemolque } from './sim.js';   // (solo se usan dentro de funciones: sim.js importa este archivo)
@@ -68,7 +70,20 @@ export const FIRMES = { seco: 0.75, mojado: 0.45, nieve: 0.22, hielo: 0.12 };
 //   lento: { u0, u1, cuna }  carril adicional para lentos;   bus: { u0, u1 }  parada de autobús en apartadero;   aparca: { u0, u1 }  aparcamiento en línea,
 //   extras: [{ tipo, nombre, u0, u1, cuna, w }]   (otra forma de dar los carriles añadidos),
 //   pierde: { carril, u0, cuna }   el carril (1 o el de más a la izquierda) se acaba a partir de u0,
-//   estrecho: { u0, u1, ancho, prioridad: 1 | -1 | 0 }   estrechamiento o puente de un solo carril; prioridad = sentido que la tiene señalizada,
+//   estrecho: { u0, u1, ancho, prioridad: 1 | -1 | 0, puente: true }   estrechamiento o puente de un solo carril; prioridad = sentido que la tiene
+//             señalizada (R-5 / R-6); puente: se dibuja con pretiles y un río. Un «apartadero» puede caer dentro del estrechamiento,
+//   obra: { u0, u1, lado: 1 | -1, trans, prioridad, semaforo: { fases: [[seg, '+' | '-' | '0'], …], ambar: 2 } }   obra que corta el carril del sentido
+//             «lado» (vías de un carril por sentido): los de ese sentido pasan por el carril contrario y el tramo funciona como un paso de un
+//             solo carril. semaforo: semáforo de obra en cada extremo; las fases se repiten ('+' = verde para el sentido +, '0' = todos en rojo),
+//   pendiente: { sube: 1 | -1, pct }   tramo en cuesta (se dibuja llano, con sus señales P-16): con el 7 % o más, en un paso de un solo carril
+//             sin señal de prioridad pasa primero el que sube (art. 63.1),
+//   reservado: { carril: 1, tipo: 'bus', u0, u1, paso: [u0, u1] }   carril reservado (bus) del sentido +: línea continua gruesa, rótulo BUS y señal S-51;
+//             «paso» = trozo con línea discontinua por donde los demás pueden cruzarlo. Quien circula por él sin poder da el suceso «porReservado»,
+//   separa: [[hastaU, 'discontinua' | 'continua'], …]   línea entre carriles del mismo sentido (sentido +), por tramos; cruzar la continua da «pisaContinua»,
+//   central: true   (con carriles: [2, 1]) calzada de doble sentido con tres carriles: el 2 del sentido + es el carril central, que los dos
+//             sentidos comparten para adelantar (art. 30.1.b); quien sale a adelantar por él mira antes que no venga nadie usándolo,
+//   arcenMotos: { u0, u1 }   tramo donde las motos pueden ir por el arcén derecho con el tráfico detenido (art. 36.3): cartel de aviso; la moto
+//             que va por ese arcén a más de 30 km/h da el suceso «exceso» (la señal oficial de estos tramos está pendiente de confirmar),
 //   pasos: [u, …]  pasos de peatones;   bici: { lado: 1 | -1 | 0 (los dos), ancho }  carril bici,
 //   viento: { de: 'der' | 'izq' (respecto al sentido +), a: m/s² sobre un turismo, zona: [u0, u1], racha: { t0, t1, a } },
 //   senales: [{ tipo, u, s, texto }]   señales verticales de más (las habituales se ponen solas),
@@ -124,6 +139,7 @@ export function geomTramo(c = {}) {
     return u < e.u0 - e.cuna || u > e.u1 + e.cuna ? 0 : e.w * Math.min(sube, baja);
   };
   const derExtra = (e, u) => {                 // centro del carril añadido (metros a la derecha del eje)
+    if (estrecho && e.tipo === 'apartadero') return bordeBase(u, 1) + e.w / 2;
     const base = lat0 + n[0] * w + e.w / 2;
     if (e.tipo === 'acel' && u < e.u0) return base + e.k * abre(e.u0 - u);
     if (e.tipo === 'decel' && u > e.u1) return base + e.k * abre(u - e.u1);
@@ -134,20 +150,45 @@ export function geomTramo(c = {}) {
   // --- carril que se pierde y estrechamiento ---
   const pierde = c.pierde ? { carril: c.pierde.carril ?? n[0], u0: c.pierde.u0, cuna: c.pierde.cuna ?? 100 } : null;
   const perdido = u => (pierde ? lim((u - pierde.u0) / pierde.cuna, 0, 1) : 0);        // de 0 a 1: cuánto se ha cerrado el carril que se pierde
-  const estrecho = c.estrecho ? { u0: c.estrecho.u0, u1: c.estrecho.u1, ancho: c.estrecho.ancho ?? 3.5, prioridad: c.estrecho.prioridad || 0, trans: c.estrecho.trans ?? 20 } : null;
+  const estrecho = c.estrecho ? { u0: c.estrecho.u0, u1: c.estrecho.u1, ancho: c.estrecho.ancho ?? 3.5, prioridad: c.estrecho.prioridad || 0, trans: c.estrecho.trans ?? 20, puente: !!c.estrecho.puente } : null;
   const tE = u => (estrecho ? sstep((u - (estrecho.u0 - estrecho.trans)) / estrecho.trans) * (1 - sstep((u - estrecho.u1) / estrecho.trans)) : 0);
+  // obra que corta un carril (solo con un carril por sentido y sin estrechamiento): los del sentido «lado» pasan por el carril contrario
+  const obra = c.obra && !auto && !estrecho && n[0] === 1 && n[1] === 1 ? { u0: c.obra.u0, u1: c.obra.u1, lado: c.obra.lado === -1 ? -1 : 1, trans: c.obra.trans ?? 16, prioridad: c.obra.prioridad || 0,
+    semaforo: c.obra.semaforo ? { fases: (c.obra.semaforo.fases || [[12, '+'], [4, '0'], [12, '-'], [4, '0']]).map(f => [Math.max(0.5, f[0]), f[1]]), ambar: c.obra.semaforo.ambar ?? 2 } : null } : null;
+  const tO = u => (obra ? sstep((u - (obra.u0 - obra.trans)) / obra.trans) * (1 - sstep((u - obra.u1) / obra.trans)) : 0);
+  // luz del semáforo de obra para el sentido s en el instante t: 'verde' | 'ambar' | 'rojo'
+  const luzObra = (s, t) => {
+    const S = obra && obra.semaforo; if (!S) return 'verde';
+    const total = S.fases.reduce((m, f) => m + f[0], 0); let x = ((t % total) + total) % total;
+    for (const [seg, quien] of S.fases) { if (x < seg) return quien === (s > 0 ? '+' : '-') ? (seg - x <= S.ambar ? 'ambar' : 'verde') : 'rojo'; x -= seg; }
+    return 'rojo';
+  };
+  const pendiente = c.pendiente ? { sube: c.pendiente.sube === -1 ? -1 : 1, pct: c.pendiente.pct ?? 10 } : null;
+  // paso de un solo carril (estrechamiento u obra): quién tiene la prioridad. Señalizada (R-5 / R-6) o, en cuesta del 7 % o más, quien sube (art. 63.1)
+  const pasoBase = estrecho || obra;
+  const paso = pasoBase ? { u0: pasoBase.u0, u1: pasoBase.u1, trans: pasoBase.trans, senalizada: pasoBase.prioridad, prioridad: pasoBase.prioridad || (pendiente && pendiente.pct >= 7 ? pendiente.sube : 0), semaforo: !!(obra && obra.semaforo) } : null;
+  // carril reservado (bus) y línea entre carriles del mismo sentido, para el sentido +
+  const reservado = c.reservado && n[0] > 1 ? { carril: c.reservado.carril ?? 1, tipo: c.reservado.tipo || 'bus', u0: c.reservado.u0 ?? -L, u1: c.reservado.u1 ?? L, paso: c.reservado.paso || null } : null;
+  const enPasoReservado = u => !!reservado && !!reservado.paso && u >= reservado.paso[0] && u <= reservado.paso[1];
+  const central = !auto && !!c.central && n[0] === 2 && n[1] === 1;
+  const arcenMotos = c.arcenMotos ? { u0: c.arcenMotos.u0 ?? -L, u1: c.arcenMotos.u1 ?? L } : null;
+  const separa = c.separa ? c.separa.map(([hasta, tipo]) => [Math.min(L, hasta), tipo === 'continua' ? 'continua' : 'discontinua']) : null;
+  const sepContinua = u => { if (separa) for (const [hasta, tipo] of separa) if (u < hasta) return tipo === 'continua'; return false; };
   const bici = c.bici ? { lado: c.bici.lado || 0, ancho: c.bici.ancho ?? 1.6 } : null;
   const hayBici = s => !!bici && (bici.lado === 0 || bici.lado === s);
 
   // --- anchos: borde de los carriles (donde va la línea de borde) y borde del asfalto, a la derecha de cada sentido ---
-  const bordeDer = (u, s = 1) => {
+  // los apartaderos de una vía con estrechamiento se suman DESPUÉS de estrechar (pueden caer dentro del tramo estrecho); lo demás, antes
+  const anchoBahias = (u, s) => { let x = 0; if (s > 0 && estrecho) for (const e of extras) if (e.tipo === 'apartadero') x += anchoExtra(e, u); return x; };
+  const bordeBase = (u, s = 1) => {             // borde de los carriles de siempre, sin apartaderos, ya estrechado
     let b = lat0 + (s > 0 ? n[0] : n[1]) * w;
-    if (s > 0) { for (const e of extras) b += anchoExtra(e, u); if (pierde && pierde.carril === 1) b -= w * perdido(u); }
+    if (s > 0) { for (const e of extras) if (!(estrecho && e.tipo === 'apartadero')) b += anchoExtra(e, u); if (pierde && pierde.carril === 1) b -= w * perdido(u); }
     const t = tE(u); return t > 0 ? b + (estrecho.ancho / 2 - 0.25 - b) * t : b;
   };
-  const pavDer = (u, s = 1) => {
-    const t = tE(u), b = bordeDer(u, s) + (hayBici(s) ? bici.ancho + 0.3 : 0) + arcen;
-    return t > 0 ? b + (estrecho.ancho / 2 - b) * t : b;
+  const bordeDer = (u, s = 1) => bordeBase(u, s) + anchoBahias(u, s);
+  const pavDer = (u, s = 1) => {             // fuera del estrechamiento, borde + carril bici + arcén; dentro, 25 cm más allá de la línea de borde
+    const t = tE(u), fuera = (hayBici(s) ? bici.ancho + 0.3 : 0) + arcen;
+    return bordeBase(u, s) + (t > 0 ? fuera * (1 - t) + 0.25 * t : fuera) + anchoBahias(u, s);
   };
   const bordeIzq = (u, s = 1) => (auto ? lat0 + (s > 0 && pierde && pierde.carril !== 1 ? w * perdido(u) : 0) : 0);   // línea de borde izquierda de cada calzada (autovía)
   // centro de un carril: metros a la derecha del eje para quien va en el sentido s
@@ -160,7 +201,9 @@ export function geomTramo(c = {}) {
     else if (carril === 'bici') return bordeDer(u, s) + 0.3 + (bici ? bici.ancho : 1.6) / 2;
     else if (carril === 'acera') return pavDer(u, s) + 0.25 + Math.max(acera, 1.2) / 2;
     else { const e = s > 0 && extras.find(x => x.nombre === carril); if (!e) throw new Error(`tramos.js: no existe el carril «${carril}» en esta vía`); return derExtra(e, u); }
-    const t = tE(u); return t > 0 ? d * (1 - t) : d;                     // en el estrechamiento todos pasan por el centro
+    const t = tE(u); if (t > 0) return d * (1 - t);                      // en el estrechamiento todos pasan por el centro
+    if (obra && s === obra.lado) { const o = tO(u); if (o > 0) return d * (1 - o) - (lat0 + w * 0.5) * o; }      // en la obra, los del carril cortado pasan por el contrario
+    return d;
   };
   // dónde se acaba un carril para quien va en sentido + (Infinity si no se acaba)
   const finCarril = carril => {
@@ -213,18 +256,28 @@ export function geomTramo(c = {}) {
     pon('P-17', ent - s * 90, s);
     if (estrecho.prioridad) pon(estrecho.prioridad === s ? 'R-6' : 'R-5', ent - s * 14, s);
   }
+  if (obra) for (const s of [1, -1]) {
+    const ent = s > 0 ? obra.u0 - obra.trans : obra.u1 + obra.trans;
+    pon('P-18', ent - s * 70, s, { obra: true });
+    if (obra.prioridad) pon(obra.prioridad === s ? 'R-6' : 'R-5', ent - s * 14, s, { obra: true });
+  }
+  if (pendiente) for (const s of [1, -1]) pon(s === pendiente.sube ? 'P-16b' : 'P-16a', pasoBase ? (s > 0 ? pasoBase.u0 - pasoBase.trans : pasoBase.u1 + pasoBase.trans) - s * 50 : -s * vista * 0.7, s, { texto: pendiente.pct + ' %' });
+  if (reservado) pon('S-51', Math.max(reservado.u0, -vista * 0.8), 1);
+  if (arcenMotos) pon('cartel', Math.max(arcenMotos.u0, -vista * 0.8), 1, { texto: c.arcenMotos.texto || 'MOTOS: ARCÉN|con retención|máx. 30' });
   for (const p of pasos) for (const s of [1, -1]) { pon('S-13', p.u - s * (p.ancho / 2 + 0.6), s); if (!urb) pon('P-20a', p.u - s * 90, s); }
   for (const e of extras) { if (e.tipo === 'acel') pon('R-1', e.u0 - 12, 1, { ramal: e.nombre }); if (e.tipo === 'decel') pon('salida', e.u0 - e.cuna - 40, 1); if (e.tipo === 'bus') pon('S-19', e.u1, 1); }
   if (pierde) pon(pierde.carril === 1 ? 'P-17a' : 'P-17b', pierde.u0 - 150, 1);      // estrechamiento por la derecha / por la izquierda
   if (viento) pon('P-29', (viento.zona ? viento.zona[0] : -vista) - 60, 1);
   if (rasante) { pon('P-50', rasante.u - 160, 1, { texto: 'cambio de rasante' }); if (!auto) pon('P-50', rasante.u + 160, -1, { texto: 'cambio de rasante' }); }
   for (const x of c.senales || []) pon(x.tipo, x.u, x.s === -1 ? -1 : 1, { texto: x.texto });
+  if (c.sinSenales) for (let i = senales.length - 1; i >= 0; i--) if (c.sinSenales.includes(senales[i].tipo)) senales.splice(i, 1);      // sinSenales: ['P-17', …] quita las que se ponen solas
 
   const mitad = Math.max(pavDer(0, 1), pavDer(0, -1));
   return {
     tipo: 'tramo', clase, auto, urb, N: n[0], n, w, lat0, arcen, arcenIzq, mediana, acera, vmax, firme, mu, noche: !!c.noche, viento, vista, L,
     Rout: lim(c.encuadre ?? vista * 0.5, 25, 140), R0: Math.max(3, Math.min(mitad, 12)), largo: 60, L0: 10, brazos: 0,
-    eje, xy, der, bordeDer, bordeIzq, pavDer, enCalzada, finCarril, anchoExtra, derExtra, perdido, tE,
+    eje, xy, der, bordeDer, bordeBase, bordeIzq, pavDer, enCalzada, finCarril, anchoExtra, derExtra, perdido, tE, tO,
+    obra, paso, pendiente, luzObra, reservado, enPasoReservado, separa, sepContinua, central, arcenMotos,
     extras, ramales, pierde, estrecho, bici, hayBici, curvas, rasante, zonas, pasos, senales, tramosLinea, linea, cruzable, puedeAdelantar, seVen, vision,
   };
 }
@@ -263,7 +316,7 @@ export function marcasTramo(g) {
       const a = e.tipo === 'acel' ? e.u0 - e.ramal : e.u0 - e.cuna, b = e.tipo === 'decel' ? e.u1 + e.ramal : e.u1 + e.cuna;
       lin(x => -(x < e.u0 && e.tipo === 'acel' ? g.derExtra(e, x) + e.w / 2 : x > e.u1 && e.tipo === 'decel' ? g.derExtra(e, x) + e.w / 2 : g.bordeDer(x, 1)), a, b, { an: anB });
       // separación con el carril 1: trazos cortos y gruesos; en el ramal, la línea izquierda del ramal (que cierra la nariz)
-      const sep = x => -(lat0 + n[0] * w);
+      const sep = x => -(g.estrecho && e.tipo === 'apartadero' ? g.bordeBase(x, 1) : lat0 + n[0] * w);
       if (e.tipo === 'aparca') lin(sep, e.u0, e.u1, { tr: [1, 1] });
       else if (e.tipo === 'bus' || e.tipo === 'apartadero') lin(sep, e.u0 - e.cuna, e.u1 + e.cuna, { tr: [1, 1], an: 0.15 });
       else lin(sep, e.tipo === 'acel' ? e.u0 : e.u0 - e.cuna, e.tipo === 'decel' ? e.u1 : e.u1 + e.cuna, { tr: [1, 1], an: auto ? 0.3 : 0.2 });
@@ -278,7 +331,7 @@ export function marcasTramo(g) {
           poli([[x, -a0], [x + sg * 1.0, -a0], [x + sg * (1.0 + (a1 - a0) * 0.8), -a1], [x + sg * (a1 - a0) * 0.8, -a1]]);
         }
       }
-      if (e.tipo === 'aparca') for (let x = e.u0; x <= e.u1 + 0.01; x += 5.5) poli([[x - 0.06, -(lat0 + n[0] * w)], [x + 0.06, -(lat0 + n[0] * w)], [x + 0.06, -(lat0 + n[0] * w + e.w)], [x - 0.06, -(lat0 + n[0] * w + e.w)]]);
+      if (e.tipo === 'aparca') for (let x = e.u0; x <= e.u1 + 0.01; x += 5.5) { const xa = Math.max(e.u0, x - 0.06), xb = Math.min(e.u1, x + 0.06); poli([[xa, -(lat0 + n[0] * w)], [xb, -(lat0 + n[0] * w)], [xb, -(lat0 + n[0] * w + e.w)], [xa, -(lat0 + n[0] * w + e.w)]]); }      // (la primera y la última raya, sin salirse del aparcamiento)
       if (e.tipo === 'bus') { // zigzag amarillo (M-7.9) a lo largo de la parada
         const a0 = lat0 + n[0] * w + 0.5, a1 = a0 + e.w - 1; let k = 0;
         for (let x = e.u0; x < e.u1 - 2; x += 3, k++) { const ya = k % 2 ? a1 : a0, yb = k % 2 ? a0 : a1; poli([[x, -ya - 0.07], [x + 3, -yb - 0.07], [x + 3, -yb + 0.07], [x, -ya + 0.07]], 'a'); }
@@ -294,7 +347,27 @@ export function marcasTramo(g) {
     const lat = -s * (lat0 + j * w), cortes = g.estrecho ? [[-L, g.estrecho.u0 - g.estrecho.trans], [g.estrecho.u1 + g.estrecho.trans, L]] : [[-L, L]];
     for (const [a, b] of cortes) {
       if (s > 0 && g.pierde && ((g.pierde.carril === 1 && j === n[0] - 1) || (g.pierde.carril !== 1 && j === 1))) { lin(lat, a, Math.min(b, g.pierde.u0), { tr: disc }); continue; }
+      if (s > 0 && g.reservado && j === n[0] - g.reservado.carril) {      // carril reservado: continua gruesa (M-2.4) y, donde se puede cruzar, discontinua gruesa
+        const R = g.reservado, r0 = Math.max(a, R.u0), r1 = Math.min(b, R.u1), p = R.paso;
+        lin(lat, a, r0, { tr: disc }); lin(lat, r1, b, { tr: disc });
+        if (p) { lin(lat, r0, Math.min(r1, p[0]), { an: 0.3 }); lin(lat, Math.max(r0, p[0]), Math.min(r1, p[1]), { an: 0.3, tr: [1, 1] }); lin(lat, Math.max(r0, p[1]), r1, { an: 0.3 }); } else lin(lat, r0, r1, { an: 0.3 });
+        continue;
+      }
+      if (s > 0 && g.separa) { let desde = a; for (const [hasta, tipo] of g.separa) { const h = Math.min(b, hasta); if (h > desde) { lin(lat, desde, h, tipo === 'continua' ? {} : { tr: disc }); desde = h; } } if (desde < b) lin(lat, desde, b, { tr: disc }); continue; }
       lin(lat, a, b, { tr: disc });
+    }
+  }
+  // rótulo BUS en el carril reservado, cada 60 m (letras alargadas, hechas con rectángulos, para leerlas desde el coche)
+  if (g.reservado) {
+    const R = g.reservado, latC = -(lat0 + (n[0] - R.carril + 0.5) * w), LET = { B: ['##.', '#.#', '##.', '#.#', '##.'], U: ['#.#', '#.#', '#.#', '#.#', '###'], S: ['###', '#..', '###', '..#', '###'] };
+    const cw = 0.24, ch = 0.8, sepL = 0.2, ancho = 3 * (3 * cw) + 2 * sepL;
+    for (let u = Math.ceil(Math.max(R.u0, -L + 30) / 60) * 60 - 20; u < Math.min(R.u1, L - 30) - 5; u += 60) {
+      if (R.paso && u > R.paso[0] - 6 && u < R.paso[1] + 2) continue;
+      [...R.tipo.toUpperCase()].slice(0, 3).forEach((letra, i) => {
+        const F = LET[letra]; if (!F) return;
+        const izq = latC + ancho / 2 - i * (3 * cw + sepL);            // borde izquierdo de la letra (lat mayor = más a la izquierda de quien la lee)
+        F.forEach((fila, r) => [...fila].forEach((c, k) => { if (c !== '#') return; const l1 = izq - k * cw, l0 = l1 - cw, u1 = u + (5 - r) * ch, u0 = u1 - ch; poli([[u0, l0], [u1, l0], [u1, l1], [u0, l1]]); }));
+      });
     }
   }
   // cebreado donde se pierde un carril por la izquierda y flechas de fin de carril (M-5.4)
@@ -348,7 +421,8 @@ function flecha(M, u, lat, hacia, ancho, s = 1) {
 //   t0: segundos de retraso,  distancia: segundos que deja con el de delante (2),  hueco0: metros que deja al parar detrás de otro (2,5),  alcance: metros a los que empieza a ver a los de delante,  reac: segundos que tarda en reaccionar (0,8),
 //   luz: 'emerg' | 'izq' | 'der' (intermitentes puestos desde el principio),  averiado: true (vehículo inmovilizado: art. 88.1),
 //   camino: [[u, der], …] para peatones y animales (van de punto a punto a «vel» km/h, con «cuando» para empezar; der en el marco del sentido +),
-//   y, para las versiones «mal»: atento: false (no frena por nadie), cede: false (no cede en pasos ni estrechamientos),
+//   tFrente / tPeligro: segundos antes del encuentro a los que empieza a frenar (5) y frena a fondo (2,5) si le viene uno de frente por su sitio,
+//   y, para las versiones «mal»: atento: false (no frena por nadie), cede: false (no cede en pasos ni estrechamientos), semaforo: false (se salta el de obra),
 //   facilita: false (no colabora cuando lo adelantan), manos: segundos que tarda en corregir el viento (0,6), exceso: true (no respeta el límite),
 //   plan: [ paso, paso… ]  (se hacen en orden; cada uno empieza cuando se cumple su «cuando») }
 // Paso: { cuando: { u, t, tras: 'B:suceso', mas: seg, cerca: ['B', m], lejos: ['B', m], delante: ['B', m] (le saco m metros), pasa: 'B' (B me ha pasado), parado: 'B', libre: { carril, det, del } },
@@ -366,7 +440,7 @@ function flecha(M, u, lat, hacia, ancho, s = 1) {
 // Sucesos: choque, frenazo, para, alcanza (tiene que aflojar por el de delante), cambiaN (cada cambio de carril), cedeCarril (espera hueco para cambiarse),
 //   cede (ante un paso de peatones o un estrechamiento), afloja (el adelantado reduce porque hay peligro), deFrente (tiene que frenar porque le viene uno de frente por su carril), entra / sale (del estrechamiento), fuera (deja la zona de la escena);
 //   del adelantamiento: espera, esperaLinea, esperaVision, esperaFrente, esperaAtras, esperaDelante, esperaHueco, intermitente, saleAdelantar, alLado, pasa,
-//   vuelve, adelantado, desiste, detras, apura;   de las normas: pisaContinua, adelantaDerecha, pasaCerca, pasaRapido, exceso;
+//   vuelve, adelantado, desiste, detras, apura;   de las normas: pisaContinua, adelantaDerecha, pasaCerca, pasaRapido, exceso, porReservado, saltaRojo;
 //   del viento: tapado, rafaga, seDesvia;   de los peatones: cruza, llega;   marcha atrás: atras, atrasFin;   y los que nombre cada paso (suceso, sucesoFin).
 export function simulaTramo(esc, variante, desf = {}) {
   const g = geomTramo({ ...esc.via, ...(variante.cond || {}) });
@@ -388,7 +462,7 @@ export function simulaTramo(esc, variante, desf = {}) {
       r0: 0, q: 1, durLat: 3, dz: 0, vdz: 0, cmp: 0, om: d.firmeza ?? 1.4, maniobra: false,
       plan: d.plan || [], iPaso: 0, ps: null, tPlan: (d.plan && d.plan.length) || d.camino ? -1 : 0, luz: d.luz || null, int: null, atras: false, nCambios: 0, adel: null, cenido: false, peligro: false,
       vulnerable: VULNERABLES.includes(d0.tipo), inmovil: !!d.averiado, libre: !!d.camino, sc: 0, enMarcha: false,
-      choque: -1, fin: false, ev: {}, ocurrido: {}, visto: {}, sig: 0, rem: null,
+      choque: -1, fin: false, ev: {}, ocurrido: {}, visto: {}, sig: 0, rem: null, cedePaso: !!g.paso && d.cede !== false && d.atento !== false,
       S: new Float32Array(nT), V: new Float32Array(nT), AC: new Float32Array(nT), U: new Float32Array(nT), D: new Float32Array(nT), EMP: new Float32Array(nT), I: new Uint8Array(nT),
       PX: new Float64Array(nT), PY: new Float64Array(nT), PH: new Float64Array(nT), SG: new Float64Array(nT) };
     if (a.libre) { a.cam = d.camino.map(p => [p[0], p[1]]); a.u = a.cam[0][0]; a.der = a.cam[0][1]; a.dir = 1; a.derFijo = a.der; a.camL = [0]; for (let i = 1; i < a.cam.length; i++) a.camL.push(a.camL[i - 1] + hyp(a.cam[i][0] - a.cam[i - 1][0], a.cam[i][1] - a.cam[i - 1][1])); a.t0 = (d.t0 || 0) + (desf[d.id] || 0); }
@@ -433,6 +507,14 @@ export function simulaTramo(esc, variante, desf = {}) {
     a.r0 = a.der - a.obAnt - a.dz; a.q = Math.abs(a.r0) < 0.02 ? 1 : 0; a.durLat = dur ?? lim(1.4 + 0.45 * Math.abs(a.r0), 1.8, 4.5); a.maniobra = a.q < 1;
   };
   const vulnerableOInmovil = j => j.vulnerable || j.inmovil;
+  // En un paso de un solo carril, el que viene en sentido contrario no es un peligro «de frente» si yo estoy esperando fuera,
+  // o si él está fuera, antes de su entrada, y parado, reculando o cediendo (cada uno saldrá por su carril).
+  const noViene = (a, j) => {
+    const E = g.paso; if (typeof j.carril !== 'number' || j.adel || a.adel) return false;
+    const ent = (a.dir > 0 ? E.u0 - E.trans : E.u1 + E.trans) * a.dir, entJ = (j.dir > 0 ? E.u0 - E.trans : E.u1 + E.trans) * j.dir;
+    if (a.cedePaso && a.u * a.dir + a.Lf < ent) return true;
+    return j.u * j.dir + j.Lf < entJ && (j.cedePaso || j.v <= 0.05);
+  };
 
   // ---- los pasos del plan: devuelven en ctl lo que piden a la marcha ----
   function planifica(a, ctl, t) {
@@ -506,11 +588,12 @@ export function simulaTramo(esc, variante, desf = {}) {
       ps.carril0 = a.carril; ps.orilla0 = a.orilla;
       const nIzq = typeof a.carril === 'number' && a.carril < (a.dir > 0 ? g.n[0] : g.n[1]);
       ps.por = paso.por ?? (nIzq ? a.carril + 1 : 'contrario');
-      ps.contra = ps.por === 'contrario' || (paso.lateral != null && !nIzq);
+      const porCentral = g.central && a.dir > 0 && ps.por === 2;        // el carril central de una calzada de tres carriles con doble sentido
+      ps.contra = ps.por === 'contrario' || (paso.lateral != null && !nIzq) || porCentral;
       // dónde se pone: en el carril de al lado o, con «lateral», a esa distancia del adelantado
       if (paso.lateral != null) ps.derD = Math.min(...obj.map(x => -a.dir * latDe(x) - x.W2)) - paso.lateral - a.W2;
       else ps.derD = g.der(ps.por, a.u, a.dir);
-      ps.invade = ps.derD - a.W2 < g.lat0 && !g.auto;                // ¿pisa la parte del sentido contrario?
+      ps.invade = (ps.derD - a.W2 < g.lat0 && !g.auto) || porCentral;      // ¿pisa la parte del sentido contrario (o el carril que comparten)?
       const vAd = Math.min(paso.vel != null ? paso.vel / 3.6 : a.vel, a.d.exceso ? 99 : g.vmax / 3.6);
       ps.vAd = vAd;
       const ganar = (p(ult) + ult.Lf + hueco) - (p(a) - a.Lr), dv = Math.max(0.5, vAd - ult.v);
@@ -622,11 +705,11 @@ export function simulaTramo(esc, variante, desf = {}) {
       for (const j of A) {
         if (j === a || j.fin) continue;
         const dj = (j.u - a.u) * a.dir, lado = Math.abs(latDe(a) - latDe(j)) - a.W2 - j.W2;
-        if (vulnerableOInmovil(j) && !a.vulnerable && Math.abs(dj) < a.Lf + j.Lf && lado < 8 && (j.vulnerable || Math.abs(j.v) < 0.3)) {
+        if (vulnerableOInmovil(j) && !a.vulnerable && (j.dir === a.dir || j.libre || j.inmovil) && Math.abs(dj) < a.Lf + j.Lf && lado < 8 && (j.vulnerable || Math.abs(j.v) < 0.3)) {      // (al que viene de frente por su carril no se le adelanta: no cuenta)
           una(t, a, 'pasaCerca', lado < 1.45, { con: j.d.id, m: +lado.toFixed(2) });
           una(t, a, 'pasaRapido', !g.urb && a.v * 3.6 > g.vmax - 20 + 1.5, { con: j.d.id, kmh: Math.round(a.v * 3.6) });
         }
-        if (j.dir === a.dir && !j.libre && g.N > 1 && a.dir > 0 && a.der - j.der > 1.5 && j.v > 8 && a.v > j.v + 1 && Math.abs(dj) < 3 && a.der < g.lat0 + g.N * g.w && j.der > g.lat0 && !j.vulnerable && a.ladoAnt?.[j.d.id] === undefined) { (a.ladoAnt ??= {})[j.d.id] = 1; evento(t, 'adelantaDerecha', a, { con: j.d.id }); }
+        if (j.dir === a.dir && !j.libre && g.N > 1 && !g.urb && a.dir > 0 && a.der - j.der > 1.5 && j.v > 8 && a.v > j.v + 1 && Math.abs(dj) < 3 && a.der < g.lat0 + g.N * g.w && j.der > g.lat0 && !j.vulnerable && a.ladoAnt?.[j.d.id] === undefined) { (a.ladoAnt ??= {})[j.d.id] = 1; evento(t, 'adelantaDerecha', a, { con: j.d.id }); }
       }
     }
     // decisiones
@@ -645,7 +728,7 @@ export function simulaTramo(esc, variante, desf = {}) {
       if (d.facilita !== false && !a.adel) {
         const quien = A.find(i => i.adel && i.adel.obj.includes(a) && i.adel.fase >= 2 && i.adel.fase <= 4);
         if (quien && quien.adel.fase < 4) { ctl.v0 = Math.min(ctl.v0, Math.max(a.v, 1)); if (quien.peligro) { ctl.aFija = -2; una(t, a, 'afloja', true); } }
-        if (!!quien !== a.cenido && a.q >= 1 && typeof a.carril === 'number' && !a.vulnerable && g.tE(a.u) === 0) { a.cenido = !!quien; mueve(a, a.carril, (a.orillaAntes ??= a.orilla) + (quien ? Math.min(0.4, Math.max(0, g.w / 2 - a.W2 - 0.15)) : 0), 2.2, a.derFijo); if (!quien) a.orillaAntes = undefined; }
+        if (!!quien !== a.cenido && a.q >= 1 && typeof a.carril === 'number' && !a.vulnerable && g.tE(a.u) === 0 && g.tO(a.u) === 0) { a.cenido = !!quien; mueve(a, a.carril, (a.orillaAntes ??= a.orilla) + (quien ? Math.min(0.4, Math.max(0, g.w / 2 - a.W2 - 0.15)) : 0), 2.2, a.derFijo); if (!quien) a.orillaAntes = undefined; }
       }
       // el carril se acaba y sigo en él: no paso del final
       if (a.dir > 0 && a.v >= 0 && !ctl.sinFin) { const f = g.finCarril(a.carril); if (f < 1e8) ctl.tope.push(f - 1.5); }
@@ -661,19 +744,27 @@ export function simulaTramo(esc, variante, desf = {}) {
           ctl.para.push(linea); cediendo = cediendo || dist < 40;
         }
       }
-      // estrechamiento de un solo carril: quién pasa
-      if (g.estrecho && atento && d.cede !== false) {
-        const E = g.estrecho, ent = (a.dir > 0 ? E.u0 - E.trans : E.u1 + E.trans) * a.dir, sal = (a.dir > 0 ? E.u1 + E.trans : E.u0 - E.trans) * a.dir, dist = ent - 6 - (pA + a.Lf);
-        if (dist > -0.5 && dist < 150 && dist >= a.v * a.v / (2 * aLim) - 0.5) for (const j of A) {
-          if (j === a || j.fin || j.dir === a.dir || j.libre) continue;
+      // paso de un solo carril (estrechamiento u obra que corta un carril): quién pasa
+      const enVia = typeof a.carril === 'number' || a.carril === 'contrario';      // quien va por un apartadero, una parada o el arcén no entra en la cuenta
+      a.cedePaso = false;
+      if (g.paso && enVia && a.v >= 0 && !a.atras) {
+        const E = g.paso, ent = (a.dir > 0 ? E.u0 - E.trans : E.u1 + E.trans) * a.dir, sal = (a.dir > 0 ? E.u1 + E.trans : E.u0 - E.trans) * a.dir, dist = ent - 6 - (pA + a.Lf);
+        // semáforo de obra: en rojo no se entra; en ámbar, solo si ya no da tiempo a parar con suavidad
+        if (E.semaforo && dist > -0.5 && dist < 150) {
+          const luz = g.luzObra(a.dir, t);
+          if (atento && d.semaforo !== false && luz !== 'verde' && dist >= a.v * a.v / (2 * (luz === 'rojo' ? aLim : bConf)) - 0.5) { ctl.para.push(ent - 6); a.cedePaso = true; cediendo = cediendo || dist < 60; }
+        }
+        if (E.semaforo && !a.ev.saltaRojo && pA + a.Lf > ent - 5 && pA + a.Lf < ent - 5 + Math.max(1, a.v * DT * 2) && a.v > 0.5 && g.luzObra(a.dir, t) === 'rojo') una(t, a, 'saltaRojo', true);
+        if (atento && d.cede !== false && dist > -0.5 && dist < 150 && dist >= a.v * a.v / (2 * aLim) - 0.5) for (const j of A) {
+          if (j === a || j.fin || j.dir === a.dir || j.libre || !(typeof j.carril === 'number' || j.carril === 'contrario')) continue;
           const pj = j.u * j.dir, entJ = (j.dir > 0 ? E.u0 - E.trans : E.u1 + E.trans) * j.dir, salJ = (j.dir > 0 ? E.u1 + E.trans : E.u0 - E.trans) * j.dir;
           if (pj - j.Lr > salJ) continue;                                   // ya ha salido
           const dentro = pj + j.Lf > entJ - 1, tJ = (entJ - pj - j.Lf) / Math.max(j.v, 2), tA = (ent - pA - a.Lf) / Math.max(a.v, 2), tSalgo = (sal - pA + a.Lr) / Math.max(a.v, 4);
-          const cedo = dentro || (E.prioridad === a.dir ? false : E.prioridad === j.dir ? tJ < tSalgo + 3 : tJ < tA - 0.3 || (Math.abs(tJ - tA) <= 0.3 && j.d.id < d.id));
-          if (cedo && (dentro || entJ - pj < 200)) { ctl.para.push(ent - 6); cediendo = cediendo || dist < 60; }
+          const cedo = dentro || (E.semaforo ? false : E.prioridad === a.dir ? false : E.prioridad === j.dir ? tJ < tSalgo + 3 : tJ < tA - 0.3 || (Math.abs(tJ - tA) <= 0.3 && j.d.id < d.id));
+          if (cedo && (dentro || entJ - pj < 200)) { ctl.para.push(ent - 6); a.cedePaso = true; cediendo = cediendo || dist < 60; }
         }
       }
-      if (g.estrecho) { const E = g.estrecho; una(t, a, 'entra', pA + a.Lf > (a.dir > 0 ? E.u0 - E.trans : E.u1 + E.trans) * a.dir); una(t, a, 'sale', pA - a.Lr > (a.dir > 0 ? E.u1 + E.trans : E.u0 - E.trans) * a.dir); }
+      if (g.paso && enVia) { const E = g.paso; una(t, a, 'entra', pA + a.Lf > (a.dir > 0 ? E.u0 - E.trans : E.u1 + E.trans) * a.dir); una(t, a, 'sale', pA - a.Lr > (a.dir > 0 ? E.u1 + E.trans : E.u0 - E.trans) * a.dir); }
       una(t, a, 'cede', cediendo);
       // ---- aceleración ----
       let acc, frenoPorOtro = false;
@@ -692,6 +783,7 @@ export function simulaTramo(esc, variante, desf = {}) {
           if (j === a || j.fin) continue;
           const dj = (j.u - a.u) * a.dir; if (dj <= 0) { delete a.visto[j.d.id]; continue; }
           const igual = j.dir === a.dir || j.libre, hueco = dj - (igual ? j.Lr : j.Lf) - a.Lf;
+          if (!igual && g.paso && noViene(a, j)) { delete a.visto[j.d.id]; continue; }
           if (hueco > 400 || hueco > (d.alcance ?? 1e9) || Math.abs(latDe(a) - latDe(j)) - a.W2 - j.W2 > (d.margen ?? 0.3) || !g.seVen(a.u, j.u)) { delete a.visto[j.d.id]; continue; }
           if (a.visto[j.d.id] === undefined) a.visto[j.d.id] = k === 0 ? -99 : t;
           if (t - a.visto[j.d.id] < (d.reac ?? 0.8)) continue;
@@ -710,8 +802,8 @@ export function simulaTramo(esc, variante, desf = {}) {
             una(t, a, 'alcanza', a.v > 0.5 && hueco < sx * 1.5 && (ac < -0.8 || (ac < libre - 0.1 && a.v < ctl.v0 - 1.4)), { con: j.d.id });      // frena por él, o ya ha perdido 5 km/h por su culpa
           } else {              // viene de frente por donde voy yo: frenar a fondo cuando el encuentro está cerca
             const ttc = hueco / Math.max(1, a.v + j.v);
-            ac = ttc < (d.tPeligro ?? 2.5) ? -aLim * 0.95 : ttc < 5 ? -2.5 : libre;
-            una(t, a, 'deFrente', ttc < 5, { con: j.d.id });
+            ac = ttc < (d.tPeligro ?? 2.5) ? -aLim * 0.95 : ttc < (d.tFrente ?? 5) ? -2.5 : libre;
+            una(t, a, 'deFrente', ttc < (d.tFrente ?? 5), { con: j.d.id });
           }
           if (ac < acc) { acc = ac; frenoPorOtro = true; }
         }
@@ -777,8 +869,15 @@ export function simulaTramo(esc, variante, desf = {}) {
         a.dzMax = Math.max(a.dzMax || 0, Math.abs(a.dz));
         una(t, a, 'seDesvia', Math.abs(a.dz) > 0.5, { lado: a.dz > 0 ? 'der' : 'izq' });
         // pisar la línea continua del eje para ponerse a la izquierda (salvo para adelantar a quien la norma deja: art. 88)
-        if (!g.auto && der0 - a.W2 >= 0 && a.der - a.W2 < 0 && !g.puedeAdelantar(a.u, a.dir) && g.tE(a.u) === 0 && !(a.adel && a.adel.obj.every(vulnerableOInmovil))) una(t, a, 'pisaContinua', true);
-        una(t, a, 'exceso', a.v * 3.6 > g.vmax * 1.03 + 1, { kmh: Math.round(a.v * 3.6) });
+        if (!g.auto && der0 - a.W2 >= 0 && a.der - a.W2 < 0 && !g.puedeAdelantar(a.u, a.dir) && g.tE(a.u) === 0 && g.tO(a.u) === 0 && !(a.adel && a.adel.obj.every(vulnerableOInmovil))) una(t, a, 'pisaContinua', true);
+        // línea continua entre carriles del mismo sentido (via.separa): cruzarla con el centro del vehículo
+        if (g.separa && a.dir > 0 && g.sepContinua(a.u)) { const k0 = Math.floor((der0 - g.lat0) / g.w), k1 = Math.floor((a.der - g.lat0) / g.w); if (k0 !== k1 && Math.min(k0, k1) >= 0 && Math.max(k0, k1) < g.N) una(t, a, 'pisaContinua', true); }
+        // carril reservado (via.reservado): circular por él sin ser de los autorizados, fuera del trozo donde se puede cruzar
+        if (g.reservado && a.dir > 0 && !['bus', 'ambulancia', 'policia'].includes(a.d.tipo)) {
+          const R = g.reservado, dentroR = a.u >= R.u0 && a.u <= R.u1 && !g.enPasoReservado(a.u) && Math.abs(a.der - (g.lat0 + (g.N - R.carril + 0.5) * g.w)) < g.w / 2 - 0.3 && a.v > 1.4;
+          a.tRes = dentroR ? (a.tRes || 0) + DT : 0; una(t, a, 'porReservado', a.tRes > 1);
+        }
+        una(t, a, 'exceso', a.v * 3.6 > g.vmax * 1.03 + 1 || (!!g.arcenMotos && a.d.tipo === 'moto' && a.dir > 0 && a.der > g.bordeDer(a.u, 1) && a.v * 3.6 > 32), { kmh: Math.round(a.v * 3.6) });
         if (a.v > 0.5) a.movido = true;
         una(t, a, 'para', a.movido && a.v < 0.05 && a.acc <= 0 && !a.atras);
       }
