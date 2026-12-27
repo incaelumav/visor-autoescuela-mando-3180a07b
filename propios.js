@@ -8,8 +8,12 @@
 //          atrás, y así. En la carretera, [ [[u, carril], …] ]: por qué carril va desde cada punto de la vía ('der', 'izq', 'contra', 'arcen').
 //   ordenes: [{ en: metros, vel: km/h } | { en, para: segundos }]: desde ahí va a esa velocidad, o se para ahí. «en» se cuenta desde la línea
 //          del cruce o de la glorieta (negativo, antes de llegar), desde donde empieza el dibujo o, en la carretera, desde el centro.
-import { simula, geomDe, creaRuta, pos, rects, esquinas, solapan, wrap, remolque, estado, TIPOS } from './sim.js?v=5e4fd82440';
-import { creaRutaCruce, creaRutaPie, creaRutaTraza } from './cruces.js?v=5e4fd82440';
+// Y el caso puede llevar pregunta, mal (la versión «Mal»), suelo y piezas: ver propios_piezas.js. También opcionales.
+import { simula, geomDe, creaRuta, pos, rects, esquinas, solapan, wrap, remolque, estado, TIPOS } from './sim.js?v=42b7ad05a6';
+import { creaRutaCruce, creaRutaPie, creaRutaTraza } from './cruces.js?v=42b7ad05a6';
+import { ERRORES, FIRME, SUELOS_CASO, PIEZAS_CASO, SENALES_PONER, CIFRAS, ESTORBA, MAX_PIEZAS, MAX_PREGUNTA, MAX_RESPUESTA, MAX_PORQUE, limpiaTexto, valExtras, piezasDe, nuevaPieza, nombreEstorbo, ponPiezas, rodea, tapado, porDelante, enCarril, MAX_PARA, erroresDe, equivoca } from './propios_piezas.js?v=42b7ad05a6';
+import { empaqueta, desempaqueta, MAX_ENLACE, MAX_QR } from './propios_enlace.js?v=42b7ad05a6';
+import { copiaDe } from './propios_copia.js?v=42b7ad05a6';
 
 export const CLAVE_PROPIOS = 'autoescuela-propios', SIN_REVISAR = 'Caso propio, sin revisar';
 export const GRUPO_PROPIOS = { id: 'propios', nombre: 'Propios' };
@@ -25,6 +29,9 @@ const VEL_VIA = { furgo: [80, 90], bus: [90, 100], camion: [80, 90], bomberos: [
 const LENTOS = ['tractor', 'ciclista', 'patinete'];                      // no se ofrecen en la autovía
 export const velMaxVia = (tipo, forma) => (Object.hasOwn(VEL_VIA, tipo) ? VEL_VIA[tipo] : [90, 120])[forma === 'doble' ? 0 : 1];
 export const nuevoPeaton = (cruza = 3) => ({ cruza, lado: 'der', retraso: 0 });
+// En la carretera, un peatón: { hace, sitio, lado: por qué borde (der, el de abajo del dibujo), retraso, quien? }. En la autovía solo puede ir por el arcén.
+export const HACE_PIE = { cruza: 'Cruza', cara: 'Por el arcén, de cara a los coches', espalda: 'Por el arcén, de espaldas' };
+export const nuevoPeatonVia = (forma = 'doble', sitio = 20) => ({ hace: forma === 'doble' ? 'cruza' : 'cara', sitio, lado: 'der', retraso: 0 });
 export const VEH_CASO = ['turismo', 'furgo', 'bus', 'camion', 'moto', 'ciclista', 'patinete', 'tractor', 'bomberos'];
 export const PIES_CASO = { peaton: 'A pie', peaton_perro: 'Con su perro', silla_ruedas: 'En silla de ruedas' };
 const VEL_MAX = { ciclista: 25, patinete: 25, tractor: 40 };
@@ -121,7 +128,14 @@ export function valida(x) {
     if (typeof d.cede !== 'boolean') mal('«cede el paso» tiene que ser sí o no.');
     return { tipo: d.tipo, color: String(d.color).toLowerCase(), entra: d.entra, sale: d.sale, carril: d.carril, retraso: d.retraso, vel: d.vel, cede: d.cede, ...masDe(d, false, forma, velMax(d.tipo), mal) };
   });
-  const peatones = !cruce ? [] : pies.map((p, i) => {
+  const peatones = via ? pies.filter(p => esObj(p) && p.hace !== undefined).map((p, i) => {      // (los que no dicen qué hacen son de un cruce: en la carretera nunca se han tenido en cuenta)
+    const mal = t => er.push(`Peatón ${i + 1}: ${t}`);
+    if (typeof p.hace !== 'string' || !Object.hasOwn(HACE_PIE, p.hace) || (p.hace === 'cruza' && forma !== 'doble')) mal('ahí no puede hacer eso.');
+    if (!num(p.sitio, -MAX_SITIO, MAX_SITIO)) mal('el sitio no es válido.'); if (p.lado !== 'der' && p.lado !== 'izq') mal('lado no válido.');
+    if (!num(p.retraso, 0, MAX_RETRASO)) mal(`el retraso va de 0 a ${MAX_RETRASO} segundos.`);
+    if (p.quien !== undefined && !Object.hasOwn(PIES_CASO, p.quien)) mal('no se sabe quién es.');
+    return { hace: p.hace, sitio: p.sitio, lado: p.lado, retraso: p.retraso, ...(p.quien && p.quien !== 'peaton' ? { quien: p.quien } : {}) };
+  }) : !cruce ? [] : pies.map((p, i) => {
     const mal = t => er.push(`Peatón ${i + 1}: ${t}`);
     if (!esObj(p)) { mal('no es válido.'); return null; }
     if (!Number.isInteger(p.cruza) || !num(p.cruza, 0, 3) || (esT && p.cruza === 1)) mal('la calle que cruza no existe.');
@@ -131,8 +145,10 @@ export function valida(x) {
     return { cruza: p.cruza, lado: p.lado, retraso: p.retraso, ...(p.quien && p.quien !== 'peaton' ? { quien: p.quien } : {}) };
   });
   if (er.length) return { ok: false, caso: null, errores: er };
+  const extras = valExtras(x, { tipo: x.tipo, forma, vehiculos }, t => er.push(t), MAX_SITIO);
+  if (er.length) return { ok: false, caso: null, errores: er };
   const id = typeof x.id === 'string' && /^P-[a-z0-9]{4,24}$/.test(x.id) ? x.id : nuevoId();
-  return { ok: true, errores: [], caso: { v: 1, id, nombre: limpiaNombre(x.nombre), tipo: x.tipo, forma: cruce || via ? forma : 'cruz', senal: cruce ? senal : '', peatones, vehiculos } };
+  return { ok: true, errores: [], caso: { v: 1, id, nombre: limpiaNombre(x.nombre), tipo: x.tipo, forma: cruce || via ? forma : 'cruz', senal: cruce ? senal : '', peatones, vehiculos, ...extras } };
 }
 
 // ---------- Del caso a la escena ----------
@@ -164,9 +180,11 @@ function actorVia(c, d, i) {
   const q = d.hace === 'adelanta' && d.carril === 'der' ? delante(c, i) : -1;
   if (q >= 0) { a.v = Math.min(d.vel, c.vehiculos[q].vel); a.plan = [{ haz: 'adelanta', a: letra(q), ...(d.cede ? {} : { mira: false, desiste: false }) }]; }
   if (d.hace === 'incorpora') a.plan = [{ cuando: { u: -60 }, haz: 'carril', a: 1, ...(d.cede ? { ajusta: true } : { cede: false }) }];
+  const D = porDelante(c, d); if (D.length) a.plan = [...(a.plan || []), ...D.map(o => ({ haz: 'adelanta', a: o.id, ...(d.cede ? {} : { mira: false, desiste: false }) }))];      // lo que estorba en su carril se rodea, si viene alguien, esperando
+  if (d.cede && c.peatones.some(p => p.hace === 'cruza')) a.margen = 1;      // frena por quien va a cruzar un poco antes de tenerlo delante
   return a;
 }
-function actorDe(c, d, i) {
+function actorDe(c, d, i, g) {
   if (c.tipo === 'carretera') return actorVia(c, d, i);
   const a = { id: letra(i), nombre: i ? letra(i) : 'A (tú)', tipo: d.tipo, color: parseInt(d.color.slice(1), 16), ruta: d.traza ? { traza: d.traza.slice(0, TIPOS[d.tipo].rem ? 1 : 6) } : rutaDe(c, d), t0: d.retraso };
   if (d.ordenes) a.ordenes = d.ordenes.map(o => (o.para != null ? { en: o.en, seg: o.para } : { en: o.en, v: o.vel }));
@@ -177,6 +195,10 @@ function actorDe(c, d, i) {
     a.cede = false; if (c.tipo === 'cruce') a.modera = false;
     // no mira a los demás, salvo que comparta entrada con otro: entonces sí guarda la distancia con el de delante
     if (!c.vehiculos.some((o, j) => j !== i && o.entra === d.entra)) a.atento = false;
+  }
+  if (g && c.piezas && c.tipo === 'cruce' && !d.traza) {
+    const R = rodea(c, g, d); if (R) { a.ruta.lat = R.lat; a.dLin = Math.max(70, R.dLin); a.veFrente = R.lat[0][0] - R.lat[3][0]; }
+    if (d.cede && tapado(c, d.entra) && c.senal !== 'semaforo' && (!c.senal || d.entra % 2)) a.asoma = 1.6;      // no ve desde la línea: se asoma despacio
   }
   return a;
 }
@@ -209,16 +231,19 @@ function seCortan(a, b) {
   const A = pts(a), B = pts(b), m = (a.T.W + b.T.W) / 2 + 0.4;
   return A.some(p => B.some(q => hyp(p[0] - q[0], p[1] - q[1]) < m));
 }
+// Quién es ese de los sucesos: una letra, el peatón o lo que estorba.
+const quienEs = (c, id) => (/^P/.test(id) ? 'el peatón' : /^X/.test(id) ? nombreEstorbo((c.piezas || []).filter(z => ESTORBA.includes(z.que))[+id.slice(1) - 1] || {}) || 'lo que estorba' : id);
+const chocan = (c, e) => `${lista_([e.id, e.con].sort().map(x => quienEs(c, x)))} chocan`, Mayus = s => s.charAt(0).toUpperCase() + s.slice(1);
 function textosVia(c, sim) {
   const tx = { inicio: `${SIN_REVISAR}. ` + c.vehiculos.map((d, i) => `${letra(i)} va hacia ${d.sentido > 0 ? 'la derecha' : 'la izquierda'}`).join('; ') + '.' };
   c.vehiculos.forEach((d, i) => {
-    const n = letra(i), q = delante(c, i), otro = q >= 0 ? letra(q) : 'otro vehículo';
+    const n = letra(i), q = delante(c, i), O = porDelante(c, d), otro = q >= 0 && d.hace === 'adelanta' ? letra(q) : O.length ? quienEs(c, O[0].id) : 'otro vehículo';
     const T = { esperaFrente: 'espera: viene alguien de frente.', esperaAtras: 'espera: viene alguien por detrás.', esperaHueco: 'espera a tener hueco.', saleAdelantar: `sale a adelantar a ${otro}.`, alLado: `va al lado de ${otro}.`, vuelve: 'vuelve a su carril.', adelantado: 'termina de adelantar.', desiste: 'deja de adelantar.', detras: `se queda detrás de ${otro}.`,
       cedeCarril: 'espera hueco para cambiar de carril.', cambia0: 'se incorpora.', deFrente: 'se encuentra a otro de frente en su carril.', afloja: 'reduce la velocidad.', alcanza: 'alcanza al de delante.', frenazo: 'frena fuerte.', para: 'se detiene.' };
     if (d.hace !== 'incorpora') delete T.cambia0;
     for (const k in T) tx[`${n}:${k}`] = `${n} ${T[k]}`;
   });
-  const g = sim.eventos.find(e => e.tipo === 'choque'); tx.choque = g ? `${lista_([g.id, g.con].sort())} chocan.` : 'Golpe.';
+  const g = sim.eventos.find(e => e.tipo === 'choque'); tx.choque = g ? `${Mayus(chocan(c, g))}.` : 'Golpe.';
   tx.fin = `${SIN_REVISAR}: enseña lo que ocurre, no lo que dice la norma.`; return tx;
 }
 function textosDe(c, sim) {
@@ -240,8 +265,8 @@ function textosDe(c, sim) {
     pon('frenazo', `${n} frena fuerte.`);
   });
   c.vehiculos.forEach((d, i) => { tx[letra(i) + ':cedePeaton'] = `${letra(i)} deja pasar al peatón.`; tx[letra(i) + ':noCedePeaton'] = `${letra(i)} pasa sin dejar pasar al peatón.`; });
-  const g = sim.eventos.find(e => e.tipo === 'choque'), nom = id => (/^P/.test(id) ? 'el peatón' : id);
-  tx.choque = g ? `${lista_([g.id, g.con].sort().map(nom))} chocan.` : 'Golpe.';
+  const g = sim.eventos.find(e => e.tipo === 'choque');
+  tx.choque = g ? `${Mayus(chocan(c, g))}.` : 'Golpe.';
   tx.fin = `${SIN_REVISAR}: enseña lo que ocurre, no lo que dice la norma.`;
   return tx;
 }
@@ -249,32 +274,123 @@ function textosDe(c, sim) {
 // (hay que pasar el caso por el motor), para que cargar muchos casos no cueste nada. Lanza un error si el caso no es válido.
 export function aEscena(caso) {
   const r = valida(caso); if (!r.ok) throw new Error('propios.js: ' + r.errores.join(' '));
-  const c = r.caso, titulo = tituloDe(c), variante = { n: SIN_REVISAR, ok: null, actores: c.vehiculos.map((d, i) => actorDe(c, d, i)) };
+  const c = r.caso, titulo = tituloDe(c), pies = [];
   const esc = { id: c.id, grupo: GRUPO_PROPIOS.id, propio: true, corto: titulo, titulo, yo: 'A', norma: 'sin comprobar', fuente: SIN_REVISAR, dur: 60 + Math.ceil(Math.max(...c.vehiculos.map(d => d.retraso))) };
   if (c.tipo === 'carretera') { esc.via = structuredClone(VIA[c.forma]); esc.dur = 30 + Math.ceil(Math.max(...c.vehiculos.map(d => d.retraso))); }
   else if (c.tipo === 'cruce') {
     esc.cruce = { forma: c.forma, carriles: 1 }; if (c.forma === 'T') esc.cruce.falta = 1;
     if (c.peatones.length) esc.cruce.pasos = true;
-    c.peatones.forEach((p, i) => variante.actores.push({ id: 'P' + (i + 1), nombre: 'Peatón', tipo: p.quien || 'peaton', color: 0x8a5cd6, ruta: { cruza: p.cruza, lado: p.lado }, dLin: 6, t0: p.retraso }));
+    c.peatones.forEach((p, i) => pies.push({ id: 'P' + (i + 1), nombre: 'Peatón', tipo: p.quien || 'peaton', color: 0x8a5cd6, ruta: { cruza: p.cruza, lado: p.lado }, dLin: 6, t0: p.retraso }));
     if (c.senal === 'semaforo') { esc.cruce.semaforo = { ciclo: [{ dur: 16, verde: c.forma === 'T' ? [3] : [1, 3] }, { dur: 16, verde: [0, 2] }], ambar: 3, despeje: 2, t0: 0 }; if (!c.peatones.length) esc.cruce.pasos = true; }
     else if (c.senal) esc.cruce.senal = ['', c.forma === 'T' ? '' : c.senal, '', c.senal];
   } else esc.glorieta = { carriles: c.tipo === 'glorieta2' ? 2 : 1 };
-  esc.variantes = [variante];
-  let tx = null;
-  Object.defineProperty(variante, 'textos', { enumerable: true, get() { return tx || (tx = textosDe(c, simula(esc, variante, {}))); } });
+  if (c.suelo) { esc.suelo = c.suelo; esc.firme = FIRME[c.suelo]; esc.ambiente = c.suelo === 'hielo' ? { hora: 'amanecer', tiempo: { nieve: 0.12 } } : c.suelo; }
+  Object.defineProperty(esc, 'caso', { value: c });      // para volver a abrirlo en el creador
+  const g = (c.piezas || (via_(c) && c.peatones.length)) ? geomDe(esc) : null, quietos = g ? ponPiezas(esc, c, g) : [];
+  if (via_(c)) c.peatones.forEach((p, i) => pies.push(pieVia(g, p, i)));
+  // Las dos versiones llevan la misma calle, la misma gente y los mismos aparcados: en «Mal» solo cambia quien se equivoca.
+  const version = m => {
+    const cv = m ? { ...c, vehiculos: c.vehiculos.map((d, i) => (i === m.i && ['nocede', 'nomira'].includes(m.error) ? { ...d, cede: false } : d)) } : c;
+    const v = { n: !c.mal ? SIN_REVISAR : m ? `Mal: ${letra(m.i)} ${ERRORES[m.error][1]}` : 'Bien', ok: !c.mal ? null : !m, actores: [...c.vehiculos.map((d, i) => { const a = actorDe(c, d, i, g); return m && i === m.i ? equivoca(a, d, c, m.error, m.mas) : a; }), ...structuredClone(pies), ...structuredClone(quietos)] };
+    if (via_(c)) Object.defineProperty(v, 'cond', { enumerable: true, get: () => (esc.firme ? { firme: esc.firme } : {}) });
+    let tx = null, de = null;      // los textos salen de lo que ocurre, y eso depende del suelo que haya puesto
+    Object.defineProperty(v, 'textos', { enumerable: true, get() { if (!tx || de !== esc.firme) { de = esc.firme; tx = textosDe(cv, simula(esc, v, {})); if (m) tx.inicio = tx.inicio.replace(SIN_REVISAR + '. ', `${SIN_REVISAR}. ${letra(m.i)} ${ERRORES[m.error][1]}. `); } return tx; } });
+    return v;
+  };
+  esc.variantes = c.mal ? [version(null), version(c.mal)] : [version(null)];
+  if (c.mal) esc.quienMal = letra(c.mal.i);
+  if (c.pregunta) esc.pregunta = paraSala(c, c.pregunta);
+  let sola; Object.defineProperty(esc, 'preguntaSola', { enumerable: false, get() { if (sola === undefined) { const q = preguntaSola(c, simula(esc, esc.variantes[0], {})); sola = q ? paraSala(c, q) : null; } return sola; } });
   return esc;
+}
+const via_ = c => c.tipo === 'carretera';
+function pieVia(g, p, i) {
+  const s = p.lado === 'der' ? 1 : -1, u = p.sitio, a = { id: 'P' + (i + 1), nombre: 'Peatón', tipo: p.quien || 'peaton', color: 0x8a5cd6, vel: 4.7, cuando: { t: p.retraso } };
+  if (p.hace === 'cruza') { const D = Math.max(g.pavDer(u, 1), g.pavDer(u, -1)) + 1; a.camino = [[u, s * D], [u, -s * D]]; }
+  else { const k = p.hace === 'cara' ? -s : s, D = s * (g.der('arcen', u, s) + 0.15); a.camino = [[u, D], [u + k * 90, D]]; }
+  return a;
+}
+
+// ---------- La pregunta ----------
+// Como las de preguntas.js: la buena va la primera (se barajan al enseñarlas) y cada respuesta dice qué versión se ve si se elige.
+function paraSala(c, q) {
+  const mala = c.mal ? 1 : 0, op = [[q.op[q.buena], 0], ...q.op.filter((_, i) => i !== q.buena).map(t => [t, mala])];
+  return { p: q.p, op, para: q.para, porque: `${q.porque ? q.porque + ' ' : ''}(${SIN_REVISAR}.)`, buena: 0, propia: true };
+}
+// Una pregunta hecha sola, sacada de lo que OCURRE en el caso (nunca de lo que dice una norma). → { p, op, buena, para, porque } o null
+const conSuNombre = (c, n) => { const d = c.vehiculos['ABCDEF'.indexOf(n)]; return d ? `${/^(furgo|moto|ciclista)$/.test(d.tipo) ? 'La' : 'El'} ${NOMBRE[d.tipo]} ${n}` : Mayus(quienEs(c, n)); };      // «El coche B»: las respuestas ya llevan delante su letra, A, B o C, y «B» a secas confundía
+export function preguntaSola(c, sim) {
+  const ev = (id, tipo) => sim.eventos.find(e => e.id === id && e.tipo === tipo), V = c.vehiculos.map((_, i) => letra(i)), antes = (t, m) => Math.round(Math.max(0.5, t - m) * 10) / 10, porque = s => limpiaTexto(`Aquí ${s}`, MAX_PORQUE);
+  const hace = (p, op, para, s) => ({ p: limpiaTexto(p), op: op.map(o => limpiaTexto(o, MAX_RESPUESTA)), buena: 0, para, porque: porque(s) }), golpe = sim.eventos.find(e => e.tipo === 'choque');
+  if (golpe) { const s = chocan(c, golpe); return hace('¿Qué va a pasar?', [Mayus(s), 'Pasan sin tocarse', 'Uno de los dos frena a tiempo'], antes(golpe.t, 2.5), `${s}.`); }
+  const pie = sim.eventos.find(e => e.tipo === 'cedePeaton' || e.tipo === 'noCedePeaton');
+  if (pie) { const si = pie.tipo === 'cedePeaton', a = [`${pie.id} para y le deja pasar`, `${pie.id} pasa antes que él`]; return hace('¿Quién pasa antes, el coche o el peatón?'.replace('el coche', pie.id), si ? a : a.reverse(), antes(pie.t, 1.5), si ? `${pie.id} deja pasar al peatón.` : `${pie.id} pasa antes que el peatón.`); }
+  if (via_(c)) {
+    for (let i = 0; i < V.length; i++) {
+      const n = V[i], d = c.vehiculos[i], q = delante(c, i), O = porDelante(c, d); if (d.traza) continue;
+      if (d.hace === 'adelanta' && q >= 0 || O.length) {
+        const m = d.hace === 'adelanta' && q >= 0 ? letra(q) : quienEs(c, O[0].id), sale = ev(n, 'saleAdelantar'), esp = ['esperaFrente', 'esperaAtras', 'esperaHueco'].map(k => ev(n, k)).filter(Boolean).sort((a, b) => a.t - b.t)[0], des = ev(n, 'desiste');
+        if (!sale && !esp) continue; const t = Math.min(sale ? sale.t : 1e9, esp ? esp.t : 1e9), P = `¿Qué hace ${n} al llegar a ${m}?`.replace(' a el ', ' al ');
+        if (esp && (!sale || sale.t - esp.t > 0.8)) return hace(P, ['Espera detrás', 'Sale sin esperar'], antes(t, 1), `${n} espera detrás.`);
+        return hace(P, des ? ['Sale y se vuelve atrás', 'Lo adelanta sin problema', 'Espera detrás'] : ['Lo adelanta sin esperar', 'Espera detrás'], antes(t, 1.5), des ? `${n} sale y se vuelve atrás.` : `${n} lo adelanta sin esperar.`);
+      }
+      if (d.hace === 'incorpora') { const ca = ev(n, 'cambia0'), ce = ev(n, 'cedeCarril'); if (ca || ce) return hace(`¿Cómo entra ${n} en la autovía?`, ce ? ['Espera a tener hueco', 'Entra sin esperar'] : ['Entra sin esperar', 'Espera a tener hueco'], antes(Math.min(ca ? ca.t : 1e9, ce ? ce.t : 1e9), 1.5), ce ? `${n} espera a tener hueco.` : `${n} encuentra hueco y entra sin esperar.`); }
+    }
+    return null;
+  }
+  const sitio = c.tipo === 'cruce' ? 'el cruce' : 'la glorieta', E = V.map(n => ({ n, t: (ev(n, 'entra') || {}).t })).filter(x => x.t != null).sort((a, b) => a.t - b.t);
+  for (const e of sim.eventos) if (e.tipo === 'cede' || e.tipo === 'cedeCentro') {
+    const i = V.indexOf(e.id), otro = i >= 0 ? aQuien(sim, sim.actores[i], e.t) : ''; if (!otro) continue; const tO = (E.find(x => x.n === otro) || {}).t ?? e.t;
+    return hace(`${e.id} y ${otro} llegan ${sitio === 'el cruce' ? 'al cruce' : 'a la glorieta'}. ¿Quién pasa primero?`, [conSuNombre(c, otro), conSuNombre(c, e.id), 'Los dos a la vez'], antes(Math.min(e.t, tO), 0.8), `pasa primero ${otro} y ${e.id} espera.`);
+  }
+  if (E.length > 1 && E[1].t - E[0].t > 0.8) return hace(`¿Quién entra primero en ${sitio}?`, [E[0].n, ...E.slice(1, 3).map(x => x.n)].map(n => conSuNombre(c, n)), antes(E[0].t, 1.5), `entra primero ${E[0].n}.`);
+  return null;
 }
 
 // ---------- Avisos ----------
 // → [{ tipo: 'error' | 'aviso' | 'nota', txt }]. Con un error, el caso no se puede probar ni guardar.
 export const revisa = caso => analiza(caso).avisos;
 // Todo lo que se sabe del caso de una pasada: { avisos, caso, esc, sim, golpe, frase, tono: 'bien' | 'mal' | 'ojo' }. Con error, solo avisos, frase y tono.
+const aLos = t => (t < 1.5 ? 'nada más empezar' : `a los ${Math.round(t)} segundos`);
 export function analiza(caso) {
   const r = valida(caso); if (!r.ok) return { avisos: r.errores.map(txt => ({ tipo: 'error', txt })), caso: null, esc: null, sim: null, golpe: null, frase: r.errores.join(' '), tono: 'mal' };
   const c = r.caso, esc = aEscena(c), sim = simula(esc, esc.variantes[0], {}), avisos = avisosDe(c, sim), golpe = sim.eventos.find(e => e.tipo === 'choque') || null, encima = avisos.some(a => a.encima);
-  const gente = golpe && [golpe.id, golpe.con].sort().map(x => (/^P/.test(x) ? 'el peatón' : x)).join(' y '), noVan = avisos.find(a => a.ojo);
-  const cab = encima ? avisos.find(a => a.encima).txt : golpe ? `Chocan ${gente} a los ${Math.max(1, Math.round(golpe.t))} segundos.` : noVan ? noVan.txt : c.vehiculos.length + c.peatones.length > 1 ? 'Nadie choca.' : '';
+  const noVan = avisos.find(a => a.ojo);
+  const cab = encima ? avisos.find(a => a.encima).txt : golpe ? `Chocan ${chocan(c, golpe).replace(/ chocan$/, '')} ${aLos(golpe.t)}.` : noVan ? noVan.txt : c.vehiculos.length + c.peatones.length > 1 ? 'Nadie choca.' : '';
   return { avisos, caso: c, esc, sim, golpe: encima ? null : golpe, cab, frase: encima ? '' : cuenta(c, sim), tono: encima || noVan ? 'ojo' : golpe ? 'mal' : 'bien' };
+}
+// La versión «Mal» del caso ya analizado. → { sim, golpe, igual (no se nota el error), cab, tono } o null
+export function analizaMal(an) {
+  if (!an.sim || !an.caso.mal) return null; const c = an.caso, sim = simula(an.esc, an.esc.variantes[1], {}), golpe = sim.eventos.find(e => e.tipo === 'choque') || null, n = c.vehiculos.length, q = `${letra(c.mal.i)} ${ERRORES[c.mal.error][1]}`;
+  let dif = 0; for (let i = 0; i < n; i++) for (let k = 0; k < Math.min(sim.nT, an.sim.nT); k += 10) dif = Math.max(dif, Math.min(20, hyp(...[0, 1].map(z => { const t = k * DT_, a = estado(sim, sim.actores[i], t), b = estado(an.sim, an.sim.actores[i], t); return z ? a.y - b.y : a.x - b.x; }))));
+  const igual = dif < 3 && !!golpe === !!sim.eventos.find.call(an.sim.eventos, e => e.tipo === 'choque');
+  const sale = ['frenazo', 'noCedePeaton', 'seCuela', 'saltaStop'].map(k => sim.eventos.find(e => e.tipo === k)).find(Boolean), fre = sim.eventos.find(e => e.tipo === 'frenazo' && e.id !== letra(c.mal.i));
+  return { sim, golpe, igual, cab: golpe ? `${q}: ${chocan(c, golpe)} ${aLos(golpe.t)}.` : igual ? `${q}, pero no se nota: sale casi igual que en «Bien».` : fre ? `${q} y ${fre.id} tiene que frenar fuerte.` : sale ? `${q}. No llegan a chocar.` : `${q}. No chocan.`, tono: golpe ? 'mal' : 'ojo' };
+}
+// Busca solo un error que se note: mejor uno que acabe en golpe. → { i, error } o null
+export function malaSola(caso) {
+  const r = valida({ ...caso, mal: undefined }); if (!r.ok) return null; const an = analiza(r.caso); if (!an.sim) return null; let otro = null;
+  for (const e of ['nocede', 'justo', 'deprisa', 'nomira', 'tarde']) for (let i = 0; i < r.caso.vehiculos.length; i++) {
+    if (!erroresDe(r.caso, r.caso.vehiculos[i]).includes(e)) continue; const q = afina(r.caso, { i, error: e }, an.sim); if (q.golpe) return q.mal; if (!q.igual && !otro) otro = q.mal;
+  }
+  return otro;
+}
+// Un error, para que se note, pide que los dos coincidan: prueba a que quien se equivoca llegue un poco antes o después. → { mal, golpe, igual }
+export function afina(caso, mal, simBien) {
+  const c0 = { ...caso, mal: undefined }, sim = simBien || analiza(c0).sim, base = { i: mal.i, error: mal.error }; let otro = null;
+  for (const mas of [0, -0.5, 0.5, -1, 1, -1.5, 1.5, -2, 2, -3, 3]) { const c = { ...c0, mal: { ...base, ...(mas ? { mas } : {}) } }, m = analizaMal({ sim, caso: c, esc: aEscena(c) }); if (m.golpe && m.golpe.t > 3) return { mal: c.mal, golpe: true, igual: false }; if (!m.igual && !otro) otro = c.mal; }      // un golpe nada más empezar no da tiempo a verlo
+  return { mal: otro || base, golpe: false, igual: !otro };
+}
+// ---------- Copiar una escena nuestra ----------
+export const deEscena = esc => copiaDe(esc, { valida, aEscena, letra, velMax, velMaxVia, VEH_CASO, MAX_VEHICULOS, MAX_PEATONES, MAX_SITIO, MAX_RETRASO, limpiaNombre });
+// ---------- El enlace ----------
+export const WEB_CREADOR = 'https://incaelumav.github.io/visor-autoescuela-mando-3180a07b/index.html';
+const EN_CASA = () => !/^https:$/.test(location.protocol);      // en el PC de trabajo el enlace lleva a la web, no a localhost
+export const enlaceDe = async (caso, base = WEB_CREADOR) => { const r = valida(caso); if (!r.ok) throw new Error('propios.js: ' + r.errores.join(' ')); const { id, ...c } = r.caso; return base.split('#')[0] + '#caso=' + await empaqueta(JSON.stringify(c)); };
+// Un enlace que llega de fuera (o su parte de detrás de «#»). → { ok, caso, errores }. El caso estrena identificador: nunca pisa uno guardado.
+export async function abreEnlace(url) {
+  const no = t => ({ ok: false, caso: null, errores: [t] }), m = typeof url === 'string' && url.length < MAX_ENLACE + 2000 && /#caso=([\w-]+)$/.exec(url.trim()); if (!m) return no('Este enlace no trae ningún caso, o está cortado.');
+  try { const r = valida(JSON.parse(await desempaqueta(m[1]))); if (r.ok) r.caso.id = nuevoId(); return r.ok ? r : no('El caso de este enlace no se entiende. Pide que te lo manden otra vez.'); } catch (e) { return no('Este enlace está cortado o no trae un caso. Pide que te lo manden otra vez.'); }
 }
 // Qué hace cada uno, en una frase, sacado de lo que ha pasado en el motor.
 export function cuenta(c, sim) {
@@ -286,7 +402,7 @@ export function cuenta(c, sim) {
       if (d.traza) { que = d.traza[0].some(p => p[1] !== d.traza[0][0][1]) ? 'cambia de carril donde has dibujado' : 'sigue por donde has dibujado'; if (ev('cedeCarril')) antes.push('espera a tener hueco'); }
       else if (d.hace === 'incorpora') { que = ev('cambia0') ? 'entra en la autovía' : 'no encuentra hueco para entrar'; if (ev('cedeCarril') && ev('cambia0')) antes.push('espera a tener hueco'); }
       else if (d.hace === 'adelanta' && otro) que = ev('adelantado') ? `adelanta a ${otro}` : ev('desiste') ? `sale a adelantar a ${otro} y se vuelve` : ev('saleAdelantar') ? `sale a adelantar a ${otro}` : `quiere adelantar a ${otro} y no llega a hacerlo`;
-      else { que = d.sentido === c.vehiculos[0].sentido ? 'sigue recto' : 'viene de frente'; const al = ev('alcanza'); if (al && al.con) que += ` y se queda detrás de ${al.con}`; }
+      else { que = d.sentido === c.vehiculos[0].sentido ? 'sigue recto' : 'viene de frente'; const al = ev('alcanza'); if (al && al.con) que += ` y se queda detrás de ${quienEs(c, al.con)}`.replace("de el ", "del "); }
     } else {
       const eC = ev('cede'), eM = ev('cedeCentro');
       if (eC) antes.push(`deja pasar a ${aQuien(sim, a, eC.t) || 'los demás'}`);
@@ -309,7 +425,7 @@ export function cuenta(c, sim) {
   }).join(' ');
 }
 function avisosDe(c, sim) {
-  const S = [], A = sim.actores.slice(0, c.vehiculos.length), ev = sim.eventos, via = c.tipo === 'carretera', aMano = c.vehiculos.some(d => d.traza || d.ordenes);
+  const S = [], A = sim.actores.slice(0, c.vehiculos.length), ev = sim.eventos, pz = c.piezas || [], via = c.tipo === 'carretera', aMano = c.vehiculos.some(d => d.traza || d.ordenes);
   const largo = a => a.T.L + (a.T.rem ? a.T.rem.L : 0);
   const cajas = (a, s, mas = 0) => { const p = pos(a.ru, s), q = { x: p[0], y: p[1], h: p[2], rem: a.T.rem ? remolque(a.ru, a.T.rem, s, p) : null }; return rects(a.d.tipo, q).map(R => esquinas(R.x, R.y, R.h, R.L + mas, R.W)); };
   c.vehiculos.forEach((d, i) => {
@@ -319,10 +435,10 @@ function avisosDe(c, sim) {
       if (d.traza.length > 1 && TIPOS[d.tipo].rem) S.push({ tipo: 'aviso', txt: `${q} es un camión articulado: aquí no da marcha atrás y se queda donde acaba el primer tramo.` });
       const s1 = R.queda ? R.len : R.sFuera; for (let s = R.sRef; s < s1; s += 0.5) { const p = pos(R, s); if (fueraDe(sim.g, p[0], p[1])) { S.push({ tipo: 'aviso', txt: `${q} se sale de la calzada.` }); break; } }
     }
-    if (via && !d.traza && d.hace === 'adelanta' && (d.carril !== 'der' || delante(c, i) < 0)) S.push({ tipo: 'aviso', txt: `${letra(i)} no tiene a nadie delante en su carril: seguirá recto.` });
+    if (via && !d.traza && d.hace === 'adelanta' && (d.carril !== 'der' || delante(c, i) < 0) && !porDelante(c, d).length) S.push({ tipo: 'aviso', txt: `${letra(i)} no tiene a nadie delante en su carril: seguirá recto.` });
     if (c.tipo === 'glorieta2' && !d.traza && d.carril === 'int' && !porDentro(c, d)) S.push({ tipo: 'aviso', txt: `${letra(i)} sale por la primera salida: irá por el carril exterior.` });
   });
-  if (A.length < 2) S.push({ tipo: 'nota', txt: 'Solo hay un vehículo: no se cruza con nadie.' });
+  if (A.length < 2 && !pz.length && !c.peatones.length) S.push({ tipo: 'nota', txt: 'Solo hay un vehículo: no se cruza con nadie.' });
   let encima = false;
   for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) {
     if (cajas(A[i], A[i].S[0], 1).some(p => cajas(A[j], A[j].S[0], 1).some(q => solapan(p, q)))) {
@@ -345,13 +461,13 @@ function avisosDe(c, sim) {
     }
     for (const e of ev) if (e.tipo === 'cede' || e.tipo === 'cedeCentro' || e.tipo === 'cedeCarril') cerca.add(A.findIndex(a => a.d.id === e.id));
     const solos = A.map((a, i) => i).filter(i => !cerca.has(i));
-    if (solos.length === A.length && (c.senal === 'semaforo' || c.peatones.length)) { /* pasan por turnos, o la escena va de los peatones */ }
+    if (solos.length === A.length && (c.senal === 'semaforo' || c.peatones.length || pz.some(z => z.que !== 'senal'))) { /* pasan por turnos, o la escena va de los peatones */ }
     else if (solos.length === A.length) S.push(aMano ? { tipo: 'nota', txt: 'No se cruza con nadie.' } : { tipo: 'aviso', ojo: true, txt: 'Los vehículos no se cruzan nunca: cambia por dónde entran o cuándo sale cada uno.' });
     else if (!gol) for (const i of solos) S.push({ tipo: 'nota', txt: `${letra(i)} no se encuentra con nadie.` });
   }
   if (gol) {
-    const quien = [gol.id, gol.con].sort().map(x => (/^P/.test(x) ? 'el peatón' : x)).join(' y ');
-    S.push(c.vehiculos.every(d => d.cede) && !aMano ? { tipo: 'aviso', txt: `${quien} chocan aunque todos ceden el paso: es un caso que el programa no resuelve bien. Cambia los segundos o la velocidad.` } : { tipo: 'nota', txt: `${quien} chocan.` });
+    const quien = Mayus(chocan(c, gol)), enSeco = () => { const e = aEscena({ ...c, suelo: '', mal: undefined }); return !simula(e, e.variantes[0], {}).eventos.some(x => x.tipo === 'choque'); };
+    S.push(c.suelo && enSeco() ? { tipo: 'aviso', suelo: true, txt: `En seco no chocaban: con ${({ lluvia: 'lluvia', nieve: 'nieve', hielo: 'hielo' })[c.suelo]} no les da tiempo a frenar.` } : c.vehiculos.every(d => d.cede) && !aMano ? { tipo: 'aviso', txt: `${quien} aunque todos ceden el paso: es un caso que el programa no resuelve bien. Cambia los segundos o la velocidad.` } : { tipo: 'nota', txt: `${quien}.` });
   } else if (!via) for (const a of A) if (!a.ru.queda && !ev.some(e => e.id === a.d.id && e.tipo === 'fuera' && e.t < fin)) S.push({ tipo: 'aviso', txt: `${a.d.id} no llega a salir: se queda esperando.` });
   return S;
 }
@@ -465,8 +581,31 @@ export function croquis(caso, elegido = -1) {
     encima.push(...ficha(o[0], -o[1], col, letra(i), i, on ? 2.7 : 2.4));
     svg.asas.push({ i, que: 'entra', x: o[0], y: -o[1] }); if (!ru.queda) svg.asas.push({ i, que: 'sale', x: f[0], y: -f[1] });
   });
+  (c.piezas || []).forEach((z, k) => {      // lo que hay en la calle: también se coge y se lleva a otra
+    const q = z.brazo, u = [[1, 0], [0, 1], [-1, 0], [0, -1]][q], P = (a, b) => [u[0] * a - u[1] * b, -(u[1] * a + u[0] * b)], on = 200 + k === elegido, hw = cr ? g.hw[q] : g.med + g.nEnt * g.w, orilla = c.piezas.slice(0, k).filter(o => o.brazo === q && o.que === 'senal').length;
+    if (z.que === 'seto') {
+      const E = {}; ponPiezas(E, { ...c, piezas: [z] }, g); const L = E.pintadas[0].pts.map(p => P(p[0], p[1])), d = 'M' + L.map(p => f2(p[0]) + ' ' + f2(p[1])).join('L'), f = L[L.length - 1];
+      encima.push(s_('path', { d, fill: 'none', stroke: on ? '#fff' : '#17301b', 'stroke-width': 2.6 }), s_('path', { d, fill: 'none', stroke: '#5fa04e', 'stroke-width': 1.7, 'data-i': 200 + k })); svg.asas.push({ i: 200 + k, que: 'pieza', x: (L[0][0] * 2 + f[0]) / 3, y: (L[0][1] * 2 + f[1]) / 3 }); return;
+    }
+    const p = z.que === 'senal' ? P(M - 6 - orilla * 5, hw + 2.6) : P(Math.min(M - 3, g.aLin[q] + (z.que === 'furgo' ? 10 : 14)), z.que === 'furgo' ? hw - 0.6 : g.w / 2), e = z.que === 'senal' ? dibujaSenal(z, 2.3, on) : dibujaEstorbo(z, on, u[0] ? 0 : 90);
+    e.setAttribute('transform', `translate(${f2(p[0])} ${f2(p[1])})`); e.setAttribute('data-i', 200 + k); encima.push(e); svg.asas.push({ i: 200 + k, que: 'pieza', x: p[0], y: p[1] });
+  });
   c.peatones.forEach((p, i) => { const ru = creaRutaPie(g, { cruza: p.cruza, lado: p.lado }), a = pos(ru, ru.sCaja0), b = pos(ru, ru.sCaja1); svg.append(s_('line', { x1: f2(a[0]), y1: f2(-a[1]), x2: f2(b[0]), y2: f2(-b[1]), stroke: '#c9a6ff', 'stroke-width': 1, 'stroke-dasharray': '1 .8' })); encima.push(...ficha(a[0], -a[1], '#7d57c2', 'P' + (i + 1), 100 + i, 1.7)); svg.asas.push({ i: 100 + i, que: 'pie', x: a[0], y: -a[1] }); });
   svg.append(...encima); return svg;
+}
+// Una señal en el croquis: su forma y, si es de velocidad, su número. El dibujo oficial se ve en la lista y en 3D.
+function dibujaSenal(z, r, on) {
+  const G = s_('g'), T = z.cod[0] === 'P', borde = on ? '#ffd34d' : '#c8352b';
+  G.append(T ? s_('path', { d: `M0 ${-r}L${r} ${r * 0.8}H${-r}Z`, fill: '#fff', stroke: borde, 'stroke-width': r * 0.3, 'stroke-linejoin': 'round' }) : s_('circle', { r: r * 0.9, fill: z.cod === 'R-3' ? '#ffd34d' : /^R-30[78]$/.test(z.cod) ? '#2f6fc4' : '#fff', stroke: borde, 'stroke-width': r * 0.3 }));
+  G.append(s_('text', { y: f2(r * 0.45), 'text-anchor': 'middle', 'font-size': f2(r * (z.cifra > 99 ? 0.75 : 1)), 'font-weight': 700, fill: '#10141c', 'pointer-events': 'none' }, z.cifra ? String(z.cifra) : T ? '!' : '')); return G;
+}
+async function pintaQR(cv, texto) {
+  const { cargaGuion } = await import('./canal.js?v=11'); await cargaGuion('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js', 'sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k');      // el mismo que usa la sala
+  const q = window.qrcode(0, 'L'); q.addData(texto); q.make(); const n = q.getModuleCount(), m = 4, k = 4; cv.width = cv.height = (n + 2 * m) * k; const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.fillStyle = '#000'; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (q.isDark(i, j)) x.fillRect((j + m) * k, (i + m) * k, k, k);
+}
+function dibujaEstorbo(z, on, giro, k = 1) {
+  const G = s_('g'), col = { averiado: '#9aa3ad', obras: '#f2b01e', furgo: '#e8e8e2' }[z.que], L = (z.que === 'averiado' ? 4.4 : 5.4) * k, W = 2 * (k > 1 ? 7 : 1);
+  G.append(s_('rect', { x: -L / 2, y: -W / 2, width: L, height: W, rx: W * 0.2, fill: col, stroke: on ? '#fff' : '#10141c', 'stroke-width': W * 0.17, transform: `rotate(${giro})` }), s_('text', { y: f2(W * 0.33), 'text-anchor': 'middle', 'font-size': f2(W * 0.85), 'font-weight': 700, fill: '#10141c', 'pointer-events': 'none' }, { averiado: '!', obras: '▲', furgo: '' }[z.que])); return G;
 }
 // La carretera se dibuja tumbada y con el ancho aumentado, para que se distingan los carriles y se puedan coger con el dedo.
 const EYDE = forma => (forma === 'doble' ? 13 : 8), LV = d => 20 + 0.6 * (TIPOS[d.tipo].L + (TIPOS[d.tipo].rem ? TIPOS[d.tipo].rem.L : 0));
@@ -493,31 +632,44 @@ function croquisVia(c, svg, elegido) {
       s_('text', { x, y: yy + 5, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 700, fill: '#fff', stroke: '#10141c', 'stroke-width': 1.6, 'paint-order': 'stroke', 'pointer-events': 'none' }, letra(i)));
     svg.asas.push({ i, que: 'sitio', x, y: yy });
   });
+  const mete = (e, x, y, i, que) => { const G = s_('g', { transform: `translate(${f2(x)} ${f2(y)})`, 'data-i': i }, e); svg.append(G); svg.asas.push({ i, que, x, y }); };
+  (c.piezas || []).forEach((z, k) => {
+    const s = z.sentido, on = 200 + k === elegido;
+    if (z.que === 'senal') mete(dibujaSenal(z, 11, on), z.sitio, s * Math.min(a1 + 9, MY - 12), 200 + k, 'pieza');
+    else if (z.que === 'seto') mete(s_('rect', { x: -13, y: -5, width: 26, height: 10, rx: 5, fill: '#5fa04e', stroke: on ? '#fff' : '#17301b', 'stroke-width': 1.5 }), z.sitio, s * (MY - 6), 200 + k, 'pieza');
+    else mete(dibujaEstorbo(z, on, 0, 6), z.sitio, enCarril(z) ? y('der', s) : s * (a1 + (auto ? 5 : arc / 2)), 200 + k, 'pieza');
+  });
+  c.peatones.forEach((p, i) => {
+    const s = p.lado === 'der' ? 1 : -1, yy = s * (a1 + arc * 0.5 + 2), k = p.hace === 'cara' ? -s : s, G = s_('g'), v = { stroke: '#c9a6ff', 'stroke-width': 3, 'stroke-dasharray': '5 4', fill: 'none' };
+    G.append(p.hace === 'cruza' ? s_('path', { d: `M0 0V${f2(-2 * yy)}`, ...v }) : s_('path', { d: `M0 0H${k * 38}`, ...v }), ...ficha(0, 0, '#7d57c2', 'P' + (i + 1), 100 + i, 100 + i === elegido ? 11 : 9.5)); mete(G, p.sitio, yy, 100 + i, 'pie');
+  });
   return svg;
 }
 // Los vehículos en su sitio en el instante t. → { g (para meter en el croquis), pon(t) }
 export function figuras(c, sim) {
   const via = c.tipo === 'carretera', EY = EYDE(c.forma), G = s_('g', { class: 'figuras' }), F = sim.actores.map((a, i) => {
-    const d = c.vehiculos[i], k = s_('g'), caja = (L, W, col) => s_('rect', { x: -L / 2, y: -W / 2, width: L, height: W, rx: via ? 4 : Math.min(0.6, W / 3), fill: col, stroke: '#fff', 'stroke-width': via ? 1.4 : 0.3 });
-    if (!d) { k.append(s_('circle', { r: 0.9, fill: '#c9a6ff', stroke: '#fff', 'stroke-width': 0.25 })); G.append(k); return [k]; }
+    const d = c.vehiculos[i]; if (/^X/.test(a.d.id)) return []; const k = s_('g'), caja = (L, W, col) => s_('rect', { x: -L / 2, y: -W / 2, width: L, height: W, rx: via ? 4 : Math.min(0.6, W / 3), fill: col, stroke: '#fff', 'stroke-width': via ? 1.4 : 0.3 });
+    if (!d) { k.append(s_('circle', { r: via ? 6 : 0.9, fill: '#c9a6ff', stroke: '#fff', 'stroke-width': via ? 1.5 : 0.25 })); G.append(k); return [k]; }
     if (via) { k.append(caja(LV(d), 14, d.color), s_('text', { x: 0, y: 4.5, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 700, fill: '#fff' }, letra(i))); G.append(k); return [k]; }
     const W = Math.max(1, a.T.W); k.append(caja(a.T.L, W, d.color), s_('rect', { x: a.T.L * 0.12, y: -W * 0.38, width: a.T.L * 0.16, height: W * 0.76, rx: 0.2, fill: '#10141c', opacity: 0.6 })); const R = a.T.rem && s_('g'); if (R) { R.append(caja(a.T.rem.L, a.T.rem.W, d.color)); G.append(R); } G.append(k); return [k, R];
   });
   const T = (p, h, y = 1) => `translate(${f2(p[0])} ${f2(-p[1] * y)}) rotate(${h})`;
-  const pon = t => sim.actores.forEach((a, i) => { const e = estado(sim, a, t), lejos = Math.abs(e.x) > (via ? 230 : 30) || (!via && Math.abs(e.y) > 30); for (const f of F[i]) if (f) f.setAttribute('visibility', lejos ? 'hidden' : 'visible'); if (via) F[i][0].setAttribute('transform', T([e.x, e.y], 0, EY)); else { F[i][0].setAttribute('transform', T([e.x, e.y], rumbo(e.h))); if (F[i][1] && e.rem) F[i][1].setAttribute('transform', T(e.rem, rumbo(e.rem[2]))); } });
+  const pon = t => sim.actores.forEach((a, i) => { if (!F[i].length) return; const e = estado(sim, a, t), lejos = Math.abs(e.x) > (via ? 230 : 30) || (!via && Math.abs(e.y) > 30); for (const f of F[i]) if (f) f.setAttribute('visibility', lejos ? 'hidden' : 'visible'); if (via) F[i][0].setAttribute('transform', T([e.x, e.y], 0, EY)); else { F[i][0].setAttribute('transform', T([e.x, e.y], rumbo(e.h))); if (F[i][1] && e.rem) F[i][1].setAttribute('transform', T(e.rem, rumbo(e.rem[2]))); } });
   const q = sim.eventos.find(e => e.tipo === 'choque'); if (q) { const z = via ? 7 : 1; G.append(s_('path', { d: 'M0 -3L.8 -1.1L2.8 -1.6L1.4 0L2.8 1.6L.8 1.1L0 3L-.8 1.1L-2.8 1.6L-1.4 0L-2.8 -1.6L-.8 -1.1Z', fill: '#ffd34d', stroke: '#c8352b', 'stroke-width': 0.45, transform: `translate(${f2(q.x)} ${f2(-q.y * (via ? EY : 1))}) scale(${z})` })); }
   return { g: G, pon };
 }
 // Mover un vehículo por el croquis: (x, yp) en unidades del dibujo. Cambia el caso y dice si ha cambiado algo.
 export function mueve(caso, i, que, x, yp) {
-  const d = que === 'pie' ? caso.peatones[i - 100] : caso.vehiculos[i]; if (!d || !Number.isFinite(x) || !Number.isFinite(yp)) return false; const antes = JSON.stringify(d);
+  const d = que === 'pie' ? caso.peatones[i - 100] : que === 'pieza' ? (caso.piezas || [])[i - 200] : caso.vehiculos[i]; if (!d || !Number.isFinite(x) || !Number.isFinite(yp)) return false; const antes = JSON.stringify(d);
   if (caso.tipo === 'carretera') {
     const s0 = d.sitio; d.sitio = Math.max(-MAX_SITIO, Math.min(MAX_SITIO, Math.round(x / 5) * 5));
+    if (que === 'pie') { d.lado = yp >= 0 ? 'der' : 'izq'; return JSON.stringify(d) !== antes; } if (que === 'pieza') { d.sentido = yp >= 0 ? 1 : -1; return JSON.stringify(d) !== antes; }
     if (d.traza) { for (const p of d.traza[0]) p[0] = Math.max(-MAX_SITIO - 30, Math.min(MAX_SITIO + 30, p[0] + d.sitio - s0)); return JSON.stringify(d) !== antes; }      // con recorrido dibujado, se corre entero
     if (d.carril !== 'acel') { const g = geomDe({ via: VIA[caso.forma] }), s = yp >= 0 ? 1 : -1; d.sentido = s; if (caso.forma !== 'doble') d.carril = Math.abs(yp) < (g.der(1, 0, 1) + g.der(2, 0, 1)) / 2 * EYDE(caso.forma) ? 'izq' : 'der'; }
   } else {
     if (hyp(x, yp) < 4) return false;
     const q = Math.abs(x) > Math.abs(yp) ? (x > 0 ? 0 : 2) : yp < 0 ? 1 : 3; if (caso.tipo === 'cruce' && caso.forma === 'T' && q === 1) return false;
+    if (que === 'pieza') { if (ESTORBA.includes(d.que) && caso.piezas.some(z => z !== d && z.brazo === q && ESTORBA.includes(z.que))) return false; d.brazo = q; if (d.que === 'seto') d.lado = [-yp, -x, yp, x][q] >= 0 ? 'der' : 'izq'; return JSON.stringify(d) !== antes; }
     if (que === 'pie') { const b = [-yp, -x, yp, x][q]; d.cruza = q; d.lado = b >= 0 ? 'der' : 'izq'; return JSON.stringify(d) !== antes; }
     if (d.traza) return false;
     if (que === 'sale') { if (caso.tipo === 'cruce' && q === d.entra) return false; d.sale = q; } else { if (caso.tipo === 'cruce' && q === d.sale) d.sale = d.entra; d.entra = q; }
@@ -599,6 +751,9 @@ const CSS = `
 .propios .dice b { font-size: 16px; } .propios .dice.bien b { color: #7be3a1; } .propios .dice.mal b { color: #ff9a8d; } .propios .dice.ojo b { color: #ffd34d; } .propios .dice p { margin: 2px 0 0; font-size: 13.5px; } .propios .dice .aviso { color: #ffd34d; }
 .propios .bots { display: flex; gap: 6px; } .propios .bots button { min-height: 46px; padding: 5px 14px; } .propios .nota { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; margin: 0; color: var(--txt); } .propios .nota span { flex: none; max-width: 100%; } .propios .nota[hidden] { display: none; }
 .propios .mis { grid-column: 1 / -1; grid-row: 2 / 4; display: flex; flex-direction: column; gap: 6px; } .propios .mis .linea button:first-child { flex: 1; text-align: left; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .propios .mis .cab { margin: 0; } .propios .mis h4 { margin: 8px 0 0; font-size: 12.5px; font-weight: 400; color: var(--suave); }
+.propios .cosas { display: grid; grid-auto-rows: max-content; align-items: stretch; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 5px; max-height: 236px; overflow-y: auto; } .propios .cosas button { height: auto; min-height: 64px; white-space: normal; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px 2px; font-size: 10.5px; line-height: 1.15; } .propios .cosas canvas { height: 34px; width: auto; }
+.propios .resp { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 5px; } .propios .resp button { padding: 0; font-size: 17px; } .propios .resp button.on { background: #2e9d57; border-color: #2e9d57; color: #fff; } .propios .tira em.preg { background: #6fb0ff; top: auto; bottom: 2px; } .propios .ver { margin-top: 6px; }
+.propios .ver .on.bien { background: #2e9d57; border-color: #2e9d57; color: #fff; } .propios .ver .on.mal { background: #c8453a; border-color: #c8453a; color: #fff; } .propios .enlace { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; } .propios .enlace canvas { width: min(230px, 60vw); background: #fff; border-radius: 8px; image-rendering: pixelated; } .propios .enlace div { flex: 1 1 200px; display: flex; flex-direction: column; gap: 6px; } .propios .nota:has(.enlace) { flex-wrap: wrap; }
 .propios.lista .izq, .propios.lista .der, .propios.lista .ordenes, .propios.lista .pie .dice, .propios.lista .pie .bots { display: none; }
 @media (max-width: 760px), (max-height: 480px) {
   .propiosCaja.caja { position: fixed; inset: 0 !important; width: auto !important; max-height: none !important; border-radius: 0; border: 0; background: #12161e; backdrop-filter: none; z-index: 30; padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left)) !important; }
@@ -629,7 +784,8 @@ const FLECHA = ['→', '↑', '←', '↓'], CLAVE_ULTIMO = CLAVE_PROPIOS + '-ul
 
 // contenedor: un elemento vacío. alProbar(escena, caso), alGuardar(escena, caso), alBorrar(id), alCerrar() (si no se da, la ✕ esconde el contenedor).
 // Devuelve { el, abre(caso), refresca(), caso() }.
-export function montaCreador(contenedor, { alProbar, alGuardar, alBorrar, alCerrar } = {}) {
+// alCopiar(no): copia la escena que está puesta; si no se puede, llama a no(porqué). puesta(): su título ('' si ya es un caso propio). alPreguntar(): la pregunta, a la clase.
+export function montaCreador(contenedor, { alProbar, alGuardar, alBorrar, alCerrar, alCopiar, puesta, alPreguntar } = {}) {
   if (!document.getElementById('cssPropios')) { const st = document.createElement('style'); st.id = 'cssPropios'; st.textContent = CSS; document.head.append(st); }
   // Todo se crea con el DOM: ningún texto de la persona pasa por innerHTML (solo los dibujos fijos de SILUETA, leídos como SVG).
   const h = (n, p = {}, ...hijos) => { const e = document.createElement(n); for (const k in p) { if (k === 'style') e.style.cssText = p[k]; else if (k.includes('-')) e.setAttribute(k, p[k]); else e[k] = p[k]; } e.append(...hijos); return e; };
@@ -641,20 +797,31 @@ export function montaCreador(contenedor, { alProbar, alGuardar, alBorrar, alCerr
   const linea = (txt, ...x) => h('div', { className: 'linea' }, h('span', { textContent: txt }), ...x);
 
   let caso = nuevoCaso('cruce'), sel = 0, t = 0, an = null, fig = null, reloj = 0, dibujando = false, trazo = null, coge = null, anda = 0, abiertos = new Set(), enLista = false;
+  let anM = null, ver = 0, borr = null;      // anM: la versión «Mal» ya calculada; ver: cuál se mira en el croquis (0 bien, 1 mal); borr: la pregunta a medio escribir
+  const viva = () => (ver && anM ? anM : an), sinM = () => { if (!caso.mal) ver = 0; };
   const el = h('div', { className: 'propios' }), dibujo = h('div'), orden = h('div', { className: 'orden' }), izq = h('div', { className: 'izq' }), der = h('div', { className: 'der' }), cab = h('div', { className: 'cab' }), mis = h('div', { className: 'mis', hidden: true });
   const bAnda = bot('▶', () => (anda ? parar() : andar()), { 'aria-label': 'Ver cómo se mueven' }), tira = h('div', { className: 'tira', tabIndex: 0, role: 'slider', 'aria-label': 'Momento', 'aria-valuemin': '0' }), cursor = h('i'), ordenes = h('div', { className: 'ordenes' });
   const dice = h('div', { className: 'dice', 'aria-live': 'polite' }), nota = h('div', { className: 'nota', hidden: true });
-  const via = () => caso.tipo === 'carretera', V = () => caso.vehiculos[sel], quieto = e => { e.preventDefault(); };
+  const via = () => caso.tipo === 'carretera', V = () => (sel < 100 ? caso.vehiculos[sel] : null), quieto = e => { e.preventDefault(); };
   const di = (txt, ...x) => { nota.hidden = !txt; nota.replaceChildren(...(txt ? [h('span', { textContent: txt }), ...x] : [])); };
   const recuerda = () => { try { almacen()?.setItem(CLAVE_ULTIMO, JSON.stringify(caso)); } catch (e) { /* sin sitio: no pasa nada */ } };
 
   // ---- botones de abajo ----
-  const bProbar = bot('Ver en 3D', () => { const r = valida(caso); if (!r.ok) return; parar(); recuerda(); alProbar && alProbar(aEscena(r.caso), r.caso); }, { className: 'on' });
+  const bProbar = bot('Ver en 3D', () => { const r = valida(caso); if (!r.ok) return; parar(); recuerda(); alProbar && alProbar(aEscena(r.caso), r.caso, caso.mal ? ver : 0); }, { className: 'on' });
+  const bPasa = bot('Compartir', comparte), elVer = h('div', { className: 'fil ver', hidden: true });
   const bGuardar = bot('Guardar', () => {
     const r = guarda(caso); if (!r.ok) return di(r.error); caso = r.caso; alGuardar && alGuardar(aEscena(caso), caso); pintaCab();
     const nombre = h('input', { type: 'text', value: tituloDe(caso), maxLength: 60, 'aria-label': 'Nombre del caso', onchange: () => { caso.nombre = limpiaNombre(nombre.value); nombre.value = tituloDe(caso); const q = guarda(caso); if (q.ok) { caso = q.caso; alGuardar && alGuardar(aEscena(caso), caso); } else di(q.error); } });
-    nombre.addEventListener('keydown', e => { if (e.key === 'Enter') nombre.blur(); }); di('Guardado. Nombre:', nombre);
+    nombre.addEventListener('keydown', e => { if (e.key === 'Enter') nombre.blur(); }); di(borr && !caso.pregunta && (borr.p || borr.op.some(o => o)) ? 'Guardado, pero sin la pregunta: está a medias. Nombre:' : 'Guardado. Nombre:', nombre);
   });
+  // Compartir: el caso va dentro del enlace. El QR, solo si cabe en uno que un móvil lea bien.
+  async function comparte() {
+    let u; try { u = await enlaceDe(caso, EN_CASA() ? WEB_CREADOR : location.href.split(/[?#]/)[0]); } catch (e) { return di('No se ha podido hacer el enlace.'); }
+    if (u.length > MAX_ENLACE) return di('El caso es demasiado largo para un enlace: usa «Archivo», en «Mis casos».');
+    const c = h('canvas', { width: 10, height: 10, hidden: true }), t = h('input', { type: 'text', readOnly: true, value: u, 'aria-label': 'Enlace del caso', onfocus: () => t.select() }), b = bot('Copiar el enlace', async () => { try { await navigator.clipboard.writeText(u); b.textContent = 'Copiado'; } catch (e) { t.focus(); t.select(); b.textContent = 'Cópialo a mano'; } });
+    di(' ', h('div', { className: 'enlace' }, c, h('div', {}, h('b', { textContent: 'Quien lo abra podrá ver el caso y guardarlo.' }), b, t, h('small', { textContent: u.length > MAX_QR ? 'Es largo para un QR: manda el enlace.' : 'No pongas nombres ni datos de alumnos.' })))); nota.scrollIntoView({ block: 'nearest' });
+    if (u.length <= MAX_QR) try { await pintaQR(c, u); c.hidden = false; } catch (e) { /* sin conexión: queda el enlace */ }
+  }
   const cierra = () => { parar(); if (alCerrar) alCerrar(); else contenedor.hidden = true; };
 
   // ---- cabecera: dónde pasa ----
@@ -672,9 +839,12 @@ export function montaCreador(contenedor, { alProbar, alGuardar, alBorrar, alCerr
   // Al cambiar de sitio, lo que ya no existe pasa a lo más parecido; los recorridos dibujados y las órdenes solo valen donde se pusieron.
   let sitioAntes = '';
   function ajusta() {
+    if (caso.piezas) { const vale = piezasDe(caso.tipo, caso.forma), V_ = via(); caso.piezas = caso.piezas.filter(z => vale.includes(z.que) && (z.sitio != null) === V_ && !(caso.forma === 'T' && z.brazo === 1)); if (!caso.piezas.length) delete caso.piezas; }
+    if (caso.mal && (caso.mal.i >= caso.vehiculos.length || !Object.hasOwn(ERRORES, caso.mal.error))) delete caso.mal; caso.peatones = caso.peatones.filter(p => (p.hace != null) === via()); sinM();
+    if (via() && caso.forma !== 'doble') for (const p of caso.peatones) if (p.hace === 'cruza') p.hace = 'cara';
     const sitio = caso.tipo + caso.forma; if (sitioAntes && sitio !== sitioAntes) for (const d of caso.vehiculos) { delete d.traza; delete d.ordenes; }
     if (via()) {
-      if (!Object.hasOwn(VIAS_CASO, caso.forma)) caso.forma = 'doble'; caso.senal = ''; caso.peatones = [];
+      if (!Object.hasOwn(VIAS_CASO, caso.forma)) caso.forma = 'doble'; caso.senal = '';
       caso.vehiculos = caso.vehiculos.map((d, i) => (d.sentido ? d : { ...nuevoVehiculo(i, 'carretera'), tipo: d.tipo, color: d.color }));
       for (const d of caso.vehiculos) {
         if (caso.forma !== 'doble' && LENTOS.includes(d.tipo)) d.tipo = 'turismo';
@@ -694,7 +864,7 @@ export function montaCreador(contenedor, { alProbar, alGuardar, alBorrar, alCerr
         d.vel = Math.min(d.vel, velMax(d.tipo)); acota(d, velMax(d.tipo));
       }
     }
-    sitioAntes = caso.tipo + caso.forma; if (sel >= 100 ? sel - 100 >= caso.peatones.length : sel >= caso.vehiculos.length) sel = 0;
+    sitioAntes = caso.tipo + caso.forma; if (sel >= 200 ? sel - 200 >= (caso.piezas || []).length : sel >= 100 ? sel - 100 >= caso.peatones.length : sel >= caso.vehiculos.length) sel = 0;
   }
   const acota = (d, vM) => { if (d.ordenes) for (const o of d.ordenes) if (o.vel) o.vel = Math.min(o.vel, vM); };
   const cambia = () => { di(''); ajusta(); pinta(); };
@@ -728,39 +898,39 @@ export function montaCreador(contenedor, { alProbar, alGuardar, alBorrar, alCerr
     orden.textContent = via() ? `Dibuja por qué carril va ${letra(sel)}, de un lado al otro.` : `Dibuja el camino de ${letra(sel)} sin levantar el dedo. Si vuelves hacia atrás sobre tus pasos, dará marcha atrás.`;
     dibujo.scrollIntoView({ block: 'nearest' });
   }
-  function pintaCroquis() { const svg = croquis(caso, sel); if (an && an.sim && fig) { svg.append(fig.g); } dibujo.replaceChildren(svg); }
+  function pintaCroquis() { const svg = croquis(caso, sel); if (viva() && viva().sim && fig) { svg.append(fig.g); } dibujo.replaceChildren(svg); }
 
   // ---- línea de tiempo ----
-  const dur = () => (an && an.sim ? an.sim.dur : 1);
+  const dur = () => (viva() && viva().sim ? viva().sim.dur : 1), simV = () => { const q = viva(); return q && q.sim; };
   function ponT(x) {
-    t = Math.max(0, Math.min(dur(), x)); if (fig) fig.pon(t); cursor.style.left = t / dur() * 100 + '%'; cursor.className = t > dur() * 0.7 ? 'fin' : ''; const a = an && an.sim && an.sim.actores[sel];
-    const v = a ? Math.round(Math.abs(estado(an.sim, a, t).v) * 3.6) : null; cursor.setAttribute('data-t', `${coma(t)} s${v == null ? '' : ` · ${letra(sel)} ${v} km/h`}`); tira.setAttribute('aria-valuenow', coma(t)); tira.setAttribute('aria-valuetext', cursor.getAttribute('data-t'));
+    t = Math.max(0, Math.min(dur(), x)); if (fig) fig.pon(t); cursor.style.left = t / dur() * 100 + '%'; cursor.className = t > dur() * 0.7 ? 'fin' : ''; const a = simV() && sel < 100 && simV().actores[sel];
+    const v = a ? Math.round(Math.abs(estado(simV(), a, t).v) * 3.6) : null; cursor.setAttribute('data-t', `${coma(t)} s${v == null ? '' : ` · ${letra(sel)} ${v} km/h`}`); tira.setAttribute('aria-valuenow', coma(t)); tira.setAttribute('aria-valuetext', cursor.getAttribute('data-t'));
   }
   function parar() { if (anda) cancelAnimationFrame(anda); anda = 0; bAnda.textContent = '▶'; }
-  function andar() { if (!an || !an.sim) return; if (t >= dur() - 0.1) ponT(0); bAnda.textContent = '❚❚'; let t0 = performance.now(); const f = n => { ponT(t + Math.min(0.1, (n - t0) / 1000) * 1.5); t0 = n; if (t >= dur() || !el.isConnected || contenedor.hidden) return parar(); anda = requestAnimationFrame(f); }; anda = requestAnimationFrame(f); }
+  function andar() { if (!simV()) return; if (t >= dur() - 0.1) ponT(0); bAnda.textContent = '❚❚'; let t0 = performance.now(); const f = n => { ponT(t + Math.min(0.1, (n - t0) / 1000) * 1.5); t0 = n; if (t >= dur() || !el.isConnected || contenedor.hidden) return parar(); anda = requestAnimationFrame(f); }; anda = requestAnimationFrame(f); }
   let lleva = false; const aqui = e => { const r = tira.getBoundingClientRect(); ponT((e.clientX - r.left) / r.width * dur()); };
   tira.addEventListener('pointerdown', e => { parar(); lleva = true; tira.setPointerCapture(e.pointerId); aqui(e); }); tira.addEventListener('pointermove', e => { if (lleva) aqui(e); });
   for (const n of ['pointerup', 'pointercancel']) tira.addEventListener(n, () => { lleva = false; });
   tira.addEventListener('keydown', e => { const q = { ArrowRight: 0.25, ArrowLeft: -0.25, Home: -999, End: 999 }[e.key]; if (q) { parar(); ponT(t + q); quieto(e); } });
   const base = a => (via() ? 0 : a.ru.sRef ?? a.ru.sCeda), donde = (a, k) => (via() ? pos(a.ru, a.S[k])[0] : a.S[k] - base(a));
-  const cuando = (a, o) => { const n = an.sim.nT, sg = via() ? V().sentido : 1; for (let k = 0; k < n; k++) if ((donde(a, k) - o.en) * sg >= -0.6) return k * DT_; return Infinity; };
+  const cuando = (a, o) => { const n = simV().nT, sg = via() ? V().sentido : 1; for (let k = 0; k < n; k++) if ((donde(a, k) - o.en) * sg >= -0.6) return k * DT_; return Infinity; };
   function pintaTira() {
-    const a = an && an.sim && an.sim.actores[sel], D = dur(), H = []; tira.setAttribute('aria-valuemax', coma(D));
+    const a = simV() && sel < 100 && simV().actores[sel], D = dur(), H = []; tira.setAttribute('aria-valuemax', coma(D));
     if (a && sel < 100) {
       let m = 30, d = 'M0 40'; for (let k = 0; k <= D / DT_; k += 4) m = Math.max(m, Math.abs(a.V[k]) * 3.6); for (let k = 0; k <= D / DT_; k += 2) d += `L${f2(k * DT_ / D * 100)} ${f2(40 - Math.abs(a.V[k]) * 3.6 / m * 30)}`;
       H.push(s_('svg', { viewBox: '0 0 100 40', preserveAspectRatio: 'none' }, s_('path', { d: d + 'L100 40Z', fill: V().color, opacity: 0.55 })));
       for (const o of V().ordenes || []) { const x = cuando(a, o); if (x <= D) H.push(h('em', { textContent: o.para ? `para ${coma(o.para)} s` : `a ${o.vel}`, style: `left:${Math.min(92, Math.max(8, x / D * 100))}%` })); }
     }
-    if (an && an.golpe) H.push(h('em', { className: 'golpe', textContent: 'golpe', style: `left:${Math.min(92, an.golpe.t / D * 100)}%` }));
+    const gV = viva() && viva().golpe; if (gV) H.push(h('em', { className: 'golpe', textContent: 'golpe', style: `left:${Math.min(92, gV.t / D * 100)}%` })); if (caso.pregunta && caso.pregunta.para <= D) H.push(h('em', { className: 'preg', textContent: '?', style: `left:${Math.min(96, Math.max(4, caso.pregunta.para / D * 100))}%` }));
     tira.replaceChildren(...H, cursor); ponT(Math.min(t, D)); pintaOrdenes();
   }
   function pintaOrdenes() {
-    if (sel >= 100 || !an || !an.sim) return ordenes.replaceChildren(); const d = V(), a = an.sim.actores[sel], n = letra(sel), O = d.ordenes || [], vM = via() ? velMaxVia(d.tipo, caso.forma) : velMax(d.tipo);
+    if (sel >= 100 || !simV()) return ordenes.replaceChildren(); const d = V(), a = simV().actores[sel], n = letra(sel), O = d.ordenes || [], vM = via() ? velMaxVia(d.tipo, caso.forma) : velMax(d.tipo);
     const pon = o => { const k = Math.min(a.S.length - 1, Math.round(t / DT_)), en = Math.round(donde(a, k) * 2) / 2; d.ordenes = [...O.filter(q => Math.abs(q.en - en) > 0.4 || !!q.para !== !!o.para), { en: Math.max(-300, Math.min(300, en)), ...o }]; di(''); mira(); };
-    const v = Math.round(Math.abs(estado(an.sim, a, t).v) * 3.6), lleno = O.length >= MAX_ORDENES;
+    const v = Math.round(Math.abs(estado(simV(), a, t).v) * 3.6), lleno = O.length >= MAX_ORDENES;
     const L = O.map((o, i) => ({ o, i, x: cuando(a, o) })).sort((p, q) => p.x - q.x).map(({ o, i, x }) => h('div', { className: 'linea' }, bot(x < 99 ? `En el segundo ${coma(x)}` : 'No llega ahí', () => { if (x < 99) { parar(); ponT(x); } }, { style: 'flex:1;min-width:0;text-align:left' }),
       o.para ? paso(o.para, 1, MAX_PARADA, 1, z => `para ${coma(z)} s`, z => { o.para = z; mira(); }, 'segundos') : paso(o.vel, 5, vM, 5, z => `va a ${z}`, z => { o.vel = z; mira(); }, 'velocidad'), bot('✕', () => { d.ordenes = O.filter((_, k) => k !== i); if (!d.ordenes.length) delete d.ordenes; mira(); }, { 'aria-label': 'Quitar', style: 'width:44px;padding:0' })));
-    ordenes.replaceChildren(h('div', { className: 'fil' }, bot(`${n} frena aquí`, () => pon({ vel: Math.max(5, Math.min(vM, Math.round((estado(an.sim, a, t).v * 3.6) / 2 / 5) * 5 || 20)) }), { disabled: lleno }), bot(`${n} para aquí`, () => pon({ para: 3 }), { disabled: lleno }), bot(`${n} corre más`, () => pon({ vel: Math.min(vM, Math.max(20, Math.round((v + 15) / 5) * 5)) }), { disabled: lleno })), ...L);
+    ordenes.replaceChildren(h('div', { className: 'fil' }, bot(`${n} frena aquí`, () => pon({ vel: Math.max(5, Math.min(vM, Math.round((estado(simV(), a, t).v * 3.6) / 2 / 5) * 5 || 20)) }), { disabled: lleno }), bot(`${n} para aquí`, () => pon({ para: 3 }), { disabled: lleno }), bot(`${n} corre más`, () => pon({ vel: Math.min(vM, Math.max(20, Math.round((v + 15) / 5) * 5)) }), { disabled: lleno })), ...L);
   }
 
   // ---- quién va y qué hace ----
@@ -769,9 +939,15 @@ export function montaCreador(contenedor, { alProbar, alGuardar, alBorrar, alCerr
     const cr = caso.tipo === 'cruce', T = cr && caso.forma === 'T', brazos = [3, 0, 1, 2].filter(q => !(T && q === 1)), X = [];
     const ficha_ = (i, l, tipo, c) => { const b = bot([h('span', { className: 'l', textContent: l }), silueta(tipo)], () => { sel = i; di(''); ponDibujo(false); pintaPanel(); pintaCroquis(); pintaTira(); }, { className: i === sel ? 'on' : '', 'aria-label': l, 'aria-pressed': String(i === sel) }); b.style.setProperty('--c', c); return b; };
     X.push(h('div', { className: 'quien' }, ...caso.vehiculos.map((d, i) => ficha_(i, letra(i), d.tipo, d.color)), ...caso.peatones.map((p, i) => ficha_(100 + i, 'P' + (i + 1), 'peaton', '#7d57c2')),
-      ...(caso.vehiculos.length < MAX_VEHICULOS ? [bot('+ Vehículo', masVehiculo)] : []), ...(cr && caso.peatones.length < MAX_PEATONES ? [bot('+ Peatón', () => { const p = nuevoPeaton(brazos.find(q => !caso.peatones.some(z => z.cruza === q)) ?? 3); caso.peatones.push(p); sel = 99 + caso.peatones.length; cambia(); })] : [])));
+      ...(caso.piezas || []).map((z, i) => bot(z.que === 'senal' ? [miniSenal(z.cod, z.cifra, 22)] : z.que === 'averiado' ? 'Averiado' : z.que === 'furgo' ? 'Furgoneta' : PIEZAS_CASO[z.que], () => { sel = 200 + i; di(''); ponDibujo(false); pintaPanel(); pintaCroquis(); pintaTira(); }, { className: sel === 200 + i ? 'on' : '', 'aria-pressed': String(sel === 200 + i), 'aria-label': PIEZAS_CASO[z.que] })),
+      ...(caso.vehiculos.length < MAX_VEHICULOS ? [bot('+ Vehículo', masVehiculo)] : []), ...(via() && caso.peatones.length < MAX_PEATONES ? [bot('+ Peatón', () => { caso.peatones.push(nuevoPeatonVia(caso.forma, [20, 60, -20, 100][caso.peatones.length])); sel = 99 + caso.peatones.length; cambia(); })] : []), ...(cr && caso.peatones.length < MAX_PEATONES ? [bot('+ Peatón', () => { const p = nuevoPeaton(brazos.find(q => !caso.peatones.some(z => z.cruza === q)) ?? 3); caso.peatones.push(p); sel = 99 + caso.peatones.length; cambia(); })] : [])));
     const C = h('div', { className: 'carta' }), pon = f => v => { f(v); cambia(); };
-    if (sel >= 100) {
+    if (sel >= 200) pintaPieza(C, caso.piezas[sel - 200], brazos, pon);
+    else if (sel >= 100 && via()) {
+      const p = caso.peatones[sel - 100]; C.style.setProperty('--c', '#7d57c2');
+      C.append(h('h4', { textContent: 'Quién es' }), elige(Object.entries(PIES_CASO), p.quien || 'peaton', pon(v => { p.quien = v; })), h('h4', { textContent: 'Qué hace' }), ...(caso.forma === 'doble' ? [elige([['cruza', 'Cruza la carretera']], p.hace, pon(v => { p.hace = v; }))] : []), h('h4', { textContent: 'O anda por el arcén' }), elige([['cara', 'De cara a los coches'], ['espalda', 'De espaldas']], p.hace, pon(v => { p.hace = v; })),
+        linea('Sale después de', paso(p.retraso, 0, MAX_RETRASO, 1, z => coma(z) + ' s', v => { p.retraso = v; mira(); }, 'espera')), h('p', { className: 'guia', textContent: 'Arrástralo en el dibujo para llevarlo a otro sitio o al otro lado.' }), bot('Quitar este peatón', () => { caso.peatones.splice(sel - 100, 1); sel = 0; cambia(); }));
+    } else if (sel >= 100) {
       const p = caso.peatones[sel - 100]; C.style.setProperty('--c', '#7d57c2');
       C.append(h('h4', { textContent: 'Quién cruza' }), elige(Object.entries(PIES_CASO), p.quien || 'peaton', pon(v => { p.quien = v; })), h('h4', { textContent: 'Qué calle cruza (o arrastra su marca)' }), elige(brazos.map(q => [q, `${FLECHA[q]} ${LADOS[q]}`]), p.cruza, pon(v => { p.cruza = v; })), h('h4', { textContent: 'De qué acera sale' }), elige([['der', 'De una'], ['izq', 'De la otra']], p.lado, pon(v => { p.lado = v; })),
         linea('Sale después de', paso(p.retraso, 0, MAX_RETRASO, 1, z => coma(z) + ' s', v => { p.retraso = v; mira(); }, 'espera')), bot('Quitar este peatón', () => { caso.peatones.splice(sel - 100, 1); sel = 0; cambia(); }));
@@ -792,14 +968,63 @@ export function montaCreador(contenedor, { alProbar, alGuardar, alBorrar, alCerr
       if (via() && caso.forma !== 'doble' && !d.traza) quiza.push(h('h4', { textContent: 'En qué carril está' }), elige([['der', 'Derecho'], ['izq', 'Izquierdo'], ...(caso.forma === 'acel' ? [['acel', 'De entrada']] : [])], d.carril, pon(v => { d.carril = v; })));
       C.append(plega('mas', `Más de ${letra(i)}: por dónde entra, velocidad, color…`.replace(via() ? 'por dónde entra, ' : '\0', ''), ...quiza,
         linea(d.traza || !via() ? 'Sale después de' : 'Sale después de', paso(d.retraso, 0, MAX_RETRASO, 1, z => coma(z) + ' s', v => { d.retraso = v; mira(); }, 'espera')), linea('Velocidad', paso(d.vel, VEL_MIN, vM, 5, z => z + ' km/h', v => { d.vel = v; mira(); }, 'velocidad')), linea('Color', color),
-        ...(caso.vehiculos.length > 1 ? [bot(`Quitar ${letra(i)}`, () => { caso.vehiculos.splice(i, 1); sel = Math.max(0, i - 1); cambia(); })] : [])));
+        ...(caso.vehiculos.length > 1 ? [bot(`Quitar ${letra(i)}`, () => { caso.vehiculos.splice(i, 1); if (caso.mal) { if (caso.mal.i === i) delete caso.mal; else if (caso.mal.i > i) caso.mal.i--; } sel = Math.max(0, i - 1); cambia(); })] : [])));
     }
     X.push(C);
     const S = []; if (caso.tipo === 'cruce') S.push(elige([['', 'Sin señal'], ['ceda', 'Ceda'], ['stop', 'Stop'], ['semaforo', 'Semáforo']], caso.senal, pon(v => { caso.senal = v; })), elige([['cruz', 'Cuatro calles'], ['T', 'En T']], caso.forma, pon(v => { caso.forma = v; })));
     else if (via()) S.push(elige(Object.entries(VIAS_CASO), caso.forma, pon(v => { caso.forma = v; }))); else S.push(elige([['glorieta1', 'Un carril'], ['glorieta2', 'Dos carriles']], caso.tipo, ponSitio));
+    S.push(h('h4', { textContent: 'El suelo (con lluvia, nieve o hielo se frena peor)', style: 'margin:4px 0 -3px;font-size:12px;font-weight:400;color:var(--suave)' }), elige(Object.entries(SUELOS_CASO), caso.suelo || '', pon(v => { if (v) caso.suelo = v; else delete caso.suelo; })));
     if (['ceda', 'stop'].includes(caso.senal)) S.push(h('p', { className: 'guia', style: 'margin:0', textContent: T ? 'La señal es para quien entra por abajo.' : 'La señal es para quien entra por arriba o por abajo.' }));
-    X.push(plega('sitio', caso.tipo === 'cruce' ? `El cruce: ${T ? 'en T' : 'cuatro calles'}, ${SENALES_CASO[caso.senal].toLowerCase().replace(/ (arriba y )?abajo$/, '').replace(' arriba y', '')}` : via() ? `La vía: ${VIAS_CASO[caso.forma].toLowerCase()}` : `La glorieta: ${caso.tipo === 'glorieta1' ? 'un carril' : 'dos carriles'}`, ...S));
+    X.push(plega('sitio', caso.tipo === 'cruce' ? `El cruce: ${T ? 'en T' : 'cuatro calles'}, ${SENALES_CASO[caso.senal].toLowerCase().replace(/ (arriba y )?abajo$/, '').replace(' arriba y', '')}` : via() ? `La vía: ${VIAS_CASO[caso.forma].toLowerCase()}` : `La glorieta: ${caso.tipo === 'glorieta1' ? 'un carril' : 'dos carriles'}`, ...S), pintaCosas(), pintaMal(), pintaPregunta());
+    X[X.length - 4].firstChild.textContent += caso.suelo ? `, con ${SUELOS_CASO[caso.suelo].toLowerCase()}` : '';
     der.replaceChildren(...X);
+  }
+  // ---- lo que hay en la calle ----
+  let SEN = null; const miniSenal = (cod, cifra, px = 34) => { const s = h('span', { style: `display:grid;place-items:center;min-height:${px}px;min-width:${px}px` }); (SEN ||= import('./senales.js?v=42b7ad05a6')).then(m => { const c = m.lienzo(cod, px * 2, cifra ? { texto: String(cifra) } : {}); c.style.cssText = `height:${px}px;width:auto`; s.replaceChildren(c); }).catch(() => { SEN = null; s.textContent = cod; }); return s; };
+  const ponPieza = que => { const z = nuevaPieza(que, caso); if (!z) return di('No cabe otro: solo uno en cada calle.'); caso.piezas = [...(caso.piezas || []), z]; sel = 199 + caso.piezas.length; cambia(); };
+  function pintaCosas() {
+    const n = (caso.piezas || []).length, L = piezasDe(caso.tipo, caso.forma);
+    return plega('cosas', `En la calle: ${n ? `${n} ${n === 1 ? 'cosa' : 'cosas'}` : 'señales, obras, un coche averiado…'}`, h('div', { className: 'quien' }, ...L.map(q => bot('+ ' + PIEZAS_CASO[q], () => ponPieza(q), { disabled: n >= MAX_PIEZAS }))),
+      ...(n >= MAX_PIEZAS ? [h('p', { className: 'guia', textContent: `Caben ${MAX_PIEZAS}.` })] : L.length < 3 ? [h('p', { className: 'guia', textContent: 'En la glorieta no se pueden poner coches parados ni obras: los demás no sabrían rodearlos.' })] : []));
+  }
+  function pintaPieza(C, z, brazos, pon) {
+    C.style.setProperty('--c', '#f0b429'); C.append(h('h4', { textContent: PIEZAS_CASO[z.que] }));
+    if (z.que === 'senal') {
+      const G = h('div', { className: 'cosas' }, ...Object.entries(SENALES_PONER).map(([cod, t]) => bot([miniSenal(cod, cod === 'R-301' ? z.cifra || 30 : null), t], () => { z.cod = cod; if (cod === 'R-301') z.cifra ||= via() ? 60 : 30; else delete z.cifra; cambia(); }, { className: cod === z.cod ? 'on' : '', 'aria-pressed': String(cod === z.cod) })));
+      if (z.cod === 'R-301') C.append(linea('Velocidad', (() => { let k = CIFRAS.indexOf(z.cifra); return paso(k, 0, CIFRAS.length - 1, 1, i => CIFRAS[i] + ' km/h', i => { z.cifra = CIFRAS[i]; mira(); }, 'velocidad'); })())); C.append(G);
+      C.append(h('p', { className: 'guia', textContent: 'La señal se ve, pero los coches hacen lo que tú les digas.' }));
+    }
+    if (z.que === 'averiado' && via()) C.append(elige([['carril', 'En el carril'], ['arcen', 'En el arcén']], z.donde, pon(v => { z.donde = v; })));
+    if (z.que === 'seto' && !via()) C.append(h('h4', { textContent: 'Tapa la vista a quien llega por aquí, hacia…' }), elige([['izq', 'Su izquierda'], ['der', 'Su derecha']], z.lado, pon(v => { z.lado = v; })));
+    if (z.que === 'furgo' && !via()) C.append(h('p', { className: 'guia', style: 'margin:0', textContent: 'Tapa la vista a quien llega por la calle de su derecha.' }));
+    if (!via()) C.append(h('h4', { textContent: 'En qué calle (o arrástrala en el dibujo)' }), elige(brazos.map(q => [q, `${FLECHA[q]} ${LADOS[q]}`]), z.brazo, v => { if (ESTORBA.includes(z.que) && caso.piezas.some(o => o !== z && o.brazo === v && ESTORBA.includes(o.que))) return di('En esa calle ya hay algo parado.'); z.brazo = v; cambia(); }));
+    else C.append(elige([[1, 'Hacia la derecha →'], [-1, '← Hacia la izquierda']], z.sentido, pon(v => { z.sentido = v; })), h('p', { className: 'guia', style: 'margin:0', textContent: 'Arrástrala en el dibujo para llevarla a otro sitio.' }));
+    C.append(bot('Quitar', () => { caso.piezas.splice(sel - 200, 1); if (!caso.piezas.length) delete caso.piezas; sel = 0; cambia(); }));
+  }
+
+  // ---- bien y mal ----
+  function pintaMal() {
+    const m = caso.mal, i = m ? m.i : Math.min(sel < 100 ? sel : 0, caso.vehiculos.length - 1), E = erroresDe(caso, caso.vehiculos[i]), pon = q => { caso.mal = q; ver = 1; cambia(); };
+    const ajustado = (k, error) => { const r = valida({ ...caso, mal: undefined }); if (!r.ok) return; pon(afina(r.caso, { i: k, error }).mal); };
+    return plega('mal', `Bien y mal: ${m ? `en «Mal», ${letra(m.i)} ${ERRORES[m.error][1]}` : 'una sola versión'}`, ...(caso.vehiculos.length > 1 ? [h('h4', { textContent: 'Quién se equivoca', style: 'margin:0;font-size:12px;font-weight:400;color:var(--suave)' }), elige(caso.vehiculos.map((_, k) => [k, letra(k)]), i, k => { if (m) ajustado(k, erroresDe(caso, caso.vehiculos[k]).includes(m.error) ? m.error : 'deprisa'); else { sel = k; pintaPanel(); pintaCroquis(); pintaTira(); } })] : []),
+      elige(E.map(e => [e, ERRORES[e][0]]), m ? m.error : '', e => ajustado(i, e), 'quien'), h('div', { className: 'fil' }, bot('Que lo elija el programa', () => { const r = malaSola(caso); if (r) pon(r); else di('No encuentro un error que se note en este caso. Cambia los segundos o acerca los coches.'); }), ...(m ? [bot('Quitar la versión «Mal»', () => { delete caso.mal; ver = 0; cambia(); })] : [])),
+      h('p', { className: 'guia', style: 'margin:0', textContent: m && m.mas ? `Para que se note, en «Mal» ${letra(m.i)} llega ${coma(Math.abs(m.mas))} s ${m.mas > 0 ? 'después' : 'antes'}. La calle y la gente son las mismas.` : 'La calle, la gente y los aparcados son los mismos en las dos.' }));
+  }
+
+  // ---- la pregunta ----
+  const pinchaPregunta = () => { const q = { p: borr.p, op: borr.op.filter(o => o.trim()), buena: borr.op.slice(0, borr.buena).filter(o => o.trim()).length, para: borr.para ?? -1, porque: borr.porque }; if (!borr.op[borr.buena].trim()) q.buena = -1; const r = valida({ ...caso, pregunta: q }); if (r.ok) { caso.pregunta = r.caso.pregunta; return ''; } delete caso.pregunta; return borr.p || borr.op.some(o => o) ? r.errores[0] : ''; };
+  function pintaPregunta() {
+    borr ||= caso.pregunta ? { ...caso.pregunta, op: [...caso.pregunta.op, '', ''].slice(0, 3), porque: caso.pregunta.porque || '' } : { p: '', op: ['', '', ''], buena: 0, para: null, porque: '' };
+    const dice_ = h('p', { className: 'guia', style: 'margin:0', role: 'status' }), bPreg = bot('Preguntar a la clase', () => { const r = valida(caso); if (!r.ok) return; parar(); recuerda(); alProbar(aEscena(r.caso), r.caso, 0); alPreguntar(); }, { className: 'on' }), sec = h('output', { style: 'font-weight:600' }), ticks = [];
+    const ponPara = x => { borr.para = Math.round(Math.max(0, Math.min(dur(), MAX_PARA, x)) * 10) / 10; al(); pintaTira(); ponT(borr.para); }, pasoT = h('span', { className: 'paso' }, bot('−', () => ponPara((borr.para ?? t) - 0.5), { 'aria-label': 'Parar antes' }), bot('+', () => ponPara((borr.para ?? t) + 0.5), { 'aria-label': 'Parar después' }));      // para afinar sin subir a la línea de tiempo
+    const titulo = () => 'Pregunta para la clase: ' + (caso.pregunta ? `«${caso.pregunta.p}»` : 'ninguna'), dentro = h('div', { className: 'dentro' }), e = plega('pregunta', titulo(), dentro);
+    const al = () => { const falta = pinchaPregunta(); sec.textContent = borr.para == null ? 'Falta decir cuándo se para' : `Se para en el segundo ${coma(borr.para)}`; dice_.textContent = falta || (caso.pregunta ? (an && an.sim && caso.pregunta.para > an.sim.dur - 0.5 ? 'Ojo: el caso acaba antes de ese segundo.' : 'Lista. Guarda el caso para tenerla en la sala.') : ''); bPreg.hidden = !caso.pregunta || !alPreguntar || !alProbar; e.firstChild.textContent = titulo(); };
+    const txt = (v, max, que, pon) => { const x = h('input', { type: 'text', value: v, maxLength: max, placeholder: que, 'aria-label': que, oninput: () => { pon(x.value); al(); }, onchange: () => pintaTira() }); return x; };
+    dentro.append(h('div', { className: 'fil' }, bot('Que la haga el programa', () => { const q = an && an.sim && preguntaSola(an.caso, an.sim); if (!q) return di('No se me ocurre ninguna con lo que pasa aquí: escríbela tú.'); borr = { ...q, op: [...q.op, ''].slice(0, 3) }; pinchaPregunta(); pintaPanel(); pintaTira(); ponT(q.para); }), ...(borr.p || borr.op.some(o => o) ? [bot('Quitarla', () => { borr = null; delete caso.pregunta; pintaPanel(); pintaTira(); })] : [])),
+      txt(borr.p, MAX_PREGUNTA, 'Escribe la pregunta', v => { borr.p = v; }), h('p', { className: 'guia', style: 'margin:0', textContent: 'Respuestas: dos o tres. Marca la buena con ✓.' }),
+      ...borr.op.map((o, k) => h('div', { className: 'resp' }, ticks[k] = bot('✓', () => { borr.buena = k; al(); ticks.forEach((b, j) => { b.className = j === k ? 'on' : ''; b.setAttribute('aria-pressed', String(j === k)); }); }, { className: borr.buena === k ? 'on' : '', 'aria-pressed': String(borr.buena === k), 'aria-label': `La ${k + 1} es la buena` }), txt(o, MAX_RESPUESTA, k < 2 ? `Respuesta ${k + 1}` : 'Respuesta 3 (si quieres)', v => { borr.op[k] = v; }))),
+      h('div', { className: 'linea' }, sec, pasoT, bot('Parar aquí', () => { ponPara(t); }, { title: 'En el momento que marca la línea de tiempo' })), txt(borr.porque, MAX_PORQUE, 'Por qué (si quieres; sale al final)', v => { borr.porque = v; }), dice_, bPreg);
+    al(); return e;
   }
   function masVehiculo() {
     const v = nuevoVehiculo(caso.vehiculos.length, caso.tipo), libre = COLORES.find(x => !caso.vehiculos.some(d => d.color === x)), T = caso.tipo === 'cruce' && caso.forma === 'T'; if (libre) v.color = libre;
@@ -809,17 +1034,17 @@ export function montaCreador(contenedor, { alProbar, alGuardar, alBorrar, alCerr
 
   // ---- mis casos ----
   function verLista(si) { parar(); ponDibujo(false); enLista = si; el.classList.toggle('lista', si); mis.hidden = !si; di(''); pintaCab(); if (si) pintaLista(); else pintaCroquis(); }
-  const abre = (c, txt = '') => { caso = c; sel = 0; t = 0; sitioAntes = ''; abiertos.clear(); if (enLista) verLista(false); ajusta(); pinta(); di(txt); };
+  const abre = (c, txt = '') => { caso = c; sel = 0; t = 0; ver = 0; borr = null; sitioAntes = ''; abiertos.clear(); if (enLista) verLista(false); ajusta(); pinta(); di(txt); };
   function pintaLista() {
     const L = lista(); let ultimo = null; try { const r = valida(JSON.parse(almacen()?.getItem(CLAVE_ULTIMO) || 'null')); if (r.ok && !L.some(x => x.id === r.caso.id)) ultimo = r.caso; } catch (e) { /* nada que recuperar */ }
     const archivo = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: async () => { const f = archivo.files[0]; if (!f) return; let r; try { r = f.size > MAX_TEXTO * MAX_CASOS ? importa(' '.repeat(MAX_TEXTO + 1)) : importaArchivo(await f.text()); } catch (e) { r = { ok: false, casos: [], errores: ['No se ha podido leer el archivo.'] }; }
       let n = 0, error = r.errores.join(' '); for (const c of r.casos) { const q = guarda(c); if (q.ok) { n++; alGuardar && alGuardar(aEscena(q.caso), q.caso); } else error = q.error; }
       if (n === 1 && !error) { abre(r.casos[0], 'Caso traído y guardado.'); return; } pintaCab(); pintaLista(); di(`${n ? `${n} casos traídos. ` : ''}${error}`); } });
     const fila = x => {
-      const bB = bot('Borrar', () => { if (bB.textContent === 'Borrar') { bB.textContent = '¿Seguro?'; bB.className = 'on'; setTimeout(() => { bB.textContent = 'Borrar'; bB.className = ''; }, 3500); return; } if (!borra(x.id)) return di('No se ha podido borrar.'); if (caso.id === x.id) { caso = nuevoCaso('cruce'); sel = 0; t = 0; sitioAntes = ''; ajusta(); pinta(); } alBorrar && alBorrar(x.id); pintaCab(); pintaLista(); di(`Borrado: ${tituloDe(x)}.`); });
+      const bB = bot('Borrar', () => { if (bB.textContent === 'Borrar') { bB.textContent = '¿Seguro?'; bB.className = 'on'; setTimeout(() => { bB.textContent = 'Borrar'; bB.className = ''; }, 3500); return; } if (!borra(x.id)) return di('No se ha podido borrar.'); if (caso.id === x.id) { caso = nuevoCaso('cruce'); borr = null; sel = 0; t = 0; sitioAntes = ''; ajusta(); pinta(); } alBorrar && alBorrar(x.id); pintaCab(); pintaLista(); di(`Borrado: ${tituloDe(x)}.`); });
       return h('div', { className: 'linea' }, bot(tituloDe(x), () => abre(x)), bot('Copiar', () => { const q = guarda(duplica(x)); if (!q.ok) return di(q.error); alGuardar && alGuardar(aEscena(q.caso), q.caso); pintaCab(); pintaLista(); di(`Copia hecha: ${tituloDe(q.caso)}.`); }), bot('Archivo', () => baja(`caso-${tituloDe(x)}`, exporta(x)), { 'aria-label': 'Guardar en un archivo' }), bB);
     };
-    mis.replaceChildren(h('div', { className: 'cab' }, bot('+ Caso nuevo', () => abre(nuevoCaso('cruce')), { className: 'on' }), bot('Traer de un archivo', () => archivo.click()), ...(L.length > 1 ? [bot('Todos a un archivo', () => baja('mis-casos', exportaTodos()))] : []), archivo),
+    mis.replaceChildren(h('div', { className: 'cab' }, bot('+ Caso nuevo', () => abre(nuevoCaso('cruce')), { className: 'on' }), ...(alCopiar && puesta && puesta() ? [bot('Copiar la escena puesta', () => { di('Mirando si se puede…'); alCopiar(porque => di(porque)); }, { title: puesta() })] : []), bot('Traer de un archivo', () => archivo.click()), ...(L.length > 1 ? [bot('Todos a un archivo', () => baja('mis-casos', exportaTodos()))] : []), archivo),
       ...(ultimo ? [h('h4', { textContent: 'Lo último que viste sin guardar' }), h('div', { className: 'linea' }, bot(tituloDe(ultimo), () => abre(ultimo)))] : []), ...(L.length ? [h('h4', { textContent: 'Guardados en este aparato' }), ...L.map(fila)] : []),
       h('h4', { textContent: 'Ejemplos para empezar' }), ...EJEMPLOS.map(x => h('div', { className: 'linea' }, bot(x.nombre, () => abre(x.caso())))));
   }
@@ -829,17 +1054,18 @@ export function montaCreador(contenedor, { alProbar, alGuardar, alBorrar, alCerr
 
   // ---- pintar ----
   // El croquis, al momento; lo que va a pasar, un poco después (hay que pasar el caso por el motor).
-  function mira() { parar(); fig = null; an = null; pintaCroquis(); clearTimeout(reloj); reloj = setTimeout(piensa, coge ? 60 : 30); }
+  function mira() { parar(); fig = null; an = null; anM = null; pintaCroquis(); clearTimeout(reloj); reloj = setTimeout(piensa, coge ? 60 : 30); }
   function piensa() {
-    an = analiza(caso); const mal = !an.sim; fig = mal ? null : figuras(an.caso, an.sim); if (!trazo) pintaCroquis();
-    dice.className = 'dice ' + an.tono; const mas = mal ? [] : an.avisos.filter(a => a.tipo === 'aviso' && a.txt !== an.cab);
-    dice.replaceChildren(h('b', { textContent: mal ? an.frase : an.cab || 'Solo va uno.' }), h('span', { className: 'sr', textContent: SIN_REVISAR }), ...(mal || !an.frase ? [] : [h('p', { textContent: an.frase })]), ...mas.map(a => h('p', { className: 'aviso', textContent: a.txt })));
-    for (const b of [bProbar, bGuardar]) b.disabled = mal; bAnda.disabled = mal; pintaTira();
+    an = analiza(caso); anM = an.sim ? analizaMal(an) : null; sinM(); const mal = !an.sim; fig = mal ? null : figuras(an.caso, viva().sim);
+    elVer.hidden = !anM; elVer.replaceChildren(...(anM ? [['Bien', 0], ['Mal', 1]].map(([x, k]) => bot(x, () => { if (ver === k) return; ver = k; parar(); piensa(); }, { className: ver === k ? 'on ' + (k ? 'mal' : 'bien') : '', 'aria-pressed': String(ver === k) })) : [])); if (!trazo) pintaCroquis();
+    const M = ver && anM; dice.className = 'dice ' + (M ? M.tono : an.tono); const mas = mal ? [] : an.avisos.filter(a => a.tipo === 'aviso' && a.txt !== an.cab);
+    dice.replaceChildren(h('b', { textContent: mal ? an.frase : M ? M.cab : (anM ? 'Bien: ' : '') + (an.cab || 'Solo va uno.') }), h('span', { className: 'sr', textContent: SIN_REVISAR }), ...(mal || !an.frase || M ? [] : [h('p', { textContent: an.frase })]), ...(!M && anM ? [h('p', { textContent: `Mal: ${anM.cab}` })] : []), ...(anM && an.golpe ? [h('p', { className: 'aviso', textContent: 'Ojo: en «Bien» también chocan.' })] : []), ...mas.map(a => h('p', { className: 'aviso', textContent: a.txt })));
+    for (const b of [bProbar, bGuardar, bPasa]) b.disabled = mal; bAnda.disabled = mal; pintaTira();
   }
   function pinta() { pintaCab(); pintaPanel(); mira(); }
-  izq.append(dibujo, orden, h('div', { className: 'reloj' }, bAnda, tira), h('p', { className: 'guia', textContent: 'Arrastra una letra o la punta de una flecha para cambiar el camino.' }));
-  el.append(cab, izq, der, ordenes, mis, h('div', { className: 'pie' }, nota, dice, h('div', { className: 'bots' }, bGuardar, bProbar)));
+  izq.append(dibujo, orden, h('div', { className: 'reloj' }, bAnda, tira), elVer, h('p', { className: 'guia', textContent: 'Arrastra una letra o la punta de una flecha para cambiar el camino.' }));
+  el.append(cab, izq, der, ordenes, mis, h('div', { className: 'pie' }, nota, dice, h('div', { className: 'bots' }, bPasa, bGuardar, bProbar)));
   el.addEventListener('keydown', e => { if (e.key !== 'Escape') e.stopPropagation(); });      // escribir aquí no mueve la escena
   contenedor.classList.add('propiosCaja'); contenedor.replaceChildren(el); ajusta(); pinta();
-  return { el, abre(c) { const r = valida(c); if (r.ok) abre(r.caso); return r.ok; }, refresca: pinta, caso: () => structuredClone(caso) };
+  return { el, abre(c, txt = '') { const r = valida(c); if (r.ok) abre(r.caso, txt); return r.ok; }, refresca: pinta, caso: () => structuredClone(caso) };
 }

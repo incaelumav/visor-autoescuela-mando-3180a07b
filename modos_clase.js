@@ -2,13 +2,13 @@
 // (modo_vistas.js) y «Fallos encadenados» (modo_cadena.js). Los abre sala.js, desde la pestaña «Jugar» y desde el mando del profesor.
 // La lista de fallos es solo del profesor: sale en su mando (mando_modos.js) o en la chuleta (otra ventana de este navegador). Nunca pasa por el canal de los alumnos,
 // ni se escribe en la pantalla antes de tiempo.
-import { FALLOS, buscaFallos, escenaDe, segundo } from './datos_fallos.js?v=5e4fd82440';
-import { REVISIONES, vueltaEn, segundoDesde, dura } from './datos_revision.js?v=5e4fd82440';      // «Antes de un viaje»: el mismo juego, dando la vuelta a un coche parado
-import { creaCamara } from './camara_modos.js?v=5e4fd82440';
-import { creaAtrezo } from './atrezo_fallos.js?v=5e4fd82440';
-import { creaError } from './modo_error.js?v=5e4fd82440';
-import { creaVistas } from './modo_vistas.js?v=5e4fd82440';
-import { creaCadena } from './modo_cadena.js?v=5e4fd82440';
+import { FALLOS, buscaFallos, escenaDe, segundo } from './datos_fallos.js?v=42b7ad05a6';
+import { REVISIONES, vueltaEn, segundoDesde, dura } from './datos_revision.js?v=42b7ad05a6';      // «Antes de un viaje»: el mismo juego, dando la vuelta a un coche parado
+import { creaCamara } from './camara_modos.js?v=42b7ad05a6';
+import { creaAtrezo } from './atrezo_fallos.js?v=42b7ad05a6';
+import { creaError } from './modo_error.js?v=42b7ad05a6';
+import { creaVistas } from './modo_vistas.js?v=42b7ad05a6';
+import { creaCadena } from './modo_cadena.js?v=42b7ad05a6';
 const ESTILO = `
 #mBarra { position: absolute; left: 50%; bottom: 2.4vh; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-radius: 16px; background: rgba(12,16,21,.82); pointer-events: auto; max-width: 96vw; }
 #mBarra button, .mBot { font: 600 clamp(15px, 1.15vw, 21px) "Segoe UI", system-ui, sans-serif; padding: .55em .9em; border-radius: 10px; border: 1px solid #4a5560; background: #26303a; color: #fff; white-space: nowrap; pointer-events: auto; cursor: pointer; } #mBarra button.on { background: #6fb0ff; color: #0c1420; border-color: #6fb0ff; } .mBot.ya, #mBarra button.ya { background: #2e9d57; border-color: #2e9d57; }

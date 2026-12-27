@@ -21,7 +21,7 @@ const ROCA = { ...CONV, vista: 170, firme: 'mojado', curva: { u0: -60, u1: 60, r
 // RC-11: dos coches parados bajo el puente, en el arcén
 const BAJO = [{ id: 'C', nombre: 'C', tipo: 'turismo', color: VERDE, u: 24.5, carril: 'arcen', orilla: 0.55, parado: true, averiado: true, luz: 'emerg' }, { id: 'D', nombre: 'D', tipo: 'turismo', color: NARANJA, u: 17, carril: 'arcen', orilla: 0.5, parado: true, averiado: true, luz: 'emerg' }];
 
-export const GRUPOS_CARRETERA_REAL = [{ id: 'carretera', nombre: 'Accidentes reales: carretera' }];
+export const GRUPOS_CARRETERA_REAL = [{ id: 'carretera', nombre: 'Accidentes típicos: carretera' }];
 export const ESCENAS_CARRETERA_REAL = [
   {
     id: 'RC-01', grupo: 'carretera', corto: 'Uno en sentido contrario', titulo: 'Autovía: viene un coche en sentido contrario', via: { ...AUT }, yo: 'A', dur: 22, lado: 'T',
@@ -76,7 +76,7 @@ export const ESCENAS_CARRETERA_REAL = [
         textos: { inicio: 'Recta larga, sin tráfico detrás. B viene de frente, lejos.', 'A:despiste': 'Miras el navegador dos segundos.', 'A:fuera2': 'Ruido y temblor: las ruedas derechas van por la tierra.', 'A:suelta': 'Manos firmes, volante recto y pie fuera del acelerador. Nada de frenazo.', 'A:vuelve2': 'Ya más despacio, vuelves con un giro pequeño.', fin: 'La tierra agarra menos y tira del coche. Primero se pierde velocidad en línea recta; después se vuelve, sin prisa.' } },
       { n: 'Mal: volantazo', ok: false, espera: 'B:frenazo', cola: 4,
         actores: [A({ u: -160, v: 85, vel: 85, atento: false, plan: [marca({ t: 1 }, 'despiste'), { cuando: { t: 1.8 }, haz: 'carril', der: 3.55, int: false, cede: false, dur: 3, sucesoFin: 'fuera2' }, { cuando: { tras: 'A:fuera2', mas: 0.8 }, haz: 'carril', der: -6.7, int: false, cede: false, dur: 2.3, sigue: true, tarde: true, suceso: 'volantazo' }, { cuando: { tras: 'A:volantazo', mas: 1.5 }, haz: 'para', ya: true, dec: 5, suceso: 'seSale' }] }), B({ sentido: -1, u: 252, v: 85, vel: 85, reac: 0.5, tFrente: 4, tPeligro: 4 })],
-        textos: { inicio: 'La misma recta. B viene de frente.', 'A:despiste': 'Miras el navegador dos segundos.', 'A:fuera2': 'Las ruedas derechas van por la tierra. Te asustas.', 'A:volantazo': 'Volantazo a la izquierda, a 85: al volver al asfalto las ruedas agarran de golpe.', 'A:seSale': 'Cruzas el carril contrario y te vas por el otro lado.', fin: 'Salirse un poco no era lo grave: lo grave fue la corrección. En 2024, las salidas de vía causaron el 42 % de los fallecidos en vías interurbanas (DGT).' } },
+        textos: { inicio: 'La misma recta. B viene de frente.', 'A:despiste': 'Miras el navegador dos segundos.', 'A:fuera2': 'Las ruedas derechas van por la tierra. Te asustas.', 'A:volantazo': 'Volantazo a la izquierda, a 85: al volver al asfalto las ruedas agarran de golpe.', 'A:seSale': 'Cruzas el carril contrario y te vas por el otro lado.', fin: 'Salirse un poco no era lo grave: lo grave fue la corrección. En 2024, las salidas de vía causaron el 41 % de los fallecidos en vías interurbanas (DGT).' } },
     ],
   },
   {

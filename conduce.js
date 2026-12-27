@@ -3,17 +3,18 @@
 //   puedeConducir(esc, i)                                   ¿hay algo que decidir? (a fondo sale mal y frenando a tiempo no)
 //   creaPedales({ esc, i, desde })                          → { pisa(t, g, f), sim(hasta), falta(sim, hasta) }      sin pantalla: se prueba en Node
 //   conduce({ v, i, desde, entrada, sigue, alCambiar })     → promesa { fin: 'llega' | 'choque' | 'tiempo' | 'fuera', faltas, t }
-import { ahora } from './permisos.js?v=5e4fd82440';      // con el vehículo del permiso elegido
-import { simula, estado, DT } from './sim.js?v=5e4fd82440';
-import { trasGolpe } from './tras_golpe.js?v=5e4fd82440';
+import { ahora } from './permisos.js?v=42b7ad05a6';      // con el vehículo del permiso elegido
+import { simula, estado, DT } from './sim.js?v=42b7ad05a6';
+import { FRENO as AGARRE } from './cruces.js?v=42b7ad05a6';
+import { trasGolpe } from './tras_golpe.js?v=42b7ad05a6';
 export const FALTAS = { pasaRojo: 'te has saltado el semáforo', saltaStop: 'no has hecho el stop', saltaAgente: 'no has hecho caso al agente', noCedePeaton: 'no has dejado pasar al peatón', pisaContinua: 'has pisado la línea continua', exceso: 'ibas demasiado deprisa', corta: 'has hecho frenar fuerte a otro' };
 const GAS = 2.6, FRENO = -7, SUELTA = -0.7;
 export function creaPedales({ esc, i, desde }) {
-  const V = ahora(esc, i), yo = esc.yo, H = [];      // H[k]: lo pisado en el paso k (1 gas, 2 freno, 0 nada)
+  const V = ahora(esc, i), yo = esc.yo, tope = -(AGARRE[esc.firme] ?? 99), FR = Math.max(FRENO, tope), H = [];      // H[k]: lo pisado en el paso k (1 gas, 2 freno, 0 nada). FR: con lluvia, nieve o hielo (casos propios) el freno agarra menos
   const pedales = (t, v, auto, vTraza) => {
     const k = Math.round((t - desde) / DT); if (k < 0) return auto; const h = H[Math.min(k, H.length - 1)] ?? 0;
-    if (v > vTraza * 1.3 + 1) return h === 2 ? FRENO : -4.5;      // en una curva cerrada no se puede ir a fondo: el coche se frena solo
-    return h === 2 ? (v > 0 ? FRENO : 0) : h === 1 ? (v > 36 ? 0 : GAS) : v > 0.3 ? SUELTA : 0;
+    if (v > vTraza * 1.3 + 1) return h === 2 ? FR : Math.max(-4.5, tope);      // en una curva cerrada no se puede ir a fondo: el coche se frena solo
+    return h === 2 ? (v > 0 ? FR : 0) : h === 1 ? (v > 36 ? 0 : GAS) : v > 0.3 ? SUELTA : 0;
   };
   const va = { ...V, finCon: undefined, actores: V.actores.map(a => a.id === yo ? { ...a, pedales } : a) };
   const ref = simula(esc, V); return {

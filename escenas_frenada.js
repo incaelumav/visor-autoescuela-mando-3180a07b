@@ -61,7 +61,7 @@ export const ESCENAS_FRENADA = [
         cola: 6, textos: { inicio: 'Autovía a 120. Entre que B pasa por un punto y pasa A hay dos segundos: unos 67 metros.', 'B:frena': 'B frena a fondo.', 'A:frena': 'Un segundo después frena A. Ha gastado 33 metros de los 67.', 'A:para': 'Los dos parados, y quedan unos 30 metros entre ellos.', fin: 'Cuando B pase por un punto, cuenta «mil ciento uno, mil ciento dos». Si llegas antes de acabar, vas demasiado cerca.' } },
       { n: 'Mal: a medio segundo', ok: false, espera: 'choque',
         actores: [A({ u: -135, vel: 120, plan: [frena('B:frena', 1)] }), B({ u: -114, vel: 120, plan: [{ cuando: { t: 2.2 }, haz: 'frena', dec: 7.5, hasta: 0, suceso: 'frena' }] })],
-        textos: { inicio: 'Autovía a 120. A va pegado a B: medio segundo, unos 17 metros.', 'B:frena': 'B frena a fondo.', choque: 'Un segundo en reaccionar: alcance.', fin: 'No es cuestión de reflejos ni de frenos. Con menos distancia que tu tiempo de reacción, el golpe está asegurado.' } },
+        textos: { inicio: 'Autovía a 120. A va pegado a B: medio segundo, unos 17 metros.', 'B:frena': 'B frena a fondo.', choque: 'Un segundo en reaccionar: alcance.', fin: 'No es cuestión de reflejos. Con los mismos frenos, si vas a menos distancia de la que recorres reaccionando, no te da tiempo.' } },
     ],
   },
   {

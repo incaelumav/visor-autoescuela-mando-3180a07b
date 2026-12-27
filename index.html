@@ -160,7 +160,9 @@
   #prepara[hidden] { display: none; }
   #error { position: absolute; inset: auto 10px 120px 10px; background: #a02a20; color: #fff; padding: 9px 12px; border-radius: 9px; display: none; z-index: 20; white-space: pre-wrap; font-size: 12.5px; }
 #vPropios { position: absolute; left: 10px; top: 60px; z-index: 9; width: min(800px, calc(100% - 20px)); padding: 10px; overflow-y: auto; }
-#vPropios[hidden] { display: none; }
+#vPropios[hidden], #vCompartido[hidden] { display: none; }
+#vCompartido { position: absolute; left: 50%; bottom: 150px; transform: translateX(-50%); z-index: 11; width: max-content; max-width: calc(100% - 20px); padding: 9px 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } #vCompartido span { flex: 1 1 240px; } #vCompartido button { min-height: 40px; padding: 5px 12px; }
+#variantes .suyo { align-self: center; color: #ffd34d; font-size: 12px; white-space: nowrap; }
 #vEscenas .fila { display: flex; } #vEscenas .fila .esc { flex: 1; min-width: 0; } #vEscenas .fila .fav, #vEscenas .fila .cla { flex-basis: 36px; flex-shrink: 0; flex-grow: 0; padding: 0; }
 #vEscenas .cla { color: var(--suave); font-size: 16px; } #vEscenas .cla.on { color: #7be3a1; background: rgba(46, 157, 87, .25); }
 .ventana { position: absolute; z-index: 4; border: 2px solid #11151c; border-radius: 8px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .35), 0 4px 14px rgba(0, 0, 0, .5); display: flex; align-items: flex-start; box-sizing: border-box; pointer-events: none; }
@@ -357,7 +359,7 @@ body.grande.parada #rotulo { font-size: clamp(22px, 3.1vw, 58px); line-height: 1
         <div class="aj tmp"><button data-a="niebla" title="Solo niebla, en su cantidad normal; otra vez, la quita. Para mezclar, mueve los deslizadores">Niebla</button><input type="range" min="0" max="1" step="0.05" value="0" data-t="niebla" aria-label="Cantidad de niebla"><output></output></div>
         <div class="aj tmp"><button data-a="nieve" title="Solo nieve, en su cantidad normal; otra vez, la quita. Para mezclar, mueve los deslizadores">Nieve</button><input type="range" min="0" max="1" step="0.05" value="0" data-t="nieve" aria-label="Cantidad de nieve"><output></output></div>
         <div class="fila"><button id="bDespejado">Despejado</button></div>
-        <div class="nota">Solo cambia lo que se ve: las distancias de frenado son las del firme de cada escena.</div>
+        <div class="nota">Solo cambia lo que se ve: las distancias de frenado son las del firme de cada escena. En los casos propios sí se frena peor con lluvia o nieve.</div>
       </div>
       <details id="luna">
         <summary>Parabrisas</summary>
@@ -432,6 +434,6 @@ body.grande.parada #rotulo { font-size: clamp(22px, 3.1vw, 58px); line-height: 1
   </div>
 </div>
 <div id="error"></div>
-<script type="module" src="app.js?v=5e4fd82440"></script>
+<script type="module" src="app.js?v=42b7ad05a6"></script>
 </body>
 </html>

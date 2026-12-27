@@ -162,10 +162,10 @@ export const ESCENAS_AVERIAS = [
     variantes: [
       { n: 'Bien: la apaga', ok: true, cola: 7,
         actores: [A({ modelo: 'peugeot_308', u: -130, v: 70, vel: 70, faros: ['cruceTras', ['A:apaga', 'cruce']], plan: [marca({ t: 2.5 }, 'mira'), marca({ t: 5 }, 'apaga')] }), B({ u: -176, v: 70, vel: 70 }), C({ sentido: -1, u: 210, v: 72, vel: 72 })],
-        textos: { inicio: 'Noche clara. Hace un rato había niebla.', 'A:mira': 'En el cuadro sigue una luz amarilla: la antiniebla de atrás.', 'A:apaga': 'La apagas. El de detrás te lo agradece.', fin: 'Se pone cuando no se ve nada y se quita en cuanto se ve. Es muy fuerte: deslumbra y tapa tu luz de freno.' } },
+        textos: { inicio: 'Noche clara. Hace un rato había niebla.', 'A:mira': 'En el cuadro sigue una luz amarilla: la antiniebla de atrás.', 'A:apaga': 'La apagas. El de detrás te lo agradece.', fin: 'Se pone con niebla espesa, lluvia muy fuerte, nevada o polvo, y se quita en cuanto pasa. Es muy fuerte: deslumbra y tapa tu luz de freno.' } },
       { n: 'Mal: la deja puesta', ok: false, res: 'Deslumbra y tapa el freno', cola: 3, espera: 'frenazo',
         actores: [A({ modelo: 'peugeot_308', u: -130, v: 70, vel: 70, faros: 'cruceTras', plan: [marca({ t: 2.5 }, 'mira'), { cuando: { t: 8 }, haz: 'frena', dec: 3.8, hasta: 28, suceso: 'frena' }] }), B({ u: -176, v: 70, vel: 70, reac: 1.9 }), C({ sentido: -1, u: 210, v: 72, vel: 72 })],
-        textos: { inicio: 'Noche clara. Hace un rato había niebla.', 'A:mira': 'La luz amarilla sigue ahí. «Así me ven mejor.»', 'A:frena': 'Frenas. Al lado de esa luz tan fuerte, la de freno casi no destaca.', 'B:alcanza': 'El de detrás se entera tarde y tiene que clavar.', fin: 'No te ven mejor: les molestas y les escondes la luz de freno. Sin niebla, se quita.' } } ] },
+        textos: { inicio: 'Noche clara. Hace un rato había niebla.', 'A:mira': 'La luz amarilla sigue ahí. «Así me ven mejor.»', 'A:frena': 'Frenas. Al lado de esa luz tan fuerte, la de freno casi no destaca.', 'B:alcanza': 'El de detrás se entera tarde y tiene que clavar.', fin: 'No te ven mejor: les molestas y les escondes la luz de freno. En cuanto deja de hacer falta, se quita.' } } ] },
 
   { id: 'AV-14', grupo: 'averias', corto: 'Freno de mano echado', titulo: 'Un rato con el freno de mano echado', yo: 'A', dur: 24, lado: 'I', testigo: 'frenoMano', ruedas: true, via: { ...CONV },
     norma: 'RGV art. 12 (frenos en buen estado)', fuente: FAB + '. Lo que se calientan y pierden los frenos es orientativo',

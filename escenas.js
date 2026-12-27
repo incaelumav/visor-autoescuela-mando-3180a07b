@@ -2,45 +2,45 @@
 // las de cruces están en escenas_cruces.js y se añaden al final. Cada escena lleva grupo (ver GRUPOS) y corto (nombre para los menús).
 // Brazos: 0 este, 1 norte, 2 oeste, 3 sur. Carril del anillo: 0 interior, 1 exterior.
 // PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA.
-import { ESCENAS_CRUCES, GRUPOS_CRUCES } from './escenas_cruces.js?v=5e4fd82440';
-import { ESCENAS_PEATONES, GRUPOS_PEATONES } from './escenas_peatones.js?v=5e4fd82440';
-import { ESCENAS_TRAMOS, GRUPOS_TRAMOS } from './escenas_tramos.js?v=5e4fd82440';
-import { ESCENAS_CARRETERA2, GRUPOS_CARRETERA2 } from './escenas_carretera2.js?v=5e4fd82440';
-import { ESCENAS_CHOQUES, GRUPOS_CHOQUES } from './escenas_choques.js?v=5e4fd82440';
-import { ESCENAS_LENTOS, GRUPOS_LENTOS } from './escenas_lentos.js?v=5e4fd82440';
-import { ESCENAS_FRENADA, GRUPOS_FRENADA } from './escenas_frenada.js?v=5e4fd82440';
-import { ESCENAS_FISICA, GRUPOS_FISICA } from './escenas_fisica.js?v=5e4fd82440';
-import { ESCENAS_ANIMALES, GRUPOS_ANIMALES } from './escenas_animales.js?v=5e4fd82440';
-import { ESCENAS_VISIBILIDAD, GRUPOS_VISIBILIDAD } from './escenas_visibilidad.js?v=5e4fd82440';
-import { ESCENAS_REMOLQUES, GRUPOS_REMOLQUES } from './escenas_remolques.js?v=5e4fd82440';
-import { ESCENAS_ESTACIONAR, GRUPOS_ESTACIONAR } from './escenas_estacionar.js?v=5e4fd82440';
-import { ESCENAS_CIUDAD2, GRUPOS_CIUDAD2 } from './escenas_ciudad2.js?v=5e4fd82440';
-import { ESCENAS_TEMARIO, GRUPOS_TEMARIO } from './escenas_temario.js?v=5e4fd82440';
-import { ESCENAS_DOSRUEDAS, GRUPOS_DOSRUEDAS } from './escenas_dosruedas.js?v=5e4fd82440';
-import { ponSenales } from './senales_calle.js?v=5e4fd82440';
-import { ESCENAS_AUTOPISTA, GRUPOS_AUTOPISTA } from './escenas_autopista.js?v=5e4fd82440';
-import { ESCENAS_NIEVE, GRUPOS_NIEVE } from './escenas_nieve.js?v=5e4fd82440';
-import { ESCENAS_CARRILES_ESPECIALES, GRUPOS_CARRILES_ESPECIALES } from './escenas_carriles_especiales.js?v=5e4fd82440';
-import { ESCENAS_DERRAPES, GRUPOS_DERRAPES } from './escenas_derrapes.js?v=5e4fd82440';
-import { ESCENAS_PILAR, GRUPOS_PILAR } from './escenas_pilar.js?v=5e4fd82440';
-import { ESCENAS_SORPRESAS, GRUPOS_SORPRESAS } from './escenas_sorpresas.js?v=5e4fd82440';
-import { ESCENAS_MANDA, GRUPOS_MANDA } from './escenas_manda.js?v=5e4fd82440';
-import { ESCENAS_MARCAS, GRUPOS_MARCAS } from './escenas_marcas.js?v=5e4fd82440';
-import { ESCENAS_SINSENALES, GRUPOS_SINSENALES } from './escenas_sinsenales.js?v=5e4fd82440';
-import { ESCENAS_CARRETERA_REAL, GRUPOS_CARRETERA_REAL } from './escenas_carretera_real.js?v=5e4fd82440';
-import { ESCENAS_CIUDAD_REAL, GRUPOS_CIUDAD_REAL } from './escenas_ciudad_real.js?v=5e4fd82440';
-import { ESCENAS_NOCHE, GRUPOS_NOCHE } from './escenas_noche.js?v=5e4fd82440';
-import { ESCENAS_MALESTADO, GRUPOS_MALESTADO } from './escenas_malestado.js?v=5e4fd82440';
-import { ESCENAS_AVERIAS, GRUPOS_AVERIAS } from './escenas_averias.js?v=5e4fd82440';
-import { ESCENAS_TRACCION, GRUPOS_TRACCION } from './escenas_traccion.js?v=5e4fd82440';
-import { ESCENAS_FRENADAS, GRUPOS_FRENADAS } from './escenas_frenadas.js?v=5e4fd82440';
-import { ESCENAS_DESPUES, GRUPOS_DESPUES } from './escenas_despues.js?v=5e4fd82440';
-import { ESCENAS_CRISTAL, GRUPOS_CRISTAL } from './escenas_cristal.js?v=5e4fd82440';
-import { ESCENAS_SOLBAJO, GRUPOS_SOLBAJO } from './escenas_solbajo.js?v=5e4fd82440';
-import { ESCENAS_AHORA, GRUPOS_AHORA } from './escenas_ahora.js?v=5e4fd82440';
-import { ESCENAS_CONDUCTOR, GRUPOS_CONDUCTOR } from './escenas_conductor.js?v=5e4fd82440';
-import { ESCENAS_LARGOS, GRUPOS_LARGOS } from './escenas_largos.js?v=5e4fd82440';
-import { ESCENAS_PERMISOS, GRUPOS_PERMISOS } from './escenas_permisos.js?v=5e4fd82440';
+import { ESCENAS_CRUCES, GRUPOS_CRUCES } from './escenas_cruces.js?v=42b7ad05a6';
+import { ESCENAS_PEATONES, GRUPOS_PEATONES } from './escenas_peatones.js?v=42b7ad05a6';
+import { ESCENAS_TRAMOS, GRUPOS_TRAMOS } from './escenas_tramos.js?v=42b7ad05a6';
+import { ESCENAS_CARRETERA2, GRUPOS_CARRETERA2 } from './escenas_carretera2.js?v=42b7ad05a6';
+import { ESCENAS_CHOQUES, GRUPOS_CHOQUES } from './escenas_choques.js?v=42b7ad05a6';
+import { ESCENAS_LENTOS, GRUPOS_LENTOS } from './escenas_lentos.js?v=42b7ad05a6';
+import { ESCENAS_FRENADA, GRUPOS_FRENADA } from './escenas_frenada.js?v=42b7ad05a6';
+import { ESCENAS_FISICA, GRUPOS_FISICA } from './escenas_fisica.js?v=42b7ad05a6';
+import { ESCENAS_ANIMALES, GRUPOS_ANIMALES } from './escenas_animales.js?v=42b7ad05a6';
+import { ESCENAS_VISIBILIDAD, GRUPOS_VISIBILIDAD } from './escenas_visibilidad.js?v=42b7ad05a6';
+import { ESCENAS_REMOLQUES, GRUPOS_REMOLQUES } from './escenas_remolques.js?v=42b7ad05a6';
+import { ESCENAS_ESTACIONAR, GRUPOS_ESTACIONAR } from './escenas_estacionar.js?v=42b7ad05a6';
+import { ESCENAS_CIUDAD2, GRUPOS_CIUDAD2 } from './escenas_ciudad2.js?v=42b7ad05a6';
+import { ESCENAS_TEMARIO, GRUPOS_TEMARIO } from './escenas_temario.js?v=42b7ad05a6';
+import { ESCENAS_DOSRUEDAS, GRUPOS_DOSRUEDAS } from './escenas_dosruedas.js?v=42b7ad05a6';
+import { ponSenales } from './senales_calle.js?v=42b7ad05a6';
+import { ESCENAS_AUTOPISTA, GRUPOS_AUTOPISTA } from './escenas_autopista.js?v=42b7ad05a6';
+import { ESCENAS_NIEVE, GRUPOS_NIEVE } from './escenas_nieve.js?v=42b7ad05a6';
+import { ESCENAS_CARRILES_ESPECIALES, GRUPOS_CARRILES_ESPECIALES } from './escenas_carriles_especiales.js?v=42b7ad05a6';
+import { ESCENAS_DERRAPES, GRUPOS_DERRAPES } from './escenas_derrapes.js?v=42b7ad05a6';
+import { ESCENAS_PILAR, GRUPOS_PILAR } from './escenas_pilar.js?v=42b7ad05a6';
+import { ESCENAS_SORPRESAS, GRUPOS_SORPRESAS } from './escenas_sorpresas.js?v=42b7ad05a6';
+import { ESCENAS_MANDA, GRUPOS_MANDA } from './escenas_manda.js?v=42b7ad05a6';
+import { ESCENAS_MARCAS, GRUPOS_MARCAS } from './escenas_marcas.js?v=42b7ad05a6';
+import { ESCENAS_SINSENALES, GRUPOS_SINSENALES } from './escenas_sinsenales.js?v=42b7ad05a6';
+import { ESCENAS_CARRETERA_REAL, GRUPOS_CARRETERA_REAL } from './escenas_carretera_real.js?v=42b7ad05a6';
+import { ESCENAS_CIUDAD_REAL, GRUPOS_CIUDAD_REAL } from './escenas_ciudad_real.js?v=42b7ad05a6';
+import { ESCENAS_NOCHE, GRUPOS_NOCHE } from './escenas_noche.js?v=42b7ad05a6';
+import { ESCENAS_MALESTADO, GRUPOS_MALESTADO } from './escenas_malestado.js?v=42b7ad05a6';
+import { ESCENAS_AVERIAS, GRUPOS_AVERIAS } from './escenas_averias.js?v=42b7ad05a6';
+import { ESCENAS_TRACCION, GRUPOS_TRACCION } from './escenas_traccion.js?v=42b7ad05a6';
+import { ESCENAS_FRENADAS, GRUPOS_FRENADAS } from './escenas_frenadas.js?v=42b7ad05a6';
+import { ESCENAS_DESPUES, GRUPOS_DESPUES } from './escenas_despues.js?v=42b7ad05a6';
+import { ESCENAS_CRISTAL, GRUPOS_CRISTAL } from './escenas_cristal.js?v=42b7ad05a6';
+import { ESCENAS_SOLBAJO, GRUPOS_SOLBAJO } from './escenas_solbajo.js?v=42b7ad05a6';
+import { ESCENAS_AHORA, GRUPOS_AHORA } from './escenas_ahora.js?v=42b7ad05a6';
+import { ESCENAS_CONDUCTOR, GRUPOS_CONDUCTOR } from './escenas_conductor.js?v=42b7ad05a6';
+import { ESCENAS_LARGOS, GRUPOS_LARGOS } from './escenas_largos.js?v=42b7ad05a6';
+import { ESCENAS_PERMISOS, GRUPOS_PERMISOS } from './escenas_permisos.js?v=42b7ad05a6';
 const AZUL = 0x2f6fde, ROJO = 0xd6453a, VERDE = 0x3aa655, GRIS = 0x8a8f98, NARANJA = 0xe08a1e, BLANCO = 0xe9e9ee;
 const A = (ruta, x = {}) => ({ id: 'A', nombre: 'A (tú)', tipo: 'turismo', color: AZUL, ruta, ...x });
 const B = (ruta, x = {}) => ({ id: 'B', nombre: 'B', tipo: 'turismo', color: ROJO, ruta, ...x });
@@ -156,7 +156,7 @@ export const ESCENAS = [
         actores: [A({ entra: 3, cEnt: 0, anillo: 0, salidas: 6, cambios: [{ en: 285, a: 1 }] }, { s0: -17.5, vel: { anillo: 23 } }),
           B({ entra: 3, cEnt: 1, anillo: 1, salidas: 3 }, { s0: -13, vel: { anillo: 27 } }), C({ entra: 3, cEnt: 1, anillo: 1, salidas: 3 }, { s0: -25.5, vel: { anillo: 27 } }),
           { id: 'D', nombre: 'D', tipo: 'turismo', color: NARANJA, ruta: { entra: 3, cEnt: 1, anillo: 1, salidas: 3 }, s0: -38, vel: { anillo: 27 } }],
-        textos: { inicio: 'A va por el interior. El carril exterior va lleno: B, C y D.', 'B:sale': 'A no encuentra hueco antes de su salida. No se para ni fuerza: sigue girando.', 'A:cambia0': 'Cuando el exterior queda libre, A se cambia.', 'A:sale': 'A sale en la segunda vuelta.', fin: 'Dar otra vuelta cuesta quince segundos. Forzar la salida, un golpe.' } },
+        textos: { inicio: 'A va por el interior. El carril exterior va lleno: B, C y D.', 'B:sale': 'A no encuentra hueco antes de su salida. No se para ni fuerza: sigue girando.', 'A:cambia0': 'Cuando el exterior queda libre, A se cambia.', 'A:sale': 'A sale en la segunda vuelta.', fin: 'Dar otra vuelta cuesta quince segundos. Forzar la salida, un golpe. Si tu carril obliga a salir, sales y buscas otro camino.' } },
       { n: 'Mal: se para dentro', ok: false,
         actores: [A({ entra: 3, cEnt: 0, anillo: 0, salidas: 2, cambios: [{ en: 100, a: 1, dur: 24 }] }, { s0: -17.5, vel: { anillo: 23 }, paraEn: [{ ang: 96, hasta: 16.5 }] }),
           B({ entra: 3, cEnt: 1, anillo: 1, salidas: 3 }, { s0: -13, vel: { anillo: 27 } }), C({ entra: 3, cEnt: 1, anillo: 1, salidas: 3 }, { s0: -25.5, vel: { anillo: 27 } }),

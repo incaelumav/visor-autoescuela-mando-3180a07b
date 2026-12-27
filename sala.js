@@ -1,14 +1,14 @@
 // sala.js — la clase juega: los alumnos entran con su móvil (alumno.html), contestan, y el visor enseña lo que pasa con lo que han elegido.
 // Modos: «Una pregunta» (la escena que está puesta) y «Llegar vivos» (muchos casos seguidos, unidos por un túnel; si se quedan sin vidas, otra vez los mismos).
 // Reglas en juego.js, fichas de alumnos en fichas.js, preguntas en preguntas.js, conexión en canal_sala.js. Se carga al pulsar «Sala».
-import { abreSala, codigoSala } from './canal_sala.js?v=5e4fd82440';
+import { abreSala, codigoSala } from './canal_sala.js?v=42b7ad05a6';
 import { cargaGuion } from './canal.js?v=11';
-import { creaFichas, limpiaNombre } from './fichas.js?v=5e4fd82440';
-import { baraja, creaPartida, eligeAlAzar, recuento } from './juego.js?v=5e4fd82440';
-import { creaPaso } from './paso_tunel.js?v=5e4fd82440';
-import { conduce, puedeConducir, FALTAS } from './conduce.js?v=5e4fd82440';
-import { creaModos } from './modos_clase.js?v=5e4fd82440';      // «Aquí hay 5 fallos», «¿Dónde estaba el error?», «El mismo accidente, visto por todos» y «Fallos encadenados»
-import { PREGUNTAS } from './preguntas.js?v=5e4fd82440';
+import { creaFichas, limpiaNombre } from './fichas.js?v=42b7ad05a6';
+import { baraja, creaPartida, eligeAlAzar, recuento } from './juego.js?v=42b7ad05a6';
+import { creaPaso } from './paso_tunel.js?v=42b7ad05a6';
+import { conduce, puedeConducir, FALTAS } from './conduce.js?v=42b7ad05a6';
+import { creaModos } from './modos_clase.js?v=42b7ad05a6';      // «Aquí hay 5 fallos», «¿Dónde estaba el error?», «El mismo accidente, visto por todos» y «Fallos encadenados»
+import { PREGUNTAS } from './preguntas.js?v=42b7ad05a6';
 const WEB = 'https://incaelumav.github.io/visor-autoescuela-mando-3180a07b/', LETRA = 'ABCDEF';
 const QR_URL = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js', QR_SRI = 'sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k';
 const PAR = new URLSearchParams(location.search), VIA = PAR.get('via') === 'bc' ? 'bc' : 'peer', EN_CASA = /^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)$/.test(location.hostname);
@@ -37,11 +37,14 @@ const el = (t, p = {}, ...h) => { const d = document.createElement(t); for (cons
 
 export function iniciaSala(v) {
   const E = v.E; document.head.append(el('style', { textContent: ESTILO }));
-  const GR = Object.fromEntries(v.GRUPOS.map(g => [g.id, g.nombre])), ESC = new Map(v.ESCENAS.map(e => [e.id, e])), temaDe = id => ESC.has(id) ? GR[v.grupoDe(ESC.get(id))] || 'Otras' : null, tituloDe = id => ESC.has(id) ? ESC.get(id).titulo : id;
+  const GR = Object.fromEntries(v.GRUPOS.map(g => [g.id, g.nombre])), ESC = { get: id => v.ESCENAS.find(e => e.id === id), has: id => v.ESCENAS.some(e => e.id === id) } /* se mira cada vez: el profesor puede guardar un caso suyo con la sala abierta */, temaDe = id => ESC.has(id) ? GR[v.grupoDe(ESC.get(id))] || 'Otras' : null, tituloDe = id => ESC.has(id) ? ESC.get(id).titulo : id;
   const fichas = creaFichas({ almacen: { getItem: k => localStorage.getItem(k), setItem: (k, t) => localStorage.setItem(k, t) }, temaDe, tituloDe }), paso = creaPaso(), T = { seg: 20, vidas: 1, dentro: false, auto: true, conducen: false };
   try { Object.assign(T, JSON.parse(localStorage.getItem('autoescuela-sala') || '{}')); } catch (e) { /* las de siempre */ } const guardaT = () => { try { localStorage.setItem('autoescuela-sala', JSON.stringify(T)); } catch (e) { /* nada */ } };
   // Vale para jugar: tiene pregunta, y cada respuesta falsa enseña lo que pasa.
-  const juegan = () => v.ESCENAS.map(e => e.id).filter(id => PREGUNTAS[id] && PREGUNTAS[id].op.every(o => o[1] != null));
+  // La pregunta de una escena. Los casos propios la llevan dentro (propios.js): la que ha escrito el profesor o, si no hay, una hecha sola con lo que ocurre.
+  const preg = (id, sola = true) => { const e = ESC.get(id); return e && e.propio ? e.pregunta || (sola ? e.preguntaSola : null) || undefined : PREGUNTAS[id]; };
+  const entera = P => !!P && P.op.every(o => o[1] != null), juegan = () => v.ESCENAS.filter(e => entera(preg(e.id, false))).map(e => e.id);      // al azar, las hechas solas no salen
+  const deHoy = () => v.clase.ids().filter(id => entera(preg(id)));
   const aula = new Map();      // conexión → { id (número del alumno), r (lo que ha escrito), n (como se enseña: «Ana (2)» si hay otra) }
   let sala = null, codigo = '', estado = '', tab = 'sala', J = null, corre = 0;      // J: la pregunta abierta. corre: número de partida; al salir cambia y lo pendiente se para solo
 
@@ -72,15 +75,15 @@ export function iniciaSala(v) {
   jd.append(cab, av, jp, sal, fin); document.body.append(jd, fund);
   const listoVisor = async () => { await espera(0.12); const t0 = performance.now(); while (v.preparando && performance.now() - t0 < 25000) await espera(0.05); await espera(0.1); };
   // ---------- conducir ----------
-  const buenaDe = id => PREGUNTAS[id].op.find(o => o[1] != null && ESC.get(id).variantes[o[1]].ok)[1], desdeDe = id => Math.max(0, PREGUNTAS[id].para - 3), sePuede = new Map();
-  const conducible = id => { if (!PREGUNTAS[id]) return false; if (!sePuede.has(id)) sePuede.set(id, puedeConducir(ESC.get(id), buenaDe(id), desdeDe(id))); return sePuede.get(id); };
+  const buenaDe = id => { const P = preg(id); return P.buena != null ? P.op[P.buena][1] : P.op.find(o => o[1] != null && ESC.get(id).variantes[o[1]].ok)[1]; }, desdeDe = id => Math.max(0, preg(id).para - 3), sePuede = new WeakMap();
+  const conducible = id => { if (!preg(id)) return false; const e = ESC.get(id); if (!sePuede.has(e)) sePuede.set(e, puedeConducir(e, buenaDe(id), desdeDe(id))); return sePuede.get(e); };
   const tecla = { g: 0, f: 0 }, sueltaTeclas = () => { tecla.g = tecla.f = 0; }; addEventListener('blur', sueltaTeclas); for (const [n, x] of [['keydown', 1], ['keyup', 0]]) addEventListener(n, e => { const k = { ArrowUp: 'g', KeyW: 'g', ArrowDown: 'f', KeyS: 'f' }[e.code]; if (!k) return; if (!x) tecla[k] = 0; if (!volante) return; e.preventDefault(); e.stopImmediatePropagation(); tecla[k] = x; }, true);
   let volante = null;      // quién conduce: { id (null, el teclado), g, f, visto }
   manda.pedal = (id, g, f) => { if (volante && volante.id === id) { volante.g = g; volante.f = f; volante.visto = performance.now(); } };
   const entrada = () => { const q = volante; if (!q) return {}; if (q.id != null && performance.now() - q.visto > 700) q.g = q.f = 0; return { g: q.g || tecla.g, f: q.f || tecla.f }; };      // si el móvil se corta, nadie pisa
   // Un caso conducido, de principio a fin. quien: número del alumno, o null para las flechas del teclado. → { ok }, o { ausente } si a quien conduce se le corta el móvil
   async function lleva(n, id, quien, { i = 0, total = 0, tapada = false } = {}) {
-    const P = PREGUNTAS[id], va = buenaDe(id), desde = desdeDe(id), nombre = quien == null ? 'el teclado' : fichas.nombre(quien), esta = () => quien == null || presentes().some(q => q[1].id === quien);
+    const P = preg(id), va = buenaDe(id), desde = desdeDe(id), nombre = quien == null ? 'el teclado' : fichas.nombre(quien), esta = () => quien == null || presentes().some(q => q[1].id === quien);
     pon(id, va); E.t = desde; if (T.dentro) vista(); else { const suelta = E.modo !== 'seguir'; v.ponLado('T', true); if (suelta) E.autoSeguir = true; } const Dy = v.D(ESC.get(id).yo), ruta0 = Dy.ruta; Dy.ruta = true; try {
     await listoVisor(); if (n !== corre) return null; if (tapada) await paso.sale(2.2);      // el camino, pintado en el suelo: quien conduce tiene que saber por dónde va
     if (n !== corre) return null; sueltaTeclas(); volante = { id: quien, g: 0, f: 0, visto: 0 }; enCurso = suyo => (suyo === quien ? { t: 'conduce', txt: 'Mira la pantalla. Llega al final sin chocar y sin saltarte nada.' } : { t: 'espera', titulo: 'Conduce ' + nombre, texto: total ? `Caso ${i} de ${total}. Todos vais en su coche.` : 'Mira la pantalla.' }); for (const [q, a] of presentes()) sala.manda(q, enCurso(a.id));
@@ -105,7 +108,7 @@ export function iniciaSala(v) {
 
   // Una pregunta entera: la escena rueda hasta el momento, se pregunta, se cierra y se ve lo que pasa. → { ok, gana }
   async function caso(n, id, { i = 0, total = 0, tapada = false } = {}) {
-    const P = PREGUNTAS[id], orden = baraja(P.op.map((_, k) => k)), esc = ESC.get(id), iB = P.op.find(o => o[1] != null && esc.variantes[o[1]].ok)[1], op = orden.map(k => ({ t: P.op[k][0], va: P.op[k][1], bien: P.op[k][1] === iB })), buena = op.findIndex(o => o.bien);
+    const P = preg(id), orden = baraja(P.op.map((_, k) => k)), esc = ESC.get(id), iB = buenaDe(id), op = orden.map(k => ({ t: P.op[k][0], va: P.op[k][1], bien: P.buena != null ? k === P.buena : P.op[k][1] === iB })), buena = op.findIndex(o => o.bien);
     const repe = E.esc.id === id; pon(id, iB); vista(); E.t = Math.max(0, P.para - 7); if (repe && tapada && E.modo === 'libre') v.ponModo('libre', true, true);      // el mismo caso otra vez: la cámara, también desde el principio
     await listoVisor(); if (n !== corre) return null; if (tapada) await paso.sale(2.2);
     await hasta(n, P.para); if (n !== corre) return null; E.t = Math.min(E.t, P.para + 0.1);
@@ -126,11 +129,11 @@ export function iniciaSala(v) {
     const vM = nadie ? op.find(o => !o.bien).va : op[gana].va, i0 = ok || vM == null ? iB : vM; let acaba;
     if (i0 !== iB) {
       const antes = E.sim, t = E.t, mano = E.tocada && !E.aparcada; congela(); pon(id, i0); const g = golpeEn(), igual = E.sim.actores.every(a => { const b = antes.actores.find(q => q.d.id === a.d.id); if (!b) return false; const p = v.estado(E.sim, a, t), q = v.estado(antes, b, t); return Math.hypot(p.x - q.x, p.y - q.y) < 1.2; });
-      const u = E.sim.eventos.filter(q => q.id === esc.yo).at(-1), malo = g ?? (u ? u.t : t + 4); E.t = igual ? t : Math.max(0, Math.min(malo - 4.5, t), malo - 10); vista(); if (E.modo === 'libre' && !mano) v.ponModo('libre', true, !igual); /* si no la ha movido el profesor, la cámara va a donde pasa: se quedaba atrás y el golpe caía en una esquina */ await listoVisor(); if (n !== corre) return null; await descongela(); acaba = Math.min(E.sim.dur, g != null ? g + 2.2 : Math.max(E.t + 5, malo + 1.5));
+      const u = E.sim.eventos.filter(q => q.id === (esc.quienMal || esc.yo)).at(-1), malo = g ?? (u ? u.t : t + 4); E.t = igual ? t : Math.max(0, Math.min(malo - 4.5, t), malo - 10); vista(); if (E.modo === 'libre' && !mano) v.ponModo('libre', true, !igual); /* si no la ha movido el profesor, la cámara va a donde pasa: se quedaba atrás y el golpe caía en una esquina */ await listoVisor(); if (n !== corre) return null; await descongela(); acaba = Math.min(E.sim.dur, g != null ? g + 2.2 : Math.max(E.t + 5, malo + 1.5));
     } else { const l = E.rotulos.map(q => q.t).filter(q => q > E.t && q < E.t + 13); acaba = Math.min(E.sim.dur, Math.max(E.t + 4.5, (l.at(-1) || 0) + 1.6)); }
     if (acaba - E.t > 13) E.vel = 1.6;      // las largas, algo más deprisa
     await hasta(n, acaba); if (n !== corre) return null; E.vel = 1;
-    const golpe = golpeEn() != null && !ok; avisa(ok, nadie ? 'Sin respuesta' : ok ? (total ? 'Seguís vivos' : '¡Bien!') : golpe ? '¡Choque!' : 'Mal hecho', P.porque);
+    const visto = !(P.propia && i0 === iB), golpe = golpeEn() != null && !ok && visto; avisa(ok, nadie ? 'Sin respuesta' : ok ? (total ? 'Seguís vivos' : '¡Bien!') : golpe ? '¡Choque!' : visto ? 'Mal hecho' : 'No era esa', P.porque);      // un caso propio sin versión «Mal» enseña siempre lo mismo
     for (const [q] of presentes()) sala.manda(q, { t: 'res', k, buena, porque: P.porque, vivo: ok });
     J = null; return { ok, gana, golpe };
   }
@@ -156,7 +159,7 @@ export function iniciaSala(v) {
   const modos = creaModos({ v, el, espera, jd, presentes, todos, aAlumno, apunta, fichas, congela, descongela, listoVisor, pon, abreSala: () => { if (!sala) abre(); }, empieza, para: () => para(), renueva: () => ++corre, corre: () => corre, auto: () => T.auto }); v.modosMando = () => modos.mando();      // lo que ve el mando del profesor
   function para() { corre++; modos.sale(); if (J && J.cierra) J.cierra(); J = volante = enCurso = null; if (lee.ya) { const r = lee.ya; lee.ya = null; r(); } if (vivos.otra) { vivos.otra(false); vivos.otra = null; } fin.hidden = av.hidden = jp.hidden = true; E.play = false; paso.quita(); fund.style.opacity = 0; fichas.cierra(); document.body.classList.remove('enJuego'); jd.hidden = true; todos({ t: 'espera', titulo: 'Mira la pantalla', texto: 'Cuando salga otra pregunta, contestas aquí.' }); if (antesDe) { const s = antesDe; antesDe = null; if (s.panel) $('#panel').classList.remove('cerrado'); vuelveVisor(s); modos.saleDespues(); } pinta(); }
   async function una() {
-    const id = E.esc.id; if (!PREGUNTAS[id]) return; const n = empieza(); fichas.abre('pregunta'); const r = await caso(n, id); if (!r || n !== corre) return; await lee(n, 7); if (n === corre) { para(); }
+    const id = E.esc.id; if (!preg(id)) return; const n = empieza(); fichas.abre('pregunta'); const r = await caso(n, id); if (!r || n !== corre) return; await lee(n, 7); if (n === corre) { para(); }
   }
   const casos = k => k + (k === 1 ? ' caso' : ' casos');
   async function vivos(lista, modo) {
@@ -204,8 +207,8 @@ export function iniciaSala(v) {
     } else if (tab === 'jugar') {
       const LM = modos.lista(), deModo = (k, t, nota, texto) => { if (!LM[k].length) return []; const s = el('select', { id: 'sM' + k, onchange: e => { eligeM[k] = e.target.value; } }, ...LM[k].map(q => el('option', { value: q[0], textContent: q[1], selected: eligeM[k] === q[0] }))); return [el('h4', { textContent: t }), el('p', { class: 'nota', textContent: nota }), el('div', { class: 'fila' }, s, boton(texto || 'Empezar', () => modos.orden(k, s.value), 'ya'))]; };
       C.push(...deModo('fallos', 'Aquí hay 5 fallos', 'La clase los busca en la pantalla. La lista solo la ves tú: en el mando del móvil o en la chuleta.'), ...deModo('viaje', 'Antes de un viaje', 'El mismo juego de los 5 fallos, dando la vuelta a un coche parado. Para la vuelta cuando quieras, gira tú y sigue.'), ...deModo('error', '¿Dónde estaba el error?', 'Cada uno pulsa «¡Ahora!» en el último momento en que aún se podía evitar.'), ...deModo('vistas', 'El mismo accidente, visto por todos', 'Una vista detrás de otra, desde los ojos de cada uno.'), ...deModo('cadena', 'Fallos encadenados', 'Un viaje en el que cada decisión se nota en la siguiente.'));
-      const hay = !!PREGUNTAS[E.esc.id], hoy = v.clase.ids().filter(id => juegan().includes(id));
-      C.push(el('h4', { textContent: 'Una pregunta' }), el('p', { class: 'nota', textContent: hay ? 'Sobre la escena que tienes puesta: ' + E.esc.titulo : 'La escena que tienes puesta no tiene pregunta.' }), hay ? boton('Preguntar esta escena', una, 'ya') : null,
+      const hay = !!preg(E.esc.id), hoy = deHoy(), suya = E.esc.propio ? (E.esc.pregunta ? ' (caso propio, sin revisar)' : ' (caso propio, sin revisar; la pregunta se ha hecho sola)') : '';
+      C.push(el('h4', { textContent: 'Una pregunta' }), el('p', { class: 'nota', textContent: hay ? 'Sobre la escena que tienes puesta: ' + E.esc.titulo + suya : 'La escena que tienes puesta no tiene pregunta.' }), hay ? boton('Preguntar esta escena', una, 'ya') : null,
         hay && conducible(E.esc.id) ? el('h4', { textContent: 'Conducir esta escena' }) : null, hay && conducible(E.esc.id) ? el('div', { class: 'fila' }, boton('Con las flechas del teclado', () => conducir(null)), ...presentes().map(q => boton(q[1].n, () => conducir(q[1].id)))) : null,
         el('h4', { textContent: 'Llegar vivos: los casos que elijas' }), el('p', { class: 'nota', textContent: hoy.length ? `${casos(hoy.length)} en la lista de hoy. Añade o quita con el + de la lista de escenas.` : 'Añade casos a la lista de hoy con el + de la lista de escenas, y vuelve aquí.' }), el('div', { class: 'fila' }, hoy.length ? boton(hoy.length === 1 ? 'Jugar con ese caso' : `Jugar con los ${hoy.length}`, () => vivos(hoy, 'vivos'), 'ya') : null, boton('Elegir casos', () => { cierraCaja(); $('#bEscena').click(); })),
         el('h4', { textContent: 'Llegar vivos: al azar' }), numero('sN', 'Cuántos casos', 'cuantos', 3, 50), boton('Jugar al azar', () => vivos(eligeAlAzar(juegan(), temaDe, T.cuantos), 'azar'), 'ya'),
@@ -239,7 +242,7 @@ export function iniciaSala(v) {
     if (q === 'salir') { if (!libre) para(); cierraCaja(); } else if (q === 'abre') { if (libre) { tab = 'sala'; caja.hidden = false; pinta(); } }
     else if (q === 'sigue') { if (J && !J.cerrada) J.cierra(); else if (lee.ya) lee.ya(); else if (!fin.hidden && vivos.otra) vivos.otra(); }
     else if (!libre) return; else if (q === 'una') una(); else if (q === 'conduce') { const g = presentes(); conducir(g.length ? g[Math.floor(Math.random() * g.length)][1].id : null); }
-    else if (q === 'azar') vivos(eligeAlAzar(juegan(), temaDe, T.cuantos), 'azar'); else if (q === 'hoy') { const l = v.clase.ids().filter(id => juegan().includes(id)); if (l.length) vivos(l, 'vivos'); else { tab = 'jugar'; caja.hidden = false; pinta(); } }
+    else if (q === 'azar') vivos(eligeAlAzar(juegan(), temaDe, T.cuantos), 'azar'); else if (q === 'hoy') { const l = deHoy(); if (l.length) vivos(l, 'vivos'); else { tab = 'jugar'; caja.hidden = false; pinta(); } }
   }
   return { orden, modos, alterna() { caja.hidden = !caja.hidden; if (!caja.hidden) { abre(); pinta(); } }, abreCaja() { caja.hidden = false; abre(); pinta(); },
     abreViaje() { tab = 'jugar'; caja.hidden = false; abre(); pinta(); const s = document.querySelector('#sMviaje'); if (s) s.scrollIntoView({ block: 'center' }); } };      // desde el Taller

@@ -20,7 +20,7 @@
 //    tengan verde o preferencia (art. 69); ellos pueden pasar en rojo o sin prioridad, pero muy despacio y solo cuando
 //    los demás se han parado o les dejan (art. 67.2). Sin señales (urgencia: false) son un vehículo más. Quien va a pie
 //    no baja a la calzada mientras se acerca uno (art. 122.5).
-import { DT, TIPOS, velCalle, avisaConTiempo, pos, rects, preparaRemolque, remolque, largoRem, medDe, esquinas, solapan } from './sim.js?v=5e4fd82440';
+import { DT, TIPOS, velCalle, avisaConTiempo, pos, rects, preparaRemolque, remolque, largoRem, medDe, esquinas, solapan } from './sim.js?v=42b7ad05a6';
 
 const hyp = Math.hypot;
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
@@ -459,8 +459,10 @@ export function creaRutaFija(g, f) {
 //   precaucion (el vehículo prioritario llega al cruce muy despacio, sin tener paso), abrePuerta y esperaPuerta (del coche
 //   parado), y de las maniobras libres: atras (empieza la marcha atrás), atrasFin, cede (espera a que pase alguien antes de
 //   maniobrar), fuera (ha acabado) y los que nombre cada tramo (suceso).
+// Lo que puede frenar un vehículo según el suelo (m/s²): el mismo agarre que FIRMES en tramos.js. Lo pide la escena con firme: 'mojado' | 'nieve' | 'hielo'.
+export const FRENO = { mojado: 4.4, nieve: 0.22 * 9.81, hielo: 0.12 * 9.81 };
 export function simulaCruce(esc, variante, desf = {}) {
-  const g = geomCruce(esc.cruce), b = 2.0, ACEL = 2.0, FMAX = esc.cruce.mojado ? 4.4 : 6.5, nT = Math.round((esc.dur || 45) / DT) + 1;
+  const g = geomCruce(esc.cruce), FMAX = FRENO[esc.firme] ?? (esc.cruce.mojado ? 4.4 : 6.5), b = Math.min(2.0, FMAX * 0.6), ACEL = Math.min(2.0, FMAX * 0.8), LEJOS = FRENO[esc.firme] ? 130 : 40, VE = FMAX < 3 ? 80 : 45, nT = Math.round((esc.dur || 45) / DT) + 1;
   const A = variante.actores.map(d => {
     const T = TIPOS[d.tipo];
     if (d.ruta.fijo || d.ruta.cruza != null || d.ruta.camina != null) {      // vehículo que no se mueve, o alguien que cruza la calle a pie
@@ -813,9 +815,9 @@ export function simulaCruce(esc, variante, desf = {}) {
       if (a.libre) { pasoLibre(a, t); continue; }
       const r = a.ru, d = a.d, prio = urg(a);
       let vd = 99;
-      for (let q = 0; q <= 40; q += 2) vd = Math.min(vd, Math.sqrt(vlim(a, a.s + q) ** 2 + 2 * b * q));
+      for (let q = 0; q <= LEJOS; q += 2) vd = Math.min(vd, Math.sqrt(vlim(a, a.s + q) ** 2 + 2 * b * q));
       const vTraza = vd; let dStop = 1e9;
-      const para = (sp) => { if (a.s <= sp + 0.3) { dStop = Math.min(dStop, sp - a.s); vd = Math.min(vd, Math.sqrt(2 * 1.5 * Math.max(0, sp - a.s)) + 0.3); } };
+      const para = (sp) => { if (a.s <= sp + 0.3) { dStop = Math.min(dStop, sp - a.s); vd = Math.min(vd, Math.sqrt(2 * Math.min(1.5, b) * Math.max(0, sp - a.s)) + 0.3); } };
       a.espera = false; a.ret = null;
       const enLinea = a.s <= a.sStop + 0.3;
       // semáforo: rojo, ámbar (para si puede hacerlo con normalidad; anexo I, 4.2.c) y arranque con el verde
@@ -856,7 +858,7 @@ export function simulaCruce(esc, variante, desf = {}) {
         if ((j.d.sinLuces || j.d.borrado) && d.veA && hyp(j.p[0] - a.p[0], j.p[1] - a.p[1]) > veAhora(d.veA, t)) continue;      // de noche y sin luces: todavía no lo ve
         const z = zona(a, j); if (!z) continue;
         const centro = r.giro === 'izq' && l === 2 && !r.maniobra, sp = r.maniobra ? (enLinea && z.a0 > r.sLin ? a.sStop : Math.max(0, z.a0 - 0.5)) : centro ? Math.min(a.sCentro, z.a0 - 0.3) : a.sCede;
-        if (a.s > sp + 0.3 || sp - a.s > 45) continue;                                         // ya he pasado el sitio de esperar, o aún estoy lejos
+        if (a.s > sp + 0.3 || sp - a.s > VE) continue;                                         // ya he pasado el sitio de esperar, o aún estoy lejos
         if (d.frenaTarde && !cedL && sp - a.s > a.v * a.v / 10.4) continue;                // cede, pero no toca el freno hasta última hora
         if (!(centro ? cedC : cedL) && sp - a.s < a.v * a.v / (d.frenaTarde ? 13 : 7)) continue;   // ya no puedo parar ahí con normalidad
         if (!amenaza(a, j, z)) continue;
@@ -952,12 +954,19 @@ export function simulaCruce(esc, variante, desf = {}) {
       a.atras = !!r.enAtras && r.enAtras(a.s + 0.05) && !(a.orden.para.find(o => !o.hecha && Math.abs(o.s - a.s) < 0.3));
       // cambio de carril (un desplazamiento de 2,5 m o más): antes de moverse se mira que no haya nadie al lado ni llegando por ahí (art. 74.2)
       let cedeCarril = false;
-      if (r.sLat0 != null && Math.abs(r.latM) >= 2.5 && d.mira !== false && a.s < r.sLat0 + 1 && a.s > r.sLat0 - 20) {
+      if (r.sLat0 != null && (Math.abs(r.latM) >= 2.5 || d.veFrente) && d.mira !== false && a.s < r.sLat0 + 1 && a.s > r.sLat0 - 20) {
         const c = Math.cos(a.p[2]), sn = Math.sin(a.p[2]), sg = r.latM > 0 ? -1 : 1;
         for (const j of A) {
           if (j === a || j.fin || j.pie || j.fijo) continue;
           const dx = j.p[0] - a.p[0], dy = j.p[1] - a.p[1], fx = dx * c + dy * sn, fy = (-dx * sn + dy * c) * sg;
           if (fy < 0.9 || fy > Math.abs(r.latM) + 1.3 || fx > (a.T.L + j.T.L) / 2 + 2.5 || fx < -(a.T.L + j.T.L) / 2 - 3 - Math.max(0, j.v - a.v) * 2.5) continue;
+          para(r.sLat0); a.espera = true; a.ret = a.ret || 'carril'; cedeCarril = true; break;
+        }
+        // veFrente: 16 = para rodear algo pisa la mitad de los que vienen: espera si hay alguien de frente en esos metros o a punto de llegar
+        if (d.veFrente && !cedeCarril) for (const j of A) {
+          if (j === a || j.fin || j.pie || j.fijo || Math.cos(j.p[2] - a.p[2]) > -0.7) continue;
+          const dx = j.p[0] - a.p[0], dy = j.p[1] - a.p[1], fx = dx * c + dy * sn, fy = (-dx * sn + dy * c) * sg;
+          if (fy < 0.9 || fy > 5.5 || fx < -j.T.L / 2 || fx > d.veFrente + a.T.L + j.v * 5) continue;
           para(r.sLat0); a.espera = true; a.ret = a.ret || 'carril'; cedeCarril = true; break;
         }
       }
@@ -974,9 +983,9 @@ export function simulaCruce(esc, variante, desf = {}) {
       }
       // no comerse al de delante
       if (d.atento !== false) vd = delante(a, vd, t);
-      a.a = Math.max(vd < vLibre ? -FMAX : -2.5, Math.min(ACEL, (vd - a.v) / 0.7));   // sin nadie delante no se frena fuerte: solo se deja de correr
+      a.a = Math.max(vd < vLibre ? -FMAX : -Math.min(2.5, FMAX), Math.min(ACEL, (vd - a.v) / 0.7));   // sin nadie delante no se frena fuerte: solo se deja de correr
       if (dStop < 1e8) { // frenada progresiva hasta el punto de parada
-        if (dStop < 0.15) a.a = -Math.min(3, a.v / DT);
+        if (dStop < 0.15) a.a = -Math.min(3, FMAX, a.v / DT);
         else { const nec = a.v * a.v / (2 * dStop); if (nec > 1.0) a.a = Math.max(-FMAX, Math.min(a.a, -nec)); }
       }
       if (d.pedales) a.a = d.pedales(t, a.v, a.a, vTraza);      // lo conduce una persona (conduce.js): el recorrido es el suyo; el gas y el freno, de quien conduce

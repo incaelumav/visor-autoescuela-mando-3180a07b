@@ -19,9 +19,9 @@
 // La pantalla comprueba cada orden; lo que no está en esta lista no hace nada. Las órdenes de botones se hacen pulsando
 // el mismo botón de la pantalla, así el mando y el ratón hacen siempre lo mismo.
 import { abreCanal, nuevaSala, limpiaSala, salaBonita, cargaGuion } from './canal.js';
-import { U, grabadora, conLienzoDeMentira, prepara, pinta as pintaLineas } from './plano_lineas.js?v=5e4fd82440';
+import { U, grabadora, conLienzoDeMentira, prepara, pinta as pintaLineas } from './plano_lineas.js?v=42b7ad05a6';
 
-const VERSION_MANDO = 28;   // súbelo al cambiar mando.html o mando_movil.js: va en el QR para que el móvil no use el programa guardado
+const VERSION_MANDO = 29;   // súbelo al cambiar mando.html o mando_movil.js: va en el QR para que el móvil no use el programa guardado
 // Dónde está publicada la página del mando. Vacío: la de al lado de esta página (vale si el visor está en una web; en «localhost» el móvil no llega).
 const WEB_MANDO = 'https://incaelumav.github.io/visor-autoescuela-mando-3180a07b/';   // repositorio aparte, solo con el mando (copia en Visor3D_trabajo\\github_autoescuela_mando)
 const QR_URL = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
@@ -137,7 +137,7 @@ export function iniciaMando(v) {
   // El Taller y los Rayos X: con una guía abierta, la barra del tiempo, el play y la cámara del mando la manejan a ella
   const TA = () => (v.taller && v.taller.activo ? v.taller : null), man = () => (TA() || v).manejo, tallerE = () => { const T = TA(); if (!T) return 0; const e = T.estado(), x = e.texto || {}; return { g: e.guia, t: e.titulo, i: e.paso + 1, n: e.pasos, tt: x.t, x: x.x, no: x.no ? 1 : 0, solo: e.solo ? 1 : 0, son: e.son ? 1 : 0, oye: e.oye ? 1 : 0, mudo: e.mudo ? 1 : undefined, sem: e.sem || undefined }; };
   const cat = () => ({ t: 'cat', v: VERSION_MANDO, senales: v.senales ? v.senales.familias.map(f => [f.nombre, f.n, f.muestra]) : undefined, grupos: v.GRUPOS.filter(g => v.ESCENAS.some(e => v.grupoDe(e) === g.id)).map(g => ({ id: g.id, nombre: g.nombre })),
-    escenas: v.ESCENAS.map(e => ({ id: e.id, titulo: e.titulo, corto: v.cortoDe(e), grupo: v.grupoDe(e), n: v.nDe(e), variantes: e.variantes.map(x => ({ n: x.n, ok: !!x.ok })), pm: v.permisos ? v.permisos.PERMISOS.filter(p => v.permisos.vale(e, p.id).si).map(p => p.id).join(' ') : undefined })),
+    escenas: v.ESCENAS.map(e => ({ id: e.id, titulo: e.titulo, corto: v.cortoDe(e), grupo: v.grupoDe(e), n: v.nDe(e), variantes: e.variantes.map(x => ({ n: x.n, ok: x.ok == null ? null : !!x.ok })), pm: v.permisos ? v.permisos.PERMISOS.filter(p => v.permisos.vale(e, p.id).si).map(p => p.id).join(' ') : undefined })),
     permisos: v.permisos ? v.permisos.PERMISOS.map(p => ({ id: p.id, nombre: p.nombre, corto: p.corto, lin: p.lin })) : undefined });      // pm: con qué permisos se ofrece cada escena
   const r2 = x => +(+x).toFixed(2);
   // Los metros de frenada: '' si en esta escena no se pueden pintar; si no, lo que hay puesto (no | si | comp).
@@ -310,7 +310,7 @@ export function iniciaMando(v) {
     return hay ? o : undefined;
   }
   let mapaEnviado = '', catEnviado = '', mandoViejo = false, mandoLineas = false, esperaMapa = 0;      // mandoLineas: el mando que hay enlazado sabe dibujar el plano él solo (desde la versión 10)
-  const claveMapa = () => E.esc.id + JSON.stringify(E.esc.glorieta || E.esc.cruce || E.esc.via || 0).replace(/\|/g, ''), huellaCat = () => v.ESCENAS.map(e => e.id + e.titulo + e.variantes.length).join();      // los casos propios cambian con el móvil enlazado
+  const claveMapa = () => E.esc.id + JSON.stringify(E.esc.glorieta || E.esc.cruce || E.esc.via || 0).replace(/\|/g, ''), huellaCat = () => v.ESCENAS.map(e => e.id + e.titulo + (e.propio ? e.variantes.map(x => x.n) : e.variantes.length)).join();      // los casos propios cambian con el móvil enlazado
   function cuenta(todo) {
     if (!canal || !enlazado) return;
     if (!todo && huellaCat() !== catEnviado) { catEnviado = huellaCat(); canal.manda(cat()); }

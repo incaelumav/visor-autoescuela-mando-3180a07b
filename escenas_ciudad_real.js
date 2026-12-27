@@ -25,7 +25,7 @@ const VERDE_EN = t => ({ ciclo: [{ dur: 20, verde: [ESTE, OESTE] }, { dur: 28, v
 // el semáforo de A está en verde y pasa a ámbar en el segundo t
 const AMBAR_EN = t => ({ ciclo: [{ dur: 28, verde: [NORTE, SUR] }, { dur: 15, verde: [ESTE, OESTE] }], ambar: 3, despeje: 2, t0: 23 - t });
 
-export const GRUPOS_CIUDAD_REAL = [{ id: 'ciudad', nombre: 'Accidentes reales: ciudad' }];
+export const GRUPOS_CIUDAD_REAL = [{ id: 'ciudad', nombre: 'Accidentes típicos: ciudad' }];
 
 // RU-01: plazas en batería; A sale marcha atrás y la señora cruza en diagonal hacia el hueco libre
 const sale = (pasos, x) => ({ id: 'A', nombre: 'A (tú)', tipo: 'turismo', modelo: 'tesla3', color: AZUL, v0: 0, ruta: { libre: { brazo: ESTE, a: 5.3, b: -30.3, sentido: 'sale', pasos: [{ m: 0.25, v: 1 }, ...pasos, { m: 5.5, giro: 60, atras: true, v: 6 }, { m: 5, v: 10, int: 'izq' }, { m: 7, giro: 30, v: 15, int: 'izq' }, { m: 25, v: 28 }] } }, ...x });

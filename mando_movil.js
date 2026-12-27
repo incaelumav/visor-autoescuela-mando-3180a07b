@@ -13,7 +13,7 @@ import { abreCanal, limpiaSala, salaBonita, VERSION } from "./canal.js?v=11";   
 import { prepara as preparaLineas, pinta as pintaLineas } from "./plano_lineas.js?v=10";      // el plano llega en líneas y se dibuja aquí, a la escala que se mira
 import { creaHojaModos } from "./mando_modos.js?v=2";      // los modos de clase
 import { creaHojaTaller } from "./mando_taller.js?v=2";      // el Taller
-const VERSION_MANDO = 28;                                            // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
+const VERSION_MANDO = 29;                                            // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
 { const q = document.getElementById("ver"); if (q) q.textContent = "v" + VERSION_MANDO; }      // a la vista en la cabecera: así se sabe qué programa tiene cargado el móvil
 // Un QR o un enlace del mando de OTRO visor (el del BMW): en vez de quedarse en esta página con su código (enlazaría, pero con las opciones cambiadas),
 // se abre la página de ese mando. Solo dentro de esta misma web.
@@ -688,10 +688,10 @@ function inicia() {
       const es = pal.length ? q.e.filter((e) => { const s = llano([e.id, e.titulo, e.corto, q.g.nombre, ...e.variantes.map((v) => v.n)].join(" ")); return pal.every((p) => s.includes(p)); }) : q.e; if (!es.length) continue; hay += es.length;
       if (gs.length > 1) { const c = el("div", { className: "grupoT" }); c.innerHTML = icoDe(icoGrupo(q.g)); c.append(el("span", { textContent: q.g.nombre || q.g.id })); escCaja.append(c); }
       for (const e of es) {
-        const fila = el("div", { className: "fila" }), boton = (v, i) => { const si = e.id === S.esc && i === S.iVar, b = pulsa((v.ok ? "✓ " : "✗ ") + v.n, () => { canal.manda({ t: "escena", id: e.id, v: i }); cierraHoja(); }, si); if (si) b.setAttribute("aria-current", "true"); b.classList.add(v.ok ? "bien" : "mal"); return b; };
-        const vs = e.variantes.map((v, i) => [v, i]), bien = vs.filter(([v]) => v.ok), mal = vs.filter(([v]) => !v.ok);
+        const fila = el("div", { className: "fila" }), boton = (v, i) => { const si = e.id === S.esc && i === S.iVar, b = pulsa((v.ok == null ? "" : v.ok ? "✓ " : "✗ ") + v.n, () => { canal.manda({ t: "escena", id: e.id, v: i }); cierraHoja(); }, si); if (si) b.setAttribute("aria-current", "true"); if (v.ok != null) b.classList.add(v.ok ? "bien" : "mal"); return b; };
+        const vs = e.variantes.map((v, i) => [v, i]), bien = vs.filter(([v]) => v.ok !== false), mal = vs.filter(([v]) => v.ok === false);
         for (let k = 0; k < Math.max(bien.length, mal.length); k++) fila.append(bien[k] ? boton(...bien[k]) : el("span"), mal[k] ? boton(...mal[k]) : el("span"));
-        const tit = [el("b", { textContent: e.n ? e.n + " · " : "" }), e.titulo || e.corto || "", el("small", { textContent: e.id })];
+        const tit = [el("b", { textContent: e.n ? e.n + " · " : "" }), e.titulo || e.corto || "", el("small", { textContent: e.grupo === "propios" ? "caso propio, sin revisar" : e.id })];
         if (conPermiso() && typeof e.pm === "string" && !e.pm.split(" ").includes(S.permiso)) tit.push(el("small", { textContent: " · no se ofrece con este permiso", style: "color:#ffcf7a" }));
         const lados = [...(S.mia ? [botonMia(e, q.g.id === MIA)] : []), ...(S.favs ? [estrella(e, q.g.id === FAV)] : [])];
         escCaja.append(lados.length ? el("h3", { style: "display:flex;align-items:center;gap:8px" }, el("span", { style: "flex:1;min-width:0" }, ...tit), ...lados) : el("h3", {}, ...tit), fila);
