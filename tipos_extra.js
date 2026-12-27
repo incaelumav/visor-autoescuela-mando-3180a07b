@@ -23,6 +23,7 @@ export const TIPOS_EXTRA = {
   vaca: { L: 2.35, W: 0.75, alto: true, nombre: 'Vaca', clase: 'animal', vmax: 1.3 },                      // andando
   silla_ruedas: { L: 1.05, W: 0.65, alto: false, nombre: 'Persona en silla de ruedas', clase: 'persona', vmax: 1.3 },
   bomberos: { L: 6.8, W: 2.5, alto: true, nombre: 'Camión de bomberos', clase: 'vehiculo', vmax: 27.8 },   // autobomba urbana
+  tranvia: { L: 20, W: 2.4, alto: true, nombre: 'Tranvía', clase: 'vehiculo', vmax: 13.9 },                // por raíles, en la calle (tranvia.js)
   // los de vehiculos_autopista.js: quitanieves (con su cuchilla delante), furgón de conservación y transporte especial (góndola con carga ancha)
   quitanieves: { L: 7.9, W: 3.0, alto: true, nombre: 'Quitanieves', clase: 'vehiculo', vmax: 22 },
   conservacion: { L: 5.4, W: 2.0, alto: true, nombre: 'Vehículo de conservación', clase: 'vehiculo', vmax: 25 },
@@ -45,6 +46,7 @@ export const VISION_EXTRA = {
   tractor: { ojo: [-0.7, 0], alto: 2.32, perif: 100, pilares: [{ c: 37, w: 5 }, { c: -37, w: 5 }, { c: -14.6, w: 6 }],
     espejos: [{ n: 'izq', pos: [0.2, 1.05], alto: 2.0, dir: 170, semi: 12 }, { n: 'der', pos: [0.2, -1.05], alto: 2.0, dir: -169, semi: 13 }],
     cerca: [[2.25, 4.6, -0.9, 0.9]] },
+  tranvia: { ojo: [8.4, 0], alto: 2.1, perif: 100, pilares: [{ c: 40, w: 7 }, { c: -40, w: 7 }], espejos: [], cerca: [[10, 12, -1.2, 1.2]] },
   // la furgoneta de sim.js llevada a las medidas de la ambulancia
   ambulancia: { ojo: [1.35, 0.47], alto: 1.63, perif: 100, pilares: [{ c: 32, w: 9 }, { c: -52, w: 6 }],
     espejos: [{ n: 'izq', pos: [1.97, 1.18], alto: 1.47, dir: 170, semi: 10 }, { n: 'der', pos: [1.97, -1.18], alto: 1.47, dir: -168, semi: 12 }],

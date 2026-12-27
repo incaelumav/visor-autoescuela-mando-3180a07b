@@ -28,6 +28,7 @@ export const SENALES_CALLE = {
   'S-10': { senales: [{ tipo: 'R-301', texto: '30', q: 3, d: 22 }] },
   // escenas_peatones.js
   'P-01': { senales: [{ tipo: 'S-13', q: 0, junto: true }, { tipo: 'S-13', q: 0, d: -4.5, sale: true }, { tipo: 'S-13', q: 1, d: -0.3 }, { tipo: 'S-13', q: 1, d: -4.5, sale: true }, { tipo: 'S-13', q: 2, junto: true }, { tipo: 'S-13', q: 2, d: -4.5, sale: true }, { tipo: 'S-13', q: 3, d: -0.3 }, { tipo: 'S-13', q: 3, d: -4.5, sale: true }, { tipo: 'R-301', texto: '30', q: 3, d: 32 }] },
+  'QM-11': { senales: [{ tipo: 'S-13', q: 0, junto: true }, { tipo: 'S-13', q: 0, d: -4.5, sale: true }, { tipo: 'S-13', q: 1, d: -0.3 }, { tipo: 'S-13', q: 1, d: -4.5, sale: true }, { tipo: 'S-13', q: 2, junto: true }, { tipo: 'S-13', q: 2, d: -4.5, sale: true }, { tipo: 'S-13', q: 3, d: -0.3 }, { tipo: 'S-13', q: 3, d: -4.5, sale: true }, { tipo: 'R-301', texto: '30', q: 3, d: 32 }, { tipo: 'P-21a', q: 3, d: 44 }] },
   'P-03': { senales: [{ tipo: 'R-301', texto: '30', q: 3, d: 22 }] },
   'P-04': { senales: [{ tipo: 'R-301', texto: '50', q: 0, d: 32 }] },
   'P-05': { senales: [{ tipo: 'S-13', q: 0, d: -0.3 }, { tipo: 'S-13', q: 0, d: -4.5, sale: true }, { tipo: 'S-13', q: 1, junto: true }, { tipo: 'S-13', q: 1, d: -4.5, sale: true }, { tipo: 'S-13', q: 2, d: -0.3 }, { tipo: 'S-13', q: 2, d: -4.5, sale: true }, { tipo: 'S-13', q: 3, junto: true }, { tipo: 'S-13', q: 3, d: -4.5, sale: true }, { tipo: 'R-301', texto: '50', q: 0, d: 22 }] },

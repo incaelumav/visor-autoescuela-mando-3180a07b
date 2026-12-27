@@ -7,13 +7,13 @@
 // Cuándo aparece el peligro, por este orden: op.desde; el suceso al que espera el paso «frena» de su plan (tramos.js); y, si no hay ninguno de los dos,
 // se SUPONE un tiempo de reacción antes de tocar el freno (datos.supuesta = true, y el rótulo lleva «≈»).
 // Se mide desde el morro. Si acaba en golpe, en rojo claro va lo que le habría faltado para parar. Metros orientativos, no son un cálculo pericial.
-import { DT, pos } from './sim.js?v=d64363c38c';
+import { DT, pos } from './sim.js?v=9b7877fbd7';
 
 const AMBAR = 0xffb020, ROJO = 0xe5342b, GRIS1 = 0xc3c7ce, GRIS2 = 0x80868f, G = 9.81, PASO = 0.25;
 
 // Las cuentas, sin dibujo. → null si ese vehículo no frena a fondo ni hay un peligro conocido.
 export function cuentaMetros(sim, idActor, op = {}) {
-  const a = sim.actores.find(x => x.d.id === idActor); if (!a || !a.S || !a.V) return null;
+  const a = sim.actores.find(x => x.d.id === idActor); if (!a || !a.S || !a.V || (a.fis && a.fis.HR)) return null;
   const mu = sim.g && sim.g.mu > 0 ? sim.g.mu : 0.75, aMax = Math.min(7.5, mu * G), umbral = Math.min(1.5, aMax * 0.6);
   const suceso = k => sim.eventos.find(e => `${e.id}:${e.tipo}` === k), S = a.S, V = a.V;
   const kFin = Math.min(sim.nT - 1, Math.round(sim.dur / DT)), kG = a.choque >= 0 ? Math.min(kFin, Math.round(a.choque / DT)) : -1, kUlt = kG >= 0 ? kG - 1 : kFin;      // en el instante del golpe V ya vale 0

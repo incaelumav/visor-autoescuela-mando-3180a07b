@@ -20,7 +20,7 @@
 //    tengan verde o preferencia (art. 69); ellos pueden pasar en rojo o sin prioridad, pero muy despacio y solo cuando
 //    los demás se han parado o les dejan (art. 67.2). Sin señales (urgencia: false) son un vehículo más. Quien va a pie
 //    no baja a la calzada mientras se acerca uno (art. 122.5).
-import { DT, TIPOS, velCalle, avisaConTiempo, pos, rects, preparaRemolque, remolque, esquinas, solapan } from './sim.js?v=d64363c38c';
+import { DT, TIPOS, velCalle, avisaConTiempo, pos, rects, preparaRemolque, remolque, esquinas, solapan } from './sim.js?v=9b7877fbd7';
 
 const hyp = Math.hypot;
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
@@ -55,14 +55,14 @@ export function geomCruce(c) {
   let sem = null;
   if (c.semaforo) {
     const s = c.semaforo, ciclo = s.ciclo || [{ dur: 20, verde: [1, 3] }, { dur: 20, verde: [0, 2] }];
-    sem = { ciclo, ambar: s.ambar ?? 3, despeje: s.despeje ?? 2, t0: s.t0 || 0, modo: s.modo || 'normal', T: ciclo.reduce((x, f) => x + f.dur, 0), brazos: [0, 1, 2, 3].filter(hay) };
+    sem = { ciclo, ambar: s.ambar ?? 3, despeje: s.despeje ?? 2, t0: s.t0 || 0, modo: s.modo || 'normal', ...(s.sinPoste ? { sinPoste: s.sinPoste } : {}), T: ciclo.reduce((x, f) => x + f.dur, 0), brazos: [0, 1, 2, 3].filter(hay) };
   }
   const luces = !!sem && sem.modo === 'normal';
   // caja: del centro al borde de la calzada que cruza, medido a lo largo del brazo. aLin: eje de la línea de detención o de ceda
   // (también donde no se pinta, en los cruces sin señales: es donde se detiene quien tiene que ceder).
   const caja = [0, 1, 2, 3].map(q => hw[(q + 1) % 4]);
   const aPaso = [0, 1, 2, 3].map(q => (paso[q] ? caja[q] + rc : 0));          // dónde empieza el paso de peatones (4 m de ancho), pasada la esquina
-  const aLinBici = [0, 1, 2, 3].map(q => (paso[q] ? aPaso[q] + 4.8 : caja[q] + (sem ? 2 : 1.5)));      // la línea de siempre (con zona adelantada, la de las bicis)
+  const aLinBici = [0, 1, 2, 3].map(q => (paso[q] ? aPaso[q] + 4.8 : caja[q] + (sem ? 2 : 1.5)) + ((c.retrasa && c.retrasa[q]) || 0));      // la línea de siempre (con zona adelantada, la de las bicis)
   const avanza = [0, 1, 2, 3].map(q => hay(q) && !!sem && (c.avanza === true || (Array.isArray(c.avanza) && c.avanza.includes(q))));
   const aLin = aLinBici.map((a, q) => a + (avanza[q] ? 5 : 0));
   // Luz del semáforo del brazo q en el instante t: 'verde' | 'ambar' | 'rojo' | 'ambarInt' | 'apagado' | null (no hay semáforo)
@@ -72,6 +72,7 @@ export function geomCruce(c) {
     if (sem.modo === 'apagado') return 'apagado';
     let x = (((t + sem.t0) % sem.T) + sem.T) % sem.T;
     for (const f of sem.ciclo) {
+      if (x < f.dur && f.sigue && f.sigue.includes(q)) return 'verde';      // sigue: [brazos] que continúan en verde en la fase siguiente (sin pasar por el ámbar)
       if (x < f.dur) return !f.verde.includes(q) ? 'rojo' : x < f.dur - sem.ambar - sem.despeje ? 'verde' : x < f.dur - sem.despeje ? 'ambar' : 'rojo';
       x -= f.dur;
     }
@@ -107,7 +108,7 @@ export function geomCruce(c) {
   };
   return {
     tipo: 'cruce', forma, falta, hay, brazos: brazos.length, N: Math.max(nEO, nNS), n, w, hw, rc, caja, aLin, aPaso, senal, paso, sem, luces, luz,
-    tierra, flechas: c.flechas !== false, luzPeaton, altura, bici, wb, pasoBici, avanza, aLinBici, unico, ...(agente ? { agente } : {}), ...(flechaVerde ? { flechaVerde, flechasVerdes: flechas } : {}), ...(Array.isArray(c.farolas) ? { farolas: c.farolas } : {}),
+    tierra, flechas: c.flechas !== false, ...(c.marcas === false ? { marcas: false } : {}), ...(c.pintado ? { pintado: c.pintado } : {}), ...(c.avanzaMotos ? { avanzaMotos: true } : {}), luzPeaton, altura, bici, wb, pasoBici, avanza, aLinBici, unico, ...(agente ? { agente } : {}), ...(flechaVerde ? { flechaVerde, flechasVerdes: flechas } : {}), ...(Array.isArray(c.farolas) ? { farolas: c.farolas } : {}),
     sinSenales: !luces && senal.every(x => !x),
     Rout: Math.max(...brazos.map(q => aLin[q])) + 6.5, R0: Math.min(...brazos.map(q => hw[q])), L0: 10, largo: c.largo || 60,
   };
@@ -294,8 +295,9 @@ export function creaRutaTraza(g, d, tipo) {
   const sCaja0 = S(i0, len), sCaja1 = S(i1, len), sFuera = sale ? S(primero(i => X[i] * u1[0] + Y[i] * u1[1] >= g.Rout + 0.3, Math.max(0, i1, nS - 300)), len) : len - 0.3;
   // intermitentes: en cada trozo en el que tuerce de verdad, desde un poco antes
   const ints = []; for (let i = 0; i + 24 < nS; i++) { const g6 = giraA(H[i], H[i + 24]) * (enAtras(i * ds) ? -1 : 1); if (Math.abs(g6) < 0.6) continue; const lado = g6 > 0 ? 'izq' : 'der', a = i * ds - (enAtras(i * ds) ? 1 : 12), b = (i + 24) * ds, u = ints[ints.length - 1]; if (u && u.lado === lado && a <= u.b) u.b = b; else ints.push({ a: u ? Math.max(a, u.b) : a, b, lado }); }
+  const mios = d.avisa && d.avisa.map(q => ({ a: q[0], b: q[2], m: q[1], lado: q[3] }));      // avisa: [[desde, empieza a torcer, hasta, 'der' | 'izq'], …]: intermitentes puestos a mano (metros del recorrido)
   const iA = Math.max(0, primero(i => dentro(i) && (cr || hyp(X[i], Y[i]) <= g.r(g.N - 1) + 0.6)));
-  return { X, Y, H, ds, len, nS, ints, HR: null, def: d, traza: true, llega, queda: !sale, maniobra, desvio, cortes, enAtras, vk: s => VK[Math.max(0, Math.min(nS - 1, Math.round(s / ds)))], entra: q0, sale: qs, giro, sRef: llega ? ANTES : 0,
+  return { X, Y, H, ds, len, nS, ints: mios || ints, ...(mios ? { mans: mios.map(i => ({ a: i.m, b: i.b, lado: i.lado, i, tipo: 'libre' })) } : {}), HR: null, def: d, traza: true, llega, queda: !sale, maniobra, desvio, cortes, enAtras, vk: s => VK[Math.max(0, Math.min(nS - 1, Math.round(s / ds)))], entra: q0, sale: qs, giro, sRef: llega ? ANTES : 0,
     bEnt: ini && llega ? ini.b : 0, bSal: 0, sLin, sCeda: sLin, sCaja0, sCaja1, sAn0: sCaja0, sAn1: sCaja1, sGiro0: sCaja0, sGiro1: sCaja1, sFuera, cams: [], angJoin: Math.atan2(Y[iA], X[iA]), fi: llega ? q0 * PI / 2 : NaN, sDeTau: () => sCaja0 };
 }
 
@@ -443,7 +445,7 @@ export function simulaCruce(esc, variante, desf = {}) {
       return { d, T, ru, libre: true, ip: 0, vL: vM, vP: vM, vJ: vM, vS: vM, s: s0, v: v0, a: 0, choque: -1, fin: false, espera: false, ret: null, p: pos(ru, s0),
         sStop: 0, sCentro: 0, visto: {}, S: new Float32Array(nT), V: new Float32Array(nT), AC: new Float32Array(nT), ev: {} };
     }
-    const ru = d.ruta.traza ? creaRutaTraza(g, d.ruta, d.tipo) : creaRutaCruce(g, d.ruta, (T.clase === 'dosRuedas' && d.tipo !== 'moto') || d.invadeZona === true), quieto = ru.traza && !ru.llega;
+    const ru = d.ruta.traza ? creaRutaTraza(g, d.ruta, d.tipo) : creaRutaCruce(g, d.ruta, (T.clase === 'dosRuedas' && (d.tipo !== 'moto' || !!g.avanzaMotos)) || d.invadeZona === true), quieto = ru.traza && !ru.llega;
     if (T.rem) preparaRemolque(ru, T.rem);
     const vel = { ...velCalle(esc, g, ru), linea: 20, giro: ru.giro === 'izq' ? 18 : 15, ...(d.vel || {}) }, k = 1 / 3.6;
     let s0 = ru.traza ? Math.max(0, ru.sLin - 70) : d.dLin != null ? ru.sLin - d.dLin : (d.s0 ?? 0);

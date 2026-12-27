@@ -213,19 +213,19 @@ function sigueA({ o, M, camara, mundo, eje, estr }) {
   const { sim, estado, rects, choque, alto } = o, { P, N, E, A, prot, quien } = M, est = o.est || {}, finos = est.finos || [], copas = est.copas || [], cajas = est.cajas || [], tun = sim.g.tunel, ul = sim.g.ulDe;
   // hacia dónde va él, sin los bandazos; desde el golpe, como iba
   const media = (l, m) => l.map((_, i) => { const n = Math.min(m, i, l.length - 1 - i); let s = 0, w = 0; for (let j = -n; j <= n; j++) { const k = n + 1 - Math.abs(j); s += l[i + j] * k; w += k; } return s / w; });
-  const suyo = choque && (choque.id === prot.d.id || choque.con === prot.d.id), kc = suyo ? Math.max(0, Math.floor(choque.t / PASO) - 1) : 1e9; let h = P[0].h; const cru = P.map((e, i) => { if (i <= kc) h += Math.atan2(Math.sin(e.h - h), Math.cos(e.h - h)); return h; }), Hd = media(cru, 5);
+  const suyo = choque && (choque.id === prot.d.id || choque.con === prot.d.id), kc = suyo ? Math.max(0, Math.floor(choque.t / PASO) - 1) : 1e9; let h = P[0].h; const cru = P.map((e, i) => { if (i <= kc) { const r = e.rumbo ?? e.h; h += Math.atan2(Math.sin(r - h), Math.cos(r - h)); } return h; }), Hd = media(cru, 5);
   const AZ = Array.from({ length: 12 }, (_, k) => (k > 6 ? k - 12 : k) * 30), EL = estr ? [18, 32, 46] : [16, 28, 42], est2 = []; for (const a of AZ) for (const e of EL) est2.push([a, e]);
   const cerca = (q, e, d) => Math.abs(q.x - e.x) < d && Math.abs(q.z + e.y) < d, coste = [];
   for (let i = 0; i <= N; i++) {
     const e = P[i], t = i * PASO, Q = quien(t), B = [], fs = finos.filter(q => q.k > 0.5 && cerca(q, e, 60)), cs = copas.filter(q => cerca(q, e, 60)), bs = cajas.filter(q => q[0] < e.x + 60 && q[3] > e.x - 60 && q[2] < -e.y + 60 && q[5] > -e.y - 60), fila = [];
-    A.forEach((a, k) => { const x = E[k][i]; if (hyp(x.x - e.x, x.y - e.y) < 160) rects(a.d.tipo, x).forEach((r, j) => B.push({ a, r, y0: alto(x.x, x.y), h: altura(a, j) })); });
+    A.forEach((a, k) => { const x = E[k][i]; if (hyp(x.x - e.x, x.y - e.y) < 160) rects(a.d.tipo, x).forEach((r, j) => B.push({ a, r, y0: alto(x.x, x.y), h: altura(a, j), caja: j > 0 && x.rumbo != null })); });
     const ajeno = !!M.L[i][0].ya && M.L[i][0].a !== prot && !M.L[i].some(q => q.a === prot && q.ya), ver = [];
     for (const [a, peso] of [...(ajeno ? [] : [[prot, 1.1]]), ...[...Q.a].map(([a, q]) => [a, q === 'golpe' ? 1.6 : 1])]) { const x = E[A.indexOf(a)][i], y = alto(x.x, x.y) + altura(a, 0) * 0.65, L = a.T.L > 3 ? a.T.L * 0.36 : 0; ver.push({ a, peso, l: (L ? [L, -L] : [0]).map(u => [x.x + Math.cos(x.h) * u, y, -(x.y + Math.sin(x.h) * u)]) }); }
     if (Q.golpe) ver.push({ a: null, peso: 0.8, l: [[choque.x, alto(choque.x, choque.y) + 1, -choque.y]] });
     for (const [az, el] of est2) {
       const D = eje(Hd[i] + az * RAD, el * RAD), m = camara(i, D), C = mundo(m.C, D); let x = m.falta * 0.35 + Math.abs(az) / 300 + (el === EL[2] ? 0.16 : el === EL[1] ? 0.05 : 0);
       if (!ajeno) x += 2.2 * Math.max(0, 0.062 - m.tam) / 0.062;
-      for (const v of ver) { let tp = 0; for (const p of v.l) { if (B.some(b => b.a !== v.a && (v.a || (b.a.d.id !== choque.id && b.a.d.id !== choque.con)) && corta(C, p, b.r, b.y0, b.h))) tp += 1; else { let k = 0; if (cs.some(q => q.k >= 0.6 && copa(C, p, q))) k = 1; else if (fs.some(q => poste(C, p, q, 0.4))) k = 0.3; if (k < 1 && bs.length) { const d = [p[0] - C[0], p[1] - C[1], p[2] - C[2]]; if (bs.some(q => bloque(C, d, q, 0.98))) k = 1; } tp += k; } } x += v.peso * tp / v.l.length; }
+      for (const v of ver) { let tp = 0; for (const p of v.l) { if (B.some(b => (b.a !== v.a || b.caja) && (v.a || (b.a.d.id !== choque.id && b.a.d.id !== choque.con)) && corta(C, p, b.r, b.y0, b.h))) tp += 1; else { let k = 0; if (cs.some(q => q.k >= 0.6 && copa(C, p, q))) k = 1; else if (fs.some(q => poste(C, p, q, 0.4))) k = 0.3; if (k < 1 && bs.length) { const d = [p[0] - C[0], p[1] - C[1], p[2] - C[2]]; if (bs.some(q => bloque(C, d, q, 0.98))) k = 1; } tp += k; } } x += v.peso * tp / v.l.length; }
       for (const b of B) { const dx = C[0] - b.r.x, dz = -C[2] - b.r.y, d = hyp(dx, dz) - b.r.L / 2; if (d < 9 && C[1] < b.y0 + b.h + 3 && b.a !== prot && (d < 1.5 || -(dx * D.f[0] - dz * D.f[2]) > 0)) x += 0.9 * (1 - Math.max(0, d) / 10); }      // pegada a otro vehículo: llenaría la imagen
       if (cs.some(q => hyp(q.x - C[0], q.y - C[1], q.z - C[2]) < q.r + 1.5) || bs.some(q => C[0] > q[0] - 1 && C[0] < q[3] + 1 && C[2] > q[2] - 1 && C[2] < q[5] + 1 && C[1] < q[4] + 1)) x += 2;
       const suelo = alto(C[0], -C[2]); if (C[1] < suelo + 1.2) x += 1.5;

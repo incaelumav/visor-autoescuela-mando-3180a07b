@@ -1,11 +1,12 @@
 // sim.js — motor de escenas de la línea autoescuela. Sin three.js: sirve igual en el navegador y en Node.
 // Plano: x al este, y al norte, en metros. Ángulos en radianes, positivos en sentido contrario a las agujas del reloj.
 // Las escenas de glorieta (esc.glorieta) se resuelven aquí; las de cruce (esc.cruce), en cruces.js. geomDe() y simula() valen para las dos.
-import { geomCruce, simulaCruce, creaRutaTraza, ordenesDe, velOrden, paraOrden } from './cruces.js?v=d64363c38c';
-import { geomTramo, simulaTramo } from './tramos.js?v=d64363c38c';
-import { apuntaPilar } from './pilar.js?v=d64363c38c';
-import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=d64363c38c';
-import { TIPOS_REMOLQUES, creaVisionRemolques } from './tipos_remolques.js?v=d64363c38c';
+import { geomCruce, simulaCruce, creaRutaTraza, ordenesDe, velOrden, paraOrden } from './cruces.js?v=9b7877fbd7';
+import { geomTramo, simulaTramo } from './tramos.js?v=9b7877fbd7';
+import { apuntaPilar } from './pilar.js?v=9b7877fbd7';
+import { derrapaDespues, estadoSuelto } from './derrapes_sim.js?v=9b7877fbd7';
+import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=9b7877fbd7';
+import { TIPOS_REMOLQUES, creaVisionRemolques } from './tipos_remolques.js?v=9b7877fbd7';
 export const DT = 0.05;
 // Segundos que el intermitente va encendido antes de empezar a moverse. El art. 109.1 del Reglamento General de Circulación pide «antelación suficiente»,
 // sin dar una cifra: tres segundos es criterio nuestro (PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA).
@@ -49,7 +50,7 @@ export function geom(c) {
   return {
     tipo: 'glorieta', N, w, R0, Rout: R0 + N * w, med: c.med || 1.5, brazos: 4,
     nEnt: c.ent || Math.min(2, N), nSal: c.sal || Math.min(2, N), L0: 10, largo: c.largo || 60,
-    r: k => R0 + w * (k + 0.5),
+    r: k => R0 + w * (k + 0.5), ...(c.sinSenales ? { sinSenales: true } : {}),      // sinSenales: sin R-1, sin P-4 y sin ceda el paso pintado
   };
 }
 
@@ -232,7 +233,7 @@ export function velCalle(esc, g, ru) {
 
 // ---------- Simulación ----------
 export function simula(esc, variante, desf = {}) {
-  const s = simulaSin(esc, variante, desf);
+  const s = simulaSin(esc, variante, desf); if (!esc.via && (esc.derrame || variante.derrame || variante.actores.some(a => a.gotea))) derrapaDespues(s, esc, variante, { DT, pos });      // aceite en una glorieta o en un cruce
   for (const a of s.actores) for (const v of a.d.avisos || []) s.eventos.push({ t: v.t + (desf[a.d.id] || 0), tipo: v.suceso, id: a.d.id });      // avisos: [{ t, suceso }]: algo que se ve y el motor no cuenta (sale un balón, sube una puerta), para que tenga su texto
   if (s.actores.some(a => a.d.avisos)) s.eventos.sort((x, y) => x.t - y.t);
   return esc.pilar ? apuntaPilar(s, esc.pilar) : s;
@@ -469,6 +470,8 @@ export function estado(sim, a, t) {
   if (chocado || a.d.emerg) inter = 'emerg';      // emerg: true = lleva puestas las luces de emergencia
   // aparcado, averiado o sin nadie dentro (sinConductor): nadie pisa el freno, así que no lleva encendida su luz
   const solo = !!(a.fijo || a.inmovil || a.d.sinConductor || (a.d.parado && /^(aparca|arcen)$/.test(a.d.carril)) || (a.d.motorApagado && yaPaso(sim, a.d.motorApagado, t)));
+  const suelto = a.fis ? estadoSuelto(a, t, DT) : null;      // patinando: el sitio exacto, las ruedas y el volante los da derrapes_sim.js
+  if (suelto) return { ...suelto, s, v, a: ac, freno: !chocado && !solo && (suelto.freno || Math.abs(v) < 0.2), atras: false, inter, chocado, luces: farosDe(sim, a.d, t), cab: cabezaDe(a.d.cabeza, t), v16: !!a.d.v16 && (a.d.v16 === true || yaPaso(sim, a.d.v16, t)) };
   return { x: p[0], y: p[1], h: p[2], s, v, a: ac, freno: !chocado && !solo && (ac < -0.6 || Math.abs(v) < 0.2), atras: v < -0.05, inter, chocado,
     luces: farosDe(sim, a.d, t), cab: cabezaDe(a.d.cabeza, t), v16: !!a.d.v16 && (a.d.v16 === true || yaPaso(sim, a.d.v16, t)),
     rem: a.T.rem ? remolque(a.ru, a.T.rem, s, p) : null };

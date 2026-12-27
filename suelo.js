@@ -20,13 +20,13 @@
 //  · Los árboles cercanos son mallas con hojas en tarjetas; los lejanos, carteles con la foto de esos mismos árboles
 //    sacada al arrancar (render a textura).
 import * as THREE from 'three';
-import { creaRuta } from './sim.js?v=d64363c38c';
-import { calculaCruce, pintaCruce, pintaDesgasteCruce, ACERA } from './suelo_cruce.js?v=d64363c38c';
-import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=d64363c38c';
-import { planCiudad, montaCiudad } from './ciudad.js?v=d64363c38c';
-import { atlasPlantas, textura, comun, bosque, modeloArbol, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=d64363c38c';
-import { visteNieve } from './nieve.js?v=d64363c38c';
-import { creaSenales, placasDe, esSenal } from './senales.js?v=d64363c38c';
+import { creaRuta } from './sim.js?v=9b7877fbd7';
+import { calculaCruce, pintaCruce, pintaDesgasteCruce, ACERA } from './suelo_cruce.js?v=9b7877fbd7';
+import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=9b7877fbd7';
+import { planCiudad, montaCiudad } from './ciudad.js?v=9b7877fbd7';
+import { atlasPlantas, textura, comun, bosque, modeloArbol, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=9b7877fbd7';
+import { visteNieve } from './nieve.js?v=9b7877fbd7';
+import { creaSenales, placasDe, esSenal } from './senales.js?v=9b7877fbd7';
 
 const TAU = Math.PI * 2, RAD = Math.PI / 180;
 const LIENZO = 2048;        // lado del lienzo «plano» de depuración (userData.lienzo)
@@ -266,6 +266,7 @@ function pinta(ctx, g, B, lado, ppm, ox, oy, plano) {
       for (let a = B.aRecta; a > 0; a -= 0.25) { const b = (bEn(A, a) + bEn(C, a)) / 2; if (Math.hypot(a, b) < Rout + 0.3) break; pts.push([a, b]); }
       linea(F(pts), 0.15, TRAZO);
     }
+    if (g.sinSenales) { relleno(F(B.isleta), plano ? COL.tierra : '#000'); ctx.fillStyle = marca; continue; }      // glorieta sin señales: tampoco están pintadas
     // 3e. línea de ceda el paso: discontinua gruesa sobre el borde del anillo, de la isleta al borde derecho
     const arcoBorde = B.bordeEnt(SEMI); let thFin = B.E.th;
     for (let i = arcoBorde.length - 1; i > 0; i--) if (Math.hypot(arcoBorde[i][0], arcoBorde[i][1]) >= Rout + 0.75) { thFin = Math.atan2(arcoBorde[i][1], arcoBorde[i][0]); break; }
@@ -825,11 +826,12 @@ export function creaSuelo(g, renderer, op = {}) {
       // ceda el paso (R-1) y, debajo, sentido giratorio obligatorio (R-402): a la derecha de la entrada, junto al anillo
       const an = -Math.PI / 2 + 0.65 * (-Math.PI / 2 + B.E.th), rr = Math.max(0.6, B.E.Rf - ARCEN - 0.9);
       const p1 = gira([B.E.ac + rr * Math.cos(an), B.bE + B.E.Rf + rr * Math.sin(an)], q);
-      oficial(p1, u, [{ tipo: 'R-1' }, { tipo: 'R-402' }], 0);
+      if (!g.sinSenales) oficial(p1, u, [{ tipo: 'R-1' }, { tipo: 'R-402' }], 0);
       // peligro, glorieta (P-4): unos 50 m antes de la línea de ceda el paso
       const p2 = gira([Rout + 50, B.bE + ARCEN + 1.2], q);
-      oficial(p2, u, [{ tipo: 'P-4' }], 0);
+      if (!g.sinSenales) oficial(p2, u, [{ tipo: 'P-4' }], 0);
       // panel direccional en la isleta central, enfrente de los carriles de entrada
+      if (g.sinSenales) continue;
       const bp = med + nEnt * w / 2, rp = R0 - 1.7, ap = Math.sqrt(Math.max(1, rp * rp - bp * bp)), p3 = gira([ap, bp], q);
       senal(p3[0], p3[1], u, [{ t: 'panel', y: 0.95 }], [[-0.55, 1.1], [0.55, 1.1]], domo(rp));
     }
@@ -854,7 +856,7 @@ export function creaSuelo(g, renderer, op = {}) {
     const LUZ = { rojo: [0x3a0e0a, 0xff2412, 3.34], ambar: [0x3a2a08, 0xffa200, 3.04], verde: [0x0a2e14, 0x18ff62, 2.74] };
     A.c = [0.05, 0.07, 0.06];
     for (let q = 0; q < 4; q++) {
-      if (!B.hay(q)) continue;
+      if (!B.hay(q) || (g.sem.sinPoste && g.sem.sinPoste.includes(q))) continue;      // sinPoste: [brazos] cuyo semáforo pone otra pieza (báculo sobre los carriles)
       const u = gira([1, 0], q), p = B.poste(q, 0.5), giro = Math.atan2(u[0], -u[1]), h0 = BORD_AL;
       cil(A, V3(p[0], h0 - 0.1, -p[1]), V3(p[0], h0 + 3.62, -p[1]), 0.07, 0.06, 10, true);                              // báculo
       caja(A, p[0] + u[0] * 0.17, h0 + 3.04, -(p[1] + u[1] * 0.17), 0.34, 1.0, 0.24, giro);                                // caja de las tres luces
@@ -879,7 +881,7 @@ export function creaSuelo(g, renderer, op = {}) {
 
   // --- 5. farolas: fuste galvanizado, brazo y luminaria con lente (se enciende con ponAmbiente('noche')) ---
   const farolas = [];
-  {
+  if (!(X && g.tierra && g.tierra.every(Boolean))) {      // en un cruce de caminos de tierra no hay farolas
     const A = new Acu(true), L = new Acu(), GALV = [0.56, 0.58, 0.6], GRIS = [0.16, 0.17, 0.18];
     for (let q = 0; q < 4; q++) {
       const pf = X ? B.farola(q) : null, h0 = X || CI ? BORD_AL : 0;         // en el cruce, en la acera de cada esquina

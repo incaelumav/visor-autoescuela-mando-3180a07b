@@ -5,7 +5,7 @@
 //  · FÍSICA: aritmética con supuestos sencillos (choque sin rebote, pesos típicos, distancias de parada del cuerpo). ORIENTATIVA.
 //  · RIESGO PARA LAS PERSONAS: solo cifras publicadas por la DGT o la OMS, con su cita (FUENTES). No se interpola ni se inventa ninguna.
 // PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA.
-import { estado, TIPOS } from './sim.js?v=d64363c38c';
+import { estado, TIPOS } from './sim.js?v=9b7877fbd7';
 
 const G = 9.81, KMH = 3.6, hyp = Math.hypot;
 
@@ -13,7 +13,7 @@ const G = 9.81, KMH = 3.6, hyp = Math.hypot;
 export const MASAS = {
   turismo: 1400, furgo: 2600, bus: 14000, camion: 26000, moto: 280, ciclista: 90, patinete: 95, peaton: 75, jinete: 600,
   tractor: 6000, ambulancia: 3300, policia: 1700, oveja: 60, ciervo: 120,
-  perro: 28, jabali: 90, vaca: 650, peaton_perro: 75, silla_ruedas: 95, bomberos: 14000, quitanieves: 18000, conservacion: 2800, especial: 45000,      // la silla, manual y con la persona; el de bomberos, una autobomba urbana con agua
+  perro: 28, jabali: 90, vaca: 650, peaton_perro: 75, silla_ruedas: 95, bomberos: 14000, tranvia: 30000, quitanieves: 18000, conservacion: 2800, especial: 45000,      // la silla, manual y con la persona; el de bomberos, una autobomba urbana con agua
   // con remolque: vehículo + remolque con algo de carga (supuestas, como las demás; no son masas máximas autorizadas)
   turismo_remolque: 2000, turismo_caravana: 2700, turismo_caballos: 2900, turismo_motos: 2000, turismo_barca: 2400,
   furgo_remolque: 3200, furgo_caballos: 4100, bus_remolque: 15500, moto_sidecar: 420,

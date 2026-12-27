@@ -24,8 +24,9 @@
 //  · en poblado, con carriles delimitados, pasar por la derecha a otro no se apunta como «adelantaDerecha» (82.3);
 //  · pasos de peatones: se deja pasar al peatón (65.1).
 // Los números de física (frenada según el firme, empuje del viento) son ilustrativos, no un cálculo exacto.
-import { DT, TIPOS, AVISO, pos, esquinas, solapan, wrap, preparaRemolque } from './sim.js?v=d64363c38c';   // (solo se usan dentro de funciones: sim.js importa este archivo)
+import { DT, TIPOS, AVISO, pos, esquinas, solapan, wrap, preparaRemolque } from './sim.js?v=9b7877fbd7';   // (solo se usan dentro de funciones: sim.js importa este archivo)
 
+import { creaDerrame, gotea, pasoDerrape, apunta, remDe } from './derrapes_sim.js?v=9b7877fbd7';      // aceite, tijera y coletazo
 const G = 9.81, hyp = Math.hypot, PI = Math.PI;
 const lim = (x, a, b) => Math.max(a, Math.min(b, x));
 const sstep = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -571,7 +572,7 @@ export function simulaTramo(esc, variante, desf = {}) {
     return a;
   });
   const porId = id => A.find(a => a.d.id === id);
-  let kAhora = 0;
+  let kAhora = 0; const derrame = creaDerrame(g, esc, variante);
 
   // ---- condiciones de los pasos del plan ----
   const cumple = (a, c, t) => {
@@ -794,6 +795,8 @@ export function simulaTramo(esc, variante, desf = {}) {
         if (m === 0 || a.SG[m] <= s) a.rem = [a.PX[m] - Math.cos(a.PH[m]) * Math.max(0, a.SG[m] - s), a.PY[m] - Math.sin(a.PH[m]) * Math.max(0, a.SG[m] - s), a.PH[m]];
         else { const f = (s - a.SG[m - 1]) / Math.max(1e-9, a.SG[m] - a.SG[m - 1]); a.rem = [a.PX[m - 1] + (a.PX[m] - a.PX[m - 1]) * f, a.PY[m - 1] + (a.PY[m] - a.PY[m - 1]) * f, a.PH[m - 1] + wrap(a.PH[m] - a.PH[m - 1]) * f]; }
       }
+      if (a.fis) { apunta(a, k); if (a.T.rem) a.rem = remDe(a.fis); }      // va suelto: lo mueve derrapes_sim.js
+      if (a.d.gotea && !a.fin) gotea(derrame, a, { x: a.px, y: a.py, h: a.ph, u: a.u, mov: k ? a.SG[k] - a.SG[k - 1] : 0 }, t, DT, c => { const [id, q] = c.split(':'), o = porId(id); return o && o.ocurrido[q]; });
       a.cuerpos = [esquinas(a.px, a.py, a.ph, a.T.L, a.T.W)]; if (a.rem) a.cuerpos.push(esquinas(a.rem[0], a.rem[1], a.rem[2], a.T.rem.L, a.T.rem.W));
     }
     // choques
@@ -1006,6 +1009,7 @@ export function simulaTramo(esc, variante, desf = {}) {
     // integración
     for (const a of A) {
       if (a.choque >= 0 || a.fin) continue;
+      if (derrame && pasoDerrape(a, { g, D: derrame, t, k, DT, evento, una, porId })) continue;      // pisa aceite o lleva ruedas bloqueadas
       const x0 = a.px, y0 = a.py, der0 = a.der;
       if (a.libre) {            // peatones y animales: de punto a punto
         const fin = a.camL[a.camL.length - 1];
@@ -1078,7 +1082,7 @@ export function simulaTramo(esc, variante, desf = {}) {
   if (tChoque >= 0) dur = Math.min(dur, tChoque + 5);
   else if (A.some(a => a.plan.length || a.libre || a.orden.length) && A.every(a => a.tPlan >= 0 && a.tOrd >= 0)) dur = Math.min(dur, Math.max(Math.max(...A.map(a => Math.max(a.tPlan, a.tOrd))) + (variante.cola ?? esc.cola ?? 4), esc.durMin ?? 8));
   eventos.sort((x, y) => x.t - y.t);
-  return { g, actores: A, eventos, dur, nT };
+  return { g, actores: A, eventos, dur, nT, derrame };
 }
 
 // El intermitente se enciende con «antelación suficiente» (RGC art. 109.1; la norma no da segundos: AVISO, en sim.js, es criterio nuestro). Quien lo puso más
