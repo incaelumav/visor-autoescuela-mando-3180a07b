@@ -15,8 +15,10 @@
 //                modelo con cabina propia, se corrige sobre el mismo vector (como mucho 15 cm en planta; la altura, lo que pida).
 //   v.ponV16(si)  baliza V-16 de avería en lo más alto del techo, con su destello (en los de cuatro ruedas; en los demás no hace nada).
 //   Añadidos:
-//   v.espejos    { izq, der, int? }: la malla del cristal de cada retrovisor (un plano con UV, por si se le quiere
-//                poner la textura de una cámara). Mira hacia atrás (−X); su +X local es la derecha del coche.
+//   v.espejos    { izq, der, int?, y en los grandes granIzq, granDer, acera }: la malla del cristal de cada retrovisor, con su contorno de verdad
+//                (espejos_fisicos.js; en userData.espejo, la óptica). Mira hacia atrás (−X); su +X local es la derecha del coche. Al llegar el modelo se
+//                cambian por los suyos, sobre el mismo objeto. Solo se ven desde dentro: por fuera el cristal va fundido con el resto del coche.
+//   v.pestana(k) mueve la pestaña antideslumbrante del espejo de dentro: 0 de día, 1 de noche. v.espejoSolo: true si se oscurece solo (sin pestaña).
 //   v.ponRuedas(avance, direccion)   gira las ruedas: avance en metros recorridos, direccion en radianes (+ = izquierda).
 //   v.tipo
 //   v.listo      Promise que se resuelve (true/false) cuando el modelo real está cargado y puesto; hasta entonces no se ve nada (pasados 8 s, o si falla, la maqueta).
@@ -39,17 +41,18 @@
 // con las geometrías compartidas entre todos los vehículos del mismo tipo.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { TIPOS, VISION } from './sim.js?v=9277a14c47';
-import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=9277a14c47';
-import { UNOCHE, TAU, clamp, suave, quieta, sinRayo, QID, ABAJO, EJE_Y, BL, _f1, _f2, _f3, _f4, _f5, _fq, AC, geoEsf, geoCapsula, geoCajaRed, matrizDe, Pieza, fig, matFig, mallaFig, mechon, cap, eli, campo, piel, entre, geoHuesos, mallaHuesos, hueso } from './figuras_base.js?v=9277a14c47';
-import { HOM, HU, ASPECTOS, ADULTOS, turno, aspectoDe, adivina, personaje, creaPersona, tronco, planta, alcanza, alCuerpo, piernaPlana, posa, hazBrazos, HUECO, EJE_Z, llevaEnLaMano, plano, _q1, _q2, _m1 } from './gente.js?v=9277a14c47';      // las personas
-import { andarin, jinete, sacaBrazo } from './andares.js?v=9277a14c47';      // cómo se mueven
-import { conNiveles, pideSimple, numeros, suelta } from './niveles.js?v=9277a14c47';
-import { TIPOS_REMOLQUES } from './tipos_remolques.js?v=9277a14c47';
-import { creaTranvia } from './tranvia.js?v=9277a14c47';
-import { esDeAutopista, creaDeAutopista } from './vehiculos_autopista.js?v=9277a14c47';      // quitanieves, conservación y transporte especial
-import { creaConRemolque, esConRemolque, ponNocheRemolques } from './vehiculos_remolques.js?v=9277a14c47';
-import { creaEspecial, esEspecial, ponNocheEspeciales, repartoEspeciales } from './vehiculos_especiales.js?v=9277a14c47';      // góndola, pala, grúa, hormigonera, cosechadora, carruaje…
+import { TIPOS, VISION } from './sim.js?v=1c82353dd0';
+import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=1c82353dd0';
+import { UNOCHE, TAU, clamp, suave, quieta, sinRayo, QID, ABAJO, EJE_Y, BL, _f1, _f2, _f3, _f4, _f5, _fq, AC, geoEsf, geoCapsula, geoCajaRed, matrizDe, Pieza, fig, matFig, mallaFig, mechon, cap, eli, campo, piel, entre, geoHuesos, mallaHuesos, hueso } from './figuras_base.js?v=1c82353dd0';
+import { HOM, HU, ASPECTOS, ADULTOS, turno, aspectoDe, adivina, personaje, creaPersona, tronco, planta, alcanza, alCuerpo, piernaPlana, posa, hazBrazos, HUECO, EJE_Z, llevaEnLaMano, plano, _q1, _q2, _m1 } from './gente.js?v=1c82353dd0';      // las personas
+import { andarin, jinete, sacaBrazo } from './andares.js?v=1c82353dd0';      // cómo se mueven
+import { conNiveles, pideSimple, numeros, suelta } from './niveles.js?v=1c82353dd0';
+import { TIPOS_REMOLQUES } from './tipos_remolques.js?v=1c82353dd0';
+import { creaTranvia } from './tranvia.js?v=1c82353dd0';
+import { fichaEspejos, espejosDe, cristalSuelto, hazInterior, geoCarcasa, geoPlaca, postura, matFondo, brazoRecto, rectoR, ovalo } from './espejos_fisicos.js?v=1c82353dd0';      // los retrovisores, con la forma de cada modelo
+import { esDeAutopista, creaDeAutopista } from './vehiculos_autopista.js?v=1c82353dd0';      // quitanieves, conservación y transporte especial
+import { creaConRemolque, esConRemolque, ponNocheRemolques } from './vehiculos_remolques.js?v=1c82353dd0';
+import { creaEspecial, esEspecial, ponNocheEspeciales, repartoEspeciales } from './vehiculos_especiales.js?v=1c82353dd0';      // góndola, pala, grúa, hormigonera, cosechadora, carruaje…
 
 const RAD = Math.PI / 180, DL = THREE.DoubleSide;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -311,7 +314,10 @@ class Plano {
     if (tam) this.halos.push({ g: this.g, clave, tl, pos: V3(cx + n[0] * 0.1, cy + n[1] * 0.1, cz + n[2] * 0.1), tam });
   }
   rueda(x, z, r, w, dir) { this.ruedas.push({ g: this.g, x, z, r, w, dir: !!dir }); }
-  espejo(n, x, y, z, ancho, alto) { this.espejos.push({ n, x, y, z, ancho, alto }); }
+  // retrovisor hecho por código: carcasa ('retroC' del color del coche, 'retroD' negra) y cristal con su contorno, algo girado hacia quien conduce
+  retro(n, x, y, z, contorno, { chapa = false, fondo = 0.08, marco = 0.009, gira = 0.25 } = {}) {
+    const s = Math.sign(z), m = postura([x, y, z], [-1, 0, -s * gira]); this.pieza(chapa ? 'retroC' : 'retroD', chapa ? 1 : NEGRO, geoCarcasa(contorno, { fondo, marco }), m); this.espejos.push({ n, m, d: cristalSuelto(n, contorno) });
+  }
   cierra() {
     const geos = {};
     for (const k in this.listas) geos[k] = une(this.listas[k]);
@@ -367,12 +373,9 @@ function volante(P, c, r, incl) {
 function salpicadero(P, o) {
   const { xf, xc, yt, yb, z0, z1, zc, zs = 0 } = o, I = new THREE.Quaternion(), M = (x, y, z, sx, sy, sz) => new THREE.Matrix4().compose(V3(x, y, z), I, V3(sx, sy, sz));
   perfil(P, 'grano', 0x1c1e22, [[xf, yt - 0.03], [xc + 0.25, yt], [xc + 0.1, yt - 0.005], [xc + 0.035, yt - 0.035], [xc + 0.005, yt - 0.095], [xc, yt - 0.19], [xc + 0.04, yb + 0.03], [xc + 0.16, yb], [xf, yb]], z0, z1);
-  P.pieza('grano', 0x16171a, U.cilX, M(xc + 0.15, yt - 0.02, zc, 0.27, 0.085, 0.2));                                  // visera del cuadro
-  P.pieza('det', 0x0a0b0d, U.cilX, M(xc + 0.012, yt - 0.02, zc, 0.012, 0.062, 0.175));                              // fondo del cuadro
+  P.pieza('visera', 0x16171a, U.cilX, M(xc + 0.15, yt - 0.02, zc, 0.27, 0.085, 0.2));                                  // visera del cuadro
+  P.pieza('visera', 0x0a0b0d, U.cilX, M(xc + 0.012, yt - 0.02, zc, 0.012, 0.062, 0.175));                              // fondo del cuadro
   for (const s of [-1, 1]) {
-    P.pieza('det', PLATA, U.cilX, M(xc + 0.006, yt - 0.025, zc + s * 0.082, 0.004, 0.05, 0.05));                    // aro del reloj
-    P.pieza('det', 0x101114, U.cilX, M(xc + 0.004, yt - 0.025, zc + s * 0.082, 0.005, 0.044, 0.044));
-    P.barra('det', 0xd9482b, V3(xc, yt - 0.025, zc + s * 0.082), V3(xc, yt + 0.008, zc + s * (0.082 - 0.022)), 0.005, 0.003, V3(1, 0, 0));   // aguja
     P.pieza('det', 0x0c0d0f, U.cilX, M(xc + 0.012, yt - 0.075, s > 0 ? z1 - 0.1 : z0 + 0.1, 0.012, 0.042, 0.042));  // aireadores de los extremos
     P.pieza('det', 0x34383e, U.cilX, M(xc + 0.014, yt - 0.075, s > 0 ? z1 - 0.1 : z0 + 0.1, 0.008, 0.049, 0.049));
   }
@@ -385,15 +388,21 @@ function salpicadero(P, o) {
   const za = Math.max(zc, zs) + 0.2;
   if (z1 - za > 0.3) P.caja('det', 0x4a4f57, xc - 0.003, xc + 0.02, yt - 0.135, yt - 0.115, za, z1 - 0.2);
 }
-// Retrovisor exterior: carcasa centrada donde dice VISION, brazo hasta la carrocería y cristal mirando atrás
-function retrovisor(P, e, an, al, zCarr, m, color) {
+// Retrovisor exterior: carcasa redondeada donde dice VISION y brazo hasta la carrocería
+function retrovisor(P, e, contorno, zCarr, chapa) {
   const [x, yl] = e.pos, z = -yl, s = Math.sign(z), y = e.alto;
-  // carcasa ovalada (un cilindro achatado) que envuelve el cristal
-  P.pieza(m, color, U.cilX, new THREE.Matrix4().compose(V3(x + 0.0025, y, z), new THREE.Quaternion(), V3(0.095, al * 0.6 + 0.012, an * 0.6 + 0.012)));
-  if (Math.abs(z) - an / 2 > zCarr) P.caja(m, color, x - 0.02, x + 0.03, y - 0.03, y + 0.03, s * (zCarr - 0.02), s * (Math.abs(z) - an / 2));
-  P.espejo(e.n, x - 0.049, y, z, an, al);
+  P.retro(e.n, x, y, z, contorno, { chapa });
+  P.barra('retroD', NEGRO, V3(x + 0.045, y - 0.03, z), V3(x + 0.05, y - 0.045, s * (zCarr - 0.03)), 0.035, 0.045, V3(1, 0, 0));
 }
 
+// Dónde va el cuadro de mandos (cuadro.js lo dibuja): c centro, an ancho (m), incl cuánto mira hacia arriba (rad), caja: lleva su propia carcasa.
+// Los de «real», en el hueco que trae el salpicadero del modelo; los demás, en la cabina hecha por código. limpia: ese coche no lleva relojes detrás del volante
+const TIPO_CUADRO = { turismo_caravana: 'turismo', turismo_remolque: 'turismo', turismo_motos: 'turismo', policia: 'turismo', ambulancia: 'furgo', conservacion: 'furgo', quitanieves: 'camion' };
+const CUADROS = {
+  turismo: { c: [0.688, 0.928, -0.37], an: 0.275, incl: 0.12 }, furgo: { c: [1.88, 1.305, -0.45], an: 0.3, incl: 0.3, caja: true }, camion: { c: [2.74, 2.175, -0.62], an: 0.33, incl: 0.35, caja: true }, bus: { c: [5.6, 1.505, -0.7], an: 0.36, incl: 0.4, caja: true },
+  tucson: { real: true, c: [0.606, 1.066, -0.425], an: 0.26, incl: 0.32 }, duster: { real: true, c: [0.652, 1.092, -0.396], an: 0.25, incl: 0.34 }, peugeot_308: { real: true, c: [0.70, 1.046, -0.325], an: 0.36, incl: 0.24 }, qashqai: { real: true, c: [0.612, 0.96, -0.377], an: 0.3, incl: 0.42 }, bus_urbano: { real: true, c: [5.6, 1.505, -0.7], an: 0.36, incl: 0.4, caja: true },
+  tesla3: { c: [0.655, 0.91, 0], an: 0.36, incl: 0.12, gira: -0.12, caja: true, limpia: true },
+};
 // ---------- Turismo ----------
 function planoTurismo(P) {
   const T = TIPOS.turismo, V = VISION.turismo, L2 = T.L / 2, W2 = T.W / 2;
@@ -441,12 +450,9 @@ function planoTurismo(P) {
   asiento(P, -0.9, 0.50, 0, 1.6, 0.5, TAPIZ, 0.45);
   // retrovisores
   for (const e of V.espejos) {
-    if (e.n === 'int') {
-      P.caja('det', NEGRO, e.pos[0] + 0.002, e.pos[0] + 0.03, e.alto - 0.04, e.alto + 0.04, -0.125, 0.125);
-      P.caja('det', NEGRO, e.pos[0] + 0.02, e.pos[0] + 0.05, e.alto + 0.03, hT - 0.015, -0.015, 0.015);
-      P.espejo('int', e.pos[0], e.alto, 0, 0.23, 0.065);
+    if (e.n === 'int') { /* el de dentro se mueve: va aparte (hazInterior) */
     } else {
-      retrovisor(P, e, 0.18, 0.11, W2, 'chapa', 1);
+      retrovisor(P, e, ovalo(0.175, 0.112, 3.2), W2, true);
       const s = e.n === 'izq' ? -1 : 1;
       P.luz(s < 0 ? 'intIzq' : 'intDer', 'ambar', e.pos[0] + 0.04, e.alto, s * 1.06, 0.035, 0.03, 0.08, [0.4, 0, s], 0.28);   // repetidor
     }
@@ -506,7 +512,7 @@ function planoFurgo(P) {
   volante(P, V3(1.76, 1.24, -V.ojo[1]), 0.2, 38);
   asiento(P, 1.02, 0.87, -V.ojo[1], 0.5, 0.6, TAPIZ, 0.5, false);
   asiento(P, 1.02, 0.87, 0.42, 0.9, 0.6);
-  for (const e of V.espejos) retrovisor(P, e, 0.16, 0.3, W2, 'det', NEGRO);
+  for (const e of V.espejos) retrovisor(P, e, rectoR(0.165, 0.28, 0.03), W2, false);
   // frontal
   P.caja('det', NEGRO, L2 - 0.05, L2 + 0.005, yb, 0.54, -W2, W2);
   P.caja('det', NEGRO, L2 - 0.02, L2 + 0.006, 0.74, 0.94, -0.42, 0.42);
@@ -585,9 +591,8 @@ function planoBus(P) {
   // retrovisores colgados de las esquinas del techo
   for (const e of V.espejos) {
     const s = e.n === 'izq' ? -1 : 1;
-    P.caja('det', NEGRO, e.pos[0] - 0.045, e.pos[0] + 0.05, e.alto - 0.22, e.alto + 0.22, -e.pos[1] - 0.1, -e.pos[1] + 0.1);
-    P.barra('det', NEGRO, V3(xTecho(s * 1.2) - 0.1, hT - 0.02, s * 1.22), V3(e.pos[0], e.alto + 0.2, -e.pos[1]), 0.05, 0.05, V3(1, 0, 0));
-    P.espejo(e.n, e.pos[0] - 0.049, e.alto, -e.pos[1], 0.17, 0.4);
+    P.barra('retroD', NEGRO, V3(xTecho(s * 1.2) - 0.1, hT - 0.02, s * 1.22), V3(e.pos[0] + 0.03, e.alto + 0.2, -e.pos[1]), 0.05, 0.05, V3(1, 0, 0));
+    P.retro(e.n, e.pos[0], e.alto, -e.pos[1], rectoR(0.18, 0.36, 0.03));
   }
   // frontal y trasera
   P.caja('det', NEGRO, L2 - 0.05, L2 + 0.005, yb, 0.62, -W2, W2);
@@ -664,9 +669,8 @@ function planoCamion(P) {
   // retrovisores: carcasa alta con dos brazos
   for (const e of V.espejos) {
     const s = e.n === 'izq' ? -1 : 1, z = -e.pos[1];
-    P.caja('det', NEGRO, e.pos[0] - 0.045, e.pos[0] + 0.05, e.alto - 0.24, e.alto + 0.24, z - 0.1, z + 0.1);
-    for (const y of [e.alto + 0.2, e.alto - 0.2]) P.caja('det', NEGRO, e.pos[0] - 0.02, e.pos[0] + 0.02, y - 0.02, y + 0.02, s * 1.2, z - s * 0.1);
-    P.espejo(e.n, e.pos[0] - 0.049, e.alto, z, 0.17, 0.44);
+    for (const y of [e.alto + 0.2, e.alto - 0.2]) P.caja('retroD', NEGRO, e.pos[0] + 0.01, e.pos[0] + 0.05, y - 0.02, y + 0.02, s * 1.2, z);
+    P.retro(e.n, e.pos[0], e.alto, z, rectoR(0.2, 0.44, 0.03));
   }
   // frontal: paragolpes, calandra, franja de los limpias y matrícula
   P.caja('det', NEGRO, L2 - 0.05, L2 + 0.006, yb, 0.9, -W2, W2);
@@ -962,7 +966,11 @@ const matCristalDentro = () => mat('cristalDentro', () => new THREE.MeshBasicMat
 const MATCUBO = {
   mate: () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0, side: DL }),
   brillo: () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.2, metalness: 0, side: DL }),
-  metal: () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 1, side: DL }),
+  metal: () => {      // el azul por encima de 1 marca el cristal de los retrovisores: pulido del todo
+    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 1, side: DL });
+    m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  if (vColor.b > 1.03) roughnessFactor = min(roughnessFactor, 0.04);'); };
+    m.customProgramCacheKey = () => 'metalEspejo'; return m;
+  },
   panel: () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0, side: DL }),        // chapa lacada de la caja del remolque
   alu: () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.85, side: DL }),       // aluminio y acero galvanizado
   reflec: () => {                                                                                                     // lámina reflectante: devuelve algo de luz siempre
@@ -1490,7 +1498,8 @@ async function hazPlantilla(clave) {
   const noGira = cfg.noGira || /brake|freio|calip|^cal/i;
 
   // reparto de cada triángulo: rueda, pieza de luz o cuerpo
-  const cuerpo = new Cubos(), luces = new Cubos();
+  const cuerpo = new Cubos(), luces = new Cubos(), retro = new Cubos();      // retro: copia de las carcasas de los retrovisores, para verlas también desde la cabina hecha por código
+  const FE = fichaEspejos(clave), LE = espejosDe(clave), hojas = LE ? Object.values(LE).filter(e => e.n !== 'int').map(e => { const v = new THREE.Vector3(), i = e.m.clone().invert(); return (x, y, z) => { v.set(x, y, z).applyMatrix4(i); return Math.abs(v.z) < 0.02 && Math.abs(v.x) < e.geo.boundingBox.max.x + 0.012 && Math.abs(v.y) < e.geo.boundingBox.max.y + 0.012; }; }) : [];
   const quitaDentro = cfg.interior === 'real' ? cfg.dentroQuita : null, forro = cfg.interior === 'real' || cfg.cabina ? cfg.forro : null;
   const VV = VISION[cfg.tipo] || VISION.camion, ojoM = [VV.ojo[0] + (cfg.ojo ? cfg.ojo[0] : 0), (cfg.ojo && cfg.ojo[1]) || VV.alto, -VV.ojo[1] + (cfg.ojo ? cfg.ojo[2] : 0)], FORRO = [0.03, 0.031, 0.035];
   const entradas = (cfg.luces || []).map(e => ({ ...e, m: [].concat(e.m), c: e.c.split('+') }));
@@ -1503,6 +1512,18 @@ async function hazPlantilla(clave) {
     for (let t = 0; t < p.nt; t++) {
       const a = t * 9, x = (p.pos[a] + p.pos[a + 3] + p.pos[a + 6]) / 3, y = (p.pos[a + 1] + p.pos[a + 4] + p.pos[a + 7]) / 3, z = (p.pos[a + 2] + p.pos[a + 5] + p.pos[a + 8]) / 3;
       if (cfg.recorta && cfg.recorta(x, y, z)) continue;
+      if (FE) {
+        if (FE.vidrio && FE.vidrio.test(p.mat.name) && hojas.some(f => f(x, y, z))) continue;      // su cristal: se cambia por el nuevo
+        const cd = FE.copiaDer; if (cd && x > cd[0] && x < cd[1] && y > cd[2] && y < cd[3] && Math.max(Math.abs(p.pos[a + 2]), Math.abs(p.pos[a + 5]), Math.abs(p.pos[a + 8])) > cd[4]) {
+          if (z < 0) continue; const q = { pos: Array.from(p.pos.slice(a, a + 9)), nor: Array.from(p.nor.slice(a, a + 9)), uv: p.uv && Array.from(p.uv.slice(t * 6, t * 6 + 6)) }; for (let k = 2; k < 9; k += 3) { q.pos[k] *= -1; q.nor[k] *= -1; }
+          for (const g of ['pos', 'nor', 'uv']) if (q[g]) { const n = q[g].length / 3; for (let k = 0; k < n; k++) [q[g][n + k], q[g][2 * n + k]] = [q[g][2 * n + k], q[g][n + k]]; }
+          cuerpo.pon(cuerpo.de(info.cubo, base), q, 0, info.color);
+        }
+        const zi = FE.zonaInt; if (zi && x > zi[0] && x < zi[1] && y > zi[2] && y < zi[3] && z > zi[4] && z < zi[5]) { cuerpo.pon(cuerpo.de(info.cubo + '|fuera', { ...base, fuera: true }), p, t, info.color); continue; }
+        const zr = FE.zona; if (zr && (!FE.solo || FE.solo.test(info.cubo)) && x > zr[0] && x < zr[1] && y > zr[2] && y < zr[3] && Math.abs(z) < zr[5] && Math.max(Math.abs(p.pos[a + 2]), Math.abs(p.pos[a + 5]), Math.abs(p.pos[a + 8])) > zr[4]) {
+          const c = retro.de(info.cubo, base), s = Math.sign(z), n = c.pos.length; retro.pon(c, p, t, info.color); for (let k = n + 2; k < c.pos.length; k += 3) c.pos[k] = s * Math.max(zr[4], c.pos[k] * s);      // cortada recta por donde entra el brazo
+        }
+      }
       if (forro && info.cubo === 'pintura' && x > forro[0] && x < forro[1] && Math.abs(z) < W / 2 - 0.03) {
         // chapa del habitáculo que mira hacia el conductor (modelos sin guarnecido): va como forro oscuro mate, no del color del coche
         const ux = p.pos[a + 3] - p.pos[a], uy = p.pos[a + 4] - p.pos[a + 1], uz = p.pos[a + 5] - p.pos[a + 2], wx = p.pos[a + 6] - p.pos[a], wy = p.pos[a + 7] - p.pos[a + 1], wz = p.pos[a + 8] - p.pos[a + 2];
@@ -1522,6 +1543,18 @@ async function hazPlantilla(clave) {
         continue;
       }
       cuerpo.pon(cuerpo.de(info.cubo, base), p, t, info.color);
+    }
+  }
+
+  // cristales nuevos de los retrovisores, con su junta negra
+  if (LE) {
+    const pon = (cubo, geo, m, dz, color) => { const g = geo.index ? geo.toNonIndexed() : geo, P = g.attributes.position, N = g.attributes.normal, v = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(m); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); v.z += dz; v.applyMatrix4(m); cubo.pos.push(v.x, v.y, v.z); v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); cubo.nor.push(v.x, v.y, v.z); cubo.col.push(...color); } };
+    const mate = q => q.de('mate', { tipo: 'mate', col: true, uv: false }), metal = cuerpo.de('metal', { tipo: 'metal', col: true, uv: false });
+    for (const e of Object.values(LE)) if (e.n !== 'int') {
+      if (e.carcasa) { const g = geoCarcasa(e.p, e.carcasa); pon(mate(cuerpo), g, e.m, 0, [0.02, 0.02, 0.022]); if (FE.zona) pon(mate(retro), g, e.m, 0, [0.02, 0.02, 0.022]); }
+      if (e.brazo) { const q = brazoRecto(e.brazo); pon(mate(cuerpo), q, new THREE.Matrix4(), 0, [0.02, 0.02, 0.022]); if (FE.zona) pon(mate(retro), q, new THREE.Matrix4(), 0, [0.02, 0.02, 0.022]); }
+      pon(mate(cuerpo), geoPlaca(e.p), e.m, -0.0005, [0.006, 0.006, 0.007]); if (FE.zona) pon(mate(retro), geoPlaca(e.p), e.m, -0.0005, [0.006, 0.006, 0.007]);
+      pon(metal, e.geo, e.m, 0.0012, [0.86, 0.92, 1.05]);
     }
   }
 
@@ -1592,7 +1625,7 @@ async function hazPlantilla(clave) {
   let tris = 0, mallas = 0;
   const cierra = cubos => [...cubos.m.values()].filter(c => c.pos.length).map(c => { tris += c.pos.length / 9; mallas++; return { ...c, geo: geoDe(c), pos: null, nor: null, col: null, uv: null }; });
   const pl = {
-    clave, cfg, alto: H, med, faros,
+    clave, cfg, alto: H, med, faros, retro: cierra(retro),
     cubos: cierra(cuerpo).concat(cfg.cabina ? cabinaPara(cfg.cabina) : []), luces: cierra(luces), halos,
     ruedas: ruedas.map(r => {
       const centro = V3(r.x, r.y, r.z);
@@ -1921,7 +1954,7 @@ function hazRotativo(padre, base, c, encendido) {
 function figura(tipo, grupo, o) {
   grupo.name = 'vehiculo:' + tipo;
   return { grupo, remolque: null, ponLuces: o.ponLuces || (() => {}), ojo: o.ojo, espejos: o.espejos || {}, ponRuedas: o.ponRuedas || (() => {}), tipo,
-    listo: o.listo || Promise.resolve(false), ponInterior: o.ponInterior || (() => {}), modelo: o.modelo, clave: o.clave || null };
+    listo: o.listo || Promise.resolve(false), ponInterior: o.ponInterior || (() => {}), modelo: o.modelo, clave: o.clave || null, pestana: o.pestana, espejoSolo: o.espejoSolo, cuadro: o.cuadro || (() => null) };
 }
 const ojoDe = (tipo, e = 1) => { const V = VISION_EXTRA[tipo]; return V3(V.ojo[0] * e, V.alto * e, -V.ojo[1] * e); };
 const hayAlumbrado = e => !!(e.pos || e.cruce || e.carretera || e.nieblaDel || e.nieblaTras);
@@ -2101,6 +2134,7 @@ function figPatinete(color, op) {
 }
 
 // ---------- Moto ----------
+const FORMA_MOTO = () => ovalo(0.132, 0.086, 3), posturaMoto = s => postura([0.452, 1.16, s * 0.41], [-1, 0.08, -s * 0.12]);
 const MOTO = { fa: [0.72, 0.3], ra: [-0.7, 0.31], Rd: 0.3, Rt: 0.31, pipa: [0.44, 0.9], incl: 0.436, cadera: [-0.2, 0.88], echado: 0.44, punho: [0.42, 1, 0.31] };
 function geoRuedaMoto(R, t) {      // t: radio de la goma (media anchura)
   const P = new Pieza(), rl = R - 2 * t + 0.012;
@@ -2148,8 +2182,8 @@ function geosMoto() {
       D.capsula(H, AC.hierro, [0.585, 0.61, s * 0.095], [M.fa[0], M.fa[1], s * 0.095], 0.03, 0.028);
       D.capsula(H, AC.hierro, [0.44, 0.92, s * 0.06], [0.42, 1, s * 0.06], 0.014);
       D.capsula(N, AC.goma, [0.42, 1, s * 0.26], [0.42, 1, s * 0.37], 0.019);
-      D.capsula(N, AC.hierro, [0.42, 1, s * 0.25], [0.45, 1.14, s * 0.39], 0.006);
-      D.pon(geoCajaRed(0.022, 0.092, 0.142, 0.01, 3), matrizDe([0.4655, 1.16, s * 0.41]), N, AC.plast);
+      D.capsula(N, AC.hierro, [0.42, 1, s * 0.25], [0.479, 1.135, s * 0.4], 0.006);
+      D.pon(geoCarcasa(FORMA_MOTO(), { marco: 0.006, fondo: 0.036 }), posturaMoto(s), N, AC.plast);
       D.capsula(N, AC.plast, [0.6, 0.86, s * 0.1], [0.6, 0.86, s * 0.165], 0.008);      // patillas de los intermitentes
     }
     D.tubo(H, AC.hierro, [0.44, 0.92, -0.11], [0.44, 0.92, 0.11], 0.02, 8); D.tubo(H, AC.hierro, [0.5, 0.78, -0.11], [0.5, 0.78, 0.11], 0.02, 8);      // tijas
@@ -2173,9 +2207,8 @@ function figMoto(color, op) {
   // retrovisores: el cristal mira hacia atrás aunque la dirección vaya echada
   const espejos = {}, enGiro = (x, y, z) => V3(x, y, z).applyMatrix4(G.inv);
   for (const e of V.espejos) {
-    const s = e.n === 'izq' ? -1 : 1, c = new THREE.Mesh(U.plano, matEspejo());
-    c.position.copy(enGiro(e.pos[0] + 0.002, e.alto, s * Math.abs(e.pos[1]))); c.quaternion.setFromAxisAngle(V3(0, 0, 1), -M.incl).multiply(new THREE.Quaternion().setFromAxisAngle(EJE_Y, -Math.PI / 2));
-    c.scale.set(0.125, 0.075, 1); c.name = 'espejo:' + e.n; giro.add(quieta(c)); espejos[e.n] = c;
+    const s = e.n === 'izq' ? -1 : 1, d = cristalSuelto(e.n, FORMA_MOTO()), c = new THREE.Mesh(d.geo, matEspejo()); c.applyMatrix4(G.inv.clone().multiply(posturaMoto(s))); c.translateZ(0.001); c.userData.espejo = d;
+    c.name = 'espejo:' + e.n; giro.add(quieta(c)); espejos[e.n] = c;
   }
   // luces: faro (cruce y carretera), posición, freno e intermitentes. La de cruce va siempre encendida, como manda la norma.
   const L = hazLuces(), siempre = op.cruceSiempre !== false, del = [1, 0, 0], tras = [-1, 0, 0], lg = (x, y, z) => enGiro(x, y, z).toArray();
@@ -2205,7 +2238,8 @@ function figMoto(color, op) {
     faros(cruce, carr);
   }
   ponRuedas(0, 0, 0); ponLuces({});
-  return figura('moto', grupo, { ojo: ojoDe('moto'), espejos, ponRuedas, ponLuces, ponInterior: si => { p.cabeza.visible = !si; }, modelo: 'Motocicleta', clave: a.clave });
+  const cuadro = { en: giro, m: G.inv.clone().multiply(postura([0.462, 1.058, 0], [-0.62, 0.78, 0])), c: [0, 0, 0], an: 0.17, caja: true };
+  return figura('moto', grupo, { ojo: ojoDe('moto'), espejos, cuadro: () => cuadro, ponRuedas, ponLuces, ponInterior: si => { p.cabeza.visible = !si; }, modelo: 'Motocicleta', clave: a.clave });
 }
 
 // ---------- Cuadrúpedos: caballo (con su jinete), oveja y ciervo ----------
@@ -2684,6 +2718,7 @@ function figSilla(color, op) {
 }
 
 // ---------- Tractor ----------
+const FORMA_TRACTOR = () => rectoR(0.17, 0.28, 0.03), posturaTractor = s => postura([0.195, 2, s * 1.05], [-1, 0.03, -s * 0.3]);
 const TRACTOR = { xt: -1.15, Rt: 0.85, wt: 0.55, zt: 0.82, xd: 1.45, Rd: 0.52, wd: 0.36, zd: 0.8, cadera: [-0.76, 1.6], volante: [-0.36, 1.76], rotativo: [-0.3, 2.915, -0.5] };
 // Rueda agrícola: goma ancha con tacos en espiga y llanta de disco con sus huecos. Eje en Z.
 function geoRuedaTractor(R, w, rl, n) {
@@ -2746,7 +2781,7 @@ function geosTractor() {
       // techo: faros de trabajo
       for (const [x, z] of [[0.262, 0.42], [-1.585, 0.42]]) { const d = Math.sign(x + 0.66); P.caja(N, AC.plast, [x - d * 0.03, 2.72, s * z], [0.075, 0.1, 0.17], 0.02, [0, 0, -d * 0.16], 1); P.caja(0xc9ced4, AC.cromo, [x + d * 0.004, 2.716, s * z], [0.016, 0.074, 0.14], 0.006, [0, 0, -d * 0.16], 1); }
       // retrovisores y pilotos traseros
-      P.capsula(N, AC.hierro, [0.1, 2.06, s * 0.62], [0.2, 2.03, s * 0.98], 0.012); P.caja(N, AC.plast, [0.215, 2, s * 1.05], [0.04, 0.3, 0.18], 0.018, null, 1);
+      P.capsula(N, AC.hierro, [0.1, 2.06, s * 0.62], [0.262, 2.03, s * 1.03], 0.012); P.pon(geoCarcasa(FORMA_TRACTOR(), { marco: 0.008, fondo: 0.05 }), posturaTractor(s), N, AC.plast);
       P.caja(N, AC.plast, [-1.465, 1.6, s * 0.6], [0.05, 0.24, 0.13], 0.015, null, 1);
       P.capsula(G, AC.hierro, [-1.5, 0.62, s * 0.36], [-2.2, 0.56, s * 0.42], 0.035);                    // brazos del enganche
     }
@@ -2795,8 +2830,7 @@ function figTractor(color, op) {
   }
   const espejos = {};
   for (const e of V.espejos) {
-    const c = new THREE.Mesh(U.plano, matEspejo());
-    c.position.set(e.pos[0] - 0.006, e.alto, -e.pos[1]); c.rotation.y = -Math.PI / 2; c.scale.set(0.16, 0.27, 1); c.name = 'espejo:' + e.n; grupo.add(quieta(c)); espejos[e.n] = c;
+    const d = cristalSuelto(e.n, FORMA_TRACTOR()), c = new THREE.Mesh(d.geo, matEspejo()); c.applyMatrix4(posturaTractor(e.n === 'izq' ? -1 : 1)); c.translateZ(0.001); c.userData.espejo = d; c.name = 'espejo:' + e.n; grupo.add(quieta(c)); espejos[e.n] = c;
   }
   const L = hazLuces(), del = [1, 0, 0], tras = [-1, 0, 0];
   for (const s of [-1, 1]) {
@@ -2827,7 +2861,8 @@ function figTractor(color, op) {
   }
   function ponInterior(si) { conductor.visible = !si; cristales.material = si ? matCristalDentro() : vidrio; }
   ponRuedas(0, 0); ponLuces({});
-  return figura('tractor', grupo, { ojo: ojoDe('tractor'), espejos, ponRuedas, ponLuces, ponInterior, modelo: 'Tractor agrícola', clave: 'tractor' });
+  const cuadro = { c: [-0.02, 1.80, 0], an: 0.27, incl: 0.62, caja: true };
+  return figura('tractor', grupo, { ojo: ojoDe('tractor'), espejos, cuadro: () => cuadro, ponRuedas, ponLuces, ponInterior, modelo: 'Tractor agrícola', clave: 'tractor' });
 }
 
 // ---------- Vehículos de urgencia: ambulancia y policía ----------
@@ -2958,7 +2993,7 @@ function figAmbulancia(color, op) {
   const ojo = base.ojo.clone().multiply(V3(ESC_AMB[0], ESC_AMB[1], ESC_AMB[2]));
   function ponLuces(e = {}) { base.ponLuces(e); if (e.emergenciaAzul !== undefined) az.pon(e.emergenciaAzul); az.anima(); }
   const ponRuedas = (avance = 0, direccion = 0) => base.ponRuedas(avance / ESC_AMB[1], direccion);
-  return figura('ambulancia', grupo, { ojo, espejos: base.espejos, ponRuedas, ponLuces, listo, ponInterior: base.ponInterior, modelo: 'Ambulancia', clave: amarilla ? 'amarilla' : 'blanca' });
+  let cuadroA = null; return figura('ambulancia', grupo, { ojo, espejos: base.espejos, ponRuedas, ponLuces, listo, ponInterior: base.ponInterior, cuadro: () => (cuadroA ||= { ...base.cuadro(), c: base.cuadro().c.map((x, i) => (i === 1 ? x + 0.06 : x)) }), modelo: 'Ambulancia', clave: amarilla ? 'amarilla' : 'blanca' });
 }
 
 // Lo que se le añade a cada modelo de turismo para hacerlo coche patrulla: a qué altura queda el techo (para el puente de luces)
@@ -3096,7 +3131,7 @@ function figBomberos(color, op) {
     cab.position.y = pl.bomb.y + 0.05; az.sube(pl.bomb.y); return true;
   })));
   function ponLuces(e = {}) { base.ponLuces(e); L.enciende('pos', hayAlumbrado(e)); for (const k of ['freno', 'intIzq', 'intDer', 'atras']) L.enciende(k, !!e[k]); if (e.emergenciaAzul !== undefined) az.pon(e.emergenciaAzul); az.anima(); }
-  const f = figura('bomberos', grupo, { ojo: base.ojo.clone().add(V3(XB, 0, 0)), espejos: base.espejos, ponRuedas: base.ponRuedas, ponLuces, listo, ponInterior: base.ponInterior, modelo: 'Camión de bomberos', clave: 'bomberos' });
+  let cuadroB = null; const f = figura('bomberos', grupo, { ojo: base.ojo.clone().add(V3(XB, 0, 0)), espejos: base.espejos, ponRuedas: base.ponRuedas, ponLuces, listo, ponInterior: base.ponInterior, cuadro: () => (cuadroB ||= { ...base.cuadro(), c: base.cuadro().c.map((x, i) => (i ? x : x + XB)) }), modelo: 'Camión de bomberos', clave: 'bomberos' });
   f.ponConductor = base.ponConductor; f.lejosConductor = base.lejosConductor; return f;
 }
 
@@ -3205,8 +3240,8 @@ function pideChofer(k) {
     return { cuerpo: await menos(q, 640), cabeza: await menos(p.cabeza.geometry, 760), mc, a };
   })());
 }
-function conChofer(v, tipo) {
-  const k = nChofer++ % CHOFER.length; let g = null, pedido = false, quiere = false, dentro = false, lejos = false, primero = null;
+function conChofer(v, tipo, quien) {
+  const k = (quien ?? nChofer++) % CHOFER.length; let g = null, pedido = false, quiere = false, dentro = false, lejos = false, primero = null;
   const ve = () => { if (g) g.visible = quiere && !dentro && !lejos; };
   v.ponConductor = si => {
     quiere = !!si; ve(); if (!quiere || pedido) return; pedido = true;
@@ -3221,10 +3256,16 @@ function conChofer(v, tipo) {
   v.lejosConductor = m => { const l = m > (lejos ? 40 : 45); if (l !== lejos) { lejos = l; ve(); } };
 }
 export function creaVehiculo(tipo, color, op) {
-  const v = creaBase(tipo, color, op); if (DIBUJA[tipo] && !(op && op.sinConductor)) conChofer(v, tipo);
+  const v = creaBase(tipo, color, op); if (DIBUJA[tipo] && !(op && op.sinConductor)) conChofer(v, tipo, op && op.chofer);
   v.ponV16 = SIN_V16.includes(tipo) ? () => {} : hazV16(v);
   if (!op || !op.sinNiveles) Promise.resolve(v.listo).then(() => { conNiveles(v.grupo); if (v.remolque) conNiveles(v.remolque); const pd = v.grupo.userData.ponDetalle; if (pd && v.lejosConductor) v.grupo.userData.ponDetalle = (m, c, p) => { pd(m, c, p); v.lejosConductor(m); }; });      // versiones ligeras para lejos y para equipos flojos
   return v;
+}
+// La mitad izquierda (s = −1) o derecha (s = 1) de una geometría: las carcasas de los dos lados vienen fundidas
+const _medio = new WeakMap();
+function medio(geo, s) {
+  let r = _medio.get(geo); if (!r) _medio.set(geo, r = {}); if (r[s]) return r[s]; const P = geo.attributes.position, l = [], ix = geo.index, n = ix ? ix.count : P.count; for (let i = 0; i < n; i += 3) { const a = ix ? ix.getX(i) : i; if (P.getZ(a) * s > 0) l.push(a, ix ? ix.getX(i + 1) : i + 1, ix ? ix.getX(i + 2) : i + 2); }
+  const g = new THREE.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.setIndex(l); g.computeBoundingSphere(); return r[s] = g;
 }
 function creaBase(tipo, color = 0x2f6fb5, op = {}) {
   if (esConRemolque(tipo)) return creaConRemolque(tipo, color, op, creaVehiculo);      // coche, furgoneta o autobús con remolque, y sidecar
@@ -3244,16 +3285,16 @@ function creaBase(tipo, color = 0x2f6fb5, op = {}) {
   const fija = o => { o.matrixAutoUpdate = false; o.updateMatrix(); return o; };
 
   // mallas fijas y luces (una malla por función y grupo)
-  const luces = {}, forros = [];      // forros: pilares y techo, del color de la chapa por fuera y gris oscuro en la vista desde dentro
+  const luces = {}, carcasas = [], viseras = [], forros = [];      // forros: pilares y techo, del color de la chapa por fuera y gris oscuro en la vista desde dentro
   const deLuz = clave => luces[clave] || (luces[clave] = { mallas: [], halos: [], on: null });
   for (const k in pl.geos) {
     const [g, m] = k.split('|'), geo = pl.geos[k];
     let malla;
     if (m.startsWith('luz:')) { malla = new THREE.Mesh(geo, matLuzOff()); deLuz(m.slice(4)).mallas.push(malla); }
     else {
-      malla = new THREE.Mesh(geo, m === 'chapa' || m === 'forro' ? matChapa(color) : m === 'cristal' ? matCristal() : m === 'grano' ? matGrano() : matDet());
+      malla = new THREE.Mesh(geo, m === 'chapa' || m === 'forro' || m === 'retroC' ? matChapa(color) : m === 'cristal' ? matCristal() : m === 'grano' ? matGrano() : matDet());
       if (m === 'cristal') malla.renderOrder = 2; else malla.castShadow = true;
-      if (m === 'forro') forros.push(malla);
+      if (m === 'forro') forros.push(malla); if (m.startsWith('retro')) carcasas.push(malla); if (m === 'visera') viseras.push(malla);
     }
     malla.name = m; maq[g].add(fija(malla));
   }
@@ -3272,9 +3313,27 @@ function creaBase(tipo, color = 0x2f6fb5, op = {}) {
   // cristales de los retrovisores
   const espejos = {};
   for (const e of pl.espejos) {
-    const malla = new THREE.Mesh(U.plano, matEspejo());
-    malla.position.set(e.x, e.y, e.z); malla.rotation.y = -Math.PI / 2; malla.scale.set(e.ancho, e.alto, 1); malla.name = 'espejo:' + e.n;
-    maq[0].add(fija(malla)); espejos[e.n] = malla;
+    const malla = new THREE.Mesh(e.d.geo, matEspejo()); malla.applyMatrix4(e.m); malla.translateZ(0.001); malla.name = 'espejo:' + e.n; malla.userData.espejo = e.d;
+    maq[0].add(fija(malla)); espejos[e.n] = malla; carcasas.push(malla);
+  }
+  const vInt = V.espejos.find(e => e.n === 'int'); let interiorE = null;
+  if (vInt) { interiorE = hazInterior({ sitio: [vInt.pos[0], vInt.alto, 0], techo: 0.1 }); maq[0].add(interiorE.grupo); espejos.int = interiorE.cristal; carcasas.push(interiorE.grupo); }
+  // Los del modelo real, para la vista desde dentro. Si la cabina es la hecha por código, se llevan enteros (con su carcasa) a donde los tiene ella
+  let grupoEsp = null;
+  let pls0 = null;
+  function espejosDelModelo(p) {
+    pls0 = p;
+    const LE = espejosDe(p.clave), F = fichaEspejos(p.clave); if (!LE) return; for (const m of carcasas) m.visible = false; grupoEsp = new THREE.Group(); grupoEsp.name = 'espejos'; grupoEsp.visible = interior; grupos[0].add(grupoEsp);
+    const suya = p.cfg.interior === 'real', D = {}; for (const n of ['izq', 'der']) { const v = V.espejos.find(e => e.n === n), c = LE[n].centro; D[n] = suya || !v ? V3(0, 0, 0) : V3(v.pos[0], v.alto, -v.pos[1]).sub(c); }
+    for (const e of Object.values(LE)) {
+      if (e.n === 'int') continue; const d = D[e.lado < 0 ? 'izq' : 'der'], m = new THREE.Mesh(e.geo, matFondo()); m.applyMatrix4(e.m); m.position.add(d); m.translateZ(0.002); m.name = 'espejo:' + e.n; m.userData.espejo = { ...e, mueve: d }; m.raycast = () => {}; grupoEsp.add(fija(m)); espejos[e.n] = m;
+    }
+    if (!suya) for (const c of p.retro) for (const s of [-1, 1]) { const m = new THREE.Mesh(medio(c.geo, s), matCubo(c, color)); m.name = c.tipo; m.position.copy(D[s < 0 ? 'izq' : 'der']); m.raycast = () => {}; grupoEsp.add(fija(m)); }
+    if (!suya && F.zona && F.pie !== 0) for (const n of ['izq', 'der']) {      // el pie, desde el corte de la carcasa hasta la puerta
+      const s = n === 'izq' ? -1 : 1, [x0, x1, y0, y1, zc] = F.zona, C = LE[n].centro, puerta = T.W / 2 * (T.alto ? 0.96 : 0.893) - 0.03, sale = s * zc + D[n].z + s * 0.02, h = F.pie || 0.05, y = C.y + D[n].y - (F.bajaPie ?? 0.03), x = C.x + D[n].x + (F.piex ?? 0.055), l = Math.abs(sale) - puerta; if (l < 0.01) continue;
+      const m = new THREE.Mesh(geoCajaRed(0.045, h, l, 0.014, 3), matFondo()); m.position.set(x, y, s * (puerta + l / 2)); m.raycast = () => {}; grupoEsp.add(fija(m));
+    }
+    if (vInt) { const i = LE.int, c = i && V3().setFromMatrixPosition(i.m); interiorE = hazInterior({ ...(F.int || {}), p: i ? i.p : null, sitio: i ? c.toArray() : [vInt.pos[0], vInt.alto, 0], techo: i ? 0.075 : 0.1, adelanta: i ? 0.05 : 0.035 }); grupoEsp.add(interiorE.grupo); espejos.int = interiorE.cristal; }
   }
   // foco: la luz que echan los faros
   const foco = hazFoco(T.L / 2, pl.faro); grupos[0].add(foco, foco.target);
@@ -3325,6 +3384,7 @@ function creaBase(tipo, color = 0x2f6fb5, op = {}) {
       if (suya) { for (const m of r.soloFuera) m.visible = !interior; for (const m of r.soloDentro) m.visible = interior; }
     }
     if (maq[1]) maq[1].visible = !real || !real[1];
+    if (grupoEsp) grupoEsp.visible = interior;
   }
   const listo = !clave ? Promise.resolve(false) : pideModelo(clave).then(pls => {
     ver(); if (!pls[0]) return false;
@@ -3339,6 +3399,7 @@ function creaBase(tipo, color = 0x2f6fb5, op = {}) {
     if (pls[0].faros.cruce) { foco.position.y = foco.target.position.y = pls[0].faros.cruce[0].y; brillo.sitio(pls[0].faros.cruce); }
     const co = pls[0].cfg.interior === 'real' && pls[0].cfg.ojo;      // ojo propio del modelo: [dx, altura, dz] (dx y dz, respecto al de VISION)
     if (co) ojo.set(V.ojo[0] + co[0], co[1] ?? V.alto, -V.ojo[1] + co[2]);
+    espejosDelModelo(pls[0]); if ((CUADROS[clave] || {}).limpia) for (const m of viseras) m.visible = false;
     reparte(); firma = -1; ponLuces(ultimas); ponRuedas(ultAv, ultDir);
     return true;
   });
@@ -3390,7 +3451,7 @@ function creaBase(tipo, color = 0x2f6fb5, op = {}) {
   }
   ponLuces({});
   return { grupo: grupos[0], remolque: grupos[1] || null, ponLuces, ojo, espejos, ponRuedas, tipo,
-    listo, visto, ponInterior, modelo: clave ? CAT[clave].nombre : 'Maqueta', clave };
+    listo, visto, ponInterior, modelo: clave ? CAT[clave].nombre : 'Maqueta', clave, pestana: k => { if (interiorE) interiorE.pestana(k); }, espejoSolo: () => !!(interiorE && interiorE.auto), cuadro: () => { const k = CUADROS[clave], p = real && pls0 && pls0.cfg.interior === 'real'; return k && (!k.real || p) ? k : CUADROS[tipo] || CUADROS[TIPO_CUADRO[tipo]] || null; } };
 }
 // para la página de pruebas
 export const _interno = { CAT, CARGA, LISTAS, pidePlantilla, grumos };

@@ -57,8 +57,18 @@ export function creaDeslumbre(c) {
     return mejor;
   }
 
+  // las de quien viene detrás, con las largas o con las cortas pegado, que entran por el espejo de dentro
+  function luzTras(sim, yo, t) {
+    const e = c.estado(sim, yo, t), fx = Math.cos(e.h), fy = Math.sin(e.h); let mejor = 0;
+    for (const o of sim.actores) {
+      if (o === yo) continue; const q = c.estado(sim, o, t), L = c.largas(o, q); if (!L) continue; const cx = Math.cos(q.h), cy = Math.sin(q.h), l = (o.T && o.T.L || 4.2) / 2, dx = e.x - q.x - cx * l, dy = e.y - q.y - cy * l, d = Math.hypot(dx, dy); if (d < 1 || d > 120) continue;
+      mejor = Math.max(mejor, suave(0.9, 0.99, (cx * dx + cy * dy) / d) * suave(0.86, 0.97, (fx * dx + fy * dy) / d) / (1 + (d / 45) ** 2));
+    }
+    return mejor;
+  }
+
   return {
-    // o: { sim, yo, t, dentro, noche (0..1), sol: dirección o null, siempre: aunque algo lo tape }
+    // o: { sim, yo, t, dentro, espejo: { p: dónde está, k: cuánto devuelve }, noche (0..1), sol: dirección o null, siempre: aunque algo lo tape }
     pon(o) {
       ahora = resto = 0; solAtras = o.dentro && o.sol && o.atras ? o.sol : null; hoja.visible = false; if (!o.dentro) return;
       c.cam.getWorldDirection(mira); let donde = null;
@@ -67,6 +77,9 @@ export function creaDeslumbre(c) {
         const q = luzEn(o.sim, o.yo, o.t); let antes = 0;
         for (let s = PASO; s <= ATRAS && o.t - s >= 0; s += PASO) antes = Math.max(antes, luzEn(o.sim, o.yo, o.t - s).k * Math.exp(-s / RECUPERA));
         if (q.k) { v3.set(q.x, c.cam.position.y - 0.45, -q.y); const f = suave(-0.1, 0.75, v3.clone().sub(c.cam.position).normalize().dot(mira)); ahora = Math.min(1, q.k * 1.35) * o.noche * f; donde = v3; }
+        if (o.espejo) {
+          const k = luzTras(o.sim, o.yo, o.t) * o.espejo.k * o.noche * 0.8; if (k > ahora) { const f = suave(0.2, 0.9, v3.copy(o.espejo.p).sub(c.cam.position).normalize().dot(mira)); ahora = Math.max(ahora, k * f); v3.copy(o.espejo.p); donde = v3; }
+        }
         resto = Math.max(0, Math.min(0.93, antes * 1.25) * o.noche - ahora); U.uSol.value = 0;
         tapa = false;
       } else if (o.sol) { tapa = !o.siempre; if (o.frio) U.uTono.value.setRGB(1, 0.8, 0.74); else U.uTono.value.setRGB(1, 0.8, 0.52); U.uMira.value.set(c.cam.position.x + o.sol.x * 2.4, c.cam.position.y + o.sol.y * 2.4, c.cam.position.z + o.sol.z * 2.4, 0);

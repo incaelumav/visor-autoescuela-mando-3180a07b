@@ -1,13 +1,14 @@
 // sala.js — la clase juega: los alumnos entran con su móvil (alumno.html), contestan, y el visor enseña lo que pasa con lo que han elegido.
 // Modos: «Una pregunta» (la escena que está puesta) y «Llegar vivos» (muchos casos seguidos, unidos por un túnel; si se quedan sin vidas, otra vez los mismos).
 // Reglas en juego.js, fichas de alumnos en fichas.js, preguntas en preguntas.js, conexión en canal_sala.js. Se carga al pulsar «Sala».
-import { abreSala, codigoSala } from './canal_sala.js?v=9277a14c47';
+import { abreSala, codigoSala } from './canal_sala.js?v=1c82353dd0';
 import { cargaGuion } from './canal.js?v=11';
-import { creaFichas, limpiaNombre } from './fichas.js?v=9277a14c47';
-import { baraja, creaPartida, eligeAlAzar, recuento } from './juego.js?v=9277a14c47';
-import { creaPaso } from './paso_tunel.js?v=9277a14c47';
-import { conduce, puedeConducir, FALTAS } from './conduce.js?v=9277a14c47';
-import { PREGUNTAS } from './preguntas.js?v=9277a14c47';
+import { creaFichas, limpiaNombre } from './fichas.js?v=1c82353dd0';
+import { baraja, creaPartida, eligeAlAzar, recuento } from './juego.js?v=1c82353dd0';
+import { creaPaso } from './paso_tunel.js?v=1c82353dd0';
+import { conduce, puedeConducir, FALTAS } from './conduce.js?v=1c82353dd0';
+import { creaModos } from './modos_clase.js?v=1c82353dd0';      // «Aquí hay 5 fallos», «¿Dónde estaba el error?», «El mismo accidente, visto por todos» y «Fallos encadenados»
+import { PREGUNTAS } from './preguntas.js?v=1c82353dd0';
 const WEB = 'https://incaelumav.github.io/visor-autoescuela-mando-3180a07b/', LETRA = 'ABCDEF';
 const QR_URL = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js', QR_SRI = 'sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k';
 const PAR = new URLSearchParams(location.search), VIA = PAR.get('via') === 'bc' ? 'bc' : 'peer', EN_CASA = /^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)$/.test(location.hostname);
@@ -18,6 +19,7 @@ const ESTILO = `
 #vSala .cod { font: 700 25px ui-monospace, Consolas, monospace; letter-spacing: 3px; } #vSala .gente { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; } #vSala .gente span { background: rgba(111,176,255,.18); border-radius: 20px; padding: 3px 10px; font-size: 13px; }
 #vSala input[type=number] { width: 70px; font: inherit; padding: 5px 7px; border-radius: 7px; border: 1px solid #4a5560; background: #10151b; color: #fff; } #vSala label { display: flex; gap: 8px; align-items: center; margin: 7px 0; } #vSala .ya { background: #2e9d57; border-color: #2e9d57; color: #fff; font-weight: 600; padding: 9px 14px; }
 #vSala .linea { display: grid; grid-template-columns: 1fr 88px 74px; gap: 9px; align-items: center; padding: 5px 0; font-size: 13.5px; border-top: 1px solid rgba(255,255,255,.08); } #vSala .linea .v { height: 8px; background: rgba(255,255,255,.1); border-radius: 4px; overflow: hidden; } #vSala .linea .v i { display: block; height: 100%; background: #6fb0ff; } #vSala .linea .n { text-align: right; font-variant-numeric: tabular-nums; opacity: .85; } #vSala .linea button { text-align: left; }
+#vSala select { flex: 1; min-width: 0; font: inherit; padding: 8px; border-radius: 8px; border: 1px solid #4a5560; background: #10151b; color: #fff; }
 #vSala .nota { font-size: 12.5px; opacity: .75; }
 body.enJuego :is(#panel, #mira, #arriba, #vMovil, #vEscenas, #vSenales) { display: none !important; }
 body.enJuego #abajo { visibility: hidden !important; pointer-events: none !important; height: 36vh !important; min-height: 0; overflow: hidden; } body.enJuego #abajo * { visibility: hidden !important; pointer-events: none !important; }
@@ -53,10 +55,11 @@ export function iniciaSala(v) {
       if (typeof m.id !== 'string') return; const id = m.id.replace(/[^a-z0-9]/gi, '').slice(0, 20), suya = aula.get(q); if (id.length < 6 || (suya && suya.id !== id)) return;      // una conexión, un alumno
       for (const [k, a] of [...aula]) if (a.id === id && k !== q) { aula.delete(k); sala.manda(k, { t: 'espera', titulo: 'Has entrado desde otra pestaña', texto: 'Sigue en la otra, o recarga esta.' }); sala.caduca(k); }      // el mismo móvil, que vuelve a entrar
       const r = limpiaNombre(m.n) || 'Sin nombre'; fichas.alumno(id, r); aula.set(q, { id, r, get n() { return fichas.tiene(id) ? fichas.nombre(id) : r; } }); sala.manda(q, { t: 'hola', n: fichas.nombre(id) });
-      if (J && !J.cerrada) { sala.manda(q, J.msg(id)); J.cambia(); } else if (enCurso) sala.manda(q, enCurso(id)); pinta(); return;
+      if (J && !J.cerrada) { sala.manda(q, J.msg(id)); J.cambia(); } else if (enCurso) sala.manda(q, enCurso(id)); else { const mo = modos.alumno(id); if (mo) sala.manda(q, mo); } pinta(); return;
     }
     const a = aula.get(q); if (!a) return;
     if (m.t === 'voto' && J && !J.cerrada && m.k === J.k && Number.isInteger(m.o) && m.o >= 0 && m.o < J.op.length && (J.resp.get(a.id) || {}).o !== m.o) { J.resp.set(a.id, { o: m.o, t: performance.now() - J.t0 }); J.cambia(); }
+    if (m.t === 'ahora' || m.t === 'voto') modos.recibe(a.id, m);
     if (m.t === 'pedal' && manda.pedal) manda.pedal(a.id, m.g ? 1 : 0, m.f ? 1 : 0);
   }
   function abre(nuevo) { if (sala) { if (!nuevo) return; sala.cierra(); aula.clear(); } codigo = (!nuevo && PAR.get('salacod')) || codigoSala(); estado = 'Abriendo la sala…'; sala = abreSala({ sala: codigo, via: VIA, recibe, entra, sale, estado: t => { estado = t; pinta(); } }); pinta(); }
@@ -150,7 +153,8 @@ export function iniciaSala(v) {
   function empieza() { if (!jd.hidden) para(); corre++; cierraCaja(); document.body.classList.add('enJuego'); if (v.ventanas) v.ventanas.cierraTodas(); jd.hidden = false; fin.hidden = av.hidden = jp.hidden = true; cab.hidden = true; antesDe = guardaVisor();
     const p = $('#panel'); antesDe.panel = !!p && !p.classList.contains('cerrado'); if (antesDe.panel) p.classList.add('cerrado'); return corre; }      // abierto, aunque no se vea, la imagen se descentra. La barra de abajo, en cambio, sigue ocupando su sitio sin verse: así el encuadre deja libre el hueco de la pregunta
   let antesDe = null;
-  function para() { corre++; if (J && J.cierra) J.cierra(); J = volante = enCurso = null; if (lee.ya) { const r = lee.ya; lee.ya = null; r(); } if (vivos.otra) { vivos.otra(false); vivos.otra = null; } fin.hidden = av.hidden = jp.hidden = true; E.play = false; paso.quita(); fund.style.opacity = 0; fichas.cierra(); document.body.classList.remove('enJuego'); jd.hidden = true; todos({ t: 'espera', titulo: 'Mira la pantalla', texto: 'Cuando salga otra pregunta, contestas aquí.' }); if (antesDe) { const s = antesDe; antesDe = null; if (s.panel) $('#panel').classList.remove('cerrado'); vuelveVisor(s); } pinta(); }
+  const modos = creaModos({ v, el, espera, jd, presentes, todos, aAlumno, apunta, fichas, congela, descongela, listoVisor, pon, abreSala: () => { if (!sala) abre(); }, empieza, para: () => para(), renueva: () => ++corre, corre: () => corre, auto: () => T.auto }); v.modosMando = () => modos.mando();      // lo que ve el mando del profesor
+  function para() { corre++; modos.sale(); if (J && J.cierra) J.cierra(); J = volante = enCurso = null; if (lee.ya) { const r = lee.ya; lee.ya = null; r(); } if (vivos.otra) { vivos.otra(false); vivos.otra = null; } fin.hidden = av.hidden = jp.hidden = true; E.play = false; paso.quita(); fund.style.opacity = 0; fichas.cierra(); document.body.classList.remove('enJuego'); jd.hidden = true; todos({ t: 'espera', titulo: 'Mira la pantalla', texto: 'Cuando salga otra pregunta, contestas aquí.' }); if (antesDe) { const s = antesDe; antesDe = null; if (s.panel) $('#panel').classList.remove('cerrado'); vuelveVisor(s); modos.saleDespues(); } pinta(); }
   async function una() {
     const id = E.esc.id; if (!PREGUNTAS[id]) return; const n = empieza(); fichas.abre('pregunta'); const r = await caso(n, id); if (!r || n !== corre) return; await lee(n, 7); if (n === corre) { para(); }
   }
@@ -177,10 +181,10 @@ export function iniciaSala(v) {
       }); if (n === corre) vivos.otra = null; if (!otra || n !== corre) return; fin.hidden = true; Q.otra(); fichas.cierra(); fichas.abre(modo);      // cada intento lleva su cuenta
     }
   }
-  let ultima = null;
+  let ultima = null; const eligeM = {};
   addEventListener('keydown', e => {
     if (jd.hidden) { if (e.key === 'Escape' && !caja.hidden) cierraCaja(); return; } if (e.ctrlKey || e.altKey || e.metaKey) return;
-    e.stopImmediatePropagation(); if (e.key === 'Escape') { e.preventDefault(); para(); return; } if (e.code !== 'Space') return;      // jugando, los atajos del visor (flechas, pasadiapositivas, M…) no hacen nada: cambiarían la escena
+    e.stopImmediatePropagation(); if (e.key === 'Escape') { e.preventDefault(); para(); return; } if (modos.S) { const b = document.activeElement; if (e.target.tagName === 'INPUT' || (e.code === 'Space' && b && b.tagName === 'BUTTON' && jd.contains(b))) b.blur(); if (modos.tecla(e)) e.preventDefault(); return; } if (e.code !== 'Space') return;      // jugando, los atajos del visor (flechas, pasadiapositivas, M…) no hacen nada: cambiarían la escena
     const b = document.activeElement; if (b && b.tagName === 'BUTTON' && !b.disabled && jd.contains(b)) return;      // con un botón elegido con el tabulador, la barra lo pulsa
     e.preventDefault(); if (e.repeat) return; if (J && !J.cerrada) J.cierra(); else if (lee.ya) lee.ya();
   }, true);
@@ -198,6 +202,8 @@ export function iniciaSala(v) {
       const g = presentes(); C.push(el('h4', { textContent: g.length ? `${g.length} ${g.length === 1 ? 'alumno dentro' : 'alumnos dentro'}` : 'Aún no ha entrado nadie' }), el('div', { class: 'gente' }, ...g.map(q => el('span', { textContent: q[1].n })))); C.push(el('p', { class: 'nota', textContent: 'Mejor todos en la wifi del aula. También se puede jugar sin móviles: el profesor pulsa la respuesta en la pantalla.' }));
       dibujaQR(cv);
     } else if (tab === 'jugar') {
+      const LM = modos.lista(), deModo = (k, t, nota, texto) => { if (!LM[k].length) return []; const s = el('select', { id: 'sM' + k, onchange: e => { eligeM[k] = e.target.value; } }, ...LM[k].map(q => el('option', { value: q[0], textContent: q[1], selected: eligeM[k] === q[0] }))); return [el('h4', { textContent: t }), el('p', { class: 'nota', textContent: nota }), el('div', { class: 'fila' }, s, boton(texto || 'Empezar', () => modos.orden(k, s.value), 'ya'))]; };
+      C.push(...deModo('fallos', 'Aquí hay 5 fallos', 'La clase los busca en la pantalla. La lista solo la ves tú: en el mando del móvil o en la chuleta.'), ...deModo('error', '¿Dónde estaba el error?', 'Cada uno pulsa «¡Ahora!» en el último momento en que aún se podía evitar.'), ...deModo('vistas', 'El mismo accidente, visto por todos', 'Una vista detrás de otra, desde los ojos de cada uno.'), ...deModo('cadena', 'Fallos encadenados', 'Un viaje en el que cada decisión se nota en la siguiente.'));
       const hay = !!PREGUNTAS[E.esc.id], hoy = v.clase.ids().filter(id => juegan().includes(id));
       C.push(el('h4', { textContent: 'Una pregunta' }), el('p', { class: 'nota', textContent: hay ? 'Sobre la escena que tienes puesta: ' + E.esc.titulo : 'La escena que tienes puesta no tiene pregunta.' }), hay ? boton('Preguntar esta escena', una, 'ya') : null,
         hay && conducible(E.esc.id) ? el('h4', { textContent: 'Conducir esta escena' }) : null, hay && conducible(E.esc.id) ? el('div', { class: 'fila' }, boton('Con las flechas del teclado', () => conducir(null)), ...presentes().map(q => boton(q[1].n, () => conducir(q[1].id)))) : null,
@@ -235,5 +241,5 @@ export function iniciaSala(v) {
     else if (!libre) return; else if (q === 'una') una(); else if (q === 'conduce') { const g = presentes(); conducir(g.length ? g[Math.floor(Math.random() * g.length)][1].id : null); }
     else if (q === 'azar') vivos(eligeAlAzar(juegan(), temaDe, T.cuantos), 'azar'); else if (q === 'hoy') { const l = v.clase.ids().filter(id => juegan().includes(id)); if (l.length) vivos(l, 'vivos'); else { tab = 'jugar'; caja.hidden = false; pinta(); } }
   }
-  return { orden, alterna() { caja.hidden = !caja.hidden; if (!caja.hidden) { abre(); pinta(); } }, abreCaja() { caja.hidden = false; abre(); pinta(); } };
+  return { orden, modos, alterna() { caja.hidden = !caja.hidden; if (!caja.hidden) { abre(); pinta(); } }, abreCaja() { caja.hidden = false; abre(); pinta(); } };
 }

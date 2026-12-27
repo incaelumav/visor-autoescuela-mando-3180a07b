@@ -46,9 +46,9 @@ export function creaVentanas(c) {
     const cada = c.pocas() ? 5 : E.play ? 2 : 6;      // cada cuántos fotogramas se repinta cada vista
     for (let i = 0; i < V.length; i++) {
       const v = V[i]; if (!v.toca && (n + i) % cada) continue; v.toca = false;
-      const o = apunta(v), ya = o && o.dentro; if (o && o.v.ponInterior && !ya) o.v.ponInterior(true);
+      const o = apunta(v), ya = o && o.dentro; if (o && o.v.ponInterior && !ya) o.v.ponInterior(true); if (o && c.cuadro) c.cuadro(o, true);
       renderer.setRenderTarget(v.rt); renderer.clear(); renderer.render(scene, cam); renderer.setRenderTarget(null);
-      if (o && o.v.ponInterior && !ya) o.v.ponInterior(false);
+      if (o && o.v.ponInterior && !ya) o.v.ponInterior(false); if (o && c.cuadro) c.cuadro(o, false);
     }
     renderer.setScissorTest(true);
     for (const v of V) {

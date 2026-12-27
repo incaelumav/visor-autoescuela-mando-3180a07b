@@ -1,5 +1,5 @@
 // alumno.js — el móvil del alumno: entra en la sala, contesta y ve cómo va. Lo que llega de la pantalla se escribe siempre como texto.
-import { entraEnSala } from './canal_sala.js?v=9277a14c47';
+import { entraEnSala } from './canal_sala.js?v=1c82353dd0';
 const $ = s => document.querySelector(s), m = $('#m'), PAR = new URLSearchParams(location.search), via = PAR.get('via') === 'bc' ? 'bc' : 'peer';
 const nota = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
 const el = (t, p = {}, ...h) => { const d = document.createElement(t); for (const k in p) { if (k === 'class') d.className = p[k]; else if (k.startsWith('on')) d.addEventListener(k.slice(2), p[k]); else if (k in d) d[k] = p[k]; else d.setAttribute(k, p[k]); } d.append(...h.filter(q => q != null && q !== '')); return d; };
@@ -20,7 +20,14 @@ function portada(aviso, cambia) {
   pinta(el('h1', { textContent: cambia ? 'Cambiar el nombre' : 'Entra en la clase' }), el('p', { id: 'aviso', textContent: aviso || '', hidden: !aviso }), n, s, el('button', { class: 'centro', textContent: cambia ? 'Soy la misma persona' : 'Entrar', onclick: va }),
     cambia ? el('button', { class: 'centro otra', textContent: 'Soy otra persona', onclick: () => { if (n.value.trim()) { id = aleatorio(); if (via !== 'bc') nota('autoescuela-alumno-id', id); } va(); } }) : null, el('p', { style: 'font-size:14px', textContent: 'Tus respuestas las guarda el ordenador del profesor, para ver qué hay que repasar. No se publican en ningún sitio.' }));
 }
-const espera = (t, s) => { P = null; clearInterval(tick); $('#cambia').hidden = !(c && c.dentro()); pinta(el('h1', { textContent: t }), s && el('p', { textContent: s })); };
+const espera = (t, s) => { P = null; A = null; clearInterval(tick); $('#cambia').hidden = !(c && c.dentro()); pinta(el('h1', { textContent: t }), s && el('p', { textContent: s })); };
+
+// «¿Dónde estaba el error?»: un botón que llena la pantalla. Cuenta desde que la escena echa a andar (q.ya)
+let A = null;
+function ahora(q) {
+  if (!A || A.k !== q.k) { P = null; clearInterval(tick); $('#cambia').hidden = true; const b = el('button', { class: 'ahora', textContent: '¡Ahora!', onclick: () => { if (!A || A.fin) return; A.fin = true; c.manda({ t: 'ahora', k: A.k, d: A.t0 ? (performance.now() - A.t0) / 1000 : null }); vibra(60); b.disabled = true; b.textContent = 'Marcado'; } }); A = { k: q.k, t0: 0, fin: false, b }; pinta(el('p', { textContent: 'Mira la pantalla. Pulsa en el último momento en que aún se podía evitar.' }), b); vibra(60); }
+  if (q.ya) A.t0 = performance.now();
+}
 
 function pregunta(q) {
   const mia = (antes && antes.k === q.k ? antes.mia : null) ?? q.mia, nueva = !antes || antes.k !== q.k; antes = null; $('#cambia').hidden = true;      // al volver de un corte, lo que ya había contestado
@@ -57,6 +64,7 @@ function recibe(q) {
     case 'res': resultado(q); break;
     case 'final': final(q); break;
     case 'conduce': pedales(q); break;
+    case 'ahora': ahora(q); break;
     case 'llena': espera('La sala está llena', 'Díselo al profesor.'); break;
     case 'adios': c.cierra(); c = null; if (luz) luz.release().catch(() => {}); $('#est').textContent = ''; espera('La clase ha terminado', 'Ya puedes cerrar esta página.'); verCodigo = true; m.append(el('button', { class: 'centro', textContent: 'Entrar en otra sala', onclick: () => { sala = ''; portada(); } })); break;
   }

@@ -19,9 +19,9 @@
 // La pantalla comprueba cada orden; lo que no está en esta lista no hace nada. Las órdenes de botones se hacen pulsando
 // el mismo botón de la pantalla, así el mando y el ratón hacen siempre lo mismo.
 import { abreCanal, nuevaSala, limpiaSala, salaBonita, cargaGuion } from './canal.js';
-import { U, grabadora, conLienzoDeMentira, prepara, pinta as pintaLineas } from './plano_lineas.js?v=9277a14c47';
+import { U, grabadora, conLienzoDeMentira, prepara, pinta as pintaLineas } from './plano_lineas.js?v=1c82353dd0';
 
-const VERSION_MANDO = 21;   // súbelo al cambiar mando.html o mando_movil.js: va en el QR para que el móvil no use el programa guardado
+const VERSION_MANDO = 23;   // súbelo al cambiar mando.html o mando_movil.js: va en el QR para que el móvil no use el programa guardado
 // Dónde está publicada la página del mando. Vacío: la de al lado de esta página (vale si el visor está en una web; en «localhost» el móvil no llega).
 const WEB_MANDO = 'https://incaelumav.github.io/visor-autoescuela-mando-3180a07b/';   // repositorio aparte, solo con el mando (copia en Visor3D_trabajo\\github_autoescuela_mando)
 const QR_URL = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
@@ -161,7 +161,7 @@ export function iniciaMando(v) {
     const paraOtro = otroMando ? { mando: base().href, obj: { nombre: 'Mando equivocado: lee el QR con la cámara', largo: 4.3, ancho: 1.8, coche: 1 }, ver: { texto: avisoOtro, ok: 0 } } : {};
     const de = {}; for (const a of s.actores) { const d = v.D(a.d.id), o = de[a.d.id] = {}; for (const k of v.CLAVES) o[k] = d[k] ? 1 : 0; }
     const tr = E.bucle === 'marc' ? (E.tramo || v.tramoDe(E.t)).map(x => +(x / s.dur).toFixed(4)) : null;
-    return { ...paraOtro, t: 'estado', esc: E.esc.id, iVar: E.iVar, dur: +s.dur.toFixed(2), vel: E.vel, modo: E.modo, lado: E.lado, mirar: E.mirar, espejo: E.espejo, regula: v.reguladoDe ? v.reguladoDe(E.espejo) || [0, 0] : undefined, espPan: v.ponEspPan ? (E.espPan ? 1 : 0) : undefined, tocada: E.tocada ? 1 : 0, sel: E.sel, amb: E.amb, hora: E.hora, tiempo: Object.fromEntries(Object.entries(E.tiempo).map(([k, x]) => [k, r2(x)])), cristal: v.cristalAhora ? (c => ({ ...Object.fromEntries(['agua', 'sucio', 'pelicula', 'escarcha', 'vaho', 'desgaste'].map(k => [k, E.cristalMano ? r2(c[k]) : Math.round(c[k] * 10) / 10])), hueco: c.hueco ? 1 : 0, limpia: c.limpia, mano: E.cristalMano ? 1 : 0 }))(v.cristalAhora()) : undefined, aviso: E.avisoDentro ? 1 : 0, cal: String(E.calidad), ocl: E.nivel === 0 ? undefined : E.oclusion ? 1 : 0,
+    return { ...paraOtro, t: 'estado', esc: E.esc.id, iVar: E.iVar, dur: +s.dur.toFixed(2), vel: E.vel, modo: E.modo, lado: E.lado, mirar: E.mirar, espejo: E.espejo, regula: v.reguladoDe ? v.reguladoDe(E.espejo) || [0, 0] : undefined, espPan: v.ponEspPan ? (E.espPan ? 1 : 0) : undefined, cuadro: v.cuadro ? (v.cuadro.abierto ? 1 : 0) : undefined, pestana: v.tienePestana && v.tienePestana(s.actores.find(a => a.d.id === E.sel) || s.actores[0]) ? (E.pestana ? 1 : 0) : undefined, tocada: E.tocada ? 1 : 0, sel: E.sel, amb: E.amb, hora: E.hora, tiempo: Object.fromEntries(Object.entries(E.tiempo).map(([k, x]) => [k, r2(x)])), cristal: v.cristalAhora ? (c => ({ ...Object.fromEntries(['agua', 'sucio', 'pelicula', 'escarcha', 'vaho', 'desgaste'].map(k => [k, E.cristalMano ? r2(c[k]) : Math.round(c[k] * 10) / 10])), hueco: c.hueco ? 1 : 0, limpia: c.limpia, mano: E.cristalMano ? 1 : 0 }))(v.cristalAhora()) : undefined, aviso: E.avisoDentro ? 1 : 0, cal: String(E.calidad), ocl: E.nivel === 0 ? undefined : E.oclusion ? 1 : 0,
       espejos: (v.VISION[(s.actores.find(a => a.d.id === E.sel) || s.actores[0]).d.tipo].espejos || []).map(e => e.n),
       actores: s.actores.map(a => { const T = v.TIPOS[a.d.tipo], o = v.veh[a.d.id]; return { id: a.d.id, nombre: v.nombreDe(a), nombre0: a.d.nombre, tipo: T.nombre, color: hex(a.d.color), modelo: (o && o.v.modelo) || '', L: T.L, W: T.W, rem: T.rem ? [T.rem.L, T.rem.W] : 0, cl: T.clase || '', quieto: a.fijo || a.d.parado ? 1 : undefined, z: (a.d.id !== E.sel && o && o.ve && o.ve.z) || '' }; }),
       R: s.g.Rout, R0: s.g.R0, suelo: s.g.tipo || 'glorieta', fijos: fijos(), lim: { polMin: 0.02, polMax: +v.ctl.maxPolarAngle.toFixed(3), rMin: v.ctl.minDistance, rMax: v.ctl.maxDistance },
@@ -172,6 +172,7 @@ export function iniciaMando(v) {
       frenos: E.frenos.map(f => ({ id: f.id, p: f.p, m: r2(f.m), v0: Math.round(f.v0), v1: Math.round(f.v1), x0: +(f.t0 / s.dur).toFixed(4), x1: +(f.t1 / s.dur).toFixed(4) })),
       rotulo: $('#rotulo').textContent, rotMal: $('#rotulo').className === 'mal', res: $('#resultado').textContent, resMal: $('#resultado').classList.contains('mal'),
       marcas: (E.rotulos || []).filter(r => r.t > 0).map(r => +(r.t / s.dur).toFixed(4)), choque: E.choque ? +(E.choque.t / s.dur).toFixed(4) : -1,
+      modos: v.modosMando && v.modosMando() || undefined,      // el modo de clase en marcha (modos_clase.js): la lista de fallos solo viaja por aquí
       titulo: E.esc.titulo, corto: v.cortoDe(E.esc), grupo: v.grupoDe(E.esc), n: v.nDe(E.esc), norma: E.esc.norma, fuente: E.esc.fuente, ve,
       favs: Array.isArray(v.favs) ? v.favs : undefined, golpe: golpe(), clase: v.clase ? v.clase.sitio() : undefined, letra: document.body.classList.contains('grande') ? 1 : 0,
       mia: v.clase ? v.clase.ids() : undefined, enClase: $('#clase') ? ($('#clase').hidden ? 0 : 1) : undefined, vent: v.ventanas ? v.ventanas.vistas() : undefined, metros: metros(), sen: senal(), enEsc: v.senales && v.senales.enEscena ? v.senales.enEscena().slice(0, 40).map(q => [q.cod, q.nombre]) : undefined, volver: tarjeta() && tarjeta().querySelector('.vol') ? 1 : 0 };
@@ -355,6 +356,8 @@ export function iniciaMando(v) {
       case 'lado': if (['F', 'T', 'D', 'I', 'A', 'fijo'].includes(m.l)) v.ponLado(m.l); break;
       case 'mirar': if (['F', 'T', 'D', 'I', 'O'].includes(m.l)) v.ponMirar(m.l); break;
       case 'espPan': if (typeof m.v === 'boolean' && v.ponEspPan) { v.ponEspPan(m.v); if (m.v && E.modo !== 'dentro' && E.modo !== 'retro') v.ponEspejo(['izq', 'int', 'der'].includes(E.espejo) ? E.espejo : 'izq'); } break;      // desde fuera del coche, además entra en él      // «Espejos en pantalla»: el reflejo va siempre en el cristal; esto lo saca además en recuadros
+      case 'cuadro': if (typeof m.v === 'boolean' && v.ponCuadroPan) v.ponCuadroPan(m.v); break;      // el cuadro de mandos, en grande
+      case 'pestana': if (typeof m.v === 'boolean' && v.ponPestana) { v.ponPestana(m.v); if (m.v && E.modo !== 'dentro' && E.modo !== 'retro') v.ponEspejo('int'); } break;      // la palanquita antideslumbrante del espejo de dentro
       case 'regula': if (['izq', 'int', 'der'].includes(m.n) && v.regula) v.regula(m.n, num(m.h) ? Math.max(-5, Math.min(5, m.h)) : 0, num(m.v) ? Math.max(-5, Math.min(5, m.v)) : 0, m.cero === true); break;      // regular un retrovisor: grados a la izquierda y hacia arriba
       case 'espejo': if (['izq', 'int', 'der'].includes(m.n)) v.ponEspejo(m.n); break;
       case 'ojos': if (esId(m.id) && v.ponOjos) v.ponOjos(m.id); break;      // la vista desde dentro de otro: del conductor al peatón
@@ -394,6 +397,7 @@ export function iniciaMando(v) {
       case 'clase': if (v.clase) { if (m.q === 'mom') v.clase.momento(); else if (m.q === 'ant') v.clase.anterior(); else if (m.q === 'esc') v.clase.escena(1); else if (m.q === 'escAnt') v.clase.escena(-1); } break;      // los tres pasos del modo clase
       case 'miClase': if (v.clase && esId(m.id) && typeof m.si === 'boolean') { v.clase.pon(m.id, m.si); } break;      // la lista de escenas que prepara el profesor
       case 'sala': if (v.traeSala && ['abre', 'una', 'conduce', 'azar', 'hoy', 'sigue', 'salir'].includes(m.q)) v.traeSala().then(s => s && s.orden(m.q)); break;      // la clase juega (sala.js), sin volver a la mesa
+      case 'modos': if (v.traeSala && typeof m.q === 'string') v.traeSala().then(s => { if (!s || !s.modos) return; if (m.q === 'lista') canal.manda({ t: 'modosLista', l: s.modos.lista() }); else if (m.q === 'salir') s.orden('salir'); else s.modos.orden(m.q, typeof m.x === 'string' ? m.x.slice(0, 24) : undefined); }); break;      // los modos de clase
       case 'modoClase': if (v.ponClase && typeof m.si === 'boolean') v.ponClase(m.si); break;
       case 'ventana': if (v.ventanas) { const V = v.ventanas, i = V.vistas().indexOf(m.q); if (m.q === '') V.cierraTodas(); else if (m.q === 'planta' || (esId(m.q) && E.sim.actores.some(a => a.d.id === m.q))) { if (i >= 0) V.cierra(i); else { if (V.llena) V.cierra(0); V.abre(m.q); } } } break;      // vistas pequeñas: poner o quitar
       case 'metros': if (['no', 'si', 'comp'].includes(m.m) && metros()) { E.metros = { si: 'no', comp: 'si', no: 'comp' }[m.m]; pulsa('#bMetros'); } break;      // el botón de la pantalla va dando la vuelta: se deja en el anterior y se pulsa
