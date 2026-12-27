@@ -3,7 +3,7 @@
 //   ll.cantidad(gotas, salpicaduras)   menos de las que se crearon (calidad media)
 //   ll.pinta(segundos)   mueve la lluvia      ll.fuerza(0..1)   cuánto se ve      ll.libera()   la quita y suelta la memoria
 import * as THREE from 'three';
-import { U_TECHO, GLSL_TECHO } from './techo.js?v=160803ba45';
+import { U_TECHO, GLSL_TECHO } from './techo.js?v=f06bd4718f';
 
 const AZAR = 'float azar(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }';
 

@@ -2,30 +2,31 @@
 // Plano de la simulación: x al este, y al norte. En three: (x, altura, −y).
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import * as SIM from './sim.js?v=160803ba45';
-import * as ESC from './escenas.js?v=160803ba45';
-import * as VEH from './vehiculos.js?v=160803ba45';
-import { creaSuelo } from './suelo.js?v=160803ba45';
-import { esUrbana } from './ciudad.js?v=160803ba45';      // el mismo ?v= que en suelo.js, o se carga dos veces
-import { creaSueloTramo } from './suelo_tramo.js?v=160803ba45';
-import { montaCreador, escenasPropias, GRUPO_PROPIOS } from './propios.js?v=160803ba45';
-import { creaCuentaMetros } from './cuenta_metros.js?v=160803ba45';
-import { ventanaOcupante, cocheDe } from './ocupante.js?v=160803ba45';
-import { creaVentanas } from './ventanas.js?v=160803ba45';
-import { creaClase } from './clase.js?v=160803ba45';
-import { creaReglas, MARCAS } from './regla.js?v=160803ba45';
-import { creaRetrovisores, limitaEspejo } from './retrovisor.js?v=160803ba45';
-import { guion, seguimiento } from './encuadre.js?v=160803ba45';
-import { creaExtras } from './extras_calle.js?v=160803ba45';
-import { creaPiezas } from './piezas_temario.js?v=160803ba45';
-import { analizaChoque } from './choque.js?v=160803ba45';
-import { ponDanos, liberaAbolladura } from './deforma.js?v=160803ba45';
-import { trasGolpe, estadoTras as estado, tumbado } from './tras_golpe.js?v=160803ba45';      // lo que pasa después del golpe (en todas las escenas que acaban en golpe)
-import { creaAmbiente, AMBIENTES } from './ambiente.js?v=160803ba45';
-import { escenaSenal } from './escenas_senales.js?v=160803ba45';
-import { creaMenuSenales, completa } from './menu_senales.js?v=160803ba45';      // el botón «Señales»
-import { creaClicSenales } from './clic_senales.js?v=160803ba45';      // pinchar una señal de la calle
-import { visteNieve } from './nieve.js?v=160803ba45';      // el mismo ?v= que en ambiente.js
+import * as SIM from './sim.js?v=f06bd4718f';
+import * as ESC from './escenas.js?v=f06bd4718f';
+import * as VEH from './vehiculos.js?v=f06bd4718f';
+import { creaSuelo } from './suelo.js?v=f06bd4718f';
+import { esUrbana } from './ciudad.js?v=f06bd4718f';      // el mismo ?v= que en suelo.js, o se carga dos veces
+import { creaSueloTramo } from './suelo_tramo.js?v=f06bd4718f';
+import { montaCreador, escenasPropias, GRUPO_PROPIOS } from './propios.js?v=f06bd4718f';
+import { creaCuentaMetros } from './cuenta_metros.js?v=f06bd4718f';
+import { ventanaOcupante, cocheDe } from './ocupante.js?v=f06bd4718f';
+import { creaVentanas } from './ventanas.js?v=f06bd4718f';
+import { creaClase } from './clase.js?v=f06bd4718f';
+import { creaReglas, MARCAS } from './regla.js?v=f06bd4718f';
+import { creaRetrovisores, limitaEspejo } from './retrovisor.js?v=f06bd4718f';
+import { guion, seguimiento } from './encuadre.js?v=f06bd4718f';
+import { creaExtras } from './extras_calle.js?v=f06bd4718f';
+import { creaPiezas } from './piezas_temario.js?v=f06bd4718f';
+import { analizaChoque } from './choque.js?v=f06bd4718f';
+import { ponDanos, liberaAbolladura } from './deforma.js?v=f06bd4718f';
+import { trasGolpe, estadoTras as estado, tumbado } from './tras_golpe.js?v=f06bd4718f';      // lo que pasa después del golpe (en todas las escenas que acaban en golpe)
+import { creaAmbiente, AMBIENTES } from './ambiente.js?v=f06bd4718f';
+import { escenaSenal } from './escenas_senales.js?v=f06bd4718f';
+import { creaMenuSenales, completa } from './menu_senales.js?v=f06bd4718f';      // el botón «Señales»
+import { creaDeslumbre } from './deslumbre.js?v=f06bd4718f';      // las largas de frente, vistas desde dentro
+import { creaClicSenales } from './clic_senales.js?v=f06bd4718f';      // pinchar una señal de la calle
+import { visteNieve } from './nieve.js?v=f06bd4718f';      // el mismo ?v= que en ambiente.js
 const { TIPOS, VISION, simula, rects, queVe, geom, pos, wrap, DT } = SIM;
 const { creaVehiculo, ponNoche } = VEH;
 const ESCENAS = ESC.ESCENAS, GRUPOS = ESC.GRUPOS || [{ id: 'glorietas', nombre: 'Glorietas' }];
@@ -847,8 +848,15 @@ function ponModo(m, forzar, salto) {
   amb.sombras(10);
   marcaBotones();
 }
+// A quién mira quien presta sus ojos: el conductor, a quien va a pie (o al más cercano); los demás, al protagonista.
+function aQuienMira() {
+  if (!ids().includes(E.sel) || !ids().includes(E.esc.yo)) return null;      // a medio cambiar de escena
+  if (E.sel !== E.esc.yo) return E.esc.yo; const l = conOjos().filter(a => a.d.id !== E.sel); if (!l.length) return null;
+  const c = E.choque && [E.choque.id, E.choque.con].find(i => i && i !== E.sel); if (c && l.some(a => a.d.id === c)) return c;
+  return (l.find(a => a.pie) || l.reduce((m, a) => { const q = i => { const p = posActor(i).v; return p.distanceTo(posActor(E.sel).v); }; return q(a.d.id) < q(m.d.id) ? a : m; })).d.id;
+}
 const YAW = { F: 0, I: 80, D: -80, T: 150 };
-function ponMirar(l) { if (!(l in YAW)) return; if (!enCabina()) ponModo('dentro', true); E.mirar = l; E.yaw = YAW[l]; E.pitch = -4; marcaBotones(); }
+function ponMirar(l) { if (l === 'O' && aQuienMira()) { if (!enCabina()) ponModo('dentro', true); E.mirar = 'O'; marcaBotones(); return; } if (!(l in YAW)) return; if (!enCabina()) ponModo('dentro', true); E.mirar = l; E.yaw = YAW[l]; E.pitch = -4; marcaBotones(); }
 function ponEspejo(n) { if (!['izq', 'int', 'der'].includes(n)) return; E.espejo = n; if (E.modo !== 'retro') ponModo('retro', true); else { miraEspejo(); marcaBotones(); } }
 function miraEspejo() {
   const a = actorSel(), V = VISION[a.d.tipo]; if (!V.espejos.length) return; if (!V.espejos.some(e => e.n === E.espejo)) E.espejo = V.espejos[0].n;
@@ -972,7 +980,8 @@ function pinta() {
     const ojo = o.v.ojo ? v3.copy(o.v.ojo) : v3.set(V.ojo[0], V.alto, -V.ojo[1]); if (o.cab) { ojo.x += o.cab[0]; ojo.z -= o.cab[1]; }      // la cabeza, movida (sim.js, cabeza)
     o.v.grupo.updateMatrixWorld(); cam.position.copy(o.v.grupo.localToWorld(ojo));
     if (E.modo === 'retro' && E.miraDe !== aSel.d.id + E.espejo + !!o.cargado) miraEspejo();
-    const kf = 1 - Math.exp(-(pinta.dt || 0.016) * 18); E.yawV = (E.yawV ?? E.yaw) + (E.yaw - (E.yawV ?? E.yaw)) * kf; E.pitchV = (E.pitchV ?? E.pitch) + (E.pitch - (E.pitchV ?? E.pitch)) * kf;   // la cabeza gira suave
+    if (E.mirar === 'O') { const o = estados[aQuienMira()]; if (o) { const dx = o.x - eSel.x, dy = o.y - eSel.y, d = Math.hypot(dx, dy); if (d > 1) { E.yaw = lim(wrap(Math.atan2(dy, dx) - eSel.h) / RAD, -150, 150); E.pitch = lim(-Math.atan2(0.5, d) / RAD, -20, -2); } } }      // la cabeza sigue al otro
+    const kf = 1 - Math.exp(-(pinta.dt || 0.016) * (E.mirar === 'O' ? 7 : 18)); E.yawV = (E.yawV ?? E.yaw) + (E.yaw - (E.yawV ?? E.yaw)) * kf; E.pitchV = (E.pitchV ?? E.pitch) + (E.pitch - (E.pitchV ?? E.pitch)) * kf;   // la cabeza gira suave
     const ya = eSel.h + E.yawV * RAD, pi = E.pitchV * RAD + cuesta(eSel.x, eSel.y, eSel.h) * Math.cos(E.yawV * RAD);
     cam.up.set(0, 1, 0); cam.lookAt(cam.position.x + Math.cos(ya) * Math.cos(pi), cam.position.y + Math.sin(pi), cam.position.z - Math.sin(ya) * Math.cos(pi));
   } else {
@@ -1000,6 +1009,7 @@ function pinta() {
   esperaNuevos(); if (preparando) return;
   const Vsel = VISION[aSel.d.tipo], conEsp = cab && Vsel.espejos.length > 0;
   if (conEsp) retrov.pinta(veh[aSel.d.id], aSel.d.tipo, Vsel, eSel.h, g => cuesta(eSel.x, eSel.y, eSel.h) * Math.cos(g * RAD), E.modo === 'retro' ? E.espejo : ''); else retrov.fuera();
+  deslumbre.pon({ sim, yo: aSel, t, dentro: cab, noche: amb.datos.noche, sol: E.amb === 'atardecer' && (E.esc.real || []).some(q => q.que === 'sol') ? amb.dirSol : null });
   renderer.setViewport(0, 0, W, H); amb.pinta(); if (renderer.info.programs.length !== pinta.nProg) { fijaProgramas(); pinta.nProg = renderer.info.programs.length; }
 
   // retrovisores en pantalla
@@ -1034,6 +1044,7 @@ function pinta() {
 }
 
 // ---------- Ventanas pequeñas y modo clase (ventanas.js y clase.js) ----------
+const deslumbre = creaDeslumbre({ scene, cam, estado, largas: (a, e) => { const p = D(a.d.id); return !!((p.auto && e.luces) || lucesDe(a.d.id)).carretera; } });
 const ventanas = creaVentanas({ THREE, renderer, scene, E, veh, VISION, nombreDe, planta: plantaV, actores: () => E.sim.actores, pocas: () => TELEFONO || E.nivel === 0,
   hueco: () => { const r = $('#abajo').getBoundingClientRect(); return [r.left, r.top, r.width]; }, alCambiar: () => { const b = $('#bVentana'); b.disabled = ventanas.llena; b.classList.toggle('on', ventanas.hay > 0); reencuadra(); }, tactil: () => chico() || TELEFONO });
 const clase = creaClase({ E, ESCENAS, montaEscena, ordenVar, grupoDe, almacen: { getItem: k => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v) },
@@ -1078,7 +1089,7 @@ function marcaBotones() {
   en('#lados button', b => E.modo === 'seguir' && b.dataset.l === E.lado);
   en('#miras button, #mira button', b => enCabina() && b.dataset.k === E.mirar);
   en('#espejos button', b => E.modo === 'retro' && b.dataset.n === E.espejo);
-  $('#lados').hidden = E.modo !== 'seguir'; $('#miras').hidden = E.modo !== 'dentro'; $('#espejos').hidden = E.modo !== 'retro'; $('#regula').hidden = E.modo !== 'retro'; { const r = reguladoDe(E.espejo), txt = (n, a, b) => (n ? Math.abs(n) + '° ' + (n > 0 ? a : b) : ''); $('#regTxt').textContent = r && (r[0] || r[1]) ? [txt(r[0], 'a la izquierda', 'a la derecha'), txt(r[1], 'hacia arriba', 'hacia abajo')].filter(Boolean).join(' y ') + '. Guardado para este tipo de vehículo.' : 'Como viene de serie. Lo que cambies se guarda.'; $('#regCero').disabled = !r || !(r[0] || r[1]); } { const b = $('#bEspPan'); b.hidden = !enCabina() || !(E.sim && VISION[actorSel().d.tipo].espejos.length); b.classList.toggle('on', !!E.espPan); b.setAttribute('aria-pressed', !!E.espPan); }
+  $('#lados').hidden = E.modo !== 'seguir'; $('#miras').hidden = $('#ojosPan').hidden = E.modo !== 'dentro'; { const q = E.sim && aQuienMira(), n = q && nombreDe(E.sim.actores.find(a => a.d.id === q)); document.querySelectorAll('[data-k="O"]').forEach(b => { b.hidden = !q; b.textContent = 'Seguir a ' + (n || '').replace(' (tú)', ''); }); } en('.ojosDe button', b => enCabina() && b.dataset.id === E.sel); $('#espejos').hidden = E.modo !== 'retro'; $('#regula').hidden = E.modo !== 'retro'; { const r = reguladoDe(E.espejo), txt = (n, a, b) => (n ? Math.abs(n) + '° ' + (n > 0 ? a : b) : ''); $('#regTxt').textContent = r && (r[0] || r[1]) ? [txt(r[0], 'a la izquierda', 'a la derecha'), txt(r[1], 'hacia arriba', 'hacia abajo')].filter(Boolean).join(' y ') + '. Guardado para este tipo de vehículo.' : 'Como viene de serie. Lo que cambies se guarda.'; $('#regCero').disabled = !r || !(r[0] || r[1]); } { const b = $('#bEspPan'); b.hidden = !enCabina() || !(E.sim && VISION[actorSel().d.tipo].espejos.length); b.classList.toggle('on', !!E.espPan); b.setAttribute('aria-pressed', !!E.espPan); }
   if (E.sim) { const l = VISION[actorSel().d.tipo].espejos.map(e => e.n); document.querySelectorAll('#espejos button').forEach(b => { b.hidden = !l.includes(b.dataset.n); }); }
   const bf = $('#bFijar'); bf.classList.toggle('on', E.modo === 'seguir' && E.lado === 'fijo'); bf.classList.toggle('respira', E.modo === 'libre' && !!E.tocada); bf.disabled = enCabina() || E.modo === 'planta';
   en('#ambiente button', b => b.dataset.a === E.amb);
@@ -1092,10 +1103,15 @@ function marcaBotones() {
   $('#bRegla').classList.toggle('on', !!E.midiendo); $('#reglaOps').hidden = !E.midiendo && E.regla < 0; if (reglas) en('#reglaOps [data-r]', b => b.dataset.r === reglas.marcaHoy);
   $('#bRegla1').hidden = E.regla < 0; $('#bReglaQ').hidden = !E.reglas.length;
 }
+// Quién puede prestar sus ojos: todos los que se mueven en la escena (los aparcados, no). El elegido va siempre.
+const conOjos = () => E.sim.actores.filter(a => a.d.id === E.sel || a.d.id === E.esc.yo || !(a.fijo || a.d.parado)).slice(0, 5);
+function ponOjos(id) { if (!ids().includes(id)) return; if (id !== E.sel) elige(id); if (E.modo !== 'dentro') ponModo('dentro', true); else ponMirar('F'); }
 function montaChips() {
   const fila = (a, extra) => `<button class="chip" data-id="${a.d.id}"><i class="punto" style="background:${hex(a.d.color)}"></i>${nombreDe(a)}${extra ? ' · ' + TIPOS[a.d.tipo].nombre.toLowerCase() : ''}</button>`;
   $('#chips').innerHTML = E.sim.actores.map(a => fila(a, true)).join('');
   document.querySelectorAll('#chips button').forEach(b => b.onclick = () => elige(b.dataset.id));
+  const mira = conOjos(), tx = mira.length < 2 ? '' : '<b>Con los ojos de</b>' + mira.map(a => fila(a, false)).join('');      // de conductor a peatón, sin mover el tiempo
+  for (const c of document.querySelectorAll('.ojosDe')) { c.innerHTML = tx; c.querySelectorAll('button').forEach(b => b.onclick = () => ponOjos(b.dataset.id)); }
   $('#para').innerHTML = '<button data-id="todos">Todos</button>' + E.sim.actores.map(a => fila(a, false)).join('');
   document.querySelectorAll('#para button').forEach(b => b.onclick = () => { E.para = b.dataset.id; marcaBotones(); });
 }
@@ -1130,6 +1146,7 @@ const ICONO_GRUPO = {
   carretera: '<path d="M8.500 3L3 21M15.500 3L21 21M12 4v2.500M12 9.500v3M12 16v4"/>',
   ciudad: '<path d="M3 21h18M5 21V8l6-3v16M11 10h8v11M7.500 11h1M7.500 14.500h1M7.500 18h1M14 13.500h2M14 17h2"/>',
   derrapes: '<path d="M3 5l12 5-1.600 4L1.400 9zM15.500 11l4.500-3.500 2.400 3.200-4.500 3.500z"/><path d="M9 16c-1.500 1.900-2.200 2.900-2.200 3.900a2.200 2.200 0 0 0 4.400 0c0-1-.7-2-2.200-3.900z"/>',
+  noche: '<path d="M15.5 3.5a7 7 0 1 0 5 9.5 5.5 5.5 0 0 1-5-9.5z"/><path d="M3 19h9M3 21.5h6"/>',
   pilar: '<path d="M3 19L9 5h12M9 5l-2.5 14M3 19h18"/><circle cx="15" cy="10" r="1.6"/><path d="M15 12v5"/>',
   sorpresas: '<circle cx="7" cy="16" r="4"/><path d="M4 14l6 4M17 4v9M17 17v1.5M11 8l2 2"/>',
   glorietas: '<circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/>',
@@ -1490,8 +1507,8 @@ const manejo = {
   mira(y) { E.yaw = +y || 0; E.pitch = -4; E.mirar = ''; marcaBotones(); },
 };
 // Para pruebas desde la consola y para el mando del móvil.
-window.visor = { E, D, pinta, ponModo, ponLado, ponMirar, ponEspejo, ponEspPan, regula, reguladoDe, retrov, elige, montaEscena, ponAmbiente, ponAjuste, ajustesCero, ponCalidad, pon, vale, alguno, ponNombre, nombreDe,
+window.visor = { E, D, pinta, ponModo, ponLado, ponMirar, ponOjos, ponEspejo, ponEspPan, regula, reguladoDe, retrov, elige, montaEscena, ponAmbiente, ponAjuste, ajustesCero, ponCalidad, pon, vale, alguno, ponNombre, nombreDe,
   paso, marca, marcaIr, marcasFuera, ponBucle, tramoDe, foto, quitaFoto, irFoto, ponRegla, quitaRegla, mide, get reglas() { return reglas; }, avanza,
   veh, cam, ctl, scene, renderer, amb, ordenVar, fluidez, THREE, manejo, abreGolpe, get golpe() { return E.golpe; }, clase, ventanas, ponClase, ponLetra, get metros() { return metros; }, ponFav, esFav, get favs() { return FAVS.slice(); }, ESCENAS, GRUPOS, senales: menuSenales.datos, menuSenales, clicSenal, TIPOS, VISION, grupoDe, nDe, cortoDe, CLAVES, get suelo() { return suelo; } };
-import('./enlace_mando.js?v=160803ba45').then(m => { window.__enlaceMando = m.iniciaMando(window.visor); }).catch(e => console.warn('Mando del móvil: no se pudo cargar', e));
-if (PAR.has('promo')) import('./promo.js?v=160803ba45' + Date.now()).then(m => m.iniciaPromo(window.visor)).catch(e => console.warn('Vídeo: no se pudo cargar', e));      // el recorrido del vídeo explicativo (solo en este ordenador)
+import('./enlace_mando.js?v=f06bd4718f').then(m => { window.__enlaceMando = m.iniciaMando(window.visor); }).catch(e => console.warn('Mando del móvil: no se pudo cargar', e));
+if (PAR.has('promo')) import('./promo.js?v=f06bd4718f' + Date.now()).then(m => m.iniciaPromo(window.visor)).catch(e => console.warn('Vídeo: no se pudo cargar', e));      // el recorrido del vídeo explicativo (solo en este ordenador)

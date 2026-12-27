@@ -39,13 +39,13 @@
 // con las geometrías compartidas entre todos los vehículos del mismo tipo.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { TIPOS, VISION } from './sim.js?v=160803ba45';
-import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=160803ba45';
-import { conNiveles, pideSimple, numeros, suelta } from './niveles.js?v=160803ba45';
-import { TIPOS_REMOLQUES } from './tipos_remolques.js?v=160803ba45';
-import { creaTranvia } from './tranvia.js?v=160803ba45';
-import { esDeAutopista, creaDeAutopista } from './vehiculos_autopista.js?v=160803ba45';      // quitanieves, conservación y transporte especial
-import { creaConRemolque, esConRemolque, ponNocheRemolques } from './vehiculos_remolques.js?v=160803ba45';
+import { TIPOS, VISION } from './sim.js?v=f06bd4718f';
+import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=f06bd4718f';
+import { conNiveles, pideSimple, numeros, suelta } from './niveles.js?v=f06bd4718f';
+import { TIPOS_REMOLQUES } from './tipos_remolques.js?v=f06bd4718f';
+import { creaTranvia } from './tranvia.js?v=f06bd4718f';
+import { esDeAutopista, creaDeAutopista } from './vehiculos_autopista.js?v=f06bd4718f';      // quitanieves, conservación y transporte especial
+import { creaConRemolque, esConRemolque, ponNocheRemolques } from './vehiculos_remolques.js?v=f06bd4718f';
 
 const RAD = Math.PI / 180, DL = THREE.DoubleSide;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -780,7 +780,8 @@ const CAT = {
     luces: LUCES_RAZOR.map(e => e.c === 'nieblaDel' ? { ...e, tam: 0 } : e), lentes: [{ c: 'nieblaDel', cara: 'del', y: 0.557, z: 0.754, w: 0.11, h: 0.08 }], nodos: [[/(front|back)lights_glass/, 'claro']] },
   tesla3: { archivo: 'tesla3.glb', nombre: 'Tesla Model 3', tipo: 'turismo', ancho: 1.849, pintura: ['CAR_PAINT'],
     // su interior es un bulto negro sin detalle que tapa medio parabrisas: desde dentro se ve la cabina hecha por código
-    mats: { 'Material.017': 'cristal' }, interior: 'maqueta',
+    mats: { 'Material.017': 'cristal' }, interior: 'maqueta', endereza: /^(wheel|cal)/i,      // las ruedas de delante venían torcidas
+   
     lentes: [
       { c: 'int', cara: 'del', y: 0.732, z: 0.67, w: 0.09, h: 0.04 }, { c: 'cruce', cara: 'del', y: 0.71, z: 0.612, w: 0.1, h: 0.07 },
       { c: 'carretera', cara: 'del', y: 0.69, z: 0.534, w: 0.1, h: 0.07 }, { c: 'pos', cara: 'del', y: 0.735, z: 0.60, w: 0.12, h: 0.025 },
@@ -1476,10 +1477,11 @@ async function hazPlantilla(clave) {
   if (med.deforma > 0.12) console.warn('vehiculos: ' + clave + ' se deforma un ' + Math.round(med.deforma * 100) + ' % al ajustarlo a ' + L + ' × ' + W + ' m');
   for (const p of piezas) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap']) if (p.mat[k]) { const t = p.mat[k]; t.anisotropy = 16; if (t.magFilter === THREE.NearestFilter) { t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; } }   // algunas texturas vienen «a bloques» (filtro más cercano): de cerca se ven pixeladas
 
+  if (cfg.endereza) enderezaRuedas(piezas, cfg.endereza);
   // ruedas
   const ruedas = cfg.ruedas ? cfg.ruedas.flatMap(([x, z, r, an]) => [-1, 1].map(lado => ({ x, y: r, z: lado * z, r, z0: lado * z - an / 2, z1: lado * z + an / 2, lado }))) : buscaRuedas(piezas, H, W);
   if (ruedas.length < 4) console.warn('vehiculos: ' + clave + ': solo se han encontrado ' + ruedas.length + ' ruedas');
-  for (const r of ruedas) { r.dir = !esRem && r.x > 0; r.cubos = new Cubos(); r.zin = r.lado > 0 ? r.z0 - 0.03 : r.z1 + 0.03; r.zout = r.lado > 0 ? r.z1 + 0.16 : r.z0 - 0.16; r.R2 = (r.r * 1.02) ** 2; }
+  for (const r of ruedas) { r.dir = !esRem && r.x > 0; r.cubos = new Cubos(); r.fijos = new Cubos(); r.zin = r.lado > 0 ? r.z0 - 0.03 : r.z1 + 0.03; r.zout = r.lado > 0 ? r.z1 + 0.16 : r.z0 - 0.16; r.R2 = (r.r * 1.02) ** 2; }
   const noGira = cfg.noGira || /brake|freio|calip|^cal/i;
 
   // reparto de cada triángulo: rueda, pieza de luz o cuerpo
@@ -1491,7 +1493,7 @@ async function hazPlantilla(clave) {
   for (const p of piezas) {
     const ac = cfg.aclara && cfg.aclara[p.mat.name]; if (ac && !p.mat.userData.aclarado) { p.mat.userData.aclarado = true; p.mat.color.r *= ac[0]; p.mat.color.g *= ac[1]; p.mat.color.b *= ac[2]; }      // interiores que venían casi negros
     const info = cuboDe(p.mat, cfg, p.nombre); if (!info) continue;
-    const ents = entradas.filter(e => e.m.includes(p.mat.name)), gira = !noGira.test(p.mat.name);
+    const ents = entradas.filter(e => e.m.includes(p.mat.name)), quieta = noGira.test(p.mat.name) || /^cal(\.|_|iper|\d|$)/i.test(p.nombre || ''), deRueda = repartoRuedas(p, ruedas, quieta);
     const base = { tipo: info.cubo.startsWith('tal:') ? 'tal' : info.cubo, mat: info.mat, col: info.color != null, uv: !!info.mat };
     for (let t = 0; t < p.nt; t++) {
       const a = t * 9, x = (p.pos[a] + p.pos[a + 3] + p.pos[a + 6]) / 3, y = (p.pos[a + 1] + p.pos[a + 4] + p.pos[a + 7]) / 3, z = (p.pos[a + 2] + p.pos[a + 5] + p.pos[a + 8]) / 3;
@@ -1503,14 +1505,8 @@ async function hazPlantilla(clave) {
       }
       if (quitaDentro && quitaDentro(x, y, z, p.mat.name, p.nombre)) { cuerpo.pon(cuerpo.de(info.cubo + '|fuera', { ...base, fuera: true }), p, t, info.color); continue; }
       if (cfg.lunas && cfg.lunas(x, y, z, p.mat.name)) { cuerpo.pon(cuerpo.de('cristal', { tipo: 'cristal', col: false, uv: false }), p, t); continue; }
-      let rueda = null;
-      if (gira && y < 1.5) for (const r of ruedas) {
-        if (Math.abs(x - r.x) > r.r || (r.lado > 0 ? z < r.zin || z > r.zout : z > r.zin || z < r.zout)) continue;
-        let dentro = true;
-        for (let k = 0; k < 9 && dentro; k += 3) { const dx = p.pos[a + k] - r.x, dy = p.pos[a + k + 1] - r.y; if (dx * dx + dy * dy > r.R2) dentro = false; }
-        if (dentro) { rueda = r; break; }
-      }
-      if (rueda) { rueda.cubos.pon(rueda.cubos.de(info.cubo, base), p, t, info.color); continue; }
+      const rueda = deRueda && deRueda[t] ? ruedas[deRueda[t] - 1] : null;
+      if (rueda) { const q = quieta ? rueda.fijos : rueda.cubos; q.pon(q.de(info.cubo, base), p, t, info.color); continue; }
       const e = ents.find(e => (!e.zona || (e.zona === 'del') === (x > 0)) && (!e.lado || e.lado * z > 0) && (!e.si || e.si(x, y, z)));
       if (e) {
         const claves = e.c.map(c => c === 'int' ? (z < 0 ? 'intIzq' : 'intDer') : c), cara = e.cara || (x > 0 ? 'del' : 'tras');
@@ -1595,7 +1591,8 @@ async function hazPlantilla(clave) {
     cubos: cierra(cuerpo).concat(cfg.cabina ? cabinaPara(cfg.cabina) : []), luces: cierra(luces), halos,
     ruedas: ruedas.map(r => {
       const centro = V3(r.x, r.y, r.z);
-      return { centro, r: r.r, dir: r.dir, cubos: [...r.cubos.m.values()].map(c => { tris += c.pos.length / 9; mallas++; return { tipo: c.tipo, mat: c.mat, geo: geoDe(c, centro) }; }) };
+      const deCubos = q => [...q.m.values()].map(c => { tris += c.pos.length / 9; mallas++; return { tipo: c.tipo, mat: c.mat, geo: geoDe(c, centro) }; });
+      return { centro, r: r.r, dir: r.dir, velo: hazVeloRueda(r, cfg.llantaGris), cubos: deCubos(r.cubos), fijos: deCubos(r.fijos) };
     }),
   };
   pl.tris = tris; pl.mallas = mallas;
@@ -1613,6 +1610,103 @@ function pideModelo(clave) {
 // Baja por adelantado los modelos que se le digan. Sin decirle nada no baja ninguno: cada escena pide solo los suyos al crear sus vehículos.
 export function precarga(claves = []) {
   return Promise.all(claves.filter(c => CAT[c]).map(pideModelo)).then(r => r.every(l => l.every(Boolean)));
+}
+// ---------- Ruedas: qué gira, qué no, y cómo se ve deprisa ----------
+// Hay modelos con las ruedas de delante torcidas, como con el volante girado: si giran así, cabecean. Se busca el ángulo en el que la rueda es más
+// estrecha y se deja recta, con sus pinzas.
+function enderezaRuedas(piezas, re) {
+  for (const lado of [-1, 1]) {
+    const G = piezas.filter(p => re.test(p.nombre || '') && p.pos[0] > 0 && p.pos[2] * lado > 0); if (!G.length) continue;
+    const caja = g => { const c = Math.cos(g), s = Math.sin(g), b = [9, -9, 9, -9]; for (const p of G) for (let i = 0; i < p.pos.length; i += 3) { const x = p.pos[i] * c + p.pos[i + 2] * s, z = -p.pos[i] * s + p.pos[i + 2] * c; if (x < b[0]) b[0] = x; if (x > b[1]) b[1] = x; if (z < b[2]) b[2] = z; if (z > b[3]) b[3] = z; } return b; };
+    let mejor = 0, an = 9; for (let g = -0.6; g <= 0.6; g += 0.01) { const b = caja(g), w = b[3] - b[2]; if (w < an) { an = w; mejor = g; } }
+    for (let g = mejor - 0.01; g <= mejor + 0.01; g += 0.001) { const b = caja(g), w = b[3] - b[2]; if (w < an) { an = w; mejor = g; } }
+    if (Math.abs(mejor) < 0.01) continue;
+    const b = caja(mejor), c = Math.cos(mejor), s = Math.sin(mejor), u = (b[0] + b[1]) / 2, w = (b[2] + b[3]) / 2, cx = u * c - w * s, cz = u * s + w * c;
+    for (const p of G) for (let i = 0; i < p.pos.length; i += 3) {
+      const x = p.pos[i] - cx, z = p.pos[i + 2] - cz, nx = p.nor[i], nz = p.nor[i + 2];
+      p.pos[i] = cx + x * c + z * s; p.pos[i + 2] = cz - x * s + z * c; p.nor[i] = nx * c + nz * s; p.nor[i + 2] = -nx * s + nz * c;
+    }
+  }
+}
+// De cada triángulo de una pieza, a qué rueda pertenece (número + 1; 0 = a ninguna). Una pieza que dentro de la rueda solo ocupa un lado
+// (un trozo de paso de rueda, un latiguillo) no es de la rueda: girando daría vueltas suelta.
+function repartoRuedas(p, ruedas, quieta) {
+  const de = new Uint8Array(p.nt); let hay = false;
+  for (let t = 0; t < p.nt; t++) {
+    const a = t * 9, x = (p.pos[a] + p.pos[a + 3] + p.pos[a + 6]) / 3, y = (p.pos[a + 1] + p.pos[a + 4] + p.pos[a + 7]) / 3, z = (p.pos[a + 2] + p.pos[a + 5] + p.pos[a + 8]) / 3;
+    if (y >= 1.5) continue;
+    for (let i = 0; i < ruedas.length; i++) {
+      const r = ruedas[i]; if (Math.abs(x - r.x) > r.r || (r.lado > 0 ? z < r.zin || z > r.zout : z > r.zin || z < r.zout)) continue;
+      let dentro = true;
+      for (let k = 0; k < 9 && dentro; k += 3) { const dx = p.pos[a + k] - r.x, dy = p.pos[a + k + 1] - r.y; if (dx * dx + dy * dy > r.R2) dentro = false; }
+      if (dentro) { de[t] = i + 1; hay = true; break; }
+    }
+  }
+  if (!hay) return null;
+  if (!quieta) for (let i = 0; i < ruedas.length; i++) {
+    const r = ruedas[i], S = new Uint8Array(12); let x0 = 9, x1 = -9, y0 = 9, y1 = -9, n = 0;
+    for (let t = 0; t < p.nt; t++) if (de[t] === i + 1) for (let k = 0, a = t * 9; k < 9; k += 3) {
+      const dx = p.pos[a + k] - r.x, dy = p.pos[a + k + 1] - r.y; n++;
+      if (dx < x0) x0 = dx; if (dx > x1) x1 = dx; if (dy < y0) y0 = dy; if (dy > y1) y1 = dy;
+      if (dx * dx + dy * dy > 4e-4) S[Math.min(11, Math.floor((Math.atan2(dy, dx) / Math.PI + 1) * 6))] = 1;
+    }
+    if (n && Math.max(x1 - x0, y1 - y0) > 0.07 && S.reduce((s, v) => s + v, 0) < 7) for (let t = 0; t < p.nt; t++) if (de[t] === i + 1) de[t] = 0;
+  }
+  return de;
+}
+// Deprisa, el ojo no ve los radios sino una llanta desdibujada. Se prepara una corona con el color medio de la rueda a cada distancia del eje,
+// que se va dejando ver con la velocidad (es lo que sale en una foto movida).
+const muestras = new Map();
+function muestraMapa(mapa) {
+  if (muestras.has(mapa)) return muestras.get(mapa); let r = null;
+  try { const N = 128, cv = document.createElement('canvas'); cv.width = cv.height = N; const c = cv.getContext('2d', { willReadFrequently: true }); c.drawImage(mapa.image, 0, 0, N, N); r = { N, d: c.getImageData(0, 0, N, N).data, arriba: mapa.flipY }; } catch (e) { /* sin lectura: gris */ }
+  muestras.set(mapa, r); return r;
+}
+function hazVeloRueda(r, gris) {
+  const N = 72, Z = new Float32Array(N * N).fill(-9), C = new Float32Array(N * N * 3), lin = v => (v /= 255, v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4), L = r.r;
+  for (const c of r.cubos.m.values()) {
+    const mapa = c.mat && c.mat.map ? muestraMapa(c.mat.map) : null, tono = c.mat && c.mat.color ? c.mat.color.toArray() : [1, 1, 1], met = c.tipo === 'metal' ? 0.62 : 1;
+    if (TRANSP[c.tipo]) continue;
+    for (let a = 0, u = 0; a < c.pos.length; a += 9, u += 6) {
+      const X = [0, 3, 6].map(k => ((c.pos[a + k] - r.x) / L * 0.5 + 0.5) * N), Y = [0, 3, 6].map(k => ((c.pos[a + k + 1] - r.y) / L * 0.5 + 0.5) * N), W = [0, 3, 6].map(k => (c.pos[a + k + 2] - r.z) * r.lado);
+      const D = (Y[1] - Y[2]) * (X[0] - X[2]) + (X[2] - X[1]) * (Y[0] - Y[2]); if (Math.abs(D) < 1e-9) continue;
+      for (let j = Math.max(0, Math.floor(Math.min(...Y))), jf = Math.min(N - 1, Math.ceil(Math.max(...Y))); j <= jf; j++) for (let i = Math.max(0, Math.floor(Math.min(...X))), iF = Math.min(N - 1, Math.ceil(Math.max(...X))); i <= iF; i++) {
+        const px = i + 0.5, py = j + 0.5, l0 = ((Y[1] - Y[2]) * (px - X[2]) + (X[2] - X[1]) * (py - Y[2])) / D, l1 = ((Y[2] - Y[0]) * (px - X[2]) + (X[0] - X[2]) * (py - Y[2])) / D, l2 = 1 - l0 - l1;
+        if (l0 < 0 || l1 < 0 || l2 < 0) continue;
+        const z = l0 * W[0] + l1 * W[1] + l2 * W[2], q = j * N + i; if (z <= Z[q]) continue; Z[q] = z;
+        let k = [met, met, met];
+        if (c.col) k = k.map((v, n) => v * c.col[a + n]);
+        if (mapa && c.uv) { const fu = l0 * c.uv[u] + l1 * c.uv[u + 2] + l2 * c.uv[u + 4], fv = l0 * c.uv[u + 1] + l1 * c.uv[u + 3] + l2 * c.uv[u + 5], M = mapa.N, x = Math.floor((fu - Math.floor(fu)) * M) % M, yy = Math.floor((fv - Math.floor(fv)) * M) % M, o = ((mapa.arriba ? M - 1 - yy : yy) * M + x) * 4; k = k.map((v, n) => v * lin(mapa.d[o + n]) * tono[n]); }
+        C.set(k, q * 3);
+      }
+    }
+  }
+  const A = 18, col = [], sd = [], prof = [];
+  for (let n = 0; n < A; n++) {
+    const R = (n + 0.5) / A * 0.97; let m = [0, 0, 0], l1 = 0, l2 = 0, zz = -9; const T = 60;
+    for (let t = 0; t < T; t++) { const g = t / T * TAU, i = Math.min(N - 1, Math.floor((R * Math.cos(g) * 0.5 + 0.5) * N)), j = Math.min(N - 1, Math.floor((R * Math.sin(g) * 0.5 + 0.5) * N)), q = j * N + i, v = Z[q] < -5 ? [0.01, 0.01, 0.01] : [C[q * 3], C[q * 3 + 1], C[q * 3 + 2]], lu = Math.sqrt((v[0] + v[1] + v[2]) / 3); for (let k = 0; k < 3; k++) m[k] += v[k] / T; l1 += lu / T; l2 += lu * lu / T; zz = Math.max(zz, Z[q]); }
+    if (gris) { const g = 0.45 * (0.35 + 0.8 * Math.max(...m)); m = [g, g, g]; }
+    col.push(m.map(v => v * 0.72)); sd.push(Math.sqrt(Math.max(0, l2 - l1 * l1))); prof.push(zz);
+  }
+  let fin = -1; for (let n = 0; n < A; n++) if (sd[n] > 0.055 && (n + 0.5) / A < 0.74) fin = n; if (fin < 3 || prof.slice(0, fin + 1).some(z => z < -5)) return null;      // la rueda es lisa: no hace falta
+  const S = 40, M = fin + 2, pos = [], cl = [], ix = [];
+  for (let n = 0; n < M; n++) { const k = Math.min(n, fin), R = Math.min((n + (n ? 0.5 : 0)) / A * 0.97, 0.97) * L, z = (Math.max(prof[k], prof[Math.min(k + 1, fin)], prof[Math.max(0, k - 1)]) + 0.006) * r.lado; for (let s = 0; s < S; s++) { const g = s / S * TAU; pos.push(R * Math.cos(g), R * Math.sin(g), z); cl.push(...col[k], n > fin ? 0 : 1); } }
+  for (let n = 0; n < M - 1; n++) for (let s = 0; s < S; s++) { const a = n * S + s, b = n * S + (s + 1) % S, c = a + S, d = b + S; r.lado > 0 ? ix.push(a, c, b, b, c, d) : ix.push(a, b, c, b, d, c); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 4)); g.setIndex(ix); g.computeVertexNormals(); g.computeBoundingSphere(); return g;
+}
+const matVeloRueda = () => new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0, roughness: 0.42, metalness: 0.25, depthWrite: false });
+// Vuelta de una rueda para el avance dado. Entre dos imágenes seguidas no se enseña más de GIRO_TOPE: si no, los radios parecen quietos o hacia atrás
+// (lo mismo que se ve en el cine). Lo que falta lo cuenta la llanta desdibujada.
+const GIRO_TOPE = 0.2;
+function giraRueda(o, ang, tope = GIRO_TOPE) {
+  const u = o.userData, d = u.ang === undefined ? 0 : ang - u.ang; if (u.ang === undefined) u.ve = ang;
+  u.ang = ang; u.ve = (u.ve + clamp(d, -tope, tope)) % TAU; o.rotation.z = -u.ve; return Math.abs(d);
+}
+function giraRuedas(ruedas, avance, direccion) {
+  for (const r of ruedas) {
+    const d = giraRueda(r.malla, avance / r.r); if (r.dir) r.pivote.rotation.y = direccion;
+    if (r.velo) { const k = clamp((d - 0.16) / 0.5, 0, 1) * 0.88, m = r.velo.material; r.velo.visible = k > 0.02; m.opacity = Math.max(k, 0.001); }
+  }
 }
 // Una copia del modelo: comparte geometrías y materiales con las demás (la pintura va por color)
 function monta(pl, color) {
@@ -1635,10 +1729,14 @@ function monta(pl, color) {
       g.add(fija(d)); soloDentro.push(d);
     }
   }
+  let matVelo = null;      // uno por vehículo: su transparencia depende de lo deprisa que va
   const ruedas = pl.ruedas.map(r => {
     const pivote = new THREE.Group(), giro = new THREE.Group(); pivote.name = 'rueda'; pivote.position.copy(r.centro); pivote.add(giro); g.add(pivote);
     for (const c of r.cubos) malla(c, giro);
-    return { pivote, malla: giro, r: r.r, dir: r.dir };
+    for (const c of r.fijos || []) malla(c, pivote);      // las pinzas de freno: tuercen con la rueda, pero no dan vueltas
+    let velo = null;
+    if (r.velo) { velo = new THREE.Mesh(r.velo, matVelo || (matVelo = matVeloRueda())); velo.name = 'velo:rueda'; velo.visible = false; velo.renderOrder = 1; velo.raycast = () => {}; velo.onBeforeRender = () => {}; pivote.add(fija(velo)); }
+    return { pivote, malla: giro, r: r.r, dir: r.dir, velo };
   });
   const luces = pl.luces.map(l => {
     const off = l.oculta ? null : l.tipo === 'tal' ? l.mat : mat('cubo:' + l.tipo, MATCUBO[l.tipo]);
@@ -2556,7 +2654,7 @@ function figCiclista(color, op) {
   let tumbado = 0;
   function ponRuedas(avance = 0, direccion = 0, vel) {
     const mv = paso(avance, vel), fc = avance / 5 * TAU;      // una vuelta de pedal cada 5 m
-    rt.rotation.z = rd.rotation.z = -avance / B.R; bielas.rotation.z = -fc;
+    giraRueda(rt, avance / B.R); giraRueda(rd, avance / B.R); bielas.rotation.z = -fc;
     for (const [pr, a0] of [[p.pD, 0], [p.pI, Math.PI]]) {     // cada tobillo, encima y algo detrás de su pedal
       const an = a0 - fc;
       piernaPlana(pr, B.cadera[0], B.cadera[1], B.bb[0] + B.biela * Math.cos(an) - 0.1, B.bb[1] + B.biela * Math.sin(an) + 0.095, -B.echado); planta(p, pr, -0.12 - 0.12 * Math.cos(an));
@@ -2620,7 +2718,7 @@ function figPatinete(color, op) {
   let tumbado = 0;
   function ponRuedas(avance = 0, direccion = 0, vel) {
     const mv = paso(avance, vel);
-    rt.rotation.z = rd.rotation.z = -avance / Q.R;
+    giraRueda(rt, avance / Q.R); giraRueda(rd, avance / Q.R);
     const d = clamp(direccion || 0, -0.4, 0.4); giro.rotation.y = d; brazos(d);
     tumbado += (tumbaDe(direccion, mv.v, T.L) * 0.7 - tumbado) * Math.min(1, mv.dt * 6); tumba.rotation.x = -tumbado;
   }
@@ -2725,7 +2823,7 @@ function figMoto(color, op) {
   let tumbado = 0;
   function ponRuedas(avance = 0, direccion = 0, vel) {
     const mv = paso(avance, vel);
-    rt.rotation.z = -avance / M.Rt; rd.rotation.z = -avance / M.Rd;
+    giraRueda(rt, avance / M.Rt); giraRueda(rd, avance / M.Rd);
     const d = clamp(direccion || 0, -0.35, 0.35); giro.rotation.y = d; brazos(d);
     tumbado += (tumbaDe(direccion, mv.v, T.L) - tumbado) * Math.min(1, mv.dt * 6); tumba.rotation.x = -tumbado;
   }
@@ -3357,7 +3455,7 @@ function figTractor(color, op) {
   const faros = hazFaros(grupo, 2.1, 1.36, [-0.2, 0.2], 0.9);
   const rot = hazRotativo(grupo, grupo, K.rotativo, op.rotativo !== false);
   function ponRuedas(avance = 0, direccion = 0) {
-    for (const r of ruedas) { r.malla.rotation.z = -avance / r.r; if (r.pivote) r.pivote.rotation.y = clamp(direccion, -0.7, 0.7); }
+    for (const r of ruedas) { giraRueda(r.malla, avance / r.r); if (r.pivote) r.pivote.rotation.y = clamp(direccion, -0.7, 0.7); }
     rot.anima();
   }
   function ponLuces(e = {}) {
@@ -3903,8 +4001,8 @@ function creaBase(tipo, color = 0x2f6fb5, op = {}) {
   }
   function ponRuedas(avance = 0, direccion = 0) {
     ultAv = avance; ultDir = direccion;
-    for (const r of ruedas) { r.malla.rotation.z = -avance / r.r; if (r.dir) r.pivote.rotation.y = direccion; }
-    if (real) for (const q of real) if (q) for (const r of q.ruedas) { r.malla.rotation.z = -avance / r.r; if (r.dir) r.pivote.rotation.y = direccion; }
+    giraRuedas(ruedas, avance, direccion);
+    if (real) for (const q of real) if (q) giraRuedas(q.ruedas, avance, direccion);
   }
   // desde el asiento los haces propios solo se ven con el aire cargado: en una noche clara salían como dos bolas de luz delante del capó
   function veConos() { const si = !interior || BRUMA > 0.45; for (const [c, k] of [['cruce', 'cruce'], ['carretera', 'carretera'], ['niebla', 'nieblaDel']]) for (const m of conos[c]) m.visible = si && est[k]; }

@@ -24,9 +24,9 @@
 //  · en poblado, con carriles delimitados, pasar por la derecha a otro no se apunta como «adelantaDerecha» (82.3);
 //  · pasos de peatones: se deja pasar al peatón (65.1).
 // Los números de física (frenada según el firme, empuje del viento) son ilustrativos, no un cálculo exacto.
-import { DT, TIPOS, AVISO, pos, esquinas, solapan, wrap, preparaRemolque } from './sim.js?v=160803ba45';   // (solo se usan dentro de funciones: sim.js importa este archivo)
+import { DT, TIPOS, AVISO, pos, esquinas, solapan, wrap, preparaRemolque } from './sim.js?v=f06bd4718f';   // (solo se usan dentro de funciones: sim.js importa este archivo)
 
-import { creaDerrame, gotea, pasoDerrape, apunta, remDe } from './derrapes_sim.js?v=160803ba45';      // aceite, tijera y coletazo
+import { creaDerrame, gotea, pasoDerrape, apunta, remDe } from './derrapes_sim.js?v=f06bd4718f';      // aceite, tijera y coletazo
 const G = 9.81, hyp = Math.hypot, PI = Math.PI;
 const lim = (x, a, b) => Math.max(a, Math.min(b, x));
 const sstep = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };

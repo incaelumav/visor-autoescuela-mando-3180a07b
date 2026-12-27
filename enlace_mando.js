@@ -19,9 +19,9 @@
 // La pantalla comprueba cada orden; lo que no está en esta lista no hace nada. Las órdenes de botones se hacen pulsando
 // el mismo botón de la pantalla, así el mando y el ratón hacen siempre lo mismo.
 import { abreCanal, nuevaSala, limpiaSala, salaBonita, cargaGuion } from './canal.js';
-import { U, grabadora, conLienzoDeMentira, prepara, pinta as pintaLineas } from './plano_lineas.js?v=160803ba45';
+import { U, grabadora, conLienzoDeMentira, prepara, pinta as pintaLineas } from './plano_lineas.js?v=f06bd4718f';
 
-const VERSION_MANDO = 16;   // súbelo al cambiar mando.html o mando_movil.js: va en el QR para que el móvil no use el programa guardado
+const VERSION_MANDO = 17;   // súbelo al cambiar mando.html o mando_movil.js: va en el QR para que el móvil no use el programa guardado
 // Dónde está publicada la página del mando. Vacío: la de al lado de esta página (vale si el visor está en una web; en «localhost» el móvil no llega).
 const WEB_MANDO = 'https://incaelumav.github.io/visor-autoescuela-mando-3180a07b/';   // repositorio aparte, solo con el mando (copia en Visor3D_trabajo\\github_autoescuela_mando)
 const QR_URL = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
@@ -163,7 +163,7 @@ export function iniciaMando(v) {
     const tr = E.bucle === 'marc' ? (E.tramo || v.tramoDe(E.t)).map(x => +(x / s.dur).toFixed(4)) : null;
     return { ...paraOtro, t: 'estado', esc: E.esc.id, iVar: E.iVar, dur: +s.dur.toFixed(2), vel: E.vel, modo: E.modo, lado: E.lado, mirar: E.mirar, espejo: E.espejo, regula: v.reguladoDe ? v.reguladoDe(E.espejo) || [0, 0] : undefined, espPan: v.ponEspPan ? (E.espPan ? 1 : 0) : undefined, tocada: E.tocada ? 1 : 0, sel: E.sel, amb: E.amb, cal: String(E.calidad),
       espejos: (v.VISION[(s.actores.find(a => a.d.id === E.sel) || s.actores[0]).d.tipo].espejos || []).map(e => e.n),
-      actores: s.actores.map(a => { const T = v.TIPOS[a.d.tipo], o = v.veh[a.d.id]; return { id: a.d.id, nombre: v.nombreDe(a), nombre0: a.d.nombre, tipo: T.nombre, color: hex(a.d.color), modelo: (o && o.v.modelo) || '', L: T.L, W: T.W, rem: T.rem ? [T.rem.L, T.rem.W] : 0, cl: T.clase || '', z: (a.d.id !== E.sel && o && o.ve && o.ve.z) || '' }; }),
+      actores: s.actores.map(a => { const T = v.TIPOS[a.d.tipo], o = v.veh[a.d.id]; return { id: a.d.id, nombre: v.nombreDe(a), nombre0: a.d.nombre, tipo: T.nombre, color: hex(a.d.color), modelo: (o && o.v.modelo) || '', L: T.L, W: T.W, rem: T.rem ? [T.rem.L, T.rem.W] : 0, cl: T.clase || '', quieto: a.fijo || a.d.parado ? 1 : undefined, z: (a.d.id !== E.sel && o && o.ve && o.ve.z) || '' }; }),
       R: s.g.Rout, R0: s.g.R0, suelo: s.g.tipo || 'glorieta', fijos: fijos(), lim: { polMin: 0.02, polMax: +v.ctl.maxPolarAngle.toFixed(3), rMin: v.ctl.minDistance, rMax: v.ctl.maxDistance },
       de, zonas: v.alguno('zonas') ? 1 : 0, rutas: v.alguno('ruta') ? 1 : 0, nombres: v.alguno('nombre') ? 1 : 0, des,
       ambs: AMBS, marc: E.marc.filter(m => m <= s.dur).map(m => +(m / s.dur).toFixed(4)), bucle: E.bucle, tramo: tr, fotos: E.fotos.map(f => +f.t.toFixed(2)),
@@ -353,10 +353,11 @@ export function iniciaMando(v) {
       case 'vel': if ([0.1, 0.25, 0.5, 1, 2].includes(m.v)) { $('#velo').value = String(m.v); $('#velo').dispatchEvent(new Event('change')); } break;
       case 'modo': if (['libre', 'planta', 'seguir', 'dentro', 'retro'].includes(m.m)) v.ponModo(m.m, true); break;
       case 'lado': if (['F', 'T', 'D', 'I', 'A', 'fijo'].includes(m.l)) v.ponLado(m.l); break;
-      case 'mirar': if (['F', 'T', 'D', 'I'].includes(m.l)) v.ponMirar(m.l); break;
+      case 'mirar': if (['F', 'T', 'D', 'I', 'O'].includes(m.l)) v.ponMirar(m.l); break;
       case 'espPan': if (typeof m.v === 'boolean' && v.ponEspPan) { v.ponEspPan(m.v); if (m.v && E.modo !== 'dentro' && E.modo !== 'retro') v.ponEspejo(['izq', 'int', 'der'].includes(E.espejo) ? E.espejo : 'izq'); } break;      // desde fuera del coche, además entra en él      // «Espejos en pantalla»: el reflejo va siempre en el cristal; esto lo saca además en recuadros
       case 'regula': if (['izq', 'int', 'der'].includes(m.n) && v.regula) v.regula(m.n, num(m.h) ? Math.max(-5, Math.min(5, m.h)) : 0, num(m.v) ? Math.max(-5, Math.min(5, m.v)) : 0, m.cero === true); break;      // regular un retrovisor: grados a la izquierda y hacia arriba
       case 'espejo': if (['izq', 'int', 'der'].includes(m.n)) v.ponEspejo(m.n); break;
+      case 'ojos': if (esId(m.id) && v.ponOjos) v.ponOjos(m.id); break;      // la vista desde dentro de otro: del conductor al peatón
       case 'sel': if (esId(m.id) && E.sim.actores.some(a => a.d.id === m.id)) v.elige(m.id); break;
       case 'amb': if (AMBS.includes(m.a)) v.ponAmbiente(m.a); break;
       case 'aj': if (['brillo', 'niebla', 'farolas', 'sol'].includes(m.k) && num(m.v)) v.ponAjuste(m.k, Math.max(0, Math.min(2, m.v))); break;
