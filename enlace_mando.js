@@ -19,9 +19,9 @@
 // La pantalla comprueba cada orden; lo que no está en esta lista no hace nada. Las órdenes de botones se hacen pulsando
 // el mismo botón de la pantalla, así el mando y el ratón hacen siempre lo mismo.
 import { abreCanal, nuevaSala, limpiaSala, salaBonita, cargaGuion } from './canal.js';
-import { U, grabadora, conLienzoDeMentira, prepara, pinta as pintaLineas } from './plano_lineas.js?v=9b7877fbd7';
+import { U, grabadora, conLienzoDeMentira, prepara, pinta as pintaLineas } from './plano_lineas.js?v=160803ba45';
 
-const VERSION_MANDO = 15;   // súbelo al cambiar mando.html o mando_movil.js: va en el QR para que el móvil no use el programa guardado
+const VERSION_MANDO = 16;   // súbelo al cambiar mando.html o mando_movil.js: va en el QR para que el móvil no use el programa guardado
 // Dónde está publicada la página del mando. Vacío: la de al lado de esta página (vale si el visor está en una web; en «localhost» el móvil no llega).
 const WEB_MANDO = 'https://incaelumav.github.io/visor-autoescuela-mando-3180a07b/';   // repositorio aparte, solo con el mando (copia en Visor3D_trabajo\\github_autoescuela_mando)
 const QR_URL = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
@@ -170,7 +170,7 @@ export function iniciaMando(v) {
       aj: { brillo: r2(v.amb.aj.brillo), niebla: r2(v.amb.aj.niebla), farolas: r2(v.amb.aj.farolas), sol: r2(v.amb.aj.sol) },
       reglas: E.reglas.map(r => [r2(r.a[0]), r2(r.a[1]), r2(r.b[0]), r2(r.b[1]), r2(r.m)]),
       frenos: E.frenos.map(f => ({ id: f.id, p: f.p, m: r2(f.m), v0: Math.round(f.v0), v1: Math.round(f.v1), x0: +(f.t0 / s.dur).toFixed(4), x1: +(f.t1 / s.dur).toFixed(4) })),
-      rotulo: $('#rotulo').textContent, rotMal: $('#rotulo').className === 'mal', res: $('#resultado').textContent, resMal: $('#resultado').className === 'mal',
+      rotulo: $('#rotulo').textContent, rotMal: $('#rotulo').className === 'mal', res: $('#resultado').textContent, resMal: $('#resultado').classList.contains('mal'),
       marcas: (E.rotulos || []).filter(r => r.t > 0).map(r => +(r.t / s.dur).toFixed(4)), choque: E.choque ? +(E.choque.t / s.dur).toFixed(4) : -1,
       titulo: E.esc.titulo, corto: v.cortoDe(E.esc), grupo: v.grupoDe(E.esc), n: v.nDe(E.esc), norma: E.esc.norma, fuente: E.esc.fuente, ve,
       favs: Array.isArray(v.favs) ? v.favs : undefined, golpe: golpe(), clase: v.clase ? v.clase.sitio() : undefined, letra: document.body.classList.contains('grande') ? 1 : 0,

@@ -39,13 +39,13 @@
 // con las geometrías compartidas entre todos los vehículos del mismo tipo.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { TIPOS, VISION } from './sim.js?v=9b7877fbd7';
-import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=9b7877fbd7';
-import { conNiveles, pideSimple, numeros, suelta } from './niveles.js?v=9b7877fbd7';
-import { TIPOS_REMOLQUES } from './tipos_remolques.js?v=9b7877fbd7';
-import { creaTranvia } from './tranvia.js?v=9b7877fbd7';
-import { esDeAutopista, creaDeAutopista } from './vehiculos_autopista.js?v=9b7877fbd7';      // quitanieves, conservación y transporte especial
-import { creaConRemolque, esConRemolque, ponNocheRemolques } from './vehiculos_remolques.js?v=9b7877fbd7';
+import { TIPOS, VISION } from './sim.js?v=160803ba45';
+import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=160803ba45';
+import { conNiveles, pideSimple, numeros, suelta } from './niveles.js?v=160803ba45';
+import { TIPOS_REMOLQUES } from './tipos_remolques.js?v=160803ba45';
+import { creaTranvia } from './tranvia.js?v=160803ba45';
+import { esDeAutopista, creaDeAutopista } from './vehiculos_autopista.js?v=160803ba45';      // quitanieves, conservación y transporte especial
+import { creaConRemolque, esConRemolque, ponNocheRemolques } from './vehiculos_remolques.js?v=160803ba45';
 
 const RAD = Math.PI / 180, DL = THREE.DoubleSide;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -2169,6 +2169,9 @@ for (let i = 0; i < 6; i++) {
 ['sudadera', 'camiseta', 'chaqueta', 'sudadera', 'camisa', 'chaqueta'].forEach((r, i) => Object.assign(ASPECTOS['adulto' + (i + 1)], { ropa: r, piernas: i % 2 ? 'pantalon' : 'vaquero', manga: r === 'sudadera' || r === 'chaqueta' }));
 ASPECTOS.nino = { ...ASPECTOS.adulto3, clave: 'nino', nombre: 'niño', talla: 0.72, cabezon: 1.18, pant: 0x2c3b57, zap: 0xd8d8d4, melena: false, mochila: 0xc2452d, infantil: true, ropa: 'rayas', piernas: 'vaquero', manga: false };
 ASPECTOS.mayor = { ...ASPECTOS.adulto1, clave: 'mayor', nombre: 'persona mayor', pelo: 0xc4c4c2, talla: 0.94, zancada: 0.78, encorva: 0.15, pant: 0x4a4640, manga: true, melena: false, capucha: false, calvo: true, ropa: 'chaqueta', piernas: 'pantalon' };
+// Solo si se piden: persona ciega con su bastón blanco, y quien anda mirando el móvil con los cascos puestos (extra: lo que lleva; lo dibuja figPeaton)
+ASPECTOS.baston = { ...ASPECTOS.adulto6, clave: 'baston', nombre: 'persona ciega con bastón blanco', extra: 'baston', zancada: 0.88 };
+ASPECTOS.movil = { ...ASPECTOS.adulto4, clave: 'movil', nombre: 'adulto con el móvil', extra: 'movil' };
 const TURNO_FIG = {};
 const turno = (tipo, n) => (TURNO_FIG[tipo] = (TURNO_FIG[tipo] ?? -1) + 1) % n;
 function aspectoDe(tipo, pedido, salto = 0) { return ASPECTOS[pedido] || ASPECTOS['adulto' + ((turno(tipo, 6) + salto) % 6 + 1)]; }
@@ -2424,16 +2427,30 @@ function anda(p, f, A, Z, e, encorva, corre = 0) {
     planta(p, pr, pr._ang, lado * 0.1);
   }
 }
+// Lo que lleva en la mano derecha quien va a pie: 'baston' (blanco, barre el suelo de lado a lado, al ritmo del paso) o 'movil' (lo mira, con los cascos puestos).
+// Devuelve la función que recoloca el brazo y la cosa en cada postura.
+function llevaEnLaMano(que, p, grupo, e) {
+  const M = (c, r, em) => new THREE.MeshStandardMaterial({ color: c, roughness: r, ...(em ? { emissive: em, emissiveIntensity: 0.9 } : {}) }), pon = (geo, m, padre) => { const o = new THREE.Mesh(geo, m); o.castShadow = true; o.userData.sinAbollar = true; padre.add(o); return o; }, G = new THREE.Group(); G.name = que; grupo.add(G);
+  const brazo = (x, y, z, codo) => alcanza(p.bD.brazo, p.bD.ante, HOM.brazo, HOM.ante, alCuerpo(p.cuerpo, _f5.set(x * e, y * e, z * e)).divideScalar(e), alCuerpo(p.cuerpo, codo, true));
+  if (que === 'baston') {
+    const L = 1.22, bl = M(0xf6f6f2, 0.35), ne = M(0x17181a, 0.8), palo = pon(new THREE.CylinderGeometry(0.0075, 0.0085, L - 0.2, 10), bl, G), puno = pon(new THREE.CylinderGeometry(0.0145, 0.0125, 0.24, 12), ne, G), bola = pon(new THREE.SphereGeometry(0.02, 14, 10), bl, G); palo.position.y = -L / 2 - 0.05; puno.position.y = -0.03; bola.position.y = -L + 0.01;
+    const a = V3(0, 0, 0), d = V3(0, 0, 0);
+    return f => { const y = 0.98, z = 0.13, dz = 0.36 * Math.sin(f); brazo(0.3, y, z, V3(-0.7, -0.7, 0.35)); a.set(0.34 * e, y * e, z * e); d.set(Math.sqrt(Math.max(0.01, L * L - (a.y - 0.03) ** 2 - dz * dz)), 0.03 - a.y, dz); G.position.copy(a); G.quaternion.setFromUnitVectors(ABAJO, d.normalize()); };
+  }
+  const tel = pon(new THREE.BoxGeometry(0.009, 0.15, 0.074), M(0x15171b, 0.35), G), pan = pon(new THREE.PlaneGeometry(0.066, 0.138), M(0xbfd6ff, 0.4, 0x9fc0ff), tel); pan.position.x = -0.0052; pan.rotation.y = -Math.PI / 2; pan.castShadow = false;
+  const neg = M(0x1c1d21, 0.6), aro = pon(new THREE.TorusGeometry(0.108, 0.0085, 8, 30, Math.PI), neg, p.cabeza); aro.rotation.y = Math.PI / 2; aro.position.set(-0.012, 0.135, 0); for (const s of [-1, 1]) { const c = pon(new THREE.CylinderGeometry(0.036, 0.034, 0.03, 20), neg, p.cabeza); c.rotation.x = Math.PI / 2; c.position.set(-0.012, 0.125, s * 0.1); }
+  return () => { brazo(0.27, 1.16, 0.09, V3(-0.25, -1, 0.3)); G.position.set(0.32 * e, 1.24 * e, 0.075 * e); G.rotation.z = -0.55; p.cabeza.rotation.z -= 0.42; };
+}
 function figPeaton(color, op) {
   const a = aspectoDe('peaton', op.modelo), e = a.talla;
-  const grupo = new THREE.Group(), p = creaPersona(a, color);
+  const grupo = new THREE.Group(), p = a.extra ? creaPersona(a, color, undefined, undefined, undefined, { agarra: true }) : creaPersona(a, color), lleva = a.extra ? llevaEnLaMano(a.extra, p, grupo, e) : null;
   p.cuerpo.scale.setScalar(e); grupo.add(p.cuerpo);
   const paso = hazPaso(4);
   let fase = 0;
   function ponRuedas(avance = 0, direccion = 0, vel) {
     const m = paso(avance, vel), corre = suave((m.v / e - 1.9) / 0.9), zanc = clamp(0.66 + 0.5 * m.v / e, 0.72, 2.5) * e * a.zancada;
     fase += m.ds / zanc * TAU;
-    anda(p, fase, suave(m.v / 0.35), zanc / e, e, a.encorva, corre);
+    anda(p, fase, suave(m.v / 0.35), zanc / e, e, a.encorva, corre); if (lleva) lleva(fase);
   }
   ponRuedas(0, 0, 0);
   return figura('peaton', grupo, { ojo: ojoDe('peaton', e), ponRuedas, ponInterior: si => { p.cabeza.visible = !si; }, modelo: 'Peatón (' + a.nombre + ')', clave: a.clave });
@@ -2579,14 +2596,20 @@ function geosPatinete() {
 }
 function figPatinete(color, op) {
   unidades();
-  const T = TIPOS_EXTRA.patinete, Q = PATIN, a = aspectoDe('patinete', op.modelo, 4), G = geosPatinete(), m = matFig(color);
+  // modelo 'adulto4+adulto1': dos personas en un patinete (que no se puede), y sin casco ninguna de las dos
+  const dos = String(op.modelo || '').split('+'), va2 = dos.length > 1;
+  const T = TIPOS_EXTRA.patinete, Q = va2 ? { ...PATIN, cadera: [0.06, 1.02] } : PATIN, a = aspectoDe('patinete', va2 ? dos[0] : op.modelo, 4), G = geosPatinete(), m = matFig(color);
   const grupo = new THREE.Group(), { tumba, giro } = montaDosRuedas(grupo, G.ejeM);
   mallaFig(G.tabla, m, tumba); mallaFig(G.direccion, m, giro);
   const rt = mallaFig(G.rueda, m, tumba, -Q.xr, Q.R, 0), rd = mallaFig(G.rueda, m, giro, G.ejeDel.x, G.ejeDel.y, 0);
-  const p = creaPersona(a, color, 'bici', undefined, undefined, { agarra: true });
+  const p = creaPersona(a, color, va2 ? undefined : 'bici', undefined, undefined, { agarra: true });
   p.cuerpo.position.set(Q.cadera[0], Q.cadera[1], 0); p.cuerpo.rotation.z = -Q.echado; p.cabeza.rotation.z = Q.echado * 0.6;
   posa(p, 'pierna', s => (s < 0 ? [0.1, 0.228, -0.02] : [-0.15, 0.228, 0.025]), () => [1, 0, 0]);      // un pie delante del otro, sobre la tabla
   tumba.add(p.cuerpo);
+  if (va2) {      // quien va detrás: de pie en la punta de la tabla y cogido a la cintura del que conduce
+    const o = creaPersona(aspectoDe('patinete', dos[1], 2), 0x4a5568); o.cuerpo.name = 'acompanante'; o.cuerpo.position.set(-0.25, 1.02, 0); o.cuerpo.rotation.z = -0.05;
+    posa(o, 'pierna', s => (s < 0 ? [-0.22, 0.228, -0.04] : [-0.33, 0.228, 0.045]), () => [1, 0, 0]); posa(o, 'brazo', s => [0.02, 1.2, s * 0.19], s => [-0.4, -0.5, s * 0.8]); tumba.add(o.cuerpo);
+  }
   const brazos = hazBrazos(p, G.ejeM, Q.punho, [-0.1, -0.9, 0.75], 0.1, 0.05);
   const L = hazLuces();
   L.lente(giro, 'pos', 'posB', [...V3(0.352, 0.86, 0).applyMatrix4(G.ejeM.clone().invert()).toArray()], [0.012, 0.02, 0.02], 0.5, [1, 0, 0]);

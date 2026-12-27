@@ -24,9 +24,9 @@
 //  · en poblado, con carriles delimitados, pasar por la derecha a otro no se apunta como «adelantaDerecha» (82.3);
 //  · pasos de peatones: se deja pasar al peatón (65.1).
 // Los números de física (frenada según el firme, empuje del viento) son ilustrativos, no un cálculo exacto.
-import { DT, TIPOS, AVISO, pos, esquinas, solapan, wrap, preparaRemolque } from './sim.js?v=9b7877fbd7';   // (solo se usan dentro de funciones: sim.js importa este archivo)
+import { DT, TIPOS, AVISO, pos, esquinas, solapan, wrap, preparaRemolque } from './sim.js?v=160803ba45';   // (solo se usan dentro de funciones: sim.js importa este archivo)
 
-import { creaDerrame, gotea, pasoDerrape, apunta, remDe } from './derrapes_sim.js?v=9b7877fbd7';      // aceite, tijera y coletazo
+import { creaDerrame, gotea, pasoDerrape, apunta, remDe } from './derrapes_sim.js?v=160803ba45';      // aceite, tijera y coletazo
 const G = 9.81, hyp = Math.hypot, PI = Math.PI;
 const lim = (x, a, b) => Math.max(a, Math.min(b, x));
 const sstep = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -226,7 +226,8 @@ export function geomTramo(c = {}) {
     else if (carril === 'arcenIzq') return lat0 - arcenIzq / 2;
     else if (carril === 'bici') return bordeDer(u, s) + 0.3 + (bici ? bici.ancho : 1.6) / 2;
     else if (carril === 'acera') return pavDer(u, s) + 0.25 + Math.max(acera, 1.2) / 2;
-    else { const e = s > 0 && extras.find(x => x.nombre === carril); if (!e) throw new Error(`tramos.js: no existe el carril «${carril}» en esta vía`); return derExtra(e, u); }
+    else { const e = extras.find(x => x.nombre === carril && (s > 0 || x.tipo === 'decel')); if (e && s < 0) return -derExtra(e, u);      // quien entra al revés por el ramal de salida (RC-02)
+      if (!e) throw new Error(`tramos.js: no existe el carril «${carril}» en esta vía`); return derExtra(e, u); }
     const t = tE(u); if (t > 0) return d * (1 - t);                      // en el estrechamiento todos pasan por el centro
     if (obra && s === obra.lado) { const o = tO(u); if (o > 0) return d * (1 - o) - (lat0 + w * 0.5) * o; }      // en la obra, los del carril cortado pasan por el contrario
     return d;
@@ -279,7 +280,8 @@ export function geomTramo(c = {}) {
   const tunel = c.tunel ? { u0: c.tunel.u0, u1: c.tunel.u1, alto: c.tunel.alto ?? 6.2, hastial: c.tunel.hastial ?? 1, nombre: c.tunel.nombre || '' } : null;      // hastial: metros del asfalto a la pared
   const enTunel = u => !!tunel && u >= tunel.u0 && u <= tunel.u1;
   // sitio donde no puede haber plantas: la vía férrea y el hueco y las paredes del túnel (m: lo que abulta la planta)
-  const sinPlantas = PN || tunel ? (x, y, m = 0) => { const u = uDe(x, y), p = xy(u, 0), la = -(x - p[0]) * Math.sin(p[2]) + (y - p[1]) * Math.cos(p[2]); return (!!PN && Math.abs(u - PN.u) < 5.5 + m) || (!!tunel && u > tunel.u0 - 17 - m && u < tunel.u1 + 17 + m && Math.abs(la) < pavDer(u, la < 0 ? 1 : -1) + tunel.hastial + 66 + m); } : null;
+  const sinPl = c.sinPlantas || null;      // sinPlantas: [[u0, u1, lat0, lat1]]: rectángulos sin árboles ni matas (un desmonte, un camino, agua)
+  const sinPlantas = PN || tunel || sinPl ? (x, y, m = 0) => { const u = uDe(x, y), p = xy(u, 0), la = -(x - p[0]) * Math.sin(p[2]) + (y - p[1]) * Math.cos(p[2]); return (!!sinPl && sinPl.some(q => u > q[0] - m && u < q[1] + m && la > q[2] - m && la < q[3] + m)) || (!!PN && Math.abs(u - PN.u) < 5.5 + m) || (!!tunel && u > tunel.u0 - 17 - m && u < tunel.u1 + 17 + m && Math.abs(la) < pavDer(u, la < 0 ? 1 : -1) + tunel.hastial + 66 + m); } : null;
   const viento = c.viento ? { de: c.viento.de === 'izq' ? 'izq' : 'der', a: c.viento.a ?? 1.2, zona: c.viento.zona || null, racha: c.viento.racha || null } : null;
   const senales = [];
   const pon = (tipo, u, s, x = {}) => senales.push({ tipo, u, s, ...x });
@@ -318,7 +320,7 @@ export function geomTramo(c = {}) {
 
   const mitad = Math.max(pavDer(0, 1), pavDer(0, -1));
   // --- obstáculos fijos junto a la vía (o en ella, con «lat»): se dibujan y se puede chocar contra ellos ---
-  const MED_OBS = { farola: [0.3, 0.3, 0.9], muro: [8, 0.4, 1.2], bolardo: [0.25, 0.25, 0.3], quitamiedos: [16, 0.3, 0.6], arbol: [0.5, 0.5, 1.8] };   // largo, ancho y a cuánto del borde, si la escena no lo dice
+  const MED_OBS = { farola: [0.3, 0.3, 0.9], muro: [8, 0.4, 1.2], bolardo: [0.25, 0.25, 0.3], quitamiedos: [16, 0.3, 0.6], arbol: [0.5, 0.5, 1.8], roca: [0.9, 0.8, 0.6] };   // largo, ancho y a cuánto del borde, si la escena no lo dice
   const obstaculos = (c.obstaculos || []).map((o, i) => {
     const tipo = MED_OBS[o.tipo] ? o.tipo : 'bolardo', m = MED_OBS[tipo], sO = o.lado === -1 || o.lado === 'izq' ? -1 : 1;
     const largo = o.largo ?? m[0], ancho = o.ancho ?? m[1], nP = Math.max(1, Math.ceil(largo / 4)), Lp = largo / nP, piezas = [];
@@ -678,6 +680,10 @@ export function simulaTramo(esc, variante, desf = {}) {
         if (ps.fase === 0) { ctl.v0 = 0; ctl.quieto = true; if (Math.abs(a.v) > 0.05) return; ps.fase = 1; ps.sig0 = a.sig; a.atras = true; empieza(); evento(t, 'atras', a); }
         if (ps.fase === 1) { ctl.vAtras = (paso.v ?? 8) / 3.6; ctl.quedan = (paso.m ?? 10) - (a.sig - ps.sig0); if (ctl.quedan <= 0.05 && Math.abs(a.v) < 0.05) { a.atras = false; evento(t, 'atrasFin', a); hecho(); continue; } }
         return;
+      }
+      if (paso.haz === 'gira') {      // sale de la vía por un camino: arco de «radio» metros hacia «lado» y luego recto, «largo» metros en total
+        if (!a.gira) { empieza(); if (paso.int !== false) a.int = paso.lado === 'der' ? 'der' : 'izq'; a.gira = { u: a.u, der: a.der, r: paso.radio ?? 6, sg: paso.lado === 'der' ? 1 : -1, s: 0, largo: paso.largo ?? 24 }; }
+        if (a.gira.s > a.gira.r * PI / 2) a.int = null; if (a.gira.largo - a.gira.s < a.v * a.v / 4 + 0.2) ctl.aFija = -2; if (a.v < 0.05 && a.gira.s > 3) { a.vel = 0; hecho(); } return;
       }
       if (paso.haz === 'adelanta') { if (adelanta(a, paso, ps, ctl, t, hecho, empieza)) continue; return; }
       hecho();      // paso desconocido: se salta
@@ -1042,6 +1048,7 @@ export function simulaTramo(esc, variante, desf = {}) {
         if (a.obAnt != null && Math.abs(ob - a.obAnt) > 0.6) { a.r0 = der0 - a.dz - ob; a.q = 0; a.durLat = lim(1.4 + 0.45 * Math.abs(a.r0), 1.8, 4.5); }      // el sitio ha cambiado de golpe: va hacia él poco a poco
         a.obAnt = ob;
         a.der = ob + a.r0 * (1 - sstep(a.q)) + a.dz;
+        if (a.gira) { const Q = a.gira, L = Q.r * PI / 2; Q.s += a.v * DT; const x = Math.min(Q.s, L), z = Math.max(0, Q.s - L); a.u = Q.u + a.dir * Q.r * Math.sin(x / Q.r); a.der = Q.der + Q.sg * (Q.r * (1 - Math.cos(x / Q.r)) + z); }
         if (a.sale) {                            // se va hacia fuera de la curva hasta quedarse en la cuneta, a unos metros del asfalto
           const S = a.sale, tope = S.lado > 0 ? g.pavDer(a.u, a.dir) + 2.8 : -(g.pavDer(a.u, -a.dir) + 2.8);
           S.vl = Math.min(S.vl + Math.max(1.5, a.v * a.v * S.k - 0.5 * g.mu * 9.81) * DT, 0.45 * Math.abs(a.v)); S.d += S.lado * S.vl * DT; a.der += S.d;

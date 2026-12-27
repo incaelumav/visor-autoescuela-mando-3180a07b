@@ -48,10 +48,10 @@ export const ESCENAS_CRUCES = [
     norma: 'RGC art. 57.1', fuente: 'Norma',
     variantes: [
       { n: 'Bien: A cede', ok: true,
-        actores: [A({ entra: OESTE }, { dLin: 52.5 }), B({ entra: SUR, gira: 'izq' }, { dLin: 48 })],
+        actores: [A({ entra: OESTE }, { dLin: 52.5 }), B({ entra: SUR, gira: 'izq' }, { dLin: 47, vel: { giro: 17 } })],
         textos: { inicio: 'A va por la calle que sigue. B sale de la que termina, a la derecha de A, y va a girar a su izquierda.', 'A:cede': 'No hay señales: A cede a B, que le llega por la derecha.', 'B:gira': 'B gira primero.', 'A:entra': 'Después pasa A.', fin: 'La regla de la derecha no distingue entre la calle que sigue y la que termina.' } },
       { n: 'Mal: A no cede', ok: false,
-        actores: [A({ entra: OESTE }, { dLin: 52.5, cede: false, modera: false, atento: false }), B({ entra: SUR, gira: 'izq' }, { dLin: 48 })],
+        actores: [A({ entra: OESTE }, { dLin: 52.5, cede: false, modera: false, atento: false }), B({ entra: SUR, gira: 'izq' }, { dLin: 47, vel: { giro: 17 } })],
         textos: { inicio: 'A va por la calle que sigue. B sale de la que termina, a la derecha de A, y va a girar a su izquierda.', 'A:seCuela': 'A no afloja: «esa calle termina».', choque: 'Golpe de costado. Sin señal, A tenía que ceder.', fin: 'Si no hay señal, la calle «larga» no tiene preferencia.' } },
     ],
   },

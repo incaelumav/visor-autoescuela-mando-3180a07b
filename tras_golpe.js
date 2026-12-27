@@ -21,8 +21,8 @@
 //    mover un cuerpo rígido con su ancho de vía, su centro de gravedad y el agarre del suelo (seccion). En llano y sobre asfalto, un turismo patina
 //    y no vuelca; con las ruedas clavadas en la tierra, sí. prueba_choques.mjs lo comprueba.  pierde: 'recto' = se sale sin volantazo.
 // PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA.
-import { estado, pos, TIPOS, DT, wrap } from './sim.js?v=9b7877fbd7';
-import { MASAS, FIJOS, hundido } from './choque.js?v=9b7877fbd7';
+import { estado, pos, TIPOS, DT, wrap } from './sim.js?v=160803ba45';
+import { MASAS, FIJOS, hundido } from './choque.js?v=160803ba45';
 
 const G = 9.81, hyp = Math.hypot, lim = (x, a, b) => Math.max(a, Math.min(b, x)), suave = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
 const PASO = 0.005, GUARDA = 0.01;            // paso de la cuenta y cada cuánto se guarda (en segundos)
@@ -350,6 +350,7 @@ function pierde(sim, a, ep) {
     // La moto va inclinada hacia dentro; al perder agarre acaba de tumbarse hacia ese lado (izq > 0: a la izquierda) y todo sigue recto.
     const inclina = Math.atan(v0 * v0 / radio / G), TUMBA = 0.55, R = [], cae = 1.36, moja = Math.min(1, 0.55 + 0.6 * mu);      // en mojado se resbala algo más
     let x = e0.x, y = e0.y, v = v0, jx = e0.x, jy = e0.y, jv = v0, d = 0, jd = 0, tFin = t0;
+    const B = a.d.tope ? bordes(g) : null, para = (px, py, m, vv) => { const b = B && B(px, py); return b && b[3] > 0.5 && b[0] > -m ? [px + b[1] * (b[0] + m), py + b[2] * (b[0] + m), Math.max(0, vv - 7 * GUARDA)] : null; };      // tope: true en el actor = no pasa del guardarraíl: resbala junto a él y se frena antes
     for (let i = 0; i < 1200; i++) {
       const t = i * GUARDA, k = lim(t / TUMBA, 0, 1), th = inclina + (cae - inclina) * k * k, tierra = i % 5 === 0 ? +(fuera(x, y) > 0.3) : T[i - 1].tierra, jt = i % 5 === 0 ? +(fuera(jx, jy) > 0.3) : R[i - 1].tierra;
       T.push({ x, y, h: cr + izq * 1.25 * suave(t / 1.3) * lim(v0 / 14, 0.5, 1.2), v, d, th: -izq * th, sube: porLado(x, y), tierra });
@@ -358,6 +359,7 @@ function pierde(sim, a, ep) {
       const m = (k < 1 ? 0.25 + 0.75 * k : 1) * (tierra ? ROCE.motoTierra : ROCE.motoTumbada * moja), mj = suave((t - 0.2) / 0.3) * (jt ? ROCE.ropaTierra : ROCE.ropa * moja);
       v = Math.max(0, v - m * G * GUARDA); jv = Math.max(0, jv - mj * G * GUARDA); d += v * GUARDA; jd += jv * GUARDA;
       x += ux * v * GUARDA; y += uy * v * GUARDA; jx += ux * jv * GUARDA; jy += uy * jv * GUARDA;
+      if (B) { let q = para(x, y, 0.85, v); if (q) [x, y, v] = q; q = para(jx, jy, 1.7, jv); if (q) [jx, jy, jv] = q; }
       if (v > 0 || jv > 0) tFin = t0 + t; else if (t > 1) break;
     }
     const tS = t0 + TUMBA, p = en(tS); eventos.push({ t: tS, tipo: 'choque', id: a.d.id, con: 'suelo', fijo: 'suelo', x: p.x, y: p.y });

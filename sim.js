@@ -1,12 +1,12 @@
 // sim.js — motor de escenas de la línea autoescuela. Sin three.js: sirve igual en el navegador y en Node.
 // Plano: x al este, y al norte, en metros. Ángulos en radianes, positivos en sentido contrario a las agujas del reloj.
 // Las escenas de glorieta (esc.glorieta) se resuelven aquí; las de cruce (esc.cruce), en cruces.js. geomDe() y simula() valen para las dos.
-import { geomCruce, simulaCruce, creaRutaTraza, ordenesDe, velOrden, paraOrden } from './cruces.js?v=9b7877fbd7';
-import { geomTramo, simulaTramo } from './tramos.js?v=9b7877fbd7';
-import { apuntaPilar } from './pilar.js?v=9b7877fbd7';
-import { derrapaDespues, estadoSuelto } from './derrapes_sim.js?v=9b7877fbd7';
-import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=9b7877fbd7';
-import { TIPOS_REMOLQUES, creaVisionRemolques } from './tipos_remolques.js?v=9b7877fbd7';
+import { geomCruce, simulaCruce, creaRutaTraza, ordenesDe, velOrden, paraOrden } from './cruces.js?v=160803ba45';
+import { geomTramo, simulaTramo } from './tramos.js?v=160803ba45';
+import { apuntaPilar } from './pilar.js?v=160803ba45';
+import { derrapaDespues, estadoSuelto } from './derrapes_sim.js?v=160803ba45';
+import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=160803ba45';
+import { TIPOS_REMOLQUES, creaVisionRemolques } from './tipos_remolques.js?v=160803ba45';
 export const DT = 0.05;
 // Segundos que el intermitente va encendido antes de empezar a moverse. El art. 109.1 del Reglamento General de Circulación pide «antelación suficiente»,
 // sin dar una cifra: tres segundos es criterio nuestro (PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA).
@@ -74,22 +74,24 @@ export function creaRuta(g, d) {
   const fi = d.entra * Math.PI / 2, u = [Math.cos(fi), Math.sin(fi)], n = [-u[1], u[0]];
   const dE = g.med + g.w * ((d.cEnt ?? g.nEnt - 1) + 0.5);
   const kIni = d.anillo ?? g.N - 1;
-  const cambios = (d.cambios || []).map(c => ({ ...c, en: c.en * RAD, dur: (c.dur ?? 28) * RAD }));
+  const cambios = (d.cambios || []).map(c => ({ ...c, en: (c.dur ? c.en : c.en - 10) * RAD, dur: (c.dur ?? 50) * RAD }));
   const kEn = tau => { let k = kIni; for (const c of cambios) k += (c.a - k) * sstep((tau - c.en) / c.dur); return k; };
+  // hacia dónde va el coche en ese punto del anillo, también si está a medio cambiar de carril
+  const tang = (tau, f0) => { const e = 0.01, a = g.r(kEn(tau - e)), b = g.r(kEn(tau + e)), x = b * Math.cos(f0 + tau + e) - a * Math.cos(f0 + tau - e), y = b * Math.sin(f0 + tau + e) - a * Math.sin(f0 + tau - e), m = hyp(x, y); return [x / m, y / m]; };
   const delta = d.salidas * Math.PI / 2;
   const fo = fi + delta, uo = [Math.cos(fo), Math.sin(fo)], no = [-uo[1], uo[0]];
   const dS = g.med + g.w * ((d.cSal ?? g.nSal - 1) + 0.5);
-  let aIn = Math.asin(Math.min(0.92, (dE + 3) / g.r(kIni)));
-  let aOut = Math.asin(Math.min(0.92, (dS + 3) / g.r(kEn(delta))));
+  let aIn = Math.asin(Math.min(0.92, (dE + 6) / g.r(kIni)));
+  let aOut = Math.asin(Math.min(0.92, (dS + 6) / g.r(kEn(delta))));
   if (delta - aIn - aOut < 0.08) { const f = (delta - 0.08) / (aIn + aOut); aIn *= f; aOut *= f; }
   const pts = [];
   const P0 = [u[0] * (g.Rout + g.L0) + n[0] * dE, u[1] * (g.Rout + g.L0) + n[1] * dE];
   const largo = d.desde ?? g.largo;
   pts.push([P0[0] + u[0] * largo, P0[1] + u[1] * largo], P0);
   const th0 = fi + aIn, r0 = g.r(kEn(aIn));
-  const P3 = [r0 * Math.cos(th0), r0 * Math.sin(th0)], t3 = [-Math.sin(th0), Math.cos(th0)];
+  const P3 = [r0 * Math.cos(th0), r0 * Math.sin(th0)], t3 = tang(aIn, fi);
   let dd = hyp(P3[0] - P0[0], P3[1] - P0[1]);
-  bez(P0, [P0[0] - u[0] * dd * 0.4, P0[1] - u[1] * dd * 0.4], [P3[0] - t3[0] * dd * 0.25, P3[1] - t3[1] * dd * 0.25], P3, 24, pts);
+  bez(P0, [P0[0] - u[0] * dd * 0.25, P0[1] - u[1] * dd * 0.25], [P3[0] - t3[0] * dd * 0.45, P3[1] - t3[1] * dd * 0.45], P3, 24, pts);
   const iAn0 = pts.length - 1, taus = [[iAn0, aIn]];
   let tau = aIn;
   for (;;) {
@@ -99,11 +101,11 @@ export function creaRuta(g, d) {
     pts.push([r2 * Math.cos(th), r2 * Math.sin(th)]); taus.push([pts.length - 1, tau]);
   }
   const tauF = delta - aOut, rF = g.r(kEn(tauF)), thF = fi + tauF;
-  const Q0 = [rF * Math.cos(thF), rF * Math.sin(thF)], tF = [-Math.sin(thF), Math.cos(thF)];
+  const Q0 = [rF * Math.cos(thF), rF * Math.sin(thF)], tF = tang(tauF, fi);
   pts.push(Q0); const iAn1 = pts.length - 1; taus.push([iAn1, tauF]);
   const Q3 = [uo[0] * (g.Rout + g.L0) - no[0] * dS, uo[1] * (g.Rout + g.L0) - no[1] * dS];
   dd = hyp(Q3[0] - Q0[0], Q3[1] - Q0[1]);
-  bez(Q0, [Q0[0] + tF[0] * dd * 0.25, Q0[1] + tF[1] * dd * 0.25], [Q3[0] - uo[0] * dd * 0.4, Q3[1] - uo[1] * dd * 0.4], Q3, 24, pts);
+  bez(Q0, [Q0[0] + tF[0] * dd * 0.45, Q0[1] + tF[1] * dd * 0.45], [Q3[0] - uo[0] * dd * 0.25, Q3[1] - uo[1] * dd * 0.25], Q3, 24, pts);
   const largoS = d.hasta ?? g.largo;
   pts.push([Q3[0] + uo[0] * largoS, Q3[1] + uo[1] * largoS]);
   // longitudes acumuladas y remuestreo uniforme
@@ -144,7 +146,7 @@ export function creaRuta(g, d) {
   }
   mans.push({ a: sAn1, b: sFuera + 6, lado: 'der', tipo: 'salida', i: d.int !== false && d.intSalida !== false ? ints.at(-1) : null, fija: true });      // (fija: se avisa al dejar atrás la salida anterior, no antes)
   if (d.intFalso) ints.push({ a: sDeTau(d.intFalso[0] * RAD), b: sDeTau(d.intFalso[1] * RAD), lado: 'der' });
-  const ruta = { X, Y, H, ds, len, nS, sCeda, sAn0, sAn1, sFuera, ints, mans, cams, angJoin: th0, fi, def: d, sDeTau, HR: null };
+  const ruta = { X, Y, H, ds, len, nS, sCeda, sAn0, sAn1, sFuera, ints, mans, cams, angJoin: fi + Math.min(aIn, Math.asin(Math.min(0.92, (dE + 3) / g.r(kIni)))), fi, def: d, sDeTau, HR: null };
   return ruta;
 }
 

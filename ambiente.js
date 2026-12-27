@@ -16,9 +16,9 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { creaLluvia } from './lluvia.js?v=9b7877fbd7';
-import { ponTecho } from './techo.js?v=9b7877fbd7';
-import { visteNieve, ponNieve, creaNevada } from './nieve.js?v=9b7877fbd7';
+import { creaLluvia } from './lluvia.js?v=160803ba45';
+import { ponTecho } from './techo.js?v=160803ba45';
+import { visteNieve, ponNieve, creaNevada } from './nieve.js?v=160803ba45';
 
 const RAD = Math.PI / 180;
 // az: de dónde viene el sol en el plano de three (grados; 0 = +X, 90 = +Z). El cielo se gira para que su sol caiga ahí.
@@ -273,7 +273,7 @@ export function creaAmbiente(renderer, scene, cam) {
   const A = {
     sol, actual: 'dia', datos: { noche: 0, bruma: 0, nombre: 'Día', mojado: 0 }, comp,
     libera() { for (const x of [lluvia, nevada]) if (x) x.libera(); lluvia = nevada = gotas = null; },      // quita la lluvia y la nieve y suelta su memoria
-    pon(nombre) {
+    pon(nombre, solAz) {      // solAz (opcional): rumbo del sol para esta escena, en grados, como «az»
       const c = AMBIENTES[nombre] || AMBIENTES.dia; A.actual = AMBIENTES[nombre] ? nombre : 'dia'; A.datos = { noche: c.noche, bruma: c.bruma, nombre: c.nombre, mojado: c.mojado || 0, nieve: c.nieve || 0 };
       scene.userData.mojado = c.mojado || 0; ponLluvia(c.lluvia || 0);
       ponNieve(c.nieve || 0); ponCopos(c.nieve || 0); vezNieve = 0; vigilaNieve(); sombrasFaros(true);
@@ -293,7 +293,7 @@ export function creaAmbiente(renderer, scene, cam) {
         if (!k.subido && !c.liso) { k.subido = true; renderer.initTexture(k.fondo); await espera(); if (miTurno !== turno) return; }
         if (!adelantado) { adelantado = true; setTimeout(adelanta, 6000); }
         // se gira el cielo para que su sol venga del rumbo pedido
-        const azCielo = Math.atan2(k.dir.z, k.dir.x), giro = c.az * RAD - azCielo;
+        const azCielo = Math.atan2(k.dir.z, k.dir.x), giro = (solAz ?? c.az) * RAD - azCielo;
         vSol.copy(k.dir).applyAxisAngle(eje, -giro); A.dirSol = vSol.clone();
         scene.background = c.liso ? new THREE.Color(c.colNiebla) : k.fondo; scene.environment = k.env; cieloPuesto = c.cielo;
         scene.backgroundRotation.set(0, -giro, 0); scene.environmentRotation.set(0, -giro, 0);

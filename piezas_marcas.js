@@ -23,12 +23,14 @@
 //   seto        { pts, alto, ancho }                                      seto que tapa la vista
 //   operario    { en, mira, cara: [[t0, 'stop' | 'paso'], …] }               operario de obra con su paleta: STOP (R-2) por un lado y paso (R-400c) por el otro
 //   persona     { en, mira, modelo, chaleco }                               alguien de pie, quieto
+//   valla       { pts: [a, b] → [a, b] }                                     vallas de cierre de calle, metálicas y con patas, una detrás de otra
+//   suelto      { en, t, hasta }                                            algo que se le cae a alguien (una bolsa de tela), entre esos dos segundos
 //   caja        { q }                                                     (cruces con todos los brazos de tierra) cubre también el centro
 // Formas y colores: catálogo oficial de marcas viales (anexo I del Reglamento General de Circulación, RD 465/2025). Las medidas son orientativas.
-import { taller } from './piezas_util.js?v=9b7877fbd7';
-import { prepara, dibuja } from './senales.js?v=9b7877fbd7';
-import { montaAutopista } from './piezas_autopista.js?v=9b7877fbd7';
-import { creaPersonaQueAnda } from './agente.js?v=9b7877fbd7';
+import { taller } from './piezas_util.js?v=160803ba45';
+import { prepara, dibuja } from './senales.js?v=160803ba45';
+import { montaAutopista } from './piezas_autopista.js?v=160803ba45';
+import { creaPersonaQueAnda } from './agente.js?v=160803ba45';
 
 const COL = { blanca: 0xe8e8e2, amarilla: 0xe3b417, azul: 0x2f6fc4, rojo: 0x9c3b31 }, DEG = Math.PI / 180;
 
@@ -103,7 +105,7 @@ export function montaMarcas(sim, lista, THREE, VEH, padre, cuando) {
           L.push(t => { let e = null; for (const [t0, l] of x.luz) if (t >= t0) e = l; for (const n in luz) luz[n].emissiveIntensity = n === e ? 2.8 : 0.03; });
         }
       },
-      conos() { const gx = tramo ? g : { ...g, xy: (u, lat) => { const w = pl(u, -lat); return [w[0], w[1], 0]; }, altura: null, alturaEn: () => 0 }; L.push(conPon(montaAutopista({ ...sim, g: gx }, [{ ...m }], THREE, VEH, G, cuando))); },
+      conos() { const gx = tramo ? g : { ...g, xy: (u, lat) => { const w = pl(u, -lat); return [w[0], w[1], 0]; }, eje: () => [0, 0, rumbo], altura: null, alturaEn: () => 0 }; L.push(conPon(montaAutopista({ ...sim, g: gx }, [{ ...m }], THREE, VEH, G, cuando))); },
       railes() {
         T.mat('carril', () => T.std(0x8d9196, { roughness: 0.25, metalness: 0.9, ...capa(6) })); T.mat('hormigon', () => T.std(0x8a8780, { roughness: 0.95, ...capa(3) }));
         for (const b of m.b) { losa('hormigon', [[m.a0, b - 1.15], [m.a1, b - 1.15], [m.a1, b + 1.15], [m.a0, b + 1.15]], 0.024); for (const x of [-0.7175, 0.7175]) { losa('goma', [[m.a0, b + x - 0.075], [m.a1, b + x - 0.075], [m.a1, b + x + 0.075], [m.a0, b + x + 0.075]], 0.028); losa('carril', [[m.a0, b + x - 0.03], [m.a1, b + x - 0.03], [m.a1, b + x + 0.03], [m.a0, b + x + 0.03]], 0.032); }
@@ -136,6 +138,21 @@ export function montaMarcas(sim, lista, THREE, VEH, padre, cuando) {
         const dib = t => { const x = T.lienzo(256, 256, () => {}); if (x) prepara([t]).then(() => { const c2 = x.image.getContext('2d'); c2.clearRect(0, 0, 256, 256); dibuja(c2, t, 0, 0, 256, 256, {}); x.needsUpdate = true; }).catch(() => {}); return x; };
         [['R-2', 0], ['R-400c', Math.PI]].forEach(([t, r]) => { const x = dib(t), mt = new THREE.MeshStandardMaterial({ map: x, alphaTest: 0.5, roughness: 0.5, emissive: 0xffffff, emissiveMap: x, emissiveIntensity: 0.06 }), ge = new THREE.PlaneGeometry(0.6, 0.6), q2 = new THREE.Mesh(ge, mt); T.geos.push(ge); extra.push(mt); q2.position.set(Math.sin(r) * 0.012, 2.02, Math.cos(r) * 0.012); q2.rotation.y = r; q2.name = 'paleta-' + t; D.add(q2); });
         const g0 = rumbo - Math.PI / 2; L.push(t => { let c2 = 'stop'; for (const [t0, x] of m.cara || []) if (t >= t0) c2 = x; D.rotation.y = g0 + (c2 === 'stop' ? 0 : Math.PI); });
+      },
+valla() {
+        T.mat('valla', () => T.std(0xc9ccd0, { roughness: 0.35, metalness: 0.75 })); T.mat('lonaRB', () => { const t = T.lienzo(256, 32, (x, w, h) => { x.fillStyle = '#f4f4f1'; x.fillRect(0, 0, w, h); x.fillStyle = '#c8181e'; for (let i = -1; i < 5; i++) { x.beginPath(); x.moveTo(i * 64, h); x.lineTo(i * 64 + 32, h); x.lineTo(i * 64 + 64, 0); x.lineTo(i * 64 + 32, 0); x.fill(); } }); return T.std(0xffffff, { map: t, roughness: 0.55, side: THREE.DoubleSide }); });
+        const [p, r] = m.pts, l = Math.hypot(r[0] - p[0], r[1] - p[1]), n = Math.max(1, Math.round(l / 2.3)), en = (k, d = 0) => [p[0] + (r[0] - p[0]) * k - (r[1] - p[1]) / l * d, p[1] + (r[1] - p[1]) * k + (r[0] - p[0]) / l * d], tb = (a, b, g2) => T.tubo('valla', a, b, g2, null, 10);
+        for (let i = 0; i < n; i++) {
+          const a = (i + 0.03) / n, b = (i + 0.97) / n, A = y => P(en(a), y), B = y => P(en(b), y);
+          tb(A(0.12), A(1.05), 0.02); tb(B(0.12), B(1.05), 0.02); tb(A(1.05), B(1.05), 0.02); tb(A(0.2), B(0.2), 0.016); for (let j = 1; j < 15; j++) { const k = a + (b - a) * j / 15; tb(P(en(k), 0.2), P(en(k), 1.05), 0.0065); }
+          for (const k of [a + 0.12 / n, b - 0.12 / n]) { tb(P(en(k, -0.32), 0.02), P(en(k), 0.2), 0.014); tb(P(en(k, 0.32), 0.02), P(en(k), 0.2), 0.014); }
+          const g1 = [P(en(a, 0.03), 0.62), P(en(b, 0.03), 0.62), P(en(b, 0.03), 0.86), P(en(a, 0.03), 0.86)]; T.cuad('lonaRB', g1, [[0, 0], [2.2, 0], [2.2, 1], [0, 1]]); T.cuad('lonaRB', [P(en(b, -0.03), 0.62), P(en(a, -0.03), 0.62), P(en(a, -0.03), 0.86), P(en(b, -0.03), 0.86)], [[0, 0], [2.2, 0], [2.2, 1], [0, 1]]);
+        }
+        if (T.mats.lonaRB.map) T.mats.lonaRB.map.wrapS = THREE.RepeatWrapping;
+      },
+      suelto() {
+        const D = new THREE.Group(), w = P(m.en, 0), tela = T.mat('tela', () => T.std(0xb08a4e, { roughness: 0.95 })), pn = (ge, x, y, z, e2, ro) => { const o = new THREE.Mesh(ge, tela); o.position.set(x, y, z); o.scale.set(...e2); if (ro) o.rotation.set(...ro); o.castShadow = true; T.geos.push(ge); D.add(o); };
+        pn(new THREE.SphereGeometry(1, 26, 18), 0, 0.12, 0, [0.21, 0.13, 0.13]); pn(new THREE.SphereGeometry(1, 20, 14), 0.13, 0.1, 0.03, [0.13, 0.1, 0.11]); pn(new THREE.SphereGeometry(1, 20, 14), -0.12, 0.09, -0.02, [0.12, 0.09, 0.1]); for (const z of [-0.05, 0.06]) pn(new THREE.TorusGeometry(0.13, 0.011, 8, 28, Math.PI), -0.02, 0.2, z, [1, 1, 1], [z * 9, 0, 0.1]); D.position.set(w[0], 0, w[2]); G.add(D); L.push(t => { D.visible = t >= m.t && t < (m.hasta ?? 1e9); });
       },
 caja() {      // el centro y las cuatro esquinas, hasta el bordillo
         const h = g.hw[0] + 0.5, h2 = g.hw[1] + 0.5, r = g.rc, uv = Q => Q.map(p => [p[0] / 7.4, p[1] / 7.4]), S = Q => losa('suelta', Q, 0.02, uv(Q)); S([[-h, -h2], [h, -h2], [h, h2], [-h, h2]]);

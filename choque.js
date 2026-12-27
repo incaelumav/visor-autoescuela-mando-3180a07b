@@ -5,7 +5,7 @@
 //  · FÍSICA: aritmética con supuestos sencillos (choque sin rebote, pesos típicos, distancias de parada del cuerpo). ORIENTATIVA.
 //  · RIESGO PARA LAS PERSONAS: solo cifras publicadas por la DGT o la OMS, con su cita (FUENTES). No se interpola ni se inventa ninguna.
 // PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA.
-import { estado, TIPOS } from './sim.js?v=9b7877fbd7';
+import { estado, TIPOS } from './sim.js?v=160803ba45';
 
 const G = 9.81, KMH = 3.6, hyp = Math.hypot;
 
@@ -249,11 +249,12 @@ function contraSuelo(sim, ev, A, op) {
   const cero = { px: 0, pz: 0, dirx: 0, dirz: 0, atras: false, dv: 0, caida: 0, pisos: 0, gCon: 0, gSin: 0, lado: 'derecha', ang: 0, hondo: 0, ancho: 0, animal: false };
   const base = { t: ev.t, x: ev.x, y: ev.y, vRel: T.v0, kJ: 0.5 * m * v * v / 1000, carga: null };
   if (caidaMoto) {
-    const vCabeza = Math.sqrt(2 * G * CABEZA_MOTO) * KMH;
-    const a = { ...cero, id: A.d.id, tipo, masa: m, v: T.v0, persona: true, txt: `Iba a <b>${com(T.v0)} km/h</b> cuando la moto perdió el agarre. No da contra nada: la velocidad se va resbalando, unos <b>${com(T.metros.persona)} m</b> el motorista y unos <b>${com(T.metros.moto)} m</b> la moto (estimación). Si nada más caer hubiera algo fijo, darle a esa velocidad sería como caer desde <b>${com(caida, 1)} m</b>.` };
-    const b = { ...cero, id: 'suelo', tipo: 'suelo', nombre: 'el suelo', fijo: true, masa: null, v: 0, persona: false, txt: `Desde la moto, la cabeza cae de una altura de metro y medio: llega al suelo a unos <b>${com(vCabeza)} km/h</b>, aunque la moto vaya despacio. Para eso está el casco, y los guantes y la ropa, para lo que se resbala después.` };
-    return { ...base, rotulo: '¡Al suelo!', nombre: 'Caída de la moto', cabecera: `Pierde el agarre a ${com(T.v0)} km/h en la curva`, a, b, debil: a, vAtropello: T.v0, vCabeza, caida, metros: T.metros, notas: [FUENTES.casco, FUENTES.cascoRoce, FUENTES.equipoMoto], propio: null, cinturon: cint,
-      fijo: { tipo: 'suelo', nombre: 'el suelo', poste: false, ancho: 0, kJm: 0, txt: '' }, aviso: 'Cuentas orientativas: los metros salen de rozamientos supuestos (metal y ropa sobre asfalto mojado) y pueden cambiar mucho. Los datos con nombre son de la fuente que se cita.' };
+    const pat = tipo === 'patinete', LA = pat ? 'el patinete' : 'la moto', QUIEN = pat ? 'quien lo lleva' : 'el motorista', gx = sim.g && sim.g.eje, uG = gx && A.U ? A.U[Math.round((T.t0 || 0) / 0.05)] : null, recta = uG != null && Math.abs(gx(uG + 1)[2] - gx(uG - 1)[2]) < 1e-3;
+    const vCabeza = Math.sqrt(2 * G * (pat ? 1.75 : CABEZA_MOTO)) * KMH;
+    const a = { ...cero, id: A.d.id, tipo, masa: m, v: T.v0, persona: true, txt: `Iba a <b>${com(T.v0)} km/h</b> cuando ${LA} perdió el agarre. No da contra nada: la velocidad se va resbalando, unos <b>${com(T.metros.persona)} m</b> ${QUIEN} y unos <b>${com(T.metros.moto)} m</b> ${LA} (estimación). Si nada más caer hubiera algo fijo, darle a esa velocidad sería como caer desde <b>${com(caida, 1)} m</b>.` };
+    const b = { ...cero, id: 'suelo', tipo: 'suelo', nombre: 'el suelo', fijo: true, masa: null, v: 0, persona: false, txt: `Desde ${LA}, la cabeza cae de una altura de ${pat ? 'algo más de metro y medio' : 'metro y medio'}: llega al suelo a unos <b>${com(vCabeza)} km/h</b>, aunque ${LA} vaya despacio. Para eso está el casco, y los guantes y la ropa, para lo que se resbala después.` };
+    return { ...base, rotulo: '¡Al suelo!', nombre: pat ? 'Caída del patinete' : 'Caída de la moto', cabecera: `Pierde el agarre a ${com(T.v0)} km/h${recta ? '' : ' en la curva'}`, a, b, debil: a, vAtropello: T.v0, vCabeza, caida, metros: T.metros, notas: [FUENTES.casco, FUENTES.cascoRoce, FUENTES.equipoMoto], propio: null, cinturon: cint,
+      fijo: { tipo: 'suelo', nombre: 'el suelo', poste: false, ancho: 0, kJm: 0, txt: '' }, aviso: 'Cuentas orientativas: los metros salen de rozamientos supuestos (metal y ropa sobre asfalto) y pueden cambiar mucho. Los datos con nombre son de la fuente que se cita.' };
   }
   const n = Math.round(T.vueltas * 4), VUELTAS = n % 4 === 0 ? (n === 4 ? 'una vuelta entera' : n / 4 + ' vueltas') : n < 4 ? ['', 'un cuarto de vuelta', 'media vuelta', 'tres cuartos de vuelta'][n] : `${n >> 2 === 1 ? 'una vuelta' : (n >> 2) + ' vueltas'} y ${['', 'un cuarto', 'media', 'tres cuartos'][n % 4]}`;
   const a = { ...cero, id: A.d.id, tipo, masa: m, v: T.v0, persona: false, txt: `Perdió el agarre a <b>${com(T.v0)} km/h</b> y llegó a la cuneta cruzado, de lado, a unos <b>${com(T.vLado)} km/h</b>. Allí las ruedas se clavan y el coche sigue: da ${VUELTAS} (estimación). ${cint ? 'Con el cinturón puesto, el cuerpo se queda en el asiento y gira con el coche.' : 'Sin cinturón, el cuerpo no gira con el coche: da contra las puertas, el techo y los demás en cada vuelta.'}` };

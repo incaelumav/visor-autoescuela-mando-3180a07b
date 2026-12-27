@@ -120,7 +120,7 @@ export const ESCENAS_CIUDAD2 = [
     norma: 'RGC art. 74.2', fuente: 'Norma',
     variantes: [
       { n: 'Bien: retrovisor y ángulo muerto', ok: true,
-        actores: [A({ entra: SUR, gira: 'izq', cEnt: 0, lat: [[70, 3.5], [45, 0]] }, { dLin: 108, v0: 35, vel: { llega: 35 } }),
+        actores: [A({ entra: SUR, gira: 'izq', cEnt: 0, lat: [[76, 3.5], [40, 0]] }, { dLin: 108, v0: 35, vel: { llega: 35 } }),
           moto({ entra: SUR, cEnt: 0 }, { dLin: 119, v0: 45, vel: { llega: 45, cruza: 45, sale: 45 } })],
         textos: { inicio: 'A va por el carril derecho y quiere pasarse al izquierdo para girar. Por el izquierdo, un poco por detrás, viene una moto.', 'A:cedeCarril': 'Mira el retrovisor y gira la cabeza: ahí está la moto.', 'A:desvia': 'La moto pasa. Ahora A se cambia de carril.', 'A:gira': 'Y gira a la izquierda desde el carril izquierdo.', fin: 'El que cambia de carril respeta a quien ya va por él. La moto cabe entera en el ángulo muerto.' } },
       { n: 'Mal: solo el retrovisor', ok: false,
@@ -227,12 +227,12 @@ export const ESCENAS_CIUDAD2 = [
     variantes: [
       { n: 'Bien: a la derecha y parado', ok: true,
         actores: [A({ entra: SUR, lat: [[58, 0], [40, 1], [22, 1], [8, 0]] }, { dLin: 69.5, paraEn: [{ dLin: 32, hastaPase: 'U' }] }),
-          amb({ entra: SUR, lat: [[72, 0], [54, -1.6], [14, -1.6], [2, 0]] }, { dLin: 125, vel: { llega: 55, cruza: 45, sale: 55 } }),
+          amb({ entra: SUR, lat: [[78, 0], [48, -1.6], [18, -1.6], [-8, 0]] }, { dLin: 125, vel: { llega: 55, cruza: 45, sale: 55 } }),
           B({ entra: NORTE, lat: [[40, 0], [25, 1], [12, 1], [2, 0]] }, { dLin: 48, paraEn: [{ dLin: 18, hastaPase: 'U' }] })],
         textos: { inicio: 'Calle de un carril por sentido. Detrás de A se acerca una ambulancia con luces y sirena.', 'A:desvia': 'A pone el intermitente, se ciñe al borde derecho y va parando, sin brusquedad y antes del cruce.', 'B:para': 'El de enfrente hace lo mismo.', 'U:entra': 'La ambulancia pasa por el hueco que le han dejado entre los dos.', 'A:entra': 'A vuelve a su sitio y sigue.', fin: 'Facilitar el paso: apartarse normalmente a la derecha o detenerse si hace falta. Sin frenazos y sin quedarse en mitad del cruce.' } },
       { n: 'Mal: frena en seco en el carril', ok: false, finCon: 'U',
         actores: [A({ entra: SUR }, { dLin: 61.5, paraEn: [{ dLin: 34.5, desde: 2.6, hasta: 9.5 }] }),
-          amb({ entra: SUR, lat: [[72, 0], [54, -1.6], [14, -1.6], [2, 0]] }, { dLin: 118, vel: { llega: 55, cruza: 45, sale: 55 } }),
+          amb({ entra: SUR, lat: [[78, 0], [48, -1.6], [18, -1.6], [-8, 0]] }, { dLin: 118, vel: { llega: 55, cruza: 45, sale: 55 } }),
           B({ entra: NORTE, lat: [[40, 0], [25, 1], [12, 1], [2, 0]] }, { dLin: 46, paraEn: [{ dLin: 18, hastaPase: 'U' }] })],
         textos: { inicio: 'Calle de un carril por sentido. Detrás de A se acerca una ambulancia con luces y sirena.', 'A:frenazo': 'A se asusta y clava el freno.', 'A:para': 'Ahí parado, la ambulancia no cabe por ningún lado: se queda detrás, perdiendo unos segundos que pueden ser vitales.', fin: 'Parar de golpe en el carril estorba más que ayuda. Intermitente, borde derecho y detenerse con suavidad.' } },
     ],
@@ -355,7 +355,7 @@ export const ESCENAS_CIUDAD2 = [
     norma: 'RGC arts. 75.1.b y 74.2', fuente: 'Norma',
     variantes: [
       { n: 'Bien: desde el carril izquierdo', ok: true,
-        actores: [A({ entra: SUR, gira: 'izq', bEnt: -1.75, radio: 5.25 }, { dLin: 62.5 }), B({ entra: SUR }, { dLin: 57.5 })],
+        actores: [A({ entra: SUR, gira: 'izq', bEnt: -1.75, radio: 5.25 }, { dLin: 62.5, vel: { giro: 14 } }), B({ entra: SUR }, { dLin: 57.5 })],
         textos: { inicio: 'Calle de sentido único con dos carriles. A, ya en el izquierdo, va a girar a la izquierda. B sigue recto por el derecho.', 'A:gira': 'A gira desde el carril izquierdo, sin cruzarse con B.', fin: 'En sentido único, para girar a la izquierda hay que ceñirse al borde izquierdo. Y colocarse con tiempo.' } },
       { n: 'Mal: desde el carril derecho', ok: false,
         actores: [A({ entra: SUR, gira: 'izq', radio: 7 }, { dLin: 60, ignora: ['B'] }), B({ entra: SUR, bEnt: -1.75 }, { dLin: 65 })],

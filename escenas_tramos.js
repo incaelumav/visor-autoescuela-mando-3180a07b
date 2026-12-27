@@ -104,10 +104,10 @@ const ADELANTAR = [
     norma: 'RGC art. 87.1.a; anexo I, línea continua', fuente: 'Norma',
     variantes: [
       { n: 'Bien: espera a salir de la curva', ok: true,
-        actores: [A({ u: -130, v: 50, vel: 90, plan: [{ cuando: { t: 1.6 }, haz: 'adelanta', a: 'B' }] }), B({ tipo: 'furgo', u: -105, vel: 50 }), C({ sentido: -1, u: -20, vel: 80 })],
+        actores: [A({ u: -130, v: 50, vel: 90, plan: [{ cuando: { t: 1.6 }, haz: 'adelanta', a: 'B' }] }), B({ tipo: 'furgo', u: -105, vel: 50 }), C({ sentido: -1, u: -28, vel: 58 })],
         textos: { inicio: 'Una furgoneta lenta en una curva cerrada: desde el coche no se ve qué viene.', 'A:esperaLinea': 'Línea continua y curva sin visibilidad: A se queda detrás.', 'A:saleAdelantar': 'Pasada la curva se ve la recta entera y la línea es discontinua: ahora sí.', 'A:adelantado': 'Adelantamiento terminado.', fin: 'En una curva sin visibilidad no se adelanta: puede venir alguien que no ves, como venía C.' } },
       { n: 'Mal: adelanta en la curva', ok: false, espera: 'choque',
-        actores: [A({ u: -130, v: 50, vel: 90, plan: [{ haz: 'adelanta', a: 'B', mira: false, desiste: false, avisa: 0.6 }] }), B({ tipo: 'furgo', u: -105, vel: 50 }), C({ sentido: -1, u: 30, vel: 80 })],
+        actores: [A({ u: -130, v: 50, vel: 90, plan: [{ haz: 'adelanta', a: 'B', mira: false, desiste: false, avisa: 0.6 }] }), B({ tipo: 'furgo', u: -105, vel: 50 }), C({ sentido: -1, u: 8, vel: 58 })],
         textos: { inicio: 'Una furgoneta lenta en una curva cerrada: desde el coche no se ve qué viene.', 'A:pisaContinua': 'A sale en plena curva, sin ver.', choque: 'Venía C: choque de frente.', fin: 'Si no ves el carril contrario entero durante toda la maniobra, no hay adelantamiento.' } },
     ],
   },

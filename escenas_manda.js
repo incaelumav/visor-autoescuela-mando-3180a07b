@@ -73,10 +73,10 @@ export const ESCENAS_MANDA = [
     norma: 'RGC arts. 133.1.b, 142.1 y 60.5; anexo I, 4.2.a; señal R-6', fuente: NOR,
     variantes: [
       { n: 'Bien: espera el verde', ok: true,
-        actores: [Av({ u: -120, vel: 55 }), Cv({ sentido: -1, u: 106, vel: 50 })],
+        actores: [Av({ u: -120, vel: 55, plan: [{ cuando: { u: -31 }, haz: 'vel', v: 26 }, { cuando: { u: 40 }, haz: 'vel', v: 50 }] }), Cv({ sentido: -1, u: 106, vel: 50 })],
         textos: { inicio: 'La señal azul da a A prioridad en este tramo estrecho. Pero ahora hay obras y un semáforo provisional.', 'A:cede': 'El semáforo está en rojo: A se detiene, aunque la señal fija le dé prioridad.', 'C:sale': 'C pasa con su semáforo en verde.', 'A:entra': 'Verde para A. Ahora sí.', fin: 'Lo que ponen las obras cambia lo de siempre mientras duren. Cuando se retiren, vuelve a valer la señal fija.' } },
       { n: 'Mal: «la prioridad es mía»', ok: false, espera: 'A:saltaRojo', dur: 15,
-        actores: [Av({ u: -120, vel: 55, semaforo: false, cede: false }), Cv({ sentido: -1, u: 116, vel: 50 })],
+        actores: [Av({ u: -120, vel: 55, semaforo: false, cede: false, plan: [{ cuando: { u: -52 }, haz: 'vel', v: 36 }] }), Cv({ sentido: -1, u: 106, vel: 50 })],
         textos: { inicio: 'La señal azul da a A prioridad en este tramo estrecho. Pero ahora hay obras y un semáforo provisional.', 'A:saltaRojo': 'A se fía de la señal fija y pasa en rojo.', 'C:deFrente': 'C venía con su semáforo en verde. Los dos se encuentran en el único carril.', choque: 'Choque frontal dentro de la obra.', fin: 'La señal fija de prioridad no vale contra el semáforo de obra.' } },
     ],
   },

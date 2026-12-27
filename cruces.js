@@ -20,7 +20,7 @@
 //    tengan verde o preferencia (art. 69); ellos pueden pasar en rojo o sin prioridad, pero muy despacio y solo cuando
 //    los demás se han parado o les dejan (art. 67.2). Sin señales (urgencia: false) son un vehículo más. Quien va a pie
 //    no baja a la calzada mientras se acerca uno (art. 122.5).
-import { DT, TIPOS, velCalle, avisaConTiempo, pos, rects, preparaRemolque, remolque, esquinas, solapan } from './sim.js?v=9b7877fbd7';
+import { DT, TIPOS, velCalle, avisaConTiempo, pos, rects, preparaRemolque, remolque, esquinas, solapan } from './sim.js?v=160803ba45';
 
 const hyp = Math.hypot;
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
@@ -210,6 +210,7 @@ export function creaRutaCruce(g, d, adelantada) {
 //               atras: true (marcha atrás), ab: (tramo recto) acaba a esos metros del eje del brazo, con el signo de «b»,
 //               v: km/h (20; marcha atrás, 8), int: 'izq' | 'der' (intermitente), hasta: segundo antes del cual no lo empieza,
 //               frena: m/s² con los que baja a la velocidad de este tramo (1,5; 5 es un frenazo),
+//               acel: m/s² con los que acelera en este tramo (2; marcha atrás, 1,2: pisar el pedal que no es, 4),
 //               pausa: segundos parado antes de empezarlo, mira: true (no lo empieza mientras venga alguien a quien estorbaría,
 //               ni en este tramo ni en los siguientes hasta el que lleve finMira), suceso: nombre del suceso al empezarlo }],
 //      quedaParado: true (al acabar el último tramo se queda ahí; si no, sigue recto y se aleja) }
@@ -336,6 +337,7 @@ export function paraOrden(a, t, para) {      // llama a para(s) por cada parada 
 // enPaso (cruza por un paso pintado), sLin (línea de espera), sCaja0 / sCaja1 (baja de un bordillo y sube al otro), sFuera.
 // Vale también para quien cruza montado en bici o en patinete (tipo 'ciclista' o 'patinete' con este recorrido).
 export function creaRutaPie(g, d) {
+  if (d.camina != null) return creaRutaCamina(g, d);
   const q = d.cruza; if (!g.hay(q)) throw new Error(`cruces.js: no se puede cruzar el brazo ${q}: no existe`);
   const u = DIRS[q], n = [-u[1], u[0]], sg = d.lado === 'izq' ? -1 : 1, borde = g.hw[q] + BORDE, bEsp = borde + 0.6;
   const aC = d.a ?? (g.paso[q] ? g.aPaso[q] + 2 : g.caja[q] + g.rc + 2);
@@ -371,6 +373,31 @@ export function creaRutaPie(g, d) {
     sLin, sCeda: sLin, sCaja0, sCaja1, sAn0: sCaja0, sAn1: sCaja1, sGiro0: sCaja0, sGiro1: sCaja1, sFuera };
 }
 
+// ---------- Recorrido a pie por puntos: quien no cruza recto ----------
+// d: { camina: brazo, pts: [[a, b], …] }: a = metros al centro del cruce, b = a la izquierda de quien sale (como en creaRutaFija). Sirve para volver atrás
+//      a por algo, ir por la calzada un trecho o correr por una calle cortada. Las esquinas se redondean un poco (R, 0,35 m) y una media vuelta se da en el sitio.
+//      enPaso: true (cruza por el paso pintado de ese brazo: tiene la prioridad del paso).
+// La línea de espera es el último punto de la acera antes de bajar a la calzada; sCaja0 / sCaja1: cuándo la pisa por primera vez y cuándo la deja del todo.
+// Si empieza en la calzada, ya ha bajado; si acaba en ella, no la deja (sirve para que el motor no lo dé por salido).
+export function creaRutaCamina(g, d) {
+  const q = d.camina; if (!g.hay(q)) throw new Error(`cruces.js: no se puede andar por el brazo ${q}: no existe`);
+  const u = DIRS[q], n = [-u[1], u[0]], borde = g.hw[q] + BORDE, R = d.R ?? 0.35, P = ([a, b]) => [u[0] * a + n[0] * b, u[1] * a + n[1] * b], K = d.pts.map(P), pts = [K[0]];
+  for (let i = 1; i < K.length - 1; i++) {      // cada esquina, una curva entre dos puntos a R metros de ella
+    const p = K[i], hacia = o => { const l = hyp(o[0] - p[0], o[1] - p[1]) || 1, f = Math.min(R, l * 0.45) / l; return [p[0] + (o[0] - p[0]) * f, p[1] + (o[1] - p[1]) * f]; }, a = hacia(K[i - 1]), z = hacia(K[i + 1]);
+    for (let k = 0; k <= 8; k++) { const t = k / 8, w = 1 - t; pts.push([w * w * a[0] + 2 * w * t * p[0] + t * t * z[0], w * w * a[1] + 2 * w * t * p[1] + t * t * z[1]]); }
+  }
+  pts.push(K[K.length - 1]);
+  const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + hyp(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const len = cum[cum.length - 1], ds = 0.1, nS = Math.floor(len / ds) + 1, X = new Float32Array(nS), Y = new Float32Array(nS), H = new Float32Array(nS);
+  for (let i = 0, j = 0; i < nS; i++) { const s = i * ds; while (j < cum.length - 2 && cum[j + 1] < s) j++; const f = (s - cum[j]) / Math.max(1e-9, cum[j + 1] - cum[j]); X[i] = pts[j][0] + (pts[j + 1][0] - pts[j][0]) * f; Y[i] = pts[j][1] + (pts[j + 1][1] - pts[j][1]) * f; }
+  for (let i = 0; i < nS; i++) { const a = Math.max(0, i - 1), b = Math.min(nS - 1, i + 1); H[i] = Math.atan2(Y[b] - Y[a], X[b] - X[a]); }
+  const enCalle = i => { const a = X[i] * u[0] + Y[i] * u[1]; return Math.abs(X[i] * n[0] + Y[i] * n[1]) < borde || a < g.caja[q]; };
+  let i0 = 0; while (i0 < nS - 1 && !enCalle(i0)) i0++; let i1 = nS - 1; while (i1 > i0 && !enCalle(i1)) i1--;
+  const sCaja0 = i0 * ds, sCaja1 = i1 === nS - 1 ? len - 0.3 : i1 * ds, sLin = Math.max(0, sCaja0 - 0.6), sFuera = Math.min(len - 0.3, sCaja1 + 0.6);
+  return { X, Y, H, ds, len, nS, ints: [], HR: null, def: d, pie: true, camina: true, cruza: q, aC: d.pts[0][0], entra: -1, sale: -1, giro: 'recto', enPaso: !!d.enPaso && !!g.paso[q],
+    sLin, sCeda: sLin, sCaja0, sCaja1, sAn0: sCaja0, sAn1: sCaja1, sGiro0: sCaja0, sGiro1: sCaja1, sFuera };
+}
+
 // ---------- Vehículo que no se mueve (aparcado, averiado…) ----------
 // f: { brazo, a: metros del centro del cruce, carril: en cuál está (0 = junto al eje; por defecto, el de la derecha),
 //      sentido: 'llega' | 'sale' (en qué mitad de la calle, mirando hacia donde se circula), b: (en vez de carril) metros a la izquierda del eje }
@@ -400,6 +427,7 @@ export function creaRutaFija(g, f) {
 // Actor a pie (ruta: { cruza, … }, ver creaRutaPie): dLin: metros hasta la línea de espera en t = 0 (negativo: ya está cruzando),
 //   vel: { anda: km/h } (4,7), paraEn: [{ dLin, hasta }] (se queda quieto ahí hasta ese segundo),
 //   mira: false (se echa a la calzada sin mirar), cruzaEnRojo: true, atento: false (no se para aunque se le eche un coche encima)
+//   o ruta: { camina: brazo, pts: [[a, b], …] } (ver creaRutaCamina): el que vuelve atrás, va por la calzada o corre por una calle cortada
 // Actor que no se mueve: ruta: { fijo: { brazo, a, carril, sentido } } (ver creaRutaFija). Puede abrir una puerta:
 //   puerta: { t: segundo en que la abre, lado: 'izq' | 'der', mira: false (la abre sin mirar; si mira, espera a que no pase nadie) }.
 // Actor que maniobra por libre (cambio de sentido, marcha atrás…): ruta: { libre: { … } } (ver creaRutaLibre); mira: false = no
@@ -432,7 +460,7 @@ export function simulaCruce(esc, variante, desf = {}) {
   const g = geomCruce(esc.cruce), b = 2.0, ACEL = 2.0, nT = Math.round((esc.dur || 45) / DT) + 1;
   const A = variante.actores.map(d => {
     const T = TIPOS[d.tipo];
-    if (d.ruta.fijo || d.ruta.cruza != null) {      // vehículo que no se mueve, o alguien que cruza la calle a pie
+    if (d.ruta.fijo || d.ruta.cruza != null || d.ruta.camina != null) {      // vehículo que no se mueve, o alguien que cruza la calle a pie
       const fijo = !!d.ruta.fijo, ru = fijo ? creaRutaFija(g, d.ruta.fijo) : creaRutaPie(g, d.ruta), k = 1 / 3.6;
       if (T.rem) preparaRemolque(ru, T.rem);
       const vA = fijo ? 0 : ((d.vel && d.vel.anda) ?? (T.clase === 'persona' ? 4.7 : 15)) * k, v0 = fijo ? 0 : d.v0 != null ? d.v0 * k : vA;
@@ -722,7 +750,7 @@ export function simulaCruce(esc, variante, desf = {}) {
     const vLibre = vd;
     if (d.atento !== false) vd = delante(a, vd);
     const fr = Math.max(P[a.ip].frena ?? 0, i < nP ? P[i].frena ?? 0 : 0);
-    a.a = Math.max(vd < vLibre ? -6.5 : -Math.max(2.5, fr), Math.min(a.atras ? 1.2 : ACEL, (vd - a.v) / (fr ? 0.3 : 0.7)));
+    a.a = Math.max(vd < vLibre ? -6.5 : -Math.max(2.5, fr), Math.min(P[a.ip].acel ?? (a.atras ? 1.2 : ACEL), (vd - a.v) / (fr ? 0.3 : 0.7)));
     if (dStop < 1e8) {
       if (dStop < 0.15) a.a = -Math.min(3, a.v / DT);
       else { const nec = a.v * a.v / (2 * dStop); if (nec > 1.6) a.a = Math.max(-6.5, Math.min(a.a, -nec)); }
