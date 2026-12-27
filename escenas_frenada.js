@@ -78,13 +78,13 @@ export const ESCENAS_FRENADA = [
     ],
   },
   {
-    id: 'V-06', grupo: 'frenada', corto: 'Nieve', titulo: 'Con nieve el coche casi no frena',
+    id: 'V-06', grupo: 'frenada', ambiente: 'nieve', corto: 'Nieve', titulo: 'Con nieve el coche casi no frena',
     via: { clase: 'convencional', vmax: 50, vista: 110, encuadre: 50, firme: 'nieve', curva: { u0: -110, u1: -15, radio: 110, lado: 'izq', vision: 45 } }, yo: 'A', dur: 24,
     norma: 'RGC arts. 45, 46.1.g y 46.1.k', fuente: FIS,
     variantes: [
       { n: 'Bien: a 30 y con margen', ok: true, admite: ['frenazo'], mide: { quien: 'A', desde: 'A:ve', reac: 1, kmh: 30, m: 24 },
         actores: [A({ u: -65, vel: 30, plan: [{ cuando: { cerca: ['B', 44.3] }, haz: 'luces', que: 'emerg', suceso: 've' }, frena('A:ve', 1)] }), B({ nombre: 'Atascado', tipo: 'furgo', u: 20, parado: true, averiado: true, luz: 'emerg' })],
-        textos: { inicio: 'Imagina esta carretera nevada, con límite 50. A va a 30.', 'A:ve': 'Al salir de la curva, una furgoneta atascada a unos 40 metros.', 'A:frena': 'Frena con mucho cuidado: las ruedas apenas agarran.', 'A:para': 'Ha necesitado unos 24 metros. En seco habrían sido 13.', fin: 'Con nieve, velocidad muy baja y mucha distancia. Todo se hace despacio: frenar, girar y acelerar.' } },
+        textos: { inicio: 'Carretera nevada, con límite 50. A va a 30.', 'A:ve': 'Al salir de la curva, una furgoneta atascada a unos 40 metros.', 'A:frena': 'Frena con mucho cuidado: las ruedas apenas agarran.', 'A:para': 'Ha necesitado unos 24 metros. En seco habrían sido 13.', fin: 'Con nieve, velocidad muy baja y mucha distancia. Todo se hace despacio: frenar, girar y acelerar.' } },
       { n: 'Mal: a 50, que es el límite', ok: false, espera: 'choque', mide: { quien: 'A', desde: 'A:ve', reac: 1, kmh: 50, m: 59 },
         actores: [A({ u: -80, vel: 50, plan: [{ cuando: { cerca: ['B', 44.3] }, haz: 'luces', que: null, suceso: 've' }, frena('A:ve', 1)] }), B({ nombre: 'Atascado', tipo: 'furgo', u: 20, parado: true, averiado: true, luz: 'emerg' })],
         textos: { inicio: 'La misma carretera nevada. A va a 50: «es el límite».', 'A:ve': 'Al salir de la curva, la furgoneta atascada, a unos 40 metros.', 'A:frena': 'Pisa a fondo y el coche sigue casi igual.', choque: 'Necesitaba unos 59 metros. Golpea a la furgoneta.', fin: 'Con nieve y a 50 hacen falta unos 59 metros; en seco, unos 27 (cálculo orientativo). Los neumáticos de invierno acortan bastante.' } },

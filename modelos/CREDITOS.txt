@@ -1,5 +1,8 @@
 Modelos 3D de los vehículos del visor de autoescuela.
 Todos vienen de Sketchfab con licencia CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/): hay que citar al autor.
+Modificados: puestos a su largo real, centrados y apoyados en el suelo, con las texturas recomprimidas y los números guardados en 16 bits
+para que pesen menos. Lo que se le ha cambiado además a alguno va apuntado en su ficha. El visor los adapta al cargarlos (vehiculos.js):
+los ajusta a las medidas del simulador, cambia el color de la pintura, separa las ruedas para que giren y les pone las luces.
 
 Turismos
 megane2.glb     "Renault Megane 2", de bicep (https://sketchfab.com/pippinudenovo)
@@ -12,6 +15,18 @@ duster.glb      "2011 Dacia (Renault) Duster", de razor24 (https://sketchfab.com
                 https://sketchfab.com/3d-models/2011-dacia-renault-duster-30bc2e09de66426bb67be72c95fa2476
 peugeot_308.glb "2018 Peugeot 308", de tonielpro520 (https://sketchfab.com/tonielpro520)
                 https://sketchfab.com/3d-models/2018-peugeot-308-4676332e370b4333b76ddc9910ceae7e
+                Modificado: sombreado recalculado.
+bmw_e90.glb     "BMW 320i E90 Low Polly", de rifdanzz (https://sketchfab.com/rifdanzz)
+                https://sketchfab.com/3d-models/bmw-320i-e90-low-polly-28f0bc2f0083417a8e521150529034d6
+                Modificado: el visor no enseña el letrero con el nombre del autor que trae suelto dentro.
+ibiza_1996.glb  "1996 Seat Ibiza (Free Download)", de Ricy (https://sketchfab.com/ngon_3d)
+                https://sketchfab.com/3d-models/1996-seat-ibiza-free-download-aca74285d9874785bff308c7c288f445
+qashqai.glb     "2018 Nissan Qashqai", de 007 (https://sketchfab.com/tangwang920)
+                https://sketchfab.com/3d-models/2018-nissan-qashqai-1dfd912e906a47ea8a2e261772b80498
+                Modificado: aligerado de 155.000 a 54.000 triángulos (fuera lo que no se ve) y tapicería menos brillante.
+corolla.glb     "Toyota Corola", de danieljorge435 (https://sketchfab.com/danieljorge435)
+                https://sketchfab.com/3d-models/toyota-corola-aab1b90a73f7416890c31a8927cc5038
+                Modificado: estrechado un 3 %, textura limpia (sin suciedad ni matrícula) y preparada para cambiar de color.
 
 Furgoneta
 furgon.glb      "Mercedes-Benz Sprinter", de Savelliy 07 (https://sketchfab.com/savelliy07)
@@ -28,5 +43,3 @@ man_tgx.glb     "MAN TGX 2010 V8 – High-Detail Semi-Truck", de DevPoly3D (http
                 https://sketchfab.com/3d-models/man-tgx-2010-v8-high-detail-semi-truck-34ce748d9a4b4de7b035cfe5cb97f5d1
 El semirremolque ya no sale de un modelo: lo dibuja vehiculos.js por código (el de Artbor, semi_artbor.glb, se veía
 borroso de cerca y se ha quitado de esta carpeta; sigue en ..\flycase\coches).
-
-

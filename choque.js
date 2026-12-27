@@ -5,7 +5,7 @@
 //  · FÍSICA: aritmética con supuestos sencillos (choque sin rebote, pesos típicos, distancias de parada del cuerpo). ORIENTATIVA.
 //  · RIESGO PARA LAS PERSONAS: solo cifras publicadas por la DGT o la OMS, con su cita (FUENTES). No se interpola ni se inventa ninguna.
 // PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA.
-import { estado, TIPOS } from './sim.js?v=f2082f04b9';
+import { estado, TIPOS } from './sim.js?v=589dc9ce7e';
 
 const G = 9.81, KMH = 3.6, hyp = Math.hypot;
 
@@ -30,6 +30,13 @@ export const FUENTES = {
   vuelco: { txt: 'En un vuelco, el cinturón reduce un 77 % el riesgo de muerte.', de: 'DGT' },
   piso: { txt: 'Un choque a 50 km/h es similar a caer desde un segundo piso.', de: 'DGT (comparación divulgativa)' },
   sillita: { txt: 'Una sillita bien usada reduce entre un 55 y un 60 % el riesgo de muerte o de lesiones graves del niño.', de: 'DGT, 2026' },
+  casco: { txt: 'El casco reduce a la mitad la probabilidad de sufrir lesiones graves en la cabeza.', de: 'DGT, Manual II de seguridad vial, 2025' },
+  cascoRoce: { txt: 'También evita la abrasión de la cara y la cabeza al arrastrarse por el suelo.', de: 'DGT, Manual II de seguridad vial, 2025' },
+  equipoMoto: { txt: 'En moto son obligatorios el casco homologado y abrochado y el calzado cerrado en todas las vías, y los guantes de protección fuera de poblado.', de: 'RGC art. 118.1' },
+  tropiezo: { txt: 'La gran mayoría de los vuelcos empiezan por un tropiezo: un bordillo, un arcén blando, una cuneta, grava suelta o un quitamiedos.', de: 'NHTSA (EE. UU.), 2000' },
+  volverVia: { txt: 'Si te sales, no frenes de golpe ni intentes volver enseguida a la calzada: podrías volcar.', de: 'Asepeyo, recomendaciones prácticas' },
+  dentroVuelco: { txt: 'Sin cinturón, en un vuelco el cuerpo puede golpear cualquier parte del interior o a los demás ocupantes, y salir despedido.', de: 'DGT, Manual II de seguridad vial, 2025' },
+  frontal: { txt: 'Dos coches iguales que chocan de frente a la misma velocidad se frenan igual que contra un muro rígido a esa velocidad, no al doble.', de: 'km77, «La física tras un impacto»' },
   atras: { txt: 'Sin cinturón, a 80 km/h quien va detrás sale despedido contra los de delante: el golpe puede ser mortal o muy grave.', de: 'DGT' },
 };
 
@@ -56,6 +63,10 @@ export const FRENO_SECO = 0.75 * G;           // frenada a fondo en asfalto seco
 // FRENO_SECO y los frenos no pueden hacer más fuerza que esa, así que con más peso la distancia crece en la misma proporción que el peso.
 // Es el caso desfavorable (con frenos de sobra el peso apenas la cambiaría) y no hay cifra oficial: enseñarlo siempre como orientativo.
 export const metrosFrenando = (v, masa, extra = 0) => (v / KMH) ** 2 / (2 * FRENO_SECO) * (masa + extra) / masa;
+
+// Cuánto se hunde la chapa, en metros. ES PARA EL DIBUJO, no una medida: crece con el cambio de velocidad (dv, km/h) y con lo que pesa el otro
+// respecto a uno mismo. otro: masa del otro vehículo, o null si es algo fijo (poste: true si es estrecho). La usan la ficha y tras_golpe.js.
+export const hundido = (dv, masa, otro, poste = false) => Math.min(1.25, 0.012 * dv * (otro == null ? (poste ? 1.6 : 1.1) : Math.min(1.6, 0.6 + 0.4 * Math.sqrt(otro / masa))));
 
 // Golpe contra algo que no se mueve (via.obstaculos de tramos.js; el suceso trae «fijo» con su tipo y «con» no es ningún actor).
 // SUPUESTOS NUESTROS, orientativos: el objeto ni se mueve ni cede (en la calle, una farola o un bolardo pueden doblarse), así que toda la energía
@@ -84,6 +95,9 @@ function contacto(e, T, o, ev, marcha) {
   return { x, y, n, ancho: punta ? q.W : P.length * q.L };
 }
 
+// El estado de cada uno, contando con lo que pasa después del primer golpe (tras_golpe.js), si la escena lo lleva: para los golpes siguientes
+const est = (sim, a, t) => (sim.tras && t >= sim.tras.t0 && sim.tras.estado(a, t)) || estado(sim, a, t);
+
 // Analiza el golpe de una simulación. op: { cinturon: true, carga: 0 (kg sueltos dentro), pasajeros: 1,
 //   (el bulto, el niño y la sobrecarga van en el vehículo «propio»)
 //   sillita: true = va un niño en su sillita | 'sin' = va un niño sin ella (si no se pone, no va ningún niño),
@@ -94,13 +108,14 @@ function contacto(e, T, o, ev, marcha) {
 export function analizaChoque(sim, ev, op = {}) {
   if (!ev || ev.tipo !== 'choque') return null;
   const A = sim.actores.find(a => a.d.id === ev.id), B = sim.actores.find(a => a.d.id === ev.con);
+  if (A && (ev.fijo === 'suelo' || ev.fijo === 'terreno')) return contraSuelo(sim, ev, A, op);
   if (ev.fijo && A) return contraFijo(sim, ev, A, op);
   if (!A || !B) return null;
   const tA = Math.max(0, ev.t - 0.08);                                    // un instante antes de tocarse (después se quedan clavados)
   const conCarroceria = [A, B].filter(q => !esPersona(q.d.tipo) && !esAnimal(q.d.tipo));
   const propio = conCarroceria.find(q => q.d.id === (op.propio || 'A')) || conCarroceria[0] || null, extra = propio && +op.sobrecarga > 0 ? +op.sobrecarga : 0;
   const uno = a => {
-    const e = estado(sim, a, tA), e1 = estado(sim, a, ev.t), v = e.v || 0, m = (MASAS[a.d.tipo] || 1400) + (a === propio ? extra : 0);
+    const e = est(sim, a, tA), e1 = est(sim, a, ev.t), v = e.v || 0, m = (MASAS[a.d.tipo] || 1400) + (a === propio ? extra : 0);
     return { id: a.d.id, tipo: a.d.tipo, m, e: e1, v, vx: v * Math.cos(e.h), vy: v * Math.sin(e.h), persona: esPersona(a.d.tipo), animal: esAnimal(a.d.tipo) };
   };
   const a = uno(A), b = uno(B), M = a.m + b.m;
@@ -117,13 +132,13 @@ export function analizaChoque(sim, ev, op = {}) {
     const lz = lado(x).lado, dCon = lz === 'delante' ? 0.75 : lz === 'detras' ? 0.55 : 0.3, dSin = 0.06;
     const gCon = dv * dv / (2 * dCon) / G, gSin = dv * dv / (2 * dSin) / G;
     // Abolladura para el dibujo (no es una medida): crece con el cambio de velocidad y con lo que pesa el otro respecto a uno mismo.
-    const hondo = x.persona || x.animal ? 0 : Math.min(1.25, 0.012 * dv * KMH * Math.min(1.6, 0.6 + 0.4 * Math.sqrt(otro.m / x.m)));
+    const hondo = x.persona || x.animal ? 0 : hundido(dv * KMH, x.m, otro.m);
     // Para el dibujo: dónde le da (en su propio marco: x hacia delante, z a su derecha) y hacia dónde empuja el otro.
     const T = TIPOS[x.tipo] || { L: 4.3, W: 1.8 }, L = lado(x), c = Math.cos(x.e.h), s = Math.sin(x.e.h);
     const px = Math.max(-T.L / 2, Math.min(T.L / 2, L.del)), pz = -Math.max(-T.W / 2, Math.min(T.W / 2, L.izq));
     const wx = otro.vx - x.vx, wy = otro.vy - x.vy, dirx = wx * c + wy * s, dirz = -(-wx * s + wy * c);
     return { px, pz, dirx, dirz, id: x.id, tipo: x.tipo, masa: x.m, v: Math.abs(x.v) * KMH, atras: x.v < -0.05, dv: dv * KMH, caida, pisos: caida / 3, gCon, gSin, lado: lz, ang: lado(x).ang, hondo,
-      persona: x.persona, animal: x.animal };
+      ancho: lz === 'delante' || lz === 'detras' ? 1.3 : 1.5, persona: x.persona, animal: x.animal };
   };
   const ra = de(a, b), rb = de(b, a);
   // Persona a pie o sobre dos ruedas: lo que cuenta es la velocidad del vehículo que le da.
@@ -139,11 +154,19 @@ export function analizaChoque(sim, ev, op = {}) {
     if (op.sillita) notas.push(FUENTES.sillita);
     if (op.atras) notas.push(FUENTES.atras);
   }
+  // De frente se acercan a la suma de las dos velocidades, pero ese cambio se lo reparten: con el mismo peso, cada uno pierde la suya; si no, el ligero pierde más.
+  let cabecera = null; const nomb = q => (q.id.length < 3 ? q.id : 'el otro');
+  if (!debil && !ra.animal && !rb.animal && la.lado === 'delante' && lb.lado === 'delante' && Math.cos(a.e.h - b.e.h) < -0.7) {
+    const k = x => Math.round(x); cabecera = `Se acercan a ${k(vRel * KMH)} km/h, pero se lo reparten: ${nomb(ra)} pierde ${k(ra.dv)} y ${nomb(rb)}, ${k(rb.dv)} · ${k(kJ)} kJ que se van en deformar`;
+    if (Math.min(ra.v, rb.v) > 10 && Math.max(ra.masa, rb.masa) < 1.15 * Math.min(ra.masa, rb.masa)) notas.push(FUENTES.frontal);
+    const [li, pe] = ra.masa < rb.masa ? [ra, rb] : [rb, ra];
+    if (pe.masa > li.masa * 1.15) notas.push({ txt: `${li.id} pesa menos que ${pe.id} (${li.masa} kg frente a ${pe.masa}) y por eso cambia más de velocidad: ${k(li.dv)} km/h frente a ${k(pe.dv)}.`, de: 'cuenta orientativa de este simulador, con pesos típicos' });
+  }
   const rc = propio && rb.id === propio.d.id ? rb : ra;                    // el bulto va en el vehículo propio (A, si participa en el golpe)
   const carga = +op.carga > 0 ? { id: rc.id, kg: +op.carga, v: rc.dv, caida: rc.caida } : null;      // un bulto suelto sigue a la velocidad que llevaba el coche
   const mas = {}, rp = propio && (ra.id === propio.d.id ? ra : rb);
   Object.assign(mas, opcionales(sim, propio, !debil && rp, extra, tA, op, rp));
-  return { t: ev.t, x: ev.x, y: ev.y, nombre: NOMBRE_TIPO(a, b, la.lado, lb.lado), vRel: vRel * KMH, kJ, a: ra, b: rb, debil, vAtropello, notas, carga, ...mas, propio: propio ? propio.d.id : null, cinturon: op.cinturon !== false,      // (las dos últimas, para ocupante.js)
+  return { t: ev.t, x: ev.x, y: ev.y, nombre: NOMBRE_TIPO(a, b, la.lado, lb.lado), vRel: vRel * KMH, kJ, a: ra, b: rb, debil, vAtropello, notas, carga, ...(cabecera ? { cabecera } : {}), ...mas, propio: propio ? propio.d.id : null, cinturon: op.cinturon !== false,      // (las dos últimas, para ocupante.js)
     aviso: 'Cuentas orientativas (choque sin rebote, pesos típicos). Los porcentajes son de la fuente que se cita, no un cálculo de este caso.' };
 }
 
@@ -151,7 +174,7 @@ export function analizaChoque(sim, ev, op = {}) {
 // y todo lo demás a cero) y además «fijo»: { tipo, nombre, poste, ancho (m de carrocería que tocan), kJm (kJ por metro de ancho), txt }.
 function contraFijo(sim, ev, A, op) {
   const F = FIJOS[ev.fijo] || { nombre: 'un obstáculo', poste: true }, tipo = A.d.tipo, persona = esPersona(tipo), animal = esAnimal(tipo), T = TIPOS[tipo] || { L: 4.3, W: 1.8 };
-  const tA = Math.max(0, ev.t - 0.08), e0 = estado(sim, A, tA), e = estado(sim, A, ev.t), v = e0.v || 0, vx = v * Math.cos(e.h), vy = v * Math.sin(e.h);
+  const tA = Math.max(0, ev.t - 0.08), e0 = est(sim, A, tA), e = est(sim, A, ev.t), v = e0.v || 0, vx = v * Math.cos(e.h), vy = v * Math.sin(e.h);
   const extra = !persona && !animal && +op.sobrecarga > 0 ? +op.sobrecarga : 0, normal = MASAS[tipo] || 1400, m = normal + extra;
   const o = ((sim.g && sim.g.obstaculos) || []).find(q => q.id === ev.con), k = contacto(e, T, o, ev, v), poste = F.poste || k.ancho < 1;
   const vn = Math.max(0, -(vx * k.n[0] + vy * k.n[1]));                      // velocidad contra la cara
@@ -161,7 +184,7 @@ function contraFijo(sim, ev, A, op) {
   const dCon = lado === 'delante' ? 0.75 : lado === 'detras' ? 0.55 : 0.3, g = d => dv * dv / (2 * d) / G, caida = dv * dv / (2 * G);
   const ancho = Math.min(k.ancho, lado === 'delante' || lado === 'detras' ? T.W : T.L);
   const a = { px: L.del, pz: -L.izq, dirx: dx * c + dy * s, dirz: -(-dx * s + dy * c), id: A.d.id, tipo, masa: m, v: Math.abs(v) * KMH, atras: v < -0.05, dv: dv * KMH, caida, pisos: caida / 3, gCon: g(dCon), gSin: g(0.06), lado, ang: L.ang,
-    hondo: persona || animal ? 0 : Math.min(1.25, 0.012 * dv * KMH * (poste ? 1.6 : 1.1)), persona, animal };
+    hondo: persona || animal ? 0 : hundido(dv * KMH, m, null, poste), ancho, persona, animal };
   const b = { id: ev.con, tipo: ev.fijo, nombre: F.nombre, fijo: true, masa: null, px: 0, pz: 0, dirx: 0, dirz: 0, v: 0, atras: false, dv: 0, caida: 0, pisos: 0, gCon: 0, gSin: 0, lado: 'delante', ang: 0, hondo: 0, persona: false, animal: false };
   const notas = [], mas = {};
   if (!persona && !animal) { notas.push(FUENTES.cinturon); if (a.dv >= 35) notas.push(FUENTES.piso); if (op.sillita) notas.push(FUENTES.sillita); if (op.atras) notas.push(FUENTES.atras); Object.assign(mas, opcionales(sim, A, a, extra, tA, op)); }
@@ -172,12 +195,35 @@ function contraFijo(sim, ev, A, op) {
     aviso: 'Cuentas orientativas (el objeto ni se mueve ni cede, pesos típicos). Los porcentajes son de la fuente que se cita, no un cálculo de este caso.' };
 }
 
+// La caída de una moto y el vuelco de un coche (sim.tras de tras_golpe.js). La misma forma que los demás, con los textos ya escritos en «txt» y
+// «cabecera», porque aquí no hay un cambio brusco de velocidad que contar. Metros y vueltas: ESTIMACIÓN con los rozamientos supuestos de tras_golpe.js.
+export const CABEZA_MOTO = 1.5;               // altura supuesta de la cabeza de quien va en moto, en metros
+const com = (x, d = 0) => x.toFixed(d).replace('.', ',');
+function contraSuelo(sim, ev, A, op) {
+  const T = sim.tras || { v0: 0, metros: {} }, tipo = A.d.tipo, m = MASAS[tipo] || 1400, v = T.v0 / KMH, caida = v * v / (2 * G), caidaMoto = ev.fijo === 'suelo', cint = op.cinturon !== false;
+  const cero = { px: 0, pz: 0, dirx: 0, dirz: 0, atras: false, dv: 0, caida: 0, pisos: 0, gCon: 0, gSin: 0, lado: 'derecha', ang: 0, hondo: 0, ancho: 0, animal: false };
+  const base = { t: ev.t, x: ev.x, y: ev.y, vRel: T.v0, kJ: 0.5 * m * v * v / 1000, carga: null };
+  if (caidaMoto) {
+    const vCabeza = Math.sqrt(2 * G * CABEZA_MOTO) * KMH;
+    const a = { ...cero, id: A.d.id, tipo, masa: m, v: T.v0, persona: true, txt: `Iba a <b>${com(T.v0)} km/h</b> cuando la moto perdió el agarre. No da contra nada: la velocidad se va resbalando, unos <b>${com(T.metros.persona)} m</b> el motorista y unos <b>${com(T.metros.moto)} m</b> la moto (estimación). Si en ese camino hubiera algo fijo, darle a ${com(T.v0)} km/h sería como caer desde <b>${com(caida, 1)} m</b>.` };
+    const b = { ...cero, id: 'suelo', tipo: 'suelo', nombre: 'el suelo', fijo: true, masa: null, v: 0, persona: false, txt: `Desde la moto, la cabeza cae de una altura de metro y medio: llega al suelo a unos <b>${com(vCabeza)} km/h</b>, aunque la moto vaya despacio. Para eso está el casco, y los guantes y la ropa, para lo que se resbala después.` };
+    return { ...base, rotulo: '¡Al suelo!', nombre: 'Caída de la moto', cabecera: `Pierde el agarre a ${com(T.v0)} km/h en la curva`, a, b, debil: a, vAtropello: T.v0, vCabeza, caida, metros: T.metros, notas: [FUENTES.casco, FUENTES.cascoRoce, FUENTES.equipoMoto], propio: null, cinturon: cint,
+      fijo: { tipo: 'suelo', nombre: 'el suelo', poste: false, ancho: 0, kJm: 0, txt: '' }, aviso: 'Cuentas orientativas: los metros salen de rozamientos supuestos (metal y ropa sobre asfalto mojado) y pueden cambiar mucho. Los datos con nombre son de la fuente que se cita.' };
+  }
+  const n = Math.round(T.vueltas * 4), VUELTAS = n % 4 === 0 ? (n === 4 ? 'una vuelta entera' : n / 4 + ' vueltas') : n < 4 ? ['', 'un cuarto de vuelta', 'media vuelta', 'tres cuartos de vuelta'][n] : `${n >> 2 === 1 ? 'una vuelta' : (n >> 2) + ' vueltas'} y ${['', 'un cuarto', 'media', 'tres cuartos'][n % 4]}`;
+  const a = { ...cero, id: A.d.id, tipo, masa: m, v: T.v0, persona: false, txt: `Perdió el agarre a <b>${com(T.v0)} km/h</b> y llegó a la cuneta cruzado, de lado, a unos <b>${com(T.vLado)} km/h</b>. Allí las ruedas se clavan y el coche sigue: da ${VUELTAS} (estimación). ${cint ? 'Con el cinturón puesto, el cuerpo se queda en el asiento y gira con el coche.' : 'Sin cinturón, el cuerpo no gira con el coche: da contra las puertas, el techo y los demás en cada vuelta.'}` };
+  const b = { ...cero, id: 'terreno', tipo: 'terreno', nombre: 'la cuneta', fijo: true, masa: null, v: 0, persona: false, txt: `Con las ruedas clavadas, un turismo puede volcar si entra de lado a más de unos <b>${com(T.vNecesaria)} km/h</b> (estimación). En llano y sobre el asfalto no: antes de levantarse, patina.` };
+  return { ...base, rotulo: '¡Vuelca!', nombre: 'Vuelco', cabecera: `Pierde el agarre a ${com(T.v0)} km/h y entra de lado en la cuneta`, a, b, debil: null, vAtropello: 0, notas: [FUENTES.vuelco, FUENTES.dentroVuelco, FUENTES.tropiezo, FUENTES.volverVia], propio: a.id, cinturon: cint,
+    vuelco: { v0: T.v0, vLado: T.vLado, vNecesaria: T.vNecesaria, vueltas: T.vueltas, metros: T.metros, t0: T.tCuneta - ev.t, fin: T.fin - ev.t, giro: s => (T.giro ? T.giro(ev.t + s) : 0) },
+    fijo: { tipo: 'terreno', nombre: 'la cuneta', poste: false, ancho: 0, kJm: 0, txt: '' }, aviso: 'Cuentas orientativas: un cuerpo rígido con medidas típicas y el agarre supuesto de la tierra. Los datos con nombre son de la fuente que se cita, no un cálculo de este caso.' };
+}
+
 // Datos de la sobrecarga y del niño. rp: el vehículo propio en el resultado; nino: el mismo, o false si no se enseña a nadie dentro (atropellos).
 function opcionales(sim, actor, nino, extra, tA, op, rp = nino) {
   const mas = {};
   if (extra) {
     let vMarcha = rp.v;                                                     // la velocidad más alta que llevó antes del golpe: desde ahí se cuenta la frenada
-    for (let t = 0; t < tA; t += 0.1) vMarcha = Math.max(vMarcha, Math.abs(estado(sim, actor, t).v || 0) * KMH);
+    for (let t = 0; t < tA; t += 0.1) vMarcha = Math.max(vMarcha, Math.abs(est(sim, actor, t).v || 0) * KMH);
     const normal = rp.masa - extra, ec = m => 0.5 * m * (vMarcha / KMH) ** 2 / 1000;
     mas.sobrecarga = { id: rp.id, kg: extra, masa: rp.masa, masaNormal: normal, vMarcha, kJ: ec(rp.masa), kJNormal: ec(normal),      // kJ: la energía que lleva y que los frenos tienen que quitarle
       frenada: metrosFrenando(vMarcha, normal, extra), frenadaNormal: metrosFrenando(vMarcha, normal),

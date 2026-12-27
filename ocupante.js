@@ -19,10 +19,30 @@ export function cocheDe(G) {
   return vale(prop) ? prop : [G.a, G.b].find(vale) || null;
 }
 
+// ---------- vuelco (G.vuelco, de choque.js) ----------
+// Aquí no hay un tirón de décimas de segundo: el coche gira durante dos o tres segundos y el cuerpo se va hacia donde «cae» en cada momento. Se
+// mueve un punto dentro del habitáculo con el peso y el giro del coche, y lo paran el cinturón, o las puertas y el techo (TOPE, supuestos).
+const TOPE = { con: { z: [-0.07, 0.07], y: [0, 0.035] }, sin: { z: [-0.2, 0.66], y: [0, 0.07] } }, PV = 0.005, hechos = new WeakMap();      // z hacia la derecha: el conductor va a la izquierda y tiene la puerta al lado
+export const msFin = G => (G && G.vuelco ? Math.round((G.vuelco.fin - G.vuelco.t0 + 0.3) * 1000) : MS_FIN);
+function rodando(ms, G) {
+  const V = G.vuelco, con = G.cinturon !== false; let H = hechos.get(V); if (!H) hechos.set(V, H = {});
+  let L = H[con]; if (!L) {
+    L = H[con] = []; const T = con ? TOPE.con : TOPE.sin; let y = 0, z = 0, vy = 0, vz = 0;
+    for (let t = 0; t <= msFin(G) / 1000 + PV; t += PV) {
+      const a = V.giro(V.t0 + t), w = (V.giro(V.t0 + t + 0.02) - V.giro(V.t0 + t - 0.02)) / 0.04; L.push([a, y, z]);
+      vz += (9.81 * Math.sin(a) + w * w * (z - 0.35) * 0.5 - vz * 1.5) * PV; vy += (-9.81 * Math.cos(a) + w * w * 0.12 - vy * 1.5) * PV; z += vz * PV; y += vy * PV;
+      if (z < T.z[0]) { z = T.z[0]; vz *= -0.15; } if (z > T.z[1]) { z = T.z[1]; vz *= -0.15; } if (y < T.y[0]) { y = T.y[0]; vy *= -0.1; } if (y > T.y[1]) { y = T.y[1]; vy *= -0.1; }
+    }
+  }
+  const f = lim(ms / 1000 / PV, 0, L.length - 1), i = Math.min(L.length - 2, Math.floor(f)), k = f - i, q = j => L[i][j] + (L[i + 1][j] - L[i][j]) * k;
+  return { alabeo: q(0), y: q(1), z: q(2) };
+}
+
 // Las cuentas del movimiento a los «ms» milisegundos del golpe. Todo a cero con ms <= 0. Devuelve null si no hay ocupante que enseñar.
 export function movimiento(ms, G) {
   const r = cocheDe(G); if (!r) return null;
   const dv = Math.max(0, r.dv || 0) / KMH, t = lim(+ms || 0, 0, MS_FIN) / 1000, cinturon = G.cinturon !== false;
+  if (G.vuelco) { const q = ms > 0 ? rodando(+ms, G) : { alabeo: 0, y: 0, z: 0 }; return { id: r.id, t: Math.max(0, +ms || 0) / 1000, T: 0, dv: 99, ux: 0, uz: 0, cinturon, vuelco: q, cuerpo: { m: Math.hypot(q.y, q.z), x: 0, y: q.y, z: q.z }, airbag: 0, tension: cinturon ? 1 : 0, bulto: null, nino: null }; }
   // Hacia dónde se va el cuerpo respecto al coche: al revés de hacia donde empujan al coche.
   let ux = -(r.dirx || 0), uz = -(r.dirz || 0); const n = Math.hypot(ux, uz); if (n < 1e-6) { ux = 1; uz = 0; } else { ux /= n; uz /= n; }
   const chapa = r.lado === 'delante' ? 0.75 : r.lado === 'detras' ? 0.55 : 0.3;             // los mismos supuestos de choque.js
@@ -63,10 +83,10 @@ function postura(d, e, cad, manos, pies) {
 }
 
 export function creaOcupante(THREE) {
-  const g = new THREE.Group(); g.name = 'ocupante';
+  const raiz = new THREE.Group(), g = new THREE.Group(); raiz.name = 'ocupante'; raiz.add(g);      // g: el habitáculo, que en un vuelco gira
   const mat = (color, x = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...x });
   const M = { amarillo: mat(0xf2c21a), negro: mat(0x1c1d20), asiento: mat(0x4a5058, { roughness: 0.9 }), tapiz: mat(0x343940, { roughness: 0.9 }), cinta: mat(0xd6453a), airbag: mat(0xf4f4f0, { transparent: true, opacity: 0.82 }),
-    silla: mat(0x2f6fde), bulto: mat(0xb07a45), cristal: mat(0xa9cfe0, { transparent: true, opacity: 0.3 }), suelo: mat(0x2a2d31) };
+    silla: mat(0x2f6fde), bulto: mat(0xb07a45), cristal: mat(0xa9cfe0, { transparent: true, opacity: 0.3 }), suelo: mat(0x2a2d31), vidrio: mat(0x7f8c99, { transparent: true, opacity: 0.28 }) };
   const malla = (geo, m, padre = g) => { const x = new THREE.Mesh(geo, m); x.castShadow = x.receiveShadow = true; padre.add(x); return x; };
   const caja = (lx, ly, lz, m, x, y, z, rz = 0, padre = g) => { const c = malla(new THREE.BoxGeometry(lx, ly, lz), m, padre); c.position.set(x, y, z); c.rotation.z = rz; return c; };
   const bola = (r, m) => malla(new THREE.SphereGeometry(r, 24, 16), m);
@@ -88,6 +108,12 @@ export function creaOcupante(THREE) {
   const airbag = malla(new THREE.SphereGeometry(1, 28, 18), M.airbag); airbag.castShadow = false;
   const detras = new THREE.Group(); g.add(detras);
   { const f = (lx, ly, x, y, r) => caja(lx, ly, 1.2, M.asiento, x, y, 0.25, r, detras); f(0.5, 0.16, -0.86, 0.33, 0.06); f(0.14, 0.6, -1.2, 0.7, 0.2); }
+
+  // solo en un vuelco: montantes, techo y puertas (para que se vea contra qué da el cuerpo) y un trozo de suelo quieto
+  const jaula = new THREE.Group(), tierra = malla(new THREE.BoxGeometry(6, 0.02, 4.4), mat(0x9aa77f, { roughness: 1 }), raiz); g.add(jaula); tierra.position.set(0, -0.75, 0.35);
+  caja(1.5, 0.05, 1.42, M.vidrio, -0.42, 1.47, 0.35, 0, jaula).castShadow = false;
+  for (const z of [-0.4, 1.1]) { caja(2.3, 0.05, 0.05, M.tapiz, -0.25, 0.86, z, 0, jaula); caja(1.6, 0.05, 0.05, M.tapiz, -0.42, 1.45, z, 0, jaula); caja(0.05, 0.6, 0.05, M.tapiz, -0.38, 1.16, z, 0, jaula); caja(0.05, 0.84, 0.05, M.tapiz, 0.63, 1.17, z, 0.8, jaula); caja(0.05, 0.75, 0.05, M.tapiz, -1.33, 1.16, z, -0.35, jaula); }
+  caja(2.3, 0.8, 0.03, M.vidrio, -0.25, 0.45, 1.1, 0, jaula).castShadow = false;
 
   // ---------- maniquíes ----------
   const maniqui = e => {
@@ -117,7 +143,8 @@ export function creaOcupante(THREE) {
   // ms: milésimas desde el golpe; G: lo que devuelve analizaChoque. Devuelve las cuentas de movimiento(), o null (y se esconde) si no hay nadie dentro.
   function mueve(ms, G) {
     const m = movimiento(ms, G); g.visible = !!m;
-    const d = m ? m.cuerpo : reposo, q = postura(d, 1, CAD, [0.46, 0.92, 0.17], [0.7, 0.12, 0.1]); adulto.pon(q);
+    const v = m && m.vuelco, al = v ? v.alabeo : 0; jaula.visible = tierra.visible = !!v; g.rotation.x = al; g.position.y = v ? 0.8 - 0.8 * Math.cos(al) + 0.35 * Math.sin(al) : 0; g.position.z = v ? 0.35 - 0.35 * Math.cos(al) - 0.8 * Math.sin(al) : 0;      // gira sobre el centro del habitáculo
+    const d = v ? { x: 0, z: v.z * (m.cinturon ? 1 : 0.4) } : m ? m.cuerpo : reposo, q = postura(d, 1, v ? [CAD[0], CAD[1] + v.y, v.z * (m.cinturon ? 0.2 : 0.72)] : CAD, [0.46, 0.92, 0.17], [0.7, 0.12, 0.1]); adulto.pon(q);
     cinta.forEach(c => { c.visible = !m || m.cinturon; });
     const hebilla = [q.cadera[0] + 0.06, q.cadera[1] + 0.04, q.cadera[2] + 0.17], otra = [hebilla[0], hebilla[1], q.cadera[2] - 0.17];
     const pecho = q.en(0.17, 0.27, 0.02), bajo = [q.cadera[0] + 0.15, q.cadera[1] + 0.07, q.cadera[2]];
@@ -134,7 +161,7 @@ export function creaOcupante(THREE) {
     return m;
   }
   mueve(0, null); g.visible = true;
-  return { grupo: g, mueve, AVISO, MS_FIN };
+  return { grupo: raiz, mueve, AVISO, MS_FIN };
 }
 
 // Ventana lista para usar: pinta el maniquí dentro de «caja» (un elemento con tamaño), con cámara lenta, barra de tiempo y giro arrastrando.
@@ -153,10 +180,11 @@ export function ventanaOcupante(THREE, cajaEl) {
   const pinta = () => {
     const w = L.clientWidth, h = L.clientHeight; if (!w || !h) return;
     if (R.domElement.width !== Math.round(w * R.getPixelRatio()) || R.domElement.height !== Math.round(h * R.getPixelRatio())) { R.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }
-    const m = O.mueve(ms, G), cx = m && (m.nino || m.bulto) ? -0.2 : 0.2, cy = 0.75, D = Math.max(3, 4.6 / cam.aspect);
+    const m = O.mueve(ms, G), v = m && m.vuelco, cx = v ? -0.1 : m && (m.nino || m.bulto) ? -0.2 : 0.2, cy = 0.75, D = v ? Math.max(4.6, 6.4 / cam.aspect) : Math.max(3, 4.6 / cam.aspect);
     cam.position.set(cx + Math.sin(az) * Math.cos(al) * D, cy + Math.sin(al) * D, Math.cos(az) * Math.cos(al) * D); cam.lookAt(cx, cy, 0);
-    $('.oT').value = ms; $('.oMs').textContent = Math.round(ms) + ' ms';
+    $('.oT').max = msFin(G); $('.oT').value = ms; $('.oMs').textContent = v ? (ms / 1000).toFixed(1).replace('.', ',') + ' s' : Math.round(ms) + ' ms';
     $('.oTxt').textContent = !m ? 'En este golpe no hay nadie dentro de un vehículo que enseñar.'
+      : v ? (m.cinturon ? 'Con cinturón: el cuerpo gira con el coche y se queda en su asiento.' : 'Sin cinturón: el coche gira y el cuerpo no, así que va de la puerta al techo y al otro lado.') + ' A cámara lenta: cuatro veces más despacio.'
       : m.dv < 4 ? 'El cambio de velocidad es tan pequeño que dentro apenas se nota.'
         : (m.ux < -0.7 ? 'Golpe por detrás: el respaldo y el reposacabezas empujan el cuerpo y lo sujetan.' : Math.abs(m.uz) > 0.8 ? 'Golpe de lado: el cuerpo se va hacia el lado del golpe' + (m.cinturon ? ' y el cinturón lo sujeta en parte.' : ', y sin cinturón nada lo sujeta.') : m.cinturon ? 'Con cinturón: el cuerpo se frena con el coche y vuelve al asiento.' : 'Sin cinturón: el cuerpo sigue a la velocidad que llevaba hasta que da con lo que tiene cerca.') + ' La cámara lenta dura unas 30 veces más que el golpe.';
     R.render(esc, cam);
@@ -164,7 +192,7 @@ export function ventanaOcupante(THREE, cajaEl) {
   const cuadro = t => {
     if (!vivo) return; if (!el.isConnected) { cierra(); return; }
     const dt = Math.min(100, t - ant); ant = t;
-    if (play) { if (espera > 0) { espera -= dt; if (espera <= 0) ms = 0; } else { ms += dt / 30; if (ms >= MS_FIN) { ms = MS_FIN; espera = 1200; } } }
+    if (play) { if (espera > 0) { espera -= dt; if (espera <= 0) ms = 0; } else { const fin = msFin(G); ms += dt / (G && G.vuelco ? 4 : 30); if (ms >= fin) { ms = fin; espera = 1200; } } }
     pinta(); requestAnimationFrame(cuadro);
   };
   const cierra = () => { if (!vivo) return; vivo = false; O.grupo.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) x.material.dispose(); }); R.dispose(); if (R.forceContextLoss) R.forceContextLoss(); el.remove(); };
@@ -174,5 +202,5 @@ export function ventanaOcupante(THREE, cajaEl) {
   L.onpointermove = e => { if (pul) { girado = true; az = pul[2] - (e.clientX - pul[0]) * 0.008; al = lim(pul[3] + (e.clientY - pul[1]) * 0.006, -0.1, 1.3); } };
   L.onpointerup = L.onpointercancel = () => { pul = null; };
   requestAnimationFrame(cuadro);
-  return { el, cierra, pon: q => { G = q; const m = movimiento(60, G); if (m && !girado) { const deLado = Math.abs(m.uz) > 0.8; az = deLado ? 1.1 : 0.3; al = deLado ? 0.36 : 0.16; } }, ve: (x, giro, alto) => { ms = x; if (giro != null) { girado = true; az = giro; } if (alto != null) al = alto; play = false; $('.oPlay').textContent = 'Seguir'; }, vivo: () => vivo };
+  return { el, cierra, pon: q => { G = q; ms = Math.min(ms, msFin(G)); const m = movimiento(60, G); if (m && m.vuelco && !girado) { az = 1.05; al = 0.2; } else if (m && !girado) { const deLado = Math.abs(m.uz) > 0.8; az = deLado ? 1.1 : 0.3; al = deLado ? 0.36 : 0.16; } }, ve: (x, giro, alto) => { ms = x; if (giro != null) { girado = true; az = giro; } if (alto != null) al = alto; play = false; $('.oPlay').textContent = 'Seguir'; }, vivo: () => vivo };
 }

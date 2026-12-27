@@ -8,8 +8,8 @@
 //          atrás, y así. En la carretera, [ [[u, carril], …] ]: por qué carril va desde cada punto de la vía ('der', 'izq', 'contra', 'arcen').
 //   ordenes: [{ en: metros, vel: km/h } | { en, para: segundos }]: desde ahí va a esa velocidad, o se para ahí. «en» se cuenta desde la línea
 //          del cruce o de la glorieta (negativo, antes de llegar), desde donde empieza el dibujo o, en la carretera, desde el centro.
-import { simula, geomDe, creaRuta, pos, rects, esquinas, solapan, wrap, remolque, estado, TIPOS } from './sim.js?v=f2082f04b9';
-import { creaRutaCruce, creaRutaPie, creaRutaTraza } from './cruces.js?v=f2082f04b9';
+import { simula, geomDe, creaRuta, pos, rects, esquinas, solapan, wrap, remolque, estado, TIPOS } from './sim.js?v=589dc9ce7e';
+import { creaRutaCruce, creaRutaPie, creaRutaTraza } from './cruces.js?v=589dc9ce7e';
 
 export const CLAVE_PROPIOS = 'autoescuela-propios', SIN_REVISAR = 'Caso propio, sin revisar';
 export const GRUPO_PROPIOS = { id: 'propios', nombre: 'Propios' };

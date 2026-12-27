@@ -7,7 +7,7 @@
 //   ponNocheRemolques(f) → 1 noche, 0 día: fuerza de los destellos (llamarla desde ponNoche).
 // Delante = +X, izquierda = −Z, arriba = +Y. Luces con las mismas claves que vehiculos.js: pos, freno, nieblaTras, atras, intIzq, intDer.
 import * as THREE from 'three';
-import { TIPOS_REMOLQUES, REMOLQUES } from './tipos_remolques.js?v=f2082f04b9';
+import { TIPOS_REMOLQUES, REMOLQUES } from './tipos_remolques.js?v=589dc9ce7e';
 
 const DL = THREE.DoubleSide, V3 = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI;
 const _c = new THREE.Color();
@@ -490,6 +490,7 @@ export function creaConRemolque(tipo, color = 0x2f6fb5, op = {}, creaVehiculo) {
   // bola de enganche en el vehículo que tira
   const P = new Obra(), xb = -T.rem.eng; P.tubo('metal', ACERO, [xb + 0.45, 0.36, 0], [xb + 0.04, 0.36, 0], 0.024); P.tubo('metal', ACERO, [xb + 0.05, 0.36, 0], [xb, 0.42, 0], 0.022); P.bola('metal', ALU, xb, 0.45, 0, 0.026); P.caja('mate', NEGRO, xb + 0.14, 0.38, -0.11, 0.05, 0.07, 0.07);
   const bola = new THREE.Group(); bola.name = 'enganche'; for (const [k, geo] of Object.entries(P.cierra().geos)) { const o = new THREE.Mesh(geo, CUBOS[k]()); o.castShadow = true; bola.add(quieta(o)); } g.add(quieta(bola));
+  if (!g.visible && base.visto) { rem.grupo.visible = false; base.visto.then(() => { rem.grupo.visible = true; }); }      // el remolque sale a la vez que el coche que tira de él
   // mientras quien llama no lo coloque, el remolque queda recto detrás
   rem.grupo.position.x = xb + T.rem.del - T.rem.L / 2;
   return { ...base, remolque: rem.grupo, tipo, modelo: base.modelo + ' con ' + T.rem.nombre,

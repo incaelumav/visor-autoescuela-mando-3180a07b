@@ -1,11 +1,11 @@
 // vehiculos.js — vehículos del visor de autoescuela (three.js 0.180): modelos 3D reales (GLB de la carpeta modelos/, CC BY,
-// ver modelos/CREDITOS.txt) y, mientras llegan o para la vista desde dentro, la maqueta hecha por código.
+// ver modelos/CREDITOS.txt). La maqueta hecha por código queda para la vista desde dentro y por si un modelo no llega a cargarse.
 //
 //   const v = creaVehiculo('turismo' | 'furgo' | 'bus' | 'camion', 0x2f6fb5, { modelo, maqueta });
 //                También 'peaton' | 'ciclista' | 'moto' | 'patinete' | 'jinete' | 'tractor' | 'ambulancia' | 'policia' | 'oveja' |
 //                'ciervo': figuras hechas por código (medidas en tipos_extra.js), con el mismo contrato. Van explicadas más
 //                abajo, en «Figuras que no son coches» (variantes, luces azules de urgencia, rotativo del tractor).
-//                op.modelo: clave de MODELOS[tipo]; si falta, cada llamada coge el siguiente de la lista (variedad).
+//                op.modelo: clave de MODELOS[tipo]; si falta, sale del color pedido (siempre el mismo para el mismo color).
 //                op.maqueta: true → solo la maqueta por código.
 //   v.grupo      THREE.Group del vehículo (en 'camion', la tractora). Origen en el centro, a ras de suelo.
 //                Delante = +X, izquierda = −Z, arriba = +Y.
@@ -19,7 +19,7 @@
 //                poner la textura de una cámara). Mira hacia atrás (−X); su +X local es la derecha del coche.
 //   v.ponRuedas(avance, direccion)   gira las ruedas: avance en metros recorridos, direccion en radianes (+ = izquierda).
 //   v.tipo
-//   v.listo      Promise que se resuelve (true/false) cuando el modelo real está cargado y puesto; hasta entonces se ve la maqueta.
+//   v.listo      Promise que se resuelve (true/false) cuando el modelo real está cargado y puesto; hasta entonces no se ve nada (pasados 8 s, o si falla, la maqueta).
 //   v.ponInterior(si)   true → vista desde dentro; false → modelo real visto desde fuera. Solo cambia visibilidades (es barata
 //                y se puede llamar varias veces por fotograma). Según la ficha del modelo (interior: 'real' | 'maqueta'):
 //                'real' deja el modelo con su salpicadero y su volante, cambia las lunas tintadas por unas claras y quita lo
@@ -30,7 +30,8 @@
 //   ponBruma(f)  0 día claro … 1 niebla cerrada: fuerza de los haces volumétricos de los faros.
 //   MODELOS      { turismo: [{ clave, nombre }], furgo: [...], bus: [...], camion: [...] }
 //   VARIANTES    { peaton: ['adulto1', …], jinete: ['castano', …], … }: lo que admite op.modelo en cada figura nueva.
-//   precarga()   Promise: baja y prepara todos los GLB.
+//   precarga([claves])   Promise: baja y prepara esos GLB. Sin claves no baja nada (cada escena pide solo los que usa).
+//   modeloPara(escena, actor)   la clave de modelo que le toca a ese actor en esa escena: siempre la misma.
 //
 // Las coordenadas de sim.js son (x delante, y izquierda); aquí son (x, altura, −y).
 // El semirremolque del camión va entero por código (plantillaSemi), con los ejes donde lo hace girar el simulador.
@@ -38,10 +39,11 @@
 // con las geometrías compartidas entre todos los vehículos del mismo tipo.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { TIPOS, VISION } from './sim.js?v=f2082f04b9';
-import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=f2082f04b9';
-import { creaConRemolque, esConRemolque, ponNocheRemolques } from './vehiculos_remolques.js?v=f2082f04b9';
+import { TIPOS, VISION } from './sim.js?v=589dc9ce7e';
+import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=589dc9ce7e';
+import { conNiveles } from './niveles.js?v=589dc9ce7e';
+import { TIPOS_REMOLQUES } from './tipos_remolques.js?v=589dc9ce7e';
+import { creaConRemolque, esConRemolque, ponNocheRemolques } from './vehiculos_remolques.js?v=589dc9ce7e';
 
 const RAD = Math.PI / 180, DL = THREE.DoubleSide;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -124,36 +126,23 @@ function texHalo() {
 let NOCHE = 1, BRUMA = 0;
 // haces volumétricos: casi nada a pleno sol, sutiles de noche y marcados con niebla
 const fVol = () => 0.008 + 0.06 * NOCHE + BRUMA * (0.07 + 0.13 * NOCHE);
-const UVOL = { value: 0.068 };
+const UVOL = { value: 0.068 }, UNOCHE = { value: 1 };
 const fHalo = tl => TL[tl].dia + (1 - TL[tl].dia) * NOCHE, fHaz = () => 0.04 + 0.96 * NOCHE;
 const matHalo = tl => mat('halo' + tl, () => {
   const m = new THREE.SpriteMaterial({ map: texHalo(), color: TL[tl].halo, transparent: true, opacity: TL[tl].op * fHalo(tl), blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
   m.userData.base = TL[tl].op; m.userData.tl = tl; return m;
 });
 
-// Charcos de luz sobre el suelo: u = 0 junto al coche → 1 lejos; s = −1 izquierda → +1 derecha
-const HAZ = {
-  cruce: { largo: 36, ancho: 13, op: 0.5 },
-  carretera: { largo: 92, ancho: 18, op: 0.45 },
-  niebla: { largo: 11, ancho: 13, op: 0.2 },
-};
+// Dibujo de un haz sobre el suelo: u = 0 junto al coche → 1 lejos; s = −1 izquierda → +1 derecha. Ya solo lo usa el rotativo del tractor:
+// los faros alumbran con su foco (sumar una mancha blanca al suelo quemaba la calzada y tapaba las zonas de visión).
+const HAZ = { niebla: { op: 0.2 } };
 function texHaz(clase) {
   const w = 256, h = 128, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
   const ctx = cv.getContext('2d'), im = ctx.createImageData(w, h), d = im.data;
   const ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const u = i / (w - 1), s = (j / (h - 1)) * 2 - 1, as = Math.abs(s);
-    let a;
-    if (clase === 'cruce') {          // corte asimétrico: alumbra más lejos el lado derecho (el arcén)
-      const alc = 0.6 + 0.4 * ss(-0.12, 0.22, s), uu = Math.min(1, u / alc), hw = 0.16 + 0.84 * Math.pow(u, 0.75);
-      a = ss(0, 0.05, u) * Math.pow(1 - uu, 1.4) * (1 - ss(0.45 * hw, hw, as));
-    } else if (clase === 'carretera') {
-      const hw = 0.11 + 0.89 * Math.pow(u, 0.7);
-      a = ss(0, 0.03, u) * Math.pow(1 - u, 1.2) * (1 - ss(0.4 * hw, hw, as));
-    } else {                           // antiniebla: ancho y corto
-      const hw = 0.3 + 0.7 * Math.pow(u, 0.5);
-      a = ss(0, 0.1, u) * Math.pow(1 - u, 1.1) * (1 - ss(0.5 * hw, hw, as));
-    }
+    const hw = 0.3 + 0.7 * Math.pow(u, 0.5), a = ss(0, 0.1, u) * Math.pow(1 - u, 1.1) * (1 - ss(0.5 * hw, hw, as));
     const k = (j * w + i) * 4; d[k] = 255; d[k + 1] = 243; d[k + 2] = 212; d[k + 3] = Math.round(255 * a);
   }
   ctx.putImageData(im, 0, 0);
@@ -173,14 +162,59 @@ export function ponNoche(f) {
     if (k.startsWith('halo')) MAT[k].opacity = MAT[k].userData.base * fHalo(MAT[k].userData.tl);
     else if (k.startsWith('haz')) MAT[k].opacity = MAT[k].userData.base * fHaz();
   }
-  UVOL.value = fVol(); ponNocheRemolques(NOCHE);
+  if (MAT.cristalDentro) MAT.cristalDentro.color.setHex(0xb9c9cf).multiplyScalar(1 - 0.9 * NOCHE);      // de noche la luna no devuelve luz: si no, todo se veía lechoso desde dentro
+  UVOL.value = fVol(); UNOCHE.value = NOCHE * NOCHE; ponNocheRemolques(NOCHE);
 }
 // f = 0 aire limpio … 1 niebla cerrada: cuanto más hay en el aire, más se ven los haces de los faros.
 export function ponBruma(f) { BRUMA = Math.min(1, Math.max(0, +f || 0)); UVOL.value = fVol(); }
 
-// Foco único por vehículo: [intensidad, alcance, ángulo, a qué distancia apunta]
-// La luz cae con la distancia más despacio que en la realidad (exponente 0,6): así alumbra igual a lo lejos y no quema de blanco lo que tiene pegado delante.
-const FOCO = { cruce: [8.7, 55, 0.5, 22], carretera: [11, 130, 0.42, 70], niebla: [2.2, 16, 0.9, 8] };
+// ---------- La luz de los faros ----------
+// Un foco por vehículo que alumbra de verdad el suelo, los demás vehículos, las personas y las señales, con el dibujo de cada luz:
+//   cortas: unos 40 m por delante, algo más por la derecha, y con corte: por encima de los faros casi no llega nada;
+//   largas: más de 100 m, más altas y más concentradas;   antiniebla: ancha, baja y corta.
+// Va en el sombreador de las luces de three: un foco con decay 11, 12 o 13 se reparte así en vez de como un cono. La luz llega al suelo
+// algo más de pie de lo que tocaría (en la realidad entra rasante y la calzada devuelve parte hacia el conductor): por eso se suma «arriba».
+// FOCO: [intensidad, alcance en metros, clase en el sombreador]
+const FOCO = { cruce: [10, 42, 11], carretera: [14, 125, 12], niebla: [4, 17, 13] };
+if (!THREE.ShaderChunk.lights_pars_begin.includes('faroCoche')) {
+  THREE.ShaderChunk.lights_pars_begin = THREE.ShaderChunk.lights_pars_begin.replace(/void getSpotLightInfo\([^)]*\)\s*\{/, m => `
+	void faroCoche( const in SpotLight s, const in vec3 p, out IncidentLight light ) {
+		light.color = vec3( 0.0 ); light.visible = false; light.direction = vec3( 0.0, 1.0, 0.0 );
+		vec3 d = p - s.position, f = - s.direction; float x = dot( d, f );
+		if ( x < 0.02 || x > s.distance * 1.7 || dot( s.color, s.color ) < 1e-8 ) return;
+		vec3 w = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ), u = normalize( w - f * dot( w, f ) );
+		float y = dot( d, u ), z = dot( d, cross( f, u ) ), az = abs( z ), e, hw;
+		if ( s.decay < 11.5 ) {
+			hw = 1.1 + 0.34 * x; float al = s.distance * ( 1.0 + 0.4 * smoothstep( -0.5, 3.0, z ) );
+			e = ( 1.0 - smoothstep( 0.3 * al, al * 1.12, x ) ) / ( 1.0 + x / 20.0 );
+			e *= mix( 0.045, 1.0, 1.0 - smoothstep( -0.06, 0.1 + 0.006 * x, y + 0.004 * x - 0.13 * clamp( z - 0.4, 0.0, 6.0 ) ) );
+		} else if ( s.decay < 12.5 ) {
+			hw = 1.0 + 0.2 * x;
+			e = ( 1.0 - smoothstep( 0.45 * s.distance, 1.25 * s.distance, x ) ) / ( 1.0 + x / 48.0 );
+			e *= 1.0 - smoothstep( 0.35 + 0.05 * x, 0.9 + 0.12 * x, y );
+		} else {
+			hw = 1.4 + 0.9 * x;
+			e = ( 1.0 - smoothstep( 0.25 * s.distance, s.distance, x ) ) * ( 1.0 - smoothstep( 0.0, 0.25, y + 0.01 * x ) );
+		}
+		e *= ( 1.0 - smoothstep( 0.35 * hw, hw, az ) ) * smoothstep( 0.05, 2.6, x );
+		if ( e < 0.0008 ) return;
+		light.color = s.color * e; light.visible = true; light.direction = normalize( normalize( - d ) + 0.55 * w );
+	}
+	${m}
+		if ( spotLight.decay > 10.0 ) { faroCoche( spotLight, geometryPosition, light ); return; }`);
+}
+// El foco que lleva cada vehículo; ponFoco lo pone en una clase de luz (o null: apagado)
+function hazFoco(x, y) {
+  const foco = new THREE.SpotLight(0xfff0d4, 0, 50, 0.62, 1, 11); foco.name = 'foco';
+  foco.position.set(x + 0.05, y, 0); foco.target.position.set(x + 20, y, 0);
+  foco.shadow.mapSize.set(1024, 1024); foco.shadow.camera.near = 0.2; foco.shadow.bias = -0.0006; foco.shadow.normalBias = 0.05; foco.shadow.radius = 2.5;      // solo la usa uno a la vez, en calidad alta (ver ambiente.js)
+  return foco;
+}
+const fFoco = () => 0.12 + 0.88 * NOCHE;      // a pleno sol los faros no alumbran nada que se note
+function ponFoco(foco, cual, k = 1) {
+  if (!cual) { foco.intensity = 0; return; }
+  const c = FOCO[cual]; foco.intensity = c[0] * k * fFoco(); foco.distance = c[1]; foco.decay = c[2]; foco.target.position.y = foco.position.y;
+}
 
 // ---------- Fundir piezas en una sola geometría (posición, normal y color por vértice) ----------
 function une(partes) {
@@ -708,23 +742,14 @@ const PLANOS = {};
 //   dentroQuita (x, y, z, material, pieza) → true: triángulos que se esconden en la vista desde dentro (lo que taparía la vista)
 //   recorta   (x, y, z) → true para tirar los triángulos de esa zona (ya en metros y en los ejes del visor)
 //   mats      { material: rol | { rol, color } }; roles: pintura, cristal, claro (tulipa transparente), rojoT (tulipa roja),
-//             goma, negro, negroB (negro brillante), cromo, llanta, mate, brillo, metal, rojo, ambar, blanco, tal (su textura), quita
+//             goma, negro, negroB (negro brillante), cromo, llanta, mate, brillo, metal, rojo, ambar, blanco, tal (su textura), quita,
+//             tinte (su textura; donde el alfa vale 1 es chapa y se tiñe del color del coche)
 //   luces     piezas del propio modelo que se encienden: { m: material(es), c: 'freno+pos' | 'int' | ..., zona: 'del' | 'tras',
 //             lado: −1 | 1, si: (x, y, z) => bool, off: aspecto apagada, tam: tamaño del destello (0 = sin él) }
 //   lentes    luces puestas a mano sobre la chapa (un parche que solo se ve encendido, más el destello):
 //             { c, cara: 'del' | 'tras' | 'lat', y, z (o x si cara = 'lat'), w, h, tam, lado }; se repiten a los dos lados
 //   noGira    materiales que caen dentro de la rueda pero no giran (pinzas de freno)
 //   remolque  clave de la ficha del semirremolque (solo la tractora)
-const FH = {       // materiales de los modelos de Nieve5677 (Fiesta y Transit): vienen sin color, se reconocen por el nombre
-  fh_rim: 'llanta', fh_rim3: 'llanta', fh_lettering: 'blanco', fh_headlight_part1: 'cromo', fh_headlight_part4: 'cromo', fh_taillight_part1: 'rojo',
-  fh_plate_light: 'blanco', fh_black: 'negro', fh4_transit_grille: 'plata',
-};
-const LUCES_FH = [
-  { m: ['fh_lowbeam_black', 'fh_lowbeam'], c: 'cruce+pos' }, { m: 'fh_highbeam', c: 'carretera' },
-  { m: ['fh_signal_L', 'fh_signal_R', 'fh_front_indicator_orange_L', 'fh_front_indicator_orange_R'], c: 'int' },
-  { m: 'fh_taillight', c: 'freno+pos' }, { m: 'fh_taillight_no_brake', c: 'nieblaTras+pos', lado: -1 }, { m: 'fh_taillight_no_brake', c: 'pos' }, { m: 'fh_chmsl', c: 'freno' }, { m: 'fh_reverse', c: 'atras', off: 'blanco' },
-  { m: 'fh_foglight', c: 'nieblaDel' }, { m: 'fh_foglight_red', c: 'nieblaTras', lado: -1 },
-];
 const LUCES_RAZOR = [   // Tucson y Duster (razor24): los pilotos vienen en materiales aparte
   { m: 'front_lamps', c: 'nieblaDel', si: (x, y) => y < 0.7 }, { m: 'front_lamps', c: 'cruce+carretera+pos' },
   { m: ['blinker_lamps', 'back_blinkers'], c: 'int' },
@@ -761,7 +786,7 @@ const CAT = {
     ] },
   duster: { archivo: 'duster.glb', nombre: 'Dacia Duster', tipo: 'turismo', ancho: 1.771, pintura: ['varnish'], luces: LUCES_RAZOR,
     interior: 'real', ojo: [-0.13, 1.31, 0], dentroQuita: caja(-0.62, -0.08, 0.78, 1.5, -0.62, -0.12), nodos: [[/(front|back)lights_glass/, 'claro']] },
-  peugeot_308: { archivo: 'peugeot_308.glb', nombre: 'Peugeot 308', tipo: 'turismo', ancho: 1.804, pintura: ['Carro_Pintura'],
+  peugeot_308: { archivo: 'peugeot_308.glb', nombre: 'Peugeot 308', tipo: 'turismo', ancho: 1.804, normales: 40, pintura: ['Carro_Pintura'],
     interior: 'real', dentroQuita: caja(-0.65, -0.2, 1.08, 1.34, -0.62, -0.12),
     lentes: [
       { c: 'int', cara: 'del', y: 0.762, z: 0.75, w: 0.08, h: 0.05 }, { c: 'cruce', cara: 'del', y: 0.739, z: 0.672, w: 0.1, h: 0.08 },
@@ -771,13 +796,52 @@ const CAT = {
       { c: 'nieblaTras', cara: 'tras', y: 0.94, z: 0.505, w: 0.07, h: 0.06, lado: -1 }, { c: 'atras', cara: 'tras', y: 0.94, z: 0.44, w: 0.05, h: 0.05 },
       { c: 'freno', cara: 'tras', y: 1.365, z: 0, w: 0.4, h: 0.025, tam: 0.5 },
     ] },
-  fiesta: { archivo: 'fiesta.glb', nombre: 'Ford Fiesta', tipo: 'turismo', ancho: 1.704, pintura: ['fh_paint'], mats: FH, luces: LUCES_FH,
-    espejo: true, interior: 'real', ojo: [-0.1, 1.25, 0], dentroQuita: caja(-0.8, -0.25, 1.08, 1.45, -0.62, -0.12) },
-  transit: { archivo: 'transit.glb', nombre: 'Ford Transit', tipo: 'furgo', ancho: 1.987, pintura: ['fh_paint'], mats: FH, luces: LUCES_FH,
-    // la cabina de este modelo va más alta y más atrás que la de VISION: el ojo sube y se retrasa lo que se permite
-    espejo: true, interior: 'real', ojo: [-0.15, 1.95, 0] },
+  // berlina: traía dentro un letrero suelto del autor (Text__0), que se quita; está citado en modelos/CREDITOS.txt
+  bmw_e90: { archivo: 'bmw_e90.glb', nombre: 'BMW Serie 3 (berlina)', tipo: 'turismo', ancho: 1.79, pintura: ['material_0'], quita: /^Text__0/, interior: 'maqueta',
+    mats: { 'Material.001': 'negro', 'Material.004': 'negroB', 'Material.009': 'negro', velg: 'tal', 'Material.008': 'plastico', 'Material.006': 'cromo', glass: 'cristal' },
+    lentes: [
+      { c: 'int', cara: 'del', y: 0.632, z: 0.755, w: 0.07, h: 0.06 }, { c: 'cruce', cara: 'del', y: 0.628, z: 0.655, w: 0.1, h: 0.09 },
+      { c: 'carretera', cara: 'del', y: 0.62, z: 0.52, w: 0.1, h: 0.08 }, { c: 'pos', cara: 'del', y: 0.625, z: 0.588, w: 0.045, h: 0.045 },
+      { c: 'nieblaDel', cara: 'del', y: 0.312, z: 0.66, w: 0.13, h: 0.04 }, { c: 'int', cara: 'lat', x: 0.98, y: 0.72, w: 0.07, h: 0.028 },
+      { c: 'int', cara: 'tras', y: 0.842, z: 0.63, w: 0.16, h: 0.05 }, { c: 'freno+pos', cara: 'tras', y: 0.763, z: 0.655, w: 0.15, h: 0.08 },
+      { c: 'atras', cara: 'tras', y: 0.812, z: 0.475, w: 0.07, h: 0.05 }, { c: 'nieblaTras', cara: 'tras', y: 0.757, z: 0.515, w: 0.08, h: 0.06, lado: -1 },
+      { c: 'freno', cara: 'tras', y: 1.235, z: 0, w: 0.34, h: 0.025, tam: 0.5 },
+    ] },
+  // utilitario de tres puertas de los años 90
+  ibiza_1996: { archivo: 'ibiza_1996.glb', nombre: 'Seat Ibiza (1996)', tipo: 'turismo', ancho: 1.64, pintura: ['Carpaint_Flakes_Ruby'], interior: 'maqueta',
+    mats: { Acrylic_Opaque_Black_Dirty: 'plastico', Aluminium_Clean: 'cromo', Glass_Mirror: 'cromo', Glass_Amber: 'cristal', Material_242: 'negro' },
+    lentes: [
+      { c: 'int', cara: 'del', y: 0.677, z: 0.738, w: 0.06, h: 0.08 }, { c: 'cruce', cara: 'del', y: 0.677, z: 0.635, w: 0.11, h: 0.09 },
+      { c: 'carretera', cara: 'del', y: 0.677, z: 0.5, w: 0.1, h: 0.08 }, { c: 'pos', cara: 'del', y: 0.66, z: 0.568, w: 0.045, h: 0.045 },
+      { c: 'nieblaDel', cara: 'del', y: 0.372, z: 0.62, w: 0.12, h: 0.045 }, { c: 'int', cara: 'lat', x: 0.86, y: 0.66, w: 0.06, h: 0.03 },
+      { c: 'int', cara: 'tras', y: 0.9, z: 0.7, w: 0.09, h: 0.045 }, { c: 'freno+pos', cara: 'tras', y: 0.845, z: 0.69, w: 0.12, h: 0.06 },
+      { c: 'atras', cara: 'tras', y: 0.875, z: 0.575, w: 0.05, h: 0.07 }, { c: 'nieblaTras', cara: 'tras', y: 0.875, z: 0.515, w: 0.05, h: 0.07, lado: -1 },
+      { c: 'freno', cara: 'tras', y: 1.3, z: 0, w: 0.3, h: 0.025, tam: 0.5 },
+    ] },
+  // todocamino, aligerado de 155.000 a 36.000 triángulos
+  qashqai: { archivo: 'qashqai.glb', nombre: 'Nissan Qashqai', tipo: 'turismo', ancho: 1.835, pintura: ['qcarpaint_red1'], interior: 'real', ojo: [-0.08, 1.29, 0], dentroQuita: caja(-0.65, -0.1, 0.92, 1.45, -0.59, -0.12), forro: [-2.1, 0.75],
+    mats: { qblackplasic_ref1: 'negroB', qblack3: 'negro', qblackplasic_roughness_withouttex1: 'plastico', qblackplasic_roughness1: 'plastico', qMaterial__2256: 'negroB', qMaterial__2257: 'negro', qsliver_plastic1: { rol: 'metal', color: 0x8a8d91 },
+      qlight_glass3: 'claro', qwindow1: 'cristal' },
+    lentes: [
+      { c: 'int', cara: 'del', y: 0.853, z: 0.7, w: 0.09, h: 0.04 }, { c: 'cruce', cara: 'del', y: 0.822, z: 0.622, w: 0.09, h: 0.07 },
+      { c: 'carretera', cara: 'del', y: 0.8, z: 0.52, w: 0.09, h: 0.065 }, { c: 'pos', cara: 'del', y: 0.775, z: 0.575, w: 0.16, h: 0.018 },
+      { c: 'nieblaDel', cara: 'del', y: 0.363, z: 0.69, w: 0.1, h: 0.06 }, { c: 'int', cara: 'lat', x: 0.6, y: 1.1, w: 0.1, h: 0.02 },
+      { c: 'int', cara: 'tras', y: 1.02, z: 0.62, w: 0.13, h: 0.045 }, { c: 'freno+pos', cara: 'tras', y: 0.965, z: 0.68, w: 0.14, h: 0.05 },
+      { c: 'atras', cara: 'tras', y: 1.015, z: 0.47, w: 0.09, h: 0.04 }, { c: 'nieblaTras', cara: 'tras', y: 0.409, z: 0, w: 0.15, h: 0.04, tam: 0.75 },
+      { c: 'freno', cara: 'tras', y: 1.434, z: 0, w: 0.22, h: 0.03, tam: 0.5 },
+    ] },
+  // berlina clásica de los 80: la chapa va en su textura (limpia y sin matrícula); el alfa dice dónde hay pintura y se tiñe (rol 'tinte')
+  corolla: { archivo: 'corolla.glb', nombre: 'Toyota Corolla (años 80)', tipo: 'turismo', ancho: 1.635, normales: 42, mats: { Default_Material_0: 'tinte', material: 'cristal' }, interior: 'maqueta',
+    lentes: [
+      { c: 'int', cara: 'del', y: 0.496, z: 0.57, w: 0.17, h: 0.045 }, { c: 'cruce', cara: 'del', y: 0.673, z: 0.655, w: 0.13, h: 0.09 },
+      { c: 'carretera', cara: 'del', y: 0.673, z: 0.52, w: 0.1, h: 0.09 }, { c: 'pos', cara: 'del', y: 0.655, z: 0.588, w: 0.045, h: 0.045 },
+      { c: 'nieblaDel', cara: 'del', y: 0.36, z: 0.55, w: 0.11, h: 0.06 }, { c: 'int', cara: 'lat', x: 0.9, y: 0.6, w: 0.06, h: 0.03 },
+      { c: 'int', cara: 'tras', y: 0.843, z: 0.655, w: 0.13, h: 0.045 }, { c: 'freno+pos', cara: 'tras', y: 0.912, z: 0.655, w: 0.15, h: 0.07 },
+      { c: 'atras', cara: 'tras', y: 0.843, z: 0.515, w: 0.08, h: 0.045 }, { c: 'nieblaTras', cara: 'tras', y: 0.912, z: 0.515, w: 0.1, h: 0.065, lado: -1 },
+      { c: 'freno', cara: 'tras', y: 1.075, z: 0, w: 0.26, h: 0.03, tam: 0.5 },
+    ] },
   // furgón de techo alto, sin emblema (furgon.glb): el de la calle y, con su librea, la ambulancia. No trae salpicadero: desde dentro, la cabina por código
-  furgon: { archivo: 'furgon.glb', nombre: 'Furgón de techo alto', tipo: 'furgo', ancho: 1.975, pintura: ['Color_A01_1'], interior: 'maqueta',
+  furgon: { archivo: 'furgon.glb', nombre: 'Furgón de techo alto', tipo: 'furgo', ancho: 1.975, normales: 38, pintura: ['Color_A01_1'], interior: 'maqueta',
     mats: { Color_A10: 'plastico', Color_A11: 'negro', Color_A13: 'mate', Color_A18: { rol: 'mate', color: 0x24262b }, FrontColor: { rol: 'mate', color: 0x2c2e33 }, Color_C12: 'negro', Color_004: 'negro', Color_B02: 'goma', Color_A25: 'llanta', Color_B01: 'negro',
       Color_B04: 'cromo', material: 'cromo', Color_007: { rol: 'metal', color: 0x9a9da2 }, Color_000: 'blanco', Color_002: 'blanco', Color_A01: 'ambar', Color_F19: 'ambar', Color_A23: 'rojo',
       Translucent_Glass_Gray: 'claro', Translucent_Glass_Gray_2: 'claro', Translucent_Glass_Gray_1: 'cristal', Material: 'cristal', 'Material.001': 'cristal', 'Material.002': 'cristal', 'Material.003': 'cristal', 'Material.004': 'cristal' },
@@ -788,7 +852,7 @@ const CAT = {
       { m: 'material', c: 'atras', zona: 'tras', tam: 0 }, { m: 'Translucent_Glass_Gray_2', c: 'atras', max: 2 } ],
     lentes: [ { c: 'cruce', cara: 'del', y: 0.86, z: 0.81, w: 0.13, h: 0.11 }, { c: 'carretera', cara: 'del', y: 0.77, z: 0.67, w: 0.1, h: 0.09 }, { c: 'pos', cara: 'del', y: 0.93, z: 0.88, w: 0.04, h: 0.04 },
       { c: 'int', cara: 'del', y: 0.96, z: 0.84, w: 0.13, h: 0.05 }, { c: 'nieblaDel', cara: 'del', y: 0.54, z: 0.82, w: 0.16, h: 0.07 }, { c: 'freno', cara: 'tras', y: 2.3, z: 0.1, w: 0.18, h: 0.03, tam: 0.5 } ] },
-  bus_urbano: { archivo: 'bus_urbano.glb', nombre: 'Autobús urbano', tipo: 'bus', ancho: 2.499, pintura: ['standard', 'standard21'], quita: /^1616862037160$/, interior: 'real', ojo: [0, 1.9, 0],
+  bus_urbano: { archivo: 'bus_urbano.glb', nombre: 'Autobús urbano', tipo: 'bus', ancho: 2.499, pintura: ['standard', 'standard21'], quita: /^1616862037160$/, interior: 'real', ojo: [0, 1.9, 0], llantaGris: true,
     lentes: [
       { c: 'cruce', cara: 'del', y: 0.835, z: 0.80, w: 0.16, h: 0.12 }, { c: 'carretera', cara: 'del', y: 0.837, z: 0.645, w: 0.14, h: 0.12 },
       { c: 'pos', cara: 'del', y: 0.90, z: 0.72, w: 0.06, h: 0.03 }, { c: 'int', cara: 'del', y: 1.142, z: 1.088, w: 0.2, h: 0.08 },
@@ -809,17 +873,24 @@ const CAT = {
   semi: { nombre: 'Semirremolque de 3 ejes', tipo: 'remolque', codigo: (clave, cfg) => plantillaSemi(clave, cfg) },
 };
 const LISTAS = {
-  turismo: ['megane2', 'tucson', 'tesla3', 'duster', 'peugeot_308', 'fiesta'],
+  // en este orden se reparten: los que van seguidos (los protagonistas de una escena) tienen siempre formas bien distintas
+  turismo: ['megane2', 'tucson', 'corolla', 'peugeot_308', 'bmw_e90', 'duster', 'ibiza_1996', 'tesla3', 'qashqai'],
   furgo: ['furgon'], bus: ['bus_urbano'], camion: ['man_tgx'],
 };
-// Modelos que no salen de este ordenador: su procedencia es dudosa (ver modelos/CREDITOS.txt), así que en la web publicada
-// ni se suben ni se usan. Allí los turismos se reparten entre los demás. La furgoneta es «furgon» en todas partes; la Transit solo sale si se pide.
-const SOLO_EN_CASA = ['fiesta', 'transit'];
-const EN_CASA = typeof location === 'undefined' || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
-if (!EN_CASA) for (const t in LISTAS) LISTAS[t] = LISTAS[t].filter(c => !SOLO_EN_CASA.includes(c));
+// Los mismos coches en este ordenador y en la web: aquí no hay ningún modelo que no se pueda publicar (ver modelos/CREDITOS.txt).
 export const MODELOS = {};
 for (const t in LISTAS) MODELOS[t] = LISTAS[t].map(clave => ({ clave, nombre: CAT[clave].nombre }));
-const TURNO = { turismo: 0, furgo: 0, bus: 0, camion: 0 };
+// Qué modelo le toca a un actor de una escena: siempre el mismo, sea cual sea la variante que se mire, el orden en que se abran las escenas o las
+// que se añadan después. Los actores del mismo tipo van tomando modelos seguidos de la lista (formas distintas); cada escena empieza en uno.
+//   modeloPara(escena, actor) → clave para op.modelo (o undefined si ese tipo no tiene modelos que repartir)
+const huella = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h ^ h >>> 13) >>> 0; };
+export function modeloPara(esc, actor) {
+  if (actor.modelo) return actor.modelo;
+  const lista = MODELOS[actor.tipo]; if (!lista || !lista.length) return undefined;
+  const ids = []; for (const v of (esc && esc.variantes) || []) for (const a of v.actores || []) if (a.tipo === actor.tipo && !ids.includes(a.id)) ids.push(a.id);
+  let k = ids.indexOf(actor.id); if (k < 0) k = ids.length + huella(actor.id) % lista.length;
+  return lista[(k + huella(esc && esc.id)) % lista.length].clave;
+}
 const DIR_MODELOS = new URL('./modelos/', import.meta.url).href;
 
 // ---------- Acabados ----------
@@ -847,6 +918,7 @@ function cuboDe(m, cfg, pieza) {
   if (rol === 'quita') return null;
   if (rol === 'pintura' || rol === 'cristal' || rol === 'claro' || rol === 'rojoT') return { cubo: rol };
   if (rol === 'tal') return { cubo: 'tal:' + m.uuid, mat: m };
+  if (rol === 'tinte') return { cubo: 'tinte', mat: m };
   if (LISO[rol]) return { cubo: LISO[rol][0], color: r.color != null ? rgb(r.color) : LISO[rol][1] };
   const c = r.color != null ? rgb(r.color) : [sube(m.color.r), sube(m.color.g), sube(m.color.b)];
   if (rol === 'mate' || rol === 'brillo' || rol === 'metal') return { cubo: rol, color: c };
@@ -863,8 +935,19 @@ const matPintura = color => mat('pintura' + color, () => {
   };
   return m;
 });
+// Chapa que viene en la propia textura del modelo: el alfa dice qué parte es pintura (se tiñe) y qué no (faros, plásticos, juntas)
+const matTinte = (m, color) => mat('tinte' + m.uuid + color, () => {
+  const r = new THREE.MeshPhysicalMaterial({ map: m.map, roughness: 0.42, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.06, side: DL }), c = { value: new THREE.Color(color) };
+  r.onBeforeCompile = sh => {
+    sh.uniforms.uPintura = c;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uPintura;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= mix(vec3(1.0), uPintura * 1.12, diffuseColor.a); float chapaT = diffuseColor.a; diffuseColor.a = 1.0;\n  if (!gl_FrontFacing) diffuseColor.rgb = vec3(0.028, 0.029, 0.032);')
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\n  material.clearcoat *= gl_FrontFacing ? chapaT : 0.0;\n#endif');
+  };
+  r.customProgramCacheKey = () => 'tinte'; return r;
+});
 // luna vista desde dentro: casi no tiñe ni oscurece
-const matCristalDentro = () => mat('cristalDentro', () => new THREE.MeshBasicMaterial({ color: 0xb9c9cf, transparent: true, opacity: 0.045, depthWrite: false, side: DL }));
+const matCristalDentro = () => mat('cristalDentro', () => new THREE.MeshBasicMaterial({ color: new THREE.Color(0xb9c9cf).multiplyScalar(1 - 0.9 * NOCHE), transparent: true, opacity: 0.045, depthWrite: false, side: DL }));
 const MATCUBO = {
   mate: () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0, side: DL }),
   brillo: () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.2, metalness: 0, side: DL }),
@@ -883,6 +966,7 @@ const MATCUBO = {
 function matCubo(c, color) {
   if (c.tipo === 'pintura') return matPintura(color);
   if (c.tipo === 'tal') return c.mat;
+  if (c.tipo === 'tinte') return matTinte(c.mat, color);
   return mat('cubo:' + c.tipo, MATCUBO[c.tipo]);
 }
 const TRANSP = { cristal: 1, claro: 1, rojoT: 1 };
@@ -923,6 +1007,38 @@ const matCono = clase => mat('cono' + clase, () => new THREE.ShaderMaterial({
   blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: DL, fog: false, toneMapped: false,
 }));
 
+// ---------- Deslumbramiento ----------
+// Quien mira de frente a unos faros los ve con un velo de luz que tapa lo de alrededor: mucho con largas, poco con cortas (que apuntan
+// hacia abajo). Es una mancha por faro que mira a la cámara; crece y se apaga según lo de frente que esté y lo lejos que quede.
+const GEO_VELO = new THREE.PlaneGeometry(2, 2);
+const matVelo = clase => mat('velo' + clase, () => new THREE.ShaderMaterial({
+  uniforms: { uNoche: UNOCHE, uClase: { value: clase === 'carretera' ? 1 : 0 } },
+  vertexShader: `uniform float uNoche; uniform float uClase; varying vec2 vP; varying float vK;
+    void main() {
+      vec4 c = modelViewMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ); vec3 f = normalize( ( modelViewMatrix * vec4( 1.0, 0.0, 0.0, 0.0 ) ).xyz );
+      float d = max( length( c.xyz ), 0.5 ), a = dot( f, - c.xyz / d );
+      float frente = mix( smoothstep( 0.93, 0.999, a ) * 0.3, smoothstep( 0.88, 0.995, a ), uClase );
+      vK = frente * uNoche * smoothstep( 2.0, 9.0, d ) * ( 1.0 - smoothstep( mix( 60.0, 160.0, uClase ), mix( 130.0, 380.0, uClase ), d ) );
+      vP = position.xy; float r = d * mix( 0.075, 0.34, uClase );
+      gl_Position = vK < 0.004 ? vec4( 2.0, 2.0, 2.0, 1.0 ) : projectionMatrix * ( c + vec4( position.xy * r, 0.0, 0.0 ) );
+    }`,
+  fragmentShader: `uniform float uClase; varying vec2 vP; varying float vK;
+    void main() {
+      float r = length( vP ); if ( r > 1.0 ) discard;
+      float borde = 1.0 - smoothstep( 0.55, 1.0, r ), nucleo = exp( - r * r * mix( 60.0, 420.0, uClase ) ), velo = 0.03 / ( r * r + 0.045 ) * borde;
+      float ang = atan( vP.y, vP.x ), rayo = 0.75 + 0.25 * sin( ang * 14.0 ) * sin( ang * 9.0 + 1.7 );
+      gl_FragColor = vec4( vec3( 1.0, 0.95, 0.84 ) * vK * ( 5.0 * nucleo + mix( 0.5, 0.85, uClase ) * velo * rayo ), 1.0 );
+    }`,
+  blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, toneMapped: false,
+}));
+function hazDeslumbra(grupo, sitios) {
+  const l = sitios.map(p => { const m = new THREE.Mesh(GEO_VELO, matVelo('cruce')); m.position.copy(p); m.position.x += 0.12; m.visible = false; m.renderOrder = 6; m.frustumCulled = false; m.raycast = () => {}; m.userData.sinAbollar = true; m.name = 'velo'; m.matrixAutoUpdate = false; m.updateMatrix(); grupo.add(m); return m; });
+  return {
+    pon(cual) { for (const m of l) { m.visible = !!cual; if (cual) m.material = matVelo(cual); } },
+    sitio(ps) { l.forEach((m, i) => { m.position.copy(ps[i]); m.position.x += 0.12; m.updateMatrix(); }); },
+  };
+}
+
 // ---------- Del GLB a la plantilla ----------
 // Todas las mallas, con su transformación ya aplicada, como triángulos sueltos (posición, normal y uv)
 function leePiezas(raiz, cfg) {
@@ -953,6 +1069,35 @@ function leePiezas(raiz, cfg) {
     piezas.push({ pos, nor, uv, mat: m, nombre: o.name, nt });
   });
   return piezas;
+}
+// Normales nuevas para un modelo que las trae mal (la chapa lisa se veía arrugada alrededor de tiradores y juntas): en cada esquina, la
+// media de las caras del mismo material que se tocan ahí y no doblan más de «grados», pesada por su superficie (mandan las caras grandes).
+function rehazNormales(piezas, grados) {
+  const corte = Math.cos(grados * RAD), porMat = new Map();
+  for (const p of piezas) { let l = porMat.get(p.mat); if (!l) porMat.set(p.mat, l = []); l.push(p); }
+  for (const l of porMat.values()) {
+    const nt = l.reduce((s, p) => s + p.nt, 0), claves = new Int32Array(nt * 9), cara = new Float32Array(nt * 4); let f = 0;
+    for (const p of l) for (let t = 0; t < p.nt; t++, f++) {
+      const a = t * 9, q = p.pos, ux = q[a + 3] - q[a], uy = q[a + 4] - q[a + 1], uz = q[a + 5] - q[a + 2], wx = q[a + 6] - q[a], wy = q[a + 7] - q[a + 1], wz = q[a + 8] - q[a + 2];
+      for (let k = 0; k < 9; k++) claves[f * 9 + k] = Math.round(q[a + k] * 2000);
+      const x = uy * wz - uz * wy, y = uz * wx - ux * wz, z = ux * wy - uy * wx, m = Math.hypot(x, y, z); if (m < 1e-12) continue;
+      const N = p.nor, s = x * (N[a] + N[a + 3] + N[a + 6]) + y * (N[a + 1] + N[a + 4] + N[a + 7]) + z * (N[a + 2] + N[a + 5] + N[a + 8]) < 0 ? -1 : 1;      // hacia el lado al que ya miraba
+      cara[f * 4] = x * s / m; cara[f * 4 + 1] = y * s / m; cara[f * 4 + 2] = z * s / m; cara[f * 4 + 3] = m;
+    }
+    // caras que se tocan en cada punto
+    const { de, orden } = junta(claves, 3), ini = new Uint32Array(orden.length + 1), lista = new Uint32Array(nt * 3);
+    for (let i = 0; i < de.length; i++) ini[de[i] + 1]++; for (let i = 0; i < orden.length; i++) ini[i + 1] += ini[i];
+    const sig = ini.slice(); for (let i = 0; i < de.length; i++) lista[sig[de[i]]++] = i / 3 | 0;
+    f = 0;
+    for (const p of l) for (let t = 0; t < p.nt; t++, f++) {
+      const c = f * 4; if (!cara[c + 3]) continue;
+      for (let k = 0; k < 3; k++) {
+        let x = 0, y = 0, z = 0; const w = de[f * 3 + k];
+        for (let i = ini[w]; i < ini[w + 1]; i++) { const o = lista[i] * 4, m = cara[o + 3]; if (cara[o] * cara[c] + cara[o + 1] * cara[c + 1] + cara[o + 2] * cara[c + 2] > corte) { x += cara[o] * m; y += cara[o + 1] * m; z += cara[o + 2] * m; } }
+        const m = Math.hypot(x, y, z) || 1, a = t * 9 + k * 3; p.nor[a] = x / m; p.nor[a + 1] = y / m; p.nor[a + 2] = z / m;
+      }
+    }
+  }
 }
 // Lleva las piezas a las medidas del tipo: largo L y ancho W (el perfil lateral se escala igual a lo largo y a lo alto, para
 // que las ruedas sigan redondas; a lo ancho va aparte). Centro en el origen, apoyado en el suelo.
@@ -1028,14 +1173,30 @@ class Cubos {
     if (c.uv) { const b = t * 6; for (let k = 0; k < 6; k++) c.uv.push(p.uv ? p.uv[b + k] : 0); }
   }
 }
+// Vértices iguales, a un solo número (tabla de enteros: unas cinco veces más rápido que con textos). K: enteros por vértice.
+// → { de: número de cada vértice, orden: el primer vértice de cada número }
+function junta(claves, K) {
+  const n = claves.length / K; let tam = 16; while (tam < n * 2) tam *= 2;
+  const tabla = new Int32Array(tam).fill(-1), de = new Uint32Array(n), orden = new Uint32Array(n); let m = 0;
+  for (let i = 0; i < n; i++) {
+    const a = i * K; let h = 0; for (let k = 0; k < K; k++) h = Math.imul(h ^ claves[a + k], 0x9E3779B1) ^ h >>> 15;
+    for (h &= tam - 1; ; h = h + 1 & tam - 1) {
+      const w = tabla[h]; if (w < 0) { tabla[h] = m; orden[m] = i; de[i] = m++; break; }
+      const b = orden[w] * K; let k = 0; while (k < K && claves[a + k] === claves[b + k]) k++;
+      if (k === K) { de[i] = w; break; }
+    }
+  }
+  return { de, orden: orden.subarray(0, m) };
+}
 function geoDe(c, centro) {
-  const g = new THREE.BufferGeometry(), pos = new Float32Array(c.pos);
+  const pos = new Float32Array(c.pos);
   if (centro) for (let i = 0; i < pos.length; i += 3) { pos[i] -= centro.x; pos[i + 1] -= centro.y; pos[i + 2] -= centro.z; }
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(c.nor), 3));
-  if (c.col) g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(c.col), 3));
-  if (c.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(c.uv), 2));
-  const gi = mergeVertices(g, 1e-4);
+  const attr = [['position', pos, 3, 1e4], ['normal', c.nor, 3, 1000]]; if (c.col) attr.push(['color', c.col, 3, 2000]); if (c.uv) attr.push(['uv', c.uv, 2, 1e4]);
+  const n = pos.length / 3, K = attr.reduce((s, a) => s + a[2], 0), claves = new Int32Array(n * K); let o = 0;
+  for (const [, v, s, esc] of attr) { for (let i = 0; i < n; i++) for (let k = 0; k < s; k++) claves[i * K + o + k] = Math.round(v[i * s + k] * esc); o += s; }
+  const { de, orden } = junta(claves, K), gi = new THREE.BufferGeometry();
+  for (const [nombre, v, s] of attr) { const r = new Float32Array(orden.length * s); for (let i = 0; i < orden.length; i++) for (let k = 0; k < s; k++) r[i * s + k] = v[orden[i] * s + k]; gi.setAttribute(nombre, new THREE.BufferAttribute(r, s)); }
+  gi.setIndex(new THREE.BufferAttribute(orden.length < 65535 ? Uint16Array.from(de) : de, 1));
   gi.computeBoundingBox(); gi.computeBoundingSphere();
   return gi;
 }
@@ -1289,6 +1450,7 @@ async function hazPlantilla(clave) {
   const gltf = await cargador.loadAsync(DIR_MODELOS + cfg.archivo);
   const piezas = leePiezas(gltf.scene, cfg);
   const med = encaja(piezas, L, W, cfg), H = med.alto;
+  if (cfg.normales) rehazNormales(piezas, cfg.normales);
   if (med.deforma > 0.12) console.warn('vehiculos: ' + clave + ' se deforma un ' + Math.round(med.deforma * 100) + ' % al ajustarlo a ' + L + ' × ' + W + ' m');
   for (const p of piezas) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap']) if (p.mat[k]) { const t = p.mat[k]; t.anisotropy = 16; if (t.magFilter === THREE.NearestFilter) { t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; } }   // algunas texturas vienen «a bloques» (filtro más cercano): de cerca se ven pixeladas
 
@@ -1393,6 +1555,15 @@ async function hazPlantilla(clave) {
     if (i && d) faros[nombre] = [i, d];
   }
 
+  // llantas que vienen pintadas de un color chillón en su textura (los bujes azules del autobús): se pasan a acero gris
+  if (cfg.llantaGris) for (const r of ruedas) for (const c of r.cubos.m.values()) if (c.mat && !c.mat.userData.gris) {
+    c.mat.userData.gris = true;
+    c.mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+  float altoL = max( diffuseColor.r, max( diffuseColor.g, diffuseColor.b ) ), satL = altoL - min( diffuseColor.r, min( diffuseColor.g, diffuseColor.b ) );
+  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.42, 0.43, 0.45 ) * ( 0.35 + 0.8 * altoL ), smoothstep( 0.04, 0.16, satL ) );`); };
+    c.mat.customProgramCacheKey = () => 'llanta-gris'; c.mat.needsUpdate = true;
+  }
+
   let tris = 0, mallas = 0;
   const cierra = cubos => [...cubos.m.values()].filter(c => c.pos.length).map(c => { tris += c.pos.length / 9; mallas++; return { ...c, geo: geoDe(c), pos: null, nor: null, col: null, uv: null }; });
   const pl = {
@@ -1415,8 +1586,9 @@ function pideModelo(clave) {
   const cfg = CAT[clave];
   return Promise.all([pidePlantilla(clave), ...(cfg.remolque ? [pidePlantilla(cfg.remolque)] : [])]);
 }
-export function precarga() {
-  return Promise.all(Object.values(LISTAS).flat().map(pideModelo)).then(r => r.every(l => l.every(Boolean)));
+// Baja por adelantado los modelos que se le digan. Sin decirle nada no baja ninguno: cada escena pide solo los suyos al crear sus vehículos.
+export function precarga(claves = []) {
+  return Promise.all(claves.filter(c => CAT[c]).map(pideModelo)).then(r => r.every(l => l.every(Boolean)));
 }
 // Una copia del modelo: comparte geometrías y materiales con las demás (la pintura va por color)
 function monta(pl, color) {
@@ -1424,7 +1596,7 @@ function monta(pl, color) {
   const fija = o => { o.matrixAutoUpdate = false; o.updateMatrix(); return o; };
   const malla = (c, donde) => {
     const m = new THREE.Mesh(c.geo, matCubo(c, color)); m.name = c.tipo;
-    if (TRANSP[c.tipo] || m.material.transparent) m.renderOrder = 2; else { m.castShadow = true; m.receiveShadow = c.tipo === 'pintura'; }
+    if (TRANSP[c.tipo] || m.material.transparent) m.renderOrder = 2; else { m.castShadow = true; m.receiveShadow = c.tipo === 'pintura' || c.tipo === 'tinte'; }
     donde.add(fija(m)); return m;
   };
   // vista desde dentro con la cabina del propio modelo: lunas claras en vez de las tintadas, y fuera lo que tapa la vista
@@ -1659,31 +1831,25 @@ const matCharco = (nombre, color, op) => mat('haz' + nombre, () => {
     depthWrite: false, toneMapped: false, side: DL, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   m.userData.base = op; return m;
 });
-// Faros de verdad (moto, tractor): charco de luz en el suelo, conos en el aire y un foco, como los de los coches.
-// x, y: dónde están los faros; zs: a qué lado cada uno; ancho: cuánto abre el charco respecto al de un coche.
+// Faros de verdad (moto, tractor): conos en el aire, un foco como los de los coches y su deslumbramiento.
+// x, y: dónde están los faros; zs: a qué lado cada uno; ancho: cuánta luz dan respecto a los de un coche.
 function hazFaros(grupo, x, y, zs, ancho = 1) {
-  const haces = {}, conos = {};
+  const conos = {};
   for (const clase of ['cruce', 'carretera']) {
-    const h = HAZ[clase], m = sinRayo(new THREE.Mesh(U.suelo, matHaz(clase)));
-    m.position.set(x - 0.15 + h.largo / 2, 0.03, 0); m.scale.set(h.largo, 1, h.ancho * ancho); m.visible = false; m.renderOrder = 1; m.name = 'haz:' + clase;
-    grupo.add(quieta(m)); haces[clase] = m;
     conos[clase] = zs.map(z => {
       const c = sinRayo(new THREE.Mesh(geoCono(clase), matCono(clase)));
       c.position.set(x, y, z); c.visible = false; c.renderOrder = 4; c.name = 'cono:' + clase; grupo.add(quieta(c)); return c;
     });
   }
-  const foco = new THREE.SpotLight(0xfff1d6, 0, 50, 0.5, 0.7, 0.6);
-  foco.position.set(x + 0.05, y, 0); foco.target.position.set(x + 20, 0.2, 0); foco.name = 'foco'; grupo.add(foco, foco.target);
-  let act = null;
+  const foco = hazFoco(x, y), brillo = hazDeslumbra(grupo, zs.map(z => V3(x + 0.05, y, z))); grupo.add(foco, foco.target);
+  let act = null, nocheAct = NOCHE;
   return (cruce, carretera) => {
-    haces.cruce.visible = cruce; haces.carretera.visible = carretera;
     for (const c of conos.cruce) c.visible = cruce;
     for (const c of conos.carretera) c.visible = carretera;
     const cual = carretera ? 'carretera' : cruce ? 'cruce' : null;
-    if (cual === act) return;
-    act = cual;
-    if (!cual) foco.intensity = 0;
-    else { const c = FOCO[cual]; foco.intensity = c[0] * Math.min(1, 0.5 + ancho / 2); foco.distance = c[1]; foco.angle = c[2]; foco.target.position.set(x + c[3], cual === 'carretera' ? 0.6 : 0.1, 0); }
+    if (cual === act && nocheAct === NOCHE) return;
+    act = cual; nocheAct = NOCHE;
+    ponFoco(foco, cual, Math.min(1, 0.5 + ancho / 2)); brillo.pon(cual);
   };
 }
 // Luces azules de urgencia (V-1): módulos a izquierda y derecha que destellan por turnos (dos destellos cortos cada lado), su
@@ -2868,7 +3034,7 @@ function figAmbulancia(color, op) {
 // y un rótulo por costado, pegado a la chapa de las puertas.
 function extrasPolicia(pl) {
   if (pl.policia) return pl.policia;
-  const todo = sopa(pl.cubos), chapa = sopa(pl.cubos.filter(c => c.tipo === 'pintura'));
+  const todo = sopa(pl.cubos), chapa = sopa(pl.cubos.filter(c => c.tipo === 'pintura' || c.tipo === 'tinte'));
   const altura = (x, z) => alturaEn(todo, x, z);      // lo más alto del coche sobre ese punto
   const x = -0.25, techo = Math.max(altura(x, 0) ?? 0, altura(x, 0.3) ?? 0, altura(x, -0.3) ?? 0) || pl.alto;
   // rótulos: una rejilla que sigue la chapa de las puertas, justo por debajo de las ventanillas
@@ -2927,6 +3093,13 @@ const FIGURAS = { peaton: figPeaton, ciclista: figCiclista, moto: figMoto, patin
 export const VARIANTES = { peaton: Object.keys(ASPECTOS), ciclista: Object.keys(ASPECTOS), patinete: Object.keys(ASPECTOS), moto: Object.keys(ASPECTOS), jinete: Object.keys(CAPAS),
   ciervo: ['macho', 'cierva'], oveja: ['blanca', 'negra'], ambulancia: ['blanca', 'amarilla'], tractor: [], policia: [] };
 
+// Listas de reparto que no son coches sueltos: el coche que lleva remolque y las figuras con variantes. No salen al recorrer MODELOS, pero quien
+// reparte modelos por actor (app.js) las encuentra y así cada actor lleva siempre el mismo aspecto.
+{
+  const oculta = (tipo, claves, nombre = c => c) => Object.defineProperty(MODELOS, tipo, { value: claves.map(clave => ({ clave, nombre: nombre(clave) })), enumerable: false }), adultos = Object.keys(ASPECTOS).filter(c => c.startsWith('adulto')), gira = (l, n) => [...l.slice(n), ...l.slice(0, n)];
+  for (const [t, T] of Object.entries(TIPOS_REMOLQUES)) if (LISTAS[T.base]) oculta(t, T.base === 'turismo' ? ['tucson', 'duster', 'qashqai', 'peugeot_308', 'bmw_e90'] : LISTAS[T.base], c => CAT[c].nombre);
+  oculta('peaton', adultos); oculta('ciclista', gira(adultos, 2)); oculta('patinete', gira(adultos, 4)); oculta('moto', gira(adultos, 1)); oculta('moto_sidecar', gira(adultos, 1)); oculta('jinete', Object.keys(CAPAS));
+}
 // ---------- Lo que se exporta ----------
 // ---------- Baliza V-16 (avería) ----------
 // Como la pide el Reglamento General de Vehículos (RD 2822/1998, anexo XI, señal V-16, texto consolidado del BOE): color amarillo auto,
@@ -2979,6 +3152,7 @@ function hazV16(v) {
 export function creaVehiculo(tipo, color, op) {
   const v = creaBase(tipo, color, op);
   v.ponV16 = SIN_V16.includes(tipo) ? () => {} : hazV16(v);
+  if (!op || !op.sinNiveles) Promise.resolve(v.listo).then(() => { conNiveles(v.grupo); if (v.remolque) conNiveles(v.remolque); });      // versiones ligeras para lejos y para equipos flojos
   return v;
 }
 function creaBase(tipo, color = 0x2f6fb5, op = {}) {
@@ -3028,18 +3202,8 @@ function creaBase(tipo, color = 0x2f6fb5, op = {}) {
     malla.position.set(e.x, e.y, e.z); malla.rotation.y = -Math.PI / 2; malla.scale.set(e.ancho, e.alto, 1); malla.name = 'espejo:' + e.n;
     maq[0].add(fija(malla)); espejos[e.n] = malla;
   }
-  // charcos de luz y foco
-  const haces = {};
-  for (const clase in HAZ) {
-    const h = HAZ[clase], malla = new THREE.Mesh(U.suelo, matHaz(clase));
-    malla.position.set(T.L / 2 - 0.15 + h.largo / 2, 0.03, 0); malla.scale.set(h.largo, 1, h.ancho);
-    malla.visible = false; malla.renderOrder = 1; malla.name = 'haz:' + clase;
-    grupos[0].add(fija(malla)); haces[clase] = malla;
-  }
-  const foco = new THREE.SpotLight(0xfff1d6, 0, 50, 0.5, 0.7, 0.6);
-  foco.position.set(T.L / 2 + 0.05, pl.faro, 0); foco.target.position.set(T.L / 2 + 20, 0.2, 0); foco.name = 'foco';
-  grupos[0].add(foco, foco.target);
-  let focoAct = null;
+  // foco: la luz que echan los faros
+  const foco = hazFoco(T.L / 2, pl.faro); grupos[0].add(foco, foco.target);
   // haces volumétricos: un cono por faro y clase (salen de los faros de la maqueta hasta que llega el modelo real)
   const conos = {};
   const faroMaq = (cl, s) => { const h = pl.halos.find(h => h.g === 0 && h.clave === cl && h.pos.z * s > 0 && h.pos.x > 0); return h ? h.pos : V3(T.L / 2, pl.faro, s * T.W * 0.38); };
@@ -3051,13 +3215,18 @@ function creaBase(tipo, color = 0x2f6fb5, op = {}) {
     });
   }
 
+  const brillo = hazDeslumbra(grupos[0], conos.cruce.map(m => m.position.clone()));
+
   // ----- modelo real -----
   let clave = null;
   if (!op.maqueta) {
     const lista = MODELOS[tipo] || [];
-    if (op.modelo && CAT[op.modelo] && CAT[op.modelo].tipo === tipo && (EN_CASA || !SOLO_EN_CASA.includes(op.modelo))) clave = op.modelo;
-    else if (lista.length) clave = lista[TURNO[tipo]++ % lista.length].clave;
+    if (op.modelo && CAT[op.modelo] && CAT[op.modelo].tipo === tipo) clave = op.modelo;
+    else if (lista.length) clave = lista[huella(tipo + color) % lista.length].clave;
   }
+  // Mientras llega el modelo no se enseña nada: el coche hecho por código solo sale si el modelo falla o tarda más de 8 segundos
+  let ver = () => {}, visto = Promise.resolve();      // visto: se cumple cuando ya se enseña algo
+  if (clave) { for (const g of grupos) g.visible = false; visto = new Promise(ok => { ver = () => { clearTimeout(reloj); for (const g of grupos) g.visible = true; ok(); }; }); const reloj = setTimeout(() => ver(), 8000); }
   let real = null, interior = false;      // real: [{ g, ruedas, luces, halos }] por grupo
   const ojo = V3(V.ojo[0], V.alto, -V.ojo[1]);
   function reparte() {
@@ -3071,7 +3240,7 @@ function creaBase(tipo, color = 0x2f6fb5, op = {}) {
     if (maq[1]) maq[1].visible = !real || !real[1];
   }
   const listo = !clave ? Promise.resolve(false) : pideModelo(clave).then(pls => {
-    if (!pls[0]) return false;
+    ver(); if (!pls[0]) return false;
     real = pls.map((p, g) => {
       if (!p) return null;
       const r = monta(p, color);
@@ -3079,7 +3248,7 @@ function creaBase(tipo, color = 0x2f6fb5, op = {}) {
       grupos[g].add(r.g); return r;
     });
     for (const clase in conos) { const f = pls[0].faros[clase] || pls[0].faros.cruce; if (f) conos[clase].forEach((m, i) => { m.position.copy(f[i]); if (clase === 'niebla' && !pls[0].faros.niebla) m.position.y *= 0.6; m.updateMatrix(); }); }
-    if (pls[0].faros.cruce) foco.position.y = pls[0].faros.cruce[0].y;
+    if (pls[0].faros.cruce) { foco.position.y = foco.target.position.y = pls[0].faros.cruce[0].y; brillo.sitio(pls[0].faros.cruce); }
     const co = pls[0].cfg.interior === 'real' && pls[0].cfg.ojo;      // ojo propio del modelo: [dx, altura, dz] (dx y dz, respecto al de VISION)
     if (co) ojo.set(V.ojo[0] + co[0], co[1] ?? V.alto, -V.ojo[1] + co[2]);
     reparte(); firma = -1; ponLuces(ultimas); ponRuedas(ultAv, ultDir);
@@ -3091,7 +3260,7 @@ function creaBase(tipo, color = 0x2f6fb5, op = {}) {
     if (!l || l.on === v) return;
     l.on = v;
     for (const m of l.mallas) m.material = v ? matLuzOn() : matLuzOff();
-    for (const h of l.halos) h.visible = v;
+    for (const h of l.halos) h.visible = v && !(interior && h.position.x > 0.5);
   };
   // e: todo booleanos; el parpadeo de los intermitentes ya viene resuelto. La de posición va también con cualquier otro alumbrado.
   let firma = -1, ultimas = {}, ultAv = 0, ultDir = 0;
@@ -3101,23 +3270,16 @@ function creaBase(tipo, color = 0x2f6fb5, op = {}) {
     est.pos = !!(e.pos || e.cruce || e.carretera || e.nieblaDel || e.nieblaTras);
     est.cruce = !!e.cruce; est.carretera = !!e.carretera; est.nieblaDel = !!e.nieblaDel; est.nieblaTras = !!e.nieblaTras;
     est.freno = !!e.freno; est.atras = !!e.atras; est.intIzq = !!e.intIzq; est.intDer = !!e.intDer;
-    let f = 0; for (let i = 0; i < PRIO.length; i++) if (est[PRIO[i]]) f |= 1 << i;
+    let f = Math.round(NOCHE * 100) << 10; for (let i = 0; i < PRIO.length; i++) if (est[PRIO[i]]) f |= 1 << i;      // NOCHE: al cambiar de ambiente se rehace la fuerza de los faros
     if (f === firma) return;
     firma = f;
     for (const k of PRIO) pon(k, est[k]);
-    haces.cruce.visible = est.cruce; haces.carretera.visible = est.carretera; haces.niebla.visible = est.nieblaDel;
-    for (const m of conos.cruce) m.visible = est.cruce;
-    for (const m of conos.carretera) m.visible = est.carretera;
-    for (const m of conos.niebla) m.visible = est.nieblaDel;
+    veConos();
     const cual = est.carretera ? 'carretera' : est.cruce ? 'cruce' : est.nieblaDel ? 'niebla' : null;
-    if (cual !== focoAct) {
-      focoAct = cual;
-      if (!cual) foco.intensity = 0;
-      else { const c = FOCO[cual]; foco.intensity = c[0]; foco.distance = c[1]; foco.angle = c[2]; foco.target.position.set(T.L / 2 + c[3], cual === 'carretera' ? 0.6 : 0.1, 0); }
-    }
+    ponFoco(foco, cual); brillo.pon(cual === 'niebla' ? null : cual);
     if (real) for (const r of real) {
       if (!r) continue;
-      for (const h of r.halos) h.sp.visible = est[h.clave];
+      for (const h of r.halos) h.sp.visible = est[h.clave] && !(interior && h.sp.position.x > 0.5);      // los de delante, desde el asiento, no se ven
       for (const l of r.luces) {
         let on = null; for (const k of PRIO) if (est[k] && l.claves.includes(k)) { on = k; break; }
         if (on === l.on) continue;
@@ -3132,10 +3294,15 @@ function creaBase(tipo, color = 0x2f6fb5, op = {}) {
     for (const r of ruedas) { r.malla.rotation.z = -avance / r.r; if (r.dir) r.pivote.rotation.y = direccion; }
     if (real) for (const q of real) if (q) for (const r of q.ruedas) { r.malla.rotation.z = -avance / r.r; if (r.dir) r.pivote.rotation.y = direccion; }
   }
-  function ponInterior(si) { interior = !!si; reparte(); }
+  // desde el asiento los haces propios solo se ven con el aire cargado: en una noche clara salían como dos bolas de luz delante del capó
+  function veConos() { const si = !interior || BRUMA > 0.45; for (const [c, k] of [['cruce', 'cruce'], ['carretera', 'carretera'], ['niebla', 'nieblaDel']]) for (const m of conos[c]) m.visible = si && est[k]; }
+  function ponInterior(si) {
+    si = !!si; if (si === interior) return reparte();
+    interior = si; reparte(); firma = -1; for (const k in luces) luces[k].on = null; ponLuces(ultimas);
+  }
   ponLuces({});
   return { grupo: grupos[0], remolque: grupos[1] || null, ponLuces, ojo, espejos, ponRuedas, tipo,
-    listo, ponInterior, modelo: clave ? CAT[clave].nombre : 'Maqueta', clave };
+    listo, visto, ponInterior, modelo: clave ? CAT[clave].nombre : 'Maqueta', clave };
 }
 // para la página de pruebas
 export const _interno = { CAT, CARGA, LISTAS, pidePlantilla, grumos };

@@ -99,15 +99,15 @@ export const ESCENAS_FISICA = [
     ],
   },
   {
-    id: 'F-08', grupo: 'fisica', corto: 'Nieve en autovía', titulo: 'Autovía con nieve: todos a la derecha', via: { ...AUTOVIA, firme: 'nieve', vmax: 80, vista: 130 }, yo: 'A', dur: 24,
+    id: 'F-08', grupo: 'fisica', ambiente: 'nieve', corto: 'Nieve en autovía', titulo: 'Autovía con nieve: todos a la derecha', via: { ...AUTOVIA, firme: 'nieve', vmax: 80, vista: 130 }, yo: 'A', dur: 24,
     norma: 'RGC art. 32.2 (desde el 1/10/2026)', fuente: 'Norma',
     variantes: [
       { n: 'Bien: en fila y sin adelantar', ok: true,
         actores: [A({ u: -90, v: 40, vel: 45, distancia: 3 }), B({ tipo: 'furgo', color: BLANCO, u: -45, vel: 38 }), { id: 'U', nombre: 'Ambulancia', tipo: 'ambulancia', color: BLANCO, u: -190, carril: 2, vel: 65, plan: [marca({ cerca: ['A', 45] }, 'llega')] }],
-        textos: { inicio: 'Imagina la calzada cubierta de nieve. A va detrás de una furgoneta lenta y se queda detrás.', 'U:llega': 'Por la izquierda viene una ambulancia y encuentra el carril libre.', fin: 'Con la calzada difícil por la nieve está prohibido adelantar. El carril izquierdo se deja para emergencias y quitanieves.' } },
+        textos: { inicio: 'La calzada está cubierta de nieve. A va detrás de una furgoneta lenta y se queda detrás.', 'U:llega': 'Por la izquierda viene una ambulancia y encuentra el carril libre.', fin: 'Con la calzada difícil por la nieve está prohibido adelantar. El carril izquierdo se deja para emergencias y quitanieves.' } },
       { n: 'Mal: sale a adelantar', ok: false, espera: 'U:alcanza',
         actores: [A({ u: -90, v: 40, vel: 50, plan: [{ haz: 'adelanta', a: 'B', vel: 46, mira: false, suceso: 'sale' }] }), B({ tipo: 'furgo', color: BLANCO, u: -55, vel: 36 }), { id: 'U', nombre: 'Ambulancia', tipo: 'ambulancia', color: BLANCO, u: -200, carril: 2, vel: 70, distancia: 2 }],
-        textos: { inicio: 'Imagina la calzada cubierta de nieve. A se cansa de ir detrás de una furgoneta lenta.', 'A:sale': 'A sale al carril izquierdo, que tenía que quedar libre.', 'U:alcanza': 'La ambulancia se lo encuentra en medio y tiene que frenar sobre la nieve.', choque: 'Sobre nieve no se para a tiempo.', fin: 'A ha ganado un puesto y ha frenado a una ambulancia. Con nieve no se adelanta.' } },
+        textos: { inicio: 'La calzada está cubierta de nieve. A se cansa de ir detrás de una furgoneta lenta.', 'A:sale': 'A sale al carril izquierdo, que tenía que quedar libre.', 'U:alcanza': 'La ambulancia se lo encuentra en medio y tiene que frenar sobre la nieve.', choque: 'Sobre nieve no se para a tiempo.', fin: 'A ha ganado un puesto y ha frenado a una ambulancia. Con nieve no se adelanta.' } },
     ],
   },
   {

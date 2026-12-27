@@ -87,7 +87,7 @@ export function abreCanal({ sala, papel, via = "peer", recibe, estado }) {
     let Peer = null, peer = null, con = null, pend = null, rapido = null, rapidoVivo = false, tPeer = -1e9, tCon = -1e9, tRec = -1e9, fallosId = 0, arrancando = false, sinPaso = 0, conRepetidor = false;
     // Sin paso directo: los dos aparatos se han encontrado (el servicio de presentación funciona), pero sus redes no dejan abrir la conexión entre ellos.
     // Pasa sobre todo con el móvil en datos y la pantalla en otra red: no hay repetidor gratuito que haga de puente. Se dice claro y se sigue intentando.
-    const noPasa = () => { sinPaso++; if (!enlazado && !fuera && !cerrado) di(papel === "visor" ? "Un móvil intenta enlazar, pero su red y esta no dejan conectar directamente" : "La pantalla está, pero no hay paso directo hasta ella", false, "sinpaso"); };
+    const noPasa = () => { sinPaso++; if (!enlazado && !fuera && !cerrado) di(papel === "visor" ? "Un teléfono intenta entrar desde otra red y no puede: pon los dos en la misma wifi" : "No se puede enlazar: el teléfono y el ordenador están en redes distintas", false, "sinpaso"); };
     const cierraCon = (c) => { if (!c) return; try { if (c._rap) c._rap.close(); } catch (err) { /* nada */ } try { c.close(); } catch (err) { /* nada */ } };
     // Canal rápido: un segundo canal de datos sobre la misma conexión, sin orden ni reenvíos, para lo que caduca (cámara, arrastre).
     // Se abre "acordado" (los dos lados lo crean con el mismo número) para que PeerJS no lo confunda con el suyo.

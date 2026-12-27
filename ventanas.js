@@ -1,6 +1,6 @@
 // ventanas.js — vistas pequeñas a la vez que la principal (hasta dos): la escena desde arriba o desde dentro de un vehículo.
 //   creaVentanas(c) → { abre(que), cierra(i), cierraTodas(), refresca(), coloca(), pinta(), hay, llena, vistas() }
-// c: { THREE, renderer, scene, E, veh, VISION, estado, actores(), nombreDe(a), alto(x, y) → altura del suelo,
+// c: { THREE, renderer, scene, E, veh, VISION, actores(), nombreDe(a), planta(aspecto) → { p, q } la cámara de «Desde arriba» en este instante,
 //      hueco() → [x, y, ancho] del sitio que queda encima de la barra de abajo, pocas() → true en un teléfono o con calidad baja, alCambiar() }
 // Cada vista se pinta en una imagen aparte, como los retrovisores, y se coloca en su sitio con setViewport y setScissor. Se turnan: no se repintan
 // las dos en el mismo fotograma, y con «pocas» solo hay una y va más despacio. Sin ninguna abierta, pinta() vuelve en el acto.
@@ -30,11 +30,8 @@ export function creaVentanas(c) {
     V.forEach((v, i) => { const x = Math.round(x0 + i * (an + 10)), y = Math.round(y1 - al - 40); v.caja = [x, y + 30, an, al]; Object.assign(v.el.style, { left: x + 'px', top: y + 'px', width: an + 'px', height: al + 30 + 'px' }); });
   }
   function apunta(v) {
-    const g = E.sim.g; cam.up.set(0, 1, 0);
-    if (v.que === 'planta') {
-      const a = c.actores().find(q => q.d.id === E.sel) || c.actores()[0], e = c.estado(E.sim, a, E.t), tr = g.tipo === 'tramo', x = tr ? e.x : 0, z = tr ? -e.y : 0, y = c.alto(x, -z);
-      cam.fov = 50; cam.near = 1; cam.up.set(0, 0, -1); cam.position.set(x, y + (tr ? 95 : g.Rout * 2.1 + 34), z); cam.lookAt(x, y, z); cam.updateProjectionMatrix(); return null;
-    }
+    cam.up.set(0, 1, 0);
+    if (v.que === 'planta') { const k = c.planta(P); cam.fov = 50; cam.near = 1; cam.up.set(0, 0, -1); cam.position.set(...k.p); cam.lookAt(...k.q); cam.updateProjectionMatrix(); return null; }
     const a = c.actores().find(q => q.d.id === v.que), o = a && veh[v.que]; if (!o) return null;
     const q = VISION[a.d.tipo], p = o.v.ojo ? o.v.ojo.clone() : new THREE.Vector3(q.ojo[0], q.alto, -q.ojo[1]), m = o.v.grupo;
     m.updateMatrixWorld(); cam.fov = 60; cam.near = 0.06; cam.position.copy(m.localToWorld(p.clone())); cam.lookAt(m.localToWorld(p.add(new THREE.Vector3(10, -0.7, 0)))); cam.updateProjectionMatrix();

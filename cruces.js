@@ -20,7 +20,7 @@
 //    tengan verde o preferencia (art. 69); ellos pueden pasar en rojo o sin prioridad, pero muy despacio y solo cuando
 //    los demás se han parado o les dejan (art. 67.2). Sin señales (urgencia: false) son un vehículo más. Quien va a pie
 //    no baja a la calzada mientras se acerca uno (art. 122.5).
-import { DT, TIPOS, pos, rects, preparaRemolque, remolque, esquinas, solapan } from './sim.js?v=f2082f04b9';
+import { DT, TIPOS, pos, rects, preparaRemolque, remolque, esquinas, solapan } from './sim.js?v=589dc9ce7e';
 
 const hyp = Math.hypot;
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
@@ -77,7 +77,21 @@ export function geomCruce(c) {
     }
     return 'rojo';
   };
+  // Flecha verde de giro (semaforo.flecha: [{ brazo, gira: 'der' | 'izq', verde: [[t0, t1], …] en segundos de la escena }]): quien gira hacia ese lado puede
+  // hacerlo aunque su semáforo esté en rojo, dejando pasar a los que circulan por el carril al que se incorpora (anexo I, 4.2.g). Quién cede lo pone la escena.
+  const flechas = c.semaforo && c.semaforo.flecha, flechaVerde = flechas ? (q, giro, t) => flechas.some(f => f.brazo === q && f.gira === giro && f.verde.some(([a, z]) => t >= a && t < z)) : null;
   const brazos = [0, 1, 2, 3].filter(hay);
+  // Agente que regula el tráfico (cruce.agente): { fases: [{ t: segundo en que empieza, gesto: 'alto' (brazo levantado verticalmente) | 'brazos'
+  //   (brazos extendidos horizontalmente) | null, eje: 'EO' | 'NS' (hacia dónde señalan los brazos), baja: segundos después baja los brazos sin cambiar
+  //   de postura }], x, y: dónde está de pie (0, 0) }. orden(q, t) = lo que manda a quien llega por el brazo q: 'rojo' (detenerse), 'ambar' (el primer
+  // instante de la orden: quien ya no puede parar con seguridad sigue), 'verde' (los brazos no le cortan el paso) o null (sin orden: vale el semáforo).
+  // Reglamento General de Circulación, anexo I, 1.1.a y 1.1.b, y art. 133.1.a (las señales del agente van antes que el semáforo).
+  const agente = c.agente ? { x: c.agente.x ?? 0, y: c.agente.y ?? 0, fases: [...c.agente.fases].sort((a, b) => a.t - b.t) } : null;
+  if (agente) {
+    agente.fase = t => { let f = null; for (const x of agente.fases) if (t >= x.t) f = x; return f; };
+    const manda = (f, q) => (!f || !f.gesto ? null : f.gesto === 'alto' ? 'rojo' : (q % 2 === 0) === (f.eje !== 'NS') ? 'verde' : 'rojo');
+    agente.orden = (q, t) => { const f = agente.fase(t), o = manda(f, q); return o === 'rojo' && f.t > 0 && t - f.t < 0.3 && manda(agente.fase(f.t - 0.01), q) !== 'rojo' ? 'ambar' : o; };
+  }
   // Luz de los peatones del paso del brazo q: en verde mientras tiene verde la calle que no lo cruza de frente (los que
   // giran desde ella se los encuentran cruzando), verde intermitente con su ámbar y rojo el resto. null si no hay luces o paso.
   const luzPeaton = (q, t) => {
@@ -93,7 +107,7 @@ export function geomCruce(c) {
   };
   return {
     tipo: 'cruce', forma, falta, hay, brazos: brazos.length, N: Math.max(nEO, nNS), n, w, hw, rc, caja, aLin, aPaso, senal, paso, sem, luces, luz,
-    tierra, flechas: c.flechas !== false, luzPeaton, altura, bici, wb, pasoBici, avanza, aLinBici, unico, ...(Array.isArray(c.farolas) ? { farolas: c.farolas } : {}),
+    tierra, flechas: c.flechas !== false, luzPeaton, altura, bici, wb, pasoBici, avanza, aLinBici, unico, ...(agente ? { agente } : {}), ...(flechaVerde ? { flechaVerde, flechasVerdes: flechas } : {}), ...(Array.isArray(c.farolas) ? { farolas: c.farolas } : {}),
     sinSenales: !luces && senal.every(x => !x),
     Rout: Math.max(...brazos.map(q => aLin[q])) + 6.5, R0: Math.min(...brazos.map(q => hw[q])), L0: 10, largo: c.largo || 60,
   };
@@ -367,7 +381,7 @@ export function creaRutaFija(g, f) {
 //   hueco: segundos de margen que deja al que tiene preferencia (2), reac, paraEn: [{ dLin | s, hasta }],
 //   y, para las versiones «mal»: cede: false (no cede), stop: false (no hace el stop), modera: false (no afloja al llegar),
 //   soloMira: 'izq' | 'der' (solo vigila ese lado), pasaAmbar: km/h (acelera con el ámbar y entra aunque se ponga rojo),
-//   saltaRojo: true, atento: false (no frena por nadie),
+//   saltaRojo: true, saltaAgente: true (no hace caso al agente, solo al semáforo; suceso «saltaAgente»), atento: false (no frena por nadie),
 //   deja: [ids] (renuncia a su preferencia frente a esos: les deja pasar), frenaTarde: true (cede, pero frenando a última hora),
 //   asoma: metros (desde la línea no ve: avanza esos metros muy despacio y es ahí donde cede; con stop, vuelve a parar),
 //   bloquea: true (entra en el cruce aunque no quepa al otro lado), cedePie: false (no se anticipa al peatón que va a cruzar: solo
@@ -721,6 +735,8 @@ export function simulaCruce(esc, variante, desf = {}) {
     for (const a of A) { a.p = pos(a.ru, a.s); a.rem = a.T.rem ? remolque(a.ru, a.T.rem, a.s, a.p) : null; if (a.ptaT != null) a.pta = puertaDe(a); }
     // cambios del semáforo
     if (g.luces) for (let q = 0; q < 4; q++) { const l = g.luz(q, t); if (l && l !== luzAntes[q]) { if (k) eventos.push({ t, tipo: l + q, id: 'sem' }); luzAntes[q] = l; } }
+    if (g.flechaVerde) for (const f of g.flechasVerdes) for (const [z] of f.verde) if (t >= z && t < z + DT - 1e-9) eventos.push({ t, tipo: 'flecha', id: 'sem' });
+    if (g.agente) for (const f of g.agente.fases) if (f.gesto && t >= f.t && t < f.t + DT - 1e-9) eventos.push({ t, tipo: f.gesto, id: 'agente' });      // cada señal del agente
     // choques
     for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) {
       const a = A[i], c = A[j]; if (a.fin || c.fin || (a.choque >= 0 && c.choque >= 0)) continue;
@@ -760,8 +776,10 @@ export function simulaCruce(esc, variante, desf = {}) {
       a.espera = false; a.ret = null;
       const enLinea = a.s <= a.sStop + 0.3;
       // semáforo: rojo, ámbar (para si puede hacerlo con normalidad; anexo I, 4.2.c) y arranque con el verde
-      const lz = g.luces ? g.luz(r.entra, t) : null;
+      const orden = g.agente ? g.agente.orden(r.entra, t) : null;      // el agente manda sobre el semáforo (saltaAgente: true = no le hace caso)
+      const lz = orden && !d.saltaAgente ? orden : g.flechaVerde && g.flechaVerde(r.entra, r.giro, t) ? 'verde' : g.luces ? g.luz(r.entra, t) : null;
       if (lz !== 'ambar') a.ambar = null;
+      if (orden === 'verde') a.lanzado = false;
       if (lz && enLinea && !a.lanzado) {
         if (prio) { /* el prioritario no se para por el semáforo: entra con precaución (más abajo) */ }
         else if (lz === 'rojo' && !d.saltaRojo) { para(a.sStop); a.espera = true; a.ret = 'rojo'; a.tRojo = t; }
@@ -928,8 +946,9 @@ export function simulaCruce(esc, variante, desf = {}) {
       una('para', (a.espera || marcada) && a.v < 0.15);
       una('seCuela', d.cede === false && cruza(a.sStop - 8));
       una('saltaStop', conStop && !a.hizoStop && !prio && cruza(r.sLin));
-      una('pasaAmbar', lz === 'ambar' && cruza(r.sLin));
-      una('pasaRojo', lz === 'rojo' && cruza(r.sLin));
+      una('pasaAmbar', lz === 'ambar' && !orden && cruza(r.sLin));
+      una('pasaRojo', lz === 'rojo' && !orden && cruza(r.sLin));
+      una('saltaAgente', orden === 'rojo' && cruza(r.sLin));
       una('entra', cruza(r.sLin));
       una('gira', r.giro !== 'recto' && cruza(Math.max(r.sGiro0, r.sLin + 0.5, r.giro === 'izq' ? a.sCentro + 0.6 : 0)), { lado: r.giro });   // a la izquierda: cuando empieza a pisar el sentido contrario
       una('sale', cruza(r.sCaja1));

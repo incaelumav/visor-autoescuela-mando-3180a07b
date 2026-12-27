@@ -1,0 +1,33 @@
+// piezas_temario.js — reúne las piezas 3D que no dibujan los suelos ni vehiculos.js: el agente que regula, el paso a nivel con su tren, el túnel, la gente
+// que baja de un vehículo y las señales sueltas. Lo llama app.js después de simular, como creaExtras (extras_calle.js):
+//   creaPiezas(sim, esc, variante, THREE, VEH) → { grupo, ponTiempo(t), libera() } o null si la escena no lleva ninguna.
+// Lo que mira:  sim.g.agente (cruces.js) · sim.g.pasoNivel y sim.g.tunel (tramos.js) · y de la escena o de la versión:
+//   agente: { u, der, mira: 1 | -1 (de cara a los del sentido «+» o a los del «−»), fases: [{ t, gesto, baja }] }      agente al borde de una carretera
+//   gente:  [{ tras: 'A:para', mas: segundos, camino: [[u, der], …], vel, modelo, color, chaleco, entra }]             gente que baja y anda (en carretera)
+//   porticos: [{ u, s, luces: { 1: 'verde', 2: 'verde', 3: 'der' | 'izq' | 'aspa' } }]                               semáforos de carril (en carretera)
+//   y sim.g.flechaVerde (cruces.js: flecha verde de giro) y sim.g.cebra (sim.js: paso de peatones en un brazo de la glorieta), en piezas_luces.js
+//   placas: [{ u, s: 1 | -1 (para quién es), fuera: metros del borde, tipos: ['R-101', 'R-301:10', …] }]                           señales que no tiene suelo_tramo.js
+import { taller } from './piezas_util.js?v=589dc9ce7e';
+import { creaAgente, creaPersonaQueAnda } from './agente.js?v=589dc9ce7e';
+import { montaPasoNivel } from './paso_nivel.js?v=589dc9ce7e';
+import { montaTunel } from './tunel.js?v=589dc9ce7e';
+import { montaPortico, montaFlecha, montaCebra } from './piezas_luces.js?v=589dc9ce7e';
+
+export function creaPiezas(sim, esc, variante, THREE, VEH) {
+  const g = sim.g, v = variante || {}, agente = v.agente || esc.agente, gente = v.gente || esc.gente, placas = v.placas || esc.placas, porticos = v.porticos || esc.porticos;
+  if (!g.agente && !g.pasoNivel && !g.tunel && !agente && !gente && !placas && !porticos && !g.flechaVerde && !g.cebra) return null;
+  const grupo = new THREE.Group(); grupo.name = 'piezas-temario'; const L = [], cuando = (clave, mas = 0) => { const e = sim.eventos.find(e => e.id + ':' + e.tipo === clave); return e ? e.t + mas : Infinity; };
+  if (g.agente) {      // de pie en el cruce. De cara a quien llega por el brazo «mira»; con los brazos extendidos, perpendicular a ellos
+    let ant = 3; const F = g.agente.fases.map(f => { const m = f.mira ?? (f.gesto === 'brazos' ? (f.eje === 'NS' ? (ant % 2 ? 0 : ant) : ant % 2 ? ant : 3) : ant); ant = m; return { ...f, mira: m * Math.PI / 2 }; });
+    if (F[0].t > 0) F.unshift({ t: 0, gesto: null, mira: F[0].mira }); L.push(creaAgente(THREE, VEH, grupo, { x: g.agente.x, y: g.agente.y, fases: F }));
+  }
+  if (agente && g.tipo === 'tramo') { const p = g.xy(agente.u, -agente.der); L.push(creaAgente(THREE, VEH, grupo, { x: p[0], y: p[1], alto: agente.alto ?? -0.03, fases: agente.fases.map(f => ({ ...f, t: typeof f.t === 'string' ? cuando(f.t) : f.t, mira: p[2] + (agente.mira === -1 ? 0 : Math.PI) })) })); }
+  if (g.pasoNivel) L.push(montaPasoNivel(g, THREE, grupo));
+  if (g.tunel) L.push(montaTunel(g, THREE, grupo));
+  if (porticos && g.tipo === 'tramo') for (const q of porticos) L.push(montaPortico(g, THREE, grupo, q));
+  if (g.flechaVerde) L.push(montaFlecha(g, THREE, grupo));
+  if (g.cebra) L.push(montaCebra(g, THREE, grupo));
+  if (gente && g.tipo === 'tramo') for (const q of gente) { const t = q.tras ? cuando(q.tras, q.mas) : q.t ?? 0; if (t < 1e8) L.push(creaPersonaQueAnda(THREE, VEH, grupo, { ...q, t, camino: q.camino.map(([u, der]) => g.xy(u, -der).slice(0, 2)), alto: q.acera ? (s, fin) => 0.15 * Math.max(0, Math.min(1, (s - fin + q.acera) / 0.3)) : null })); }
+  if (placas && g.tipo === 'tramo') { const T = taller(THREE, grupo), P = new THREE.Group(); P.name = 'senales-temario'; grupo.add(P); for (const q of placas) { const s = q.s === -1 ? -1 : 1, lado = q.lado === 'izq' ? -1 : 1, p = g.xy(q.u, -s * lado * (g.pavDer(q.u, s * lado) + (q.fuera ?? 1))); T.placa(P, { x: p[0], y: q.alto ?? 0, z: -p[1], giro: p[2] - s * Math.PI / 2, placas: q.tipos.map((t, i) => ({ tipo: t.split(':')[0], texto: t.split(':')[1], ...(i === 0 && q.bajo ? { bajo: q.bajo } : {}) })) }); } L.push({ ponTiempo() {}, libera: () => T.libera() }); }
+  return { grupo, ponTiempo(t) { for (const x of L) x.ponTiempo(t); }, libera() { for (const x of L) x.libera(); grupo.removeFromParent(); } };
+}

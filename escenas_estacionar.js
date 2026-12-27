@@ -25,7 +25,7 @@ export const ESCENAS_ESTACIONAR = [
     variantes: [
       { n: 'Bien: en paralelo y dejando sitio', ok: true,
         actores: [A({ v0: 25, ruta: { libre: { brazo: SUR, a: 58, carril: 0, sentido: 'llega', quedaParado: true, pasos: [{ m: 21.5, v: 25 }, { m: 13.75, ab: 3.31, v: 18, int: 'der' }, { m: 4, giro: 46, atras: true, v: 4, int: 'der', mira: true, suceso: 'recula' }, { m: 4, giro: -46, atras: true, v: 4, int: 'der', suceso: 'endereza' }] } } }), enLinea('K1', 22.3), enLinea('K2', 36.6, VERDE), enLinea('K3', 43, NARANJA)],
-        textos: { inicio: 'Hay un hueco entre dos coches aparcados. A lo rebasa y se para a la altura del de delante.', 'A:recula': 'Con el intermitente derecho puesto y sin nadie detrás, da marcha atrás despacio girando hacia el bordillo.', 'A:endereza': 'Gira al otro lado para meter el morro y quedar recto.', fin: 'Se estaciona en paralelo al borde y de forma que se aproveche bien el sitio. Marcha atrás, despacio y no más de 15 metros.' } },
+        textos: { inicio: 'Hay un hueco entre dos coches aparcados. A lo rebasa y se para a la altura del de delante.', 'A:recula': 'Intermitente derecho, nadie detrás: marcha atrás despacio, girando hacia el bordillo.', 'A:endereza': 'Gira al otro lado para meter el morro y quedar recto.', fin: 'Se estaciona en paralelo al borde y de forma que se aproveche bien el sitio. Marcha atrás, despacio y no más de 15 metros.' } },
       { n: 'Mal: marcha atrás de más', ok: false,
         actores: [A({ v0: 25, atento: false, ruta: { libre: { brazo: SUR, a: 58, carril: 0, sentido: 'llega', quedaParado: true, pasos: [{ m: 21.5, v: 25 }, { m: 14, ab: 3.31, v: 18, int: 'der' }, { m: 3, atras: true, v: 6, int: 'der', mira: true, suceso: 'recula' }, { m: 4, giro: 46, atras: true, v: 6, int: 'der' }, { m: 4, giro: -46, atras: true, v: 6, int: 'der' }] } } }), enLinea('K1', 22.3), enLinea('K2', 36.6, VERDE), enLinea('K3', 43, NARANJA)],
         textos: { inicio: 'Hay un hueco entre dos coches aparcados. A lo rebasa para entrar marcha atrás.', 'A:recula': 'Da marcha atrás deprisa y empieza a girar demasiado tarde.', choque: 'Toca al coche de atrás.', fin: 'La marcha atrás se hace despacio y mirando a dónde va la trasera. Si no entra bien, se sale y se repite.' } },
@@ -38,10 +38,10 @@ export const ESCENAS_ESTACIONAR = [
     variantes: [
       { n: 'Bien: entra marcha atrás', ok: true,
         actores: [A({ v0: 25, ruta: { libre: { brazo: SUR, a: 54, carril: 0, sentido: 'llega', quedaParado: true, pasos: [{ m: 14, v: 25 }, { m: 10, ab: 0.95, v: 15, int: 'der' }, { m: 3, giro: 20, v: 7, int: 'der' }, { m: 6, giro: 70, atras: true, v: 4, int: 'der', mira: true, suceso: 'recula' }, { m: 0.25, atras: true, v: 3 }] } } }), enBateria('K1', 27.6), enBateria('K2', 33.2, VERDE), enBateria('K3', 36, NARANJA), enBateria('K4', 24.8, BLANCO)],
-        textos: { inicio: 'Zona de aparcamiento en batería: aquí los coches se dejan perpendiculares a la acera. Queda un hueco.', 'A:recula': 'A lo rebasa, se abre un poco y da marcha atrás despacio hacia el hueco, sin nadie detrás.', 'A:atrasFin': 'Queda dentro, con el morro hacia la calle.', fin: 'En batería se aparca donde está marcado así. Entrar marcha atrás es un consejo: luego se sale de frente y viendo.' } },
+        textos: { inicio: 'Zona de aparcamiento en batería: aquí los coches se dejan perpendiculares a la acera. Queda un hueco.', 'A:recula': 'A lo rebasa, se abre un poco y da marcha atrás despacio hacia el hueco, sin nadie detrás.', 'A:atrasFin': 'Ya está dentro, mirando a la calle.', fin: 'En batería se aparca donde está marcado así. Entrar marcha atrás es un consejo: luego se sale de frente y viendo.' } },
       { n: 'Mal: sale marcha atrás sin ver', ok: false,
         actores: [A({ v0: 0, mira: false, atento: false, ruta: { libre: { brazo: ESTE, a: 5.3, b: -30.4, sentido: 'sale', pasos: [{ m: 0.25, v: 1 }, { m: 5, atras: true, v: 7, hasta: 3, suceso: 'recula' }, { m: 6, giro: 70, atras: true, v: 7 }, { m: 10, v: 15 }] } } }), B({ dLin: 92, reac: 1, ruta: { entra: SUR, cEnt: 0 } }), enBateria('K1', 27.6), enBateria('K2', 33.2, VERDE), enBateria('K3', 36, NARANJA), enBateria('K4', 24.8, BLANCO)],
-        textos: { inicio: 'A entró de frente y ahora tiene que salir marcha atrás. Los coches de los lados no le dejan ver la calle.', 'A:recula': 'Sale de un tirón, sin comprobar que no viene nadie.', choque: 'B pasaba por la calle: golpe.', fin: 'Quien sale cede el paso. Marcha atrás se sale muy despacio, avisando y parando si viene alguien. Si hace falta, que alguien ayude.' } },
+        textos: { inicio: 'A entró de frente y ahora tiene que salir marcha atrás. Los coches de los lados no le dejan ver la calle.', 'A:recula': 'Sale de un tirón, sin mirar.', choque: 'B pasaba por la calle: golpe.', fin: 'Quien sale cede el paso. Marcha atrás se sale muy despacio, avisando y parando si viene alguien. Si hace falta, que alguien ayude.' } },
     ],
   },
   {
@@ -51,7 +51,7 @@ export const ESCENAS_ESTACIONAR = [
     variantes: [
       { n: 'Bien: busca un hueco libre', ok: true,
         actores: [A({ v0: 30, ruta: { libre: { brazo: SUR, a: 74, carril: 0, sentido: 'llega', quedaParado: true, pasos: [{ m: 28, v: 30 }, { m: 16.5, ab: 6.35, v: 15, int: 'der', suceso: 'aparta' }, { m: 1, v: 5 }] } } }), B({ dLin: 88, ruta: { entra: SUR, cEnt: 0 } }), enLinea('K1', 19.5), enLinea('K2', 52, VERDE), enLinea('K3', 58, NARANJA)],
-        textos: { inicio: 'A tiene que hacer un recado. Delante de la tienda está todo ocupado, pero un poco más allá hay sitio.', 'A:aparta': 'Avisa y se mete en el hueco libre, junto a la acera.', 'B:entra': 'B pasa sin tener que esquivar a nadie.', fin: 'Unos metros andando y no se molesta a nadie. En doble fila está prohibido estacionar.' } },
+        textos: { inicio: 'A tiene que hacer un recado. Delante de la tienda está todo ocupado, pero un poco más allá hay sitio.', 'A:aparta': 'Avisa y se mete en el hueco libre, junto a la acera.', 'B:entra': 'B pasa sin esquivar a nadie.', fin: 'Unos metros andando y no se molesta a nadie. En doble fila está prohibido estacionar.' } },
       { n: 'Mal: lo deja en doble fila', ok: false, muestra: 'B:para',
         actores: [A({ ruta: { fijo: { brazo: SUR, a: 30, b: 2.6, sentido: 'llega' } } }), B({ dLin: 68, ruta: { entra: SUR, cEnt: 0, lat: [[34, 0], [26, -2.6], [9, -2.6], [2, 0]] }, paraEn: [{ dLin: 35, hastaPase: 'C' }] }), { id: 'C', nombre: 'C', tipo: 'turismo', color: MORADO, dLin: 40, ruta: { entra: NORTE, cEnt: 0 } }, enLinea('K1', 24), enLinea('K2', 30, VERDE), enLinea('K3', 36, NARANJA)],
         textos: { inicio: 'A ha dejado el coche en doble fila y se ha ido a la tienda. El coche verde, junto a la acera, no puede salir.', 'B:para': 'B se encuentra el carril cortado. De frente viene C: tiene que esperar.', 'B:desvia': 'Cuando pasa C, B tiene que rodear el coche por el carril contrario.', fin: 'La doble fila deja encerrado a quien está aparcado y manda a los demás al sentido contrario. Sin conductor, además, es estacionamiento que obstaculiza gravemente.' } },
@@ -64,10 +64,10 @@ export const ESCENAS_ESTACIONAR = [
     variantes: [
       { n: 'Bien: deja libres los metros de antes', ok: true,
         actores: [A({ tipo: 'furgo', ruta: { fijo: { brazo: SUR, a: 21.8, b: 6.25, sentido: 'llega' } } }), enLinea('K1', 28.5), B({ dLin: 62, ruta: { entra: SUR, cEnt: 0 } }), { id: 'P', nombre: 'Niño', tipo: 'peaton', modelo: 'nino', color: NARANJA, dLin: 5, ruta: { cruza: SUR, lado: 'der', llega: 'frente' } }],
-        textos: { inicio: 'A ha aparcado su furgoneta dejando más de 6 metros libres antes del paso de peatones.', 'B:cedePeaton': 'B ve al niño con tiempo: nada se lo tapa. Afloja.', 'P:entra': 'El niño cruza.', fin: 'En los 6 metros anteriores al paso no se aparca, para ver a quien cruza. Son 3 si la acera sobresale hasta el carril.' } },
+        textos: { inicio: 'A ha aparcado su furgoneta dejando más de 6 metros libres antes del paso de peatones.', 'P:entra': 'B ve al niño con tiempo, porque nada se lo tapa. Afloja y lo deja cruzar.', fin: 'En los 6 metros anteriores al paso no se aparca, para ver a quien cruza. Son 3 si la acera sobresale hasta el carril.' } },
       { n: 'Mal: tapa a quien va a cruzar', ok: false,
         actores: [A({ tipo: 'furgo', ruta: { fijo: { brazo: SUR, a: 15.8, b: 6.25, sentido: 'llega' } } }), enLinea('K1', 28.5), B({ dLin: 62, veA: 10, vel: { llega: 45, cruza: 45 }, ruta: { entra: SUR, cEnt: 0 } }), { id: 'P', nombre: 'Niño', tipo: 'peaton', modelo: 'nino', color: NARANJA, dLin: 1.6, mira: false, atento: false, ruta: { cruza: SUR, lado: 'der', llega: 'frente' } }],
-        textos: { inicio: 'A ha aparcado su furgoneta pegada al paso de peatones. Desde la calle no se ve la acera.', 'P:entra': 'Un niño empieza a cruzar por el paso. La furgoneta lo tapa.', 'B:frenazo': 'B lo descubre cuando asoma: frena a fondo.', choque: 'Atropello.', fin: 'La furgoneta de A no se ha movido, pero tapaba al niño. B también debía llegar al paso más despacio.' } },
+        textos: { inicio: 'A ha aparcado su furgoneta pegada al paso de peatones. Desde la calle no se ve la acera.', 'P:entra': 'Un niño empieza a cruzar. La furgoneta lo tapa.', choque: 'Atropello: B lo ha visto al asomar.', fin: 'La furgoneta de A no se ha movido, pero tapaba al niño. B también debía llegar al paso más despacio.' } },
     ],
   },
   {
@@ -77,10 +77,10 @@ export const ESCENAS_ESTACIONAR = [
     variantes: [
       { n: 'Bien: aparca lejos de la esquina', ok: true,
         actores: [A({ tipo: 'furgo', ruta: { fijo: { brazo: SUR, a: 27, b: 6.25, sentido: 'llega' } } }), enLinea('K1', 34), B({ dLin: 36, ruta: { entra: ESTE } }), { id: 'D', nombre: 'D', tipo: 'turismo', color: VERDE, dLin: 48, ruta: { entra: SUR, cEnt: 0 } }],
-        textos: { inicio: 'A ha dejado su furgoneta lejos del cruce. B llega por la otra calle, con ceda el paso.', 'B:cede': 'B mira y ve venir a D. Le cede el paso.', 'D:sale': 'Pasa D.', 'B:entra': 'Ahora entra B.', fin: 'Con la esquina despejada, los que llegan al cruce se ven unos a otros.' } },
+        textos: { inicio: 'A ha dejado su furgoneta lejos del cruce. B llega por la otra calle, con ceda el paso.', 'B:cede': 'B mira y ve venir a D. Le cede el paso.', 'B:entra': 'Ha pasado D: ahora entra B.', fin: 'Con la esquina despejada, los que llegan al cruce se ven unos a otros.' } },
       { n: 'Mal: tapa la esquina', ok: false,
         actores: [A({ tipo: 'furgo', ruta: { fijo: { brazo: SUR, a: 9.5, b: 6.25, sentido: 'llega' } } }), enLinea('K1', 34), B({ dLin: 45, ignora: ['D'], ruta: { entra: ESTE } }), { id: 'D', nombre: 'D', tipo: 'turismo', color: VERDE, dLin: 53, reac: 1.2, ruta: { entra: SUR, cEnt: 0 } }],
-        textos: { inicio: 'A ha dejado su furgoneta en la misma esquina. B llega por la otra calle, con ceda el paso.', 'B:entra': 'B solo ve una furgoneta. Cree que no viene nadie y entra.', choque: 'D venía por detrás de la furgoneta: golpe.', fin: 'B debía haberse asomado muy despacio, pero el problema lo ha creado A: en una esquina no se para ni se aparca.' } },
+        textos: { inicio: 'A ha dejado su furgoneta en la misma esquina. B llega por la otra calle, con ceda el paso: solo ve una furgoneta.', choque: 'D venía por detrás de la furgoneta.', fin: 'B debía haberse asomado muy despacio, pero el problema lo ha creado A: en una esquina no se para ni se aparca.' } },
     ],
   },
   {
@@ -106,7 +106,7 @@ export const ESCENAS_ESTACIONAR = [
         textos: { inicio: 'A ha aparcado antes de la parada del autobús y la ha dejado libre.', 'U:arrima': 'El autobús se arrima a la acera. Los viajeros suben y bajan desde ella.', 'U:sale': 'Avisa y sale otra vez a la calle.', fin: 'En la parada del autobús no se para, ni un momento.' } },
       { n: 'Mal: ocupa la parada', ok: false, muestra: 'B:para',
         actores: [A({ ruta: { fijo: { brazo: SUR, a: 32, b: 6.35, sentido: 'llega' } } }), enLinea('K1', 12.5), { id: 'U', nombre: 'Autobús', tipo: 'bus', color: ROJO, v0: 30, ruta: { libre: { brazo: SUR, a: 78, carril: 0, sentido: 'llega', pasos: [{ m: 41, v: 30 }, { m: 3, v: 8, suceso: 'enCarril' }, { m: 24, v: 25, pausa: 5, suceso: 'sale' }] } } }, B({ color: VERDE, dLin: 100, ruta: { entra: SUR, cEnt: 0 }, paraEn: [{ dLin: 43, hasta: 13.5 }] })],
-        textos: { inicio: 'A ha dejado el coche en la parada del autobús: «no viene ninguno».', 'U:enCarril': 'El autobús llega y no puede arrimarse. Se queda en mitad de la calle.', 'B:para': 'Los viajeros tienen que bajar a la calzada, y B se queda parado detrás.', 'U:sale': 'Por fin sigue.', fin: 'En la parada del autobús no se para, ni un momento: se deja a los viajeros en la calzada y se corta la calle.' } },
+        textos: { inicio: 'A ha dejado el coche en la parada del autobús: «no viene ninguno».', 'U:enCarril': 'El autobús llega y no puede arrimarse. Se queda en mitad de la calle.', 'B:para': 'Los viajeros bajan a la calzada.', 'U:sale': 'Mientras, B ha tenido que esperar detrás. Por fin el autobús sigue.', fin: 'En la parada del autobús no se para, ni un momento: se deja a los viajeros en la calzada y se corta la calle.' } },
     ],
   },
   {
@@ -118,7 +118,7 @@ export const ESCENAS_ESTACIONAR = [
         textos: { inicio: 'A está parado y su acompañante quiere bajar. Entre el coche y la acera hay un carril bici, y por él viene alguien.', 'A:esperaPuerta': 'Antes de abrir miran atrás los dos. Viene una bici: esperan.', 'A:abrePuerta': 'Ya ha pasado. Ahora abre.', fin: 'Se baja por el lado de la acera y con el coche parado. Pero también por ese lado hay que mirar antes de abrir.' } },
       { n: 'Mal: «por la derecha no viene nadie»', ok: false,
         actores: [A({ ruta: { fijo: { brazo: SUR, a: 30, b: 2.3, sentido: 'llega' } }, puerta: { t: 4.8, lado: 'der', mira: false } }), { id: 'C', nombre: 'Ciclista', tipo: 'ciclista', color: NARANJA, dLin: 52, vel: { llega: 18, linea: 18, cruza: 18, sale: 18 }, ruta: { entra: SUR, cEnt: 'bici' } }],
-        textos: { inicio: 'A está parado y su acompañante quiere bajar. Entre el coche y la acera hay un carril bici, y por él viene alguien.', 'A:abrePuerta': 'El acompañante abre sin mirar: «por la acera no hay peligro».', choque: 'La bici se da contra la puerta.', fin: 'No se abre una puerta sin comprobar antes que no hay peligro para nadie, sobre todo para las bicis. Vale para todas las puertas.' } },
+        textos: { inicio: 'A está parado y su acompañante quiere bajar. Entre el coche y la acera hay un carril bici, y por él viene alguien.', choque: 'Abre sin mirar: la bici se da con la puerta.', fin: 'No se abre una puerta sin comprobar antes que no hay peligro para nadie, sobre todo para las bicis. Vale para todas las puertas.' } },
     ],
   },
   {
@@ -128,10 +128,10 @@ export const ESCENAS_ESTACIONAR = [
     variantes: [
       { n: 'Bien: avisa, mira y espera', ok: true,
         actores: [A({ v0: 0, ruta: { libre: { brazo: SUR, a: 45, b: 6.35, sentido: 'llega', pasos: [{ m: 0.25, v: 2, int: 'izq' }, { m: 13, ab: 1.75, v: 14, int: 'izq', mira: true, finMira: true, suceso: 'arranca' }, { m: 12, v: 30 }] } } }), B({ dLin: 85, ruta: { entra: SUR, cEnt: 0 } }), enLinea('K1', 33.5), enLinea('K2', 51.5, VERDE)],
-        textos: { inicio: 'A quiere salir de su sitio. Pone el intermitente izquierdo y mira atrás. Por la calle viene B.', 'A:cede': 'El intermitente avisa, pero no da paso. A espera.', 'A:arranca': 'B ya ha pasado. Con la calle libre, A sale.', fin: 'Quien está parado o estacionado y se incorpora cede el paso a los que circulan.' } },
+        textos: { inicio: 'A quiere salir de su sitio. Pone el intermitente izquierdo y mira atrás. Por la calle viene B.', 'A:arranca': 'B ya ha pasado. Con la calle libre, A sale.', 'A:para': 'El intermitente avisa, pero no da paso. A espera.', fin: 'Quien está parado o estacionado y se incorpora cede el paso a los que circulan.' } },
       { n: 'Mal: intermitente y fuera', ok: false,
         actores: [A({ v0: 0, mira: false, atento: false, ruta: { libre: { brazo: SUR, a: 45, b: 6.35, sentido: 'llega', pasos: [{ m: 0.25, v: 2, int: 'izq' }, { m: 13, ab: 1.75, v: 14, int: 'izq', hasta: 3, suceso: 'arranca' }, { m: 12, v: 30 }] } } }), B({ dLin: 98, ruta: { entra: SUR, cEnt: 0 } }), enLinea('K1', 33.5), enLinea('K2', 51.5, VERDE)],
-        textos: { inicio: 'A quiere salir de su sitio. Pone el intermitente izquierdo. Por la calle viene B.', 'A:arranca': 'Sale a la vez que avisa, sin mirar atrás.', 'B:frenazo': 'B se lo encuentra delante y frena a fondo.', choque: 'No le da tiempo: golpe.', fin: 'Poner el intermitente no da preferencia. Primero se avisa, luego se mira y solo se sale si nadie tiene que frenar.' } },
+        textos: { inicio: 'A quiere salir de su sitio. Pone el intermitente izquierdo. Por la calle viene B.', 'A:arranca': 'Sale a la vez que avisa, sin mirar atrás.', choque: 'B frena a fondo, pero no le da tiempo.', fin: 'Poner el intermitente no da preferencia. Primero se avisa, luego se mira y solo se sale si nadie tiene que frenar.' } },
     ],
   },
   {
@@ -144,7 +144,7 @@ export const ESCENAS_ESTACIONAR = [
         textos: { inicio: 'Imagina esta calle cuesta arriba. A ha aparcado con el freno puesto, el motor parado y la primera metida.', 'B:entra': 'Pasan otros coches y el de A no se mueve.', fin: 'Cuesta arriba, primera; cuesta abajo, marcha atrás; con cambio automático, la posición de estacionamiento. Y siempre el freno.' } },
       { n: 'Mal: se va sin poner el freno', ok: false,
         actores: [A({ v0: 0, mira: false, atento: false, sinConductor: true, ruta: { libre: { brazo: SUR, a: 28, b: 6.35, sentido: 'llega', quedaParado: true, pasos: [{ m: 0.25, v: 1 }, { m: 14, atras: true, v: 6, hasta: 3.5, suceso: 'rueda' }] } } }), enLinea('K1', 38, VERDE), enLinea('K2', 18)],
-        textos: { inicio: 'Imagina esta calle cuesta arriba. A se ha bajado con prisas, sin poner el freno ni dejar una marcha metida.', 'A:rueda': 'El coche empieza a irse solo hacia atrás.', choque: 'Acaba contra el que estaba aparcado detrás. Podía haber sido una persona.', fin: 'El conductor tiene que dejar el coche de forma que no pueda moverse solo: freno de estacionamiento y, en cuesta, también la marcha.' } },
+        textos: { inicio: 'Imagina esta calle cuesta arriba. A se ha bajado con prisas, sin poner el freno ni dejar una marcha metida.', 'A:rueda': 'El coche empieza a irse solo hacia atrás.', choque: 'Acaba contra el coche aparcado detrás.', fin: 'El conductor tiene que dejar el coche de forma que no pueda moverse solo: freno de estacionamiento y, en cuesta, también la marcha.' } },
     ],
   },
 ];

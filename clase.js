@@ -1,5 +1,5 @@
 // clase.js — modo clase: la lista de escenas preparada por el profesor y los tres pasos con los que se da la clase sin tocar el ratón.
-//   creaClase(c) → { ids(), tiene(id), pon(id, si), mueve(id, d), vacia(), momento(), anterior(), escena(d), alAvanzar(), suelta(), sitio(), momentos() }
+//   creaClase(c) → { ids(), siguiente(), tiene(id), pon(id, si), mueve(id, d), vacia(), momento(), anterior(), escena(d), alAvanzar(), suelta(), sitio(), momentos() }
 // c: { E, ESCENAS, montaEscena(id, i), ordenVar(e), grupoDe(e), almacen (getItem y setItem), alCambiar() }
 // «Siguiente momento» reproduce hasta el próximo texto de la escena y se para solo; si ya no quedan, abre la otra versión parada al principio y,
 // después, la escena siguiente de la lista (sin lista, la siguiente del grupo). No usa el DOM ni three: se prueba en Node.
@@ -31,7 +31,8 @@ export function creaClase(c) {
     if (E.t > 0.1) { const a = [0, ...momentos().map(t => t + 0.02)].filter(t => t < E.t - 0.1); E.t = a[a.length - 1] || 0; return true; }
     const o = c.ordenVar(E.esc), k = o.indexOf(E.iVar); return k > 0 ? abre(E.esc.id, o[k - 1]) : escena(-1);
   }
-  return { ids, tiene: id => L.includes(id), momento, anterior, escena, suelta, momentos,
+  const siguiente = () => { const l = recorrido(), i = l.indexOf(E.esc.id); return l[i + 1] || null; };      // para irla preparando
+  return { ids, siguiente, tiene: id => L.includes(id), momento, anterior, escena, suelta, momentos,
     pon(id, si) { if (!esta(id)) return; if (si == null) si = !L.includes(id); L = L.filter(x => x !== id); if (si) L.push(id); guarda(); },
     mueve(id, d) { const l = ids(), i = l.indexOf(id), j = i + d; if (i < 0 || j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; L = l; guarda(); },
     vacia() { L = []; guarda(); },

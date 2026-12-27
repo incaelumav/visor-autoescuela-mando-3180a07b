@@ -1,44 +1,20 @@
-// encuadre.js — dónde se pone la cámara para que se vea la escena entera y nada más.
-//   encuadra({ sim, estado, rects, yo, rotulos, choque, t, modo, aspecto, hueco, fov, alto, tapa }) → { p: [x, y, z], q: [x, y, z] } en metros de three
-//   entrada(o, k) → si con esa cámara k no se ve al protagonista en t = 0 (aún viene de lejos): { p, q, hasta }, la cámara con la que se abre y el segundo en
-//     el que ya entra en k; si se le ve, null. o: lo mismo que se le dio a encuadra
+// encuadre.js — dónde se pone la cámara para que se vea lo que pasa, grande y en medio.
+//   guion({ sim, estado, rects, yo, rotulos, choque, modo, aspecto, hueco, fov, alto, est, tapa }) → { en(t) → { p: [x, y, z], q: [x, y, z] }, az, el, nota, claves }
+//     La cámara mira toda la escena en la misma dirección y se va moviendo con la acción: en cada instante encierra al protagonista, lo que tiene delante, los que
+//     van a cruzarse con él y su señal, semáforo, agente o barrera, siempre que él no salga demasiado pequeño. en(t) solo depende de t: vale igual hacia atrás.
 //   ladoLibre({ sim, estado, rects, yo, rotulos, choque, alto, lados }) → el lado desde el que seguir a «yo» sin que otro vehículo tape la acción
-// modo: 'libre' (se elige el giro y la altura) o 'planta' (desde arriba, con el norte arriba). hueco: { i, d, s, b }, la fracción de la pantalla que
-// tapan los paneles por cada lado. tapa(p, q): opcional, si algo del decorado se cruza entre dos puntos. No usa three ni el DOM: se prueba en Node.
+// modo: 'libre' (se elige el giro y la altura) o 'planta' (desde arriba, con el norte arriba). hueco: { i, d, s, b }, la fracción de la pantalla que tapan los
+// paneles por cada lado. est: lo que estorba o hay que ver del decorado, { finos: [{ x, z, r, y0, y1, k }], copas: [{ x, y, z, r }], cajas: [[x0, y0, z0, x1, y1, z1]],
+// senales: [{ x, y, z, fx, fz }] } en metros de three (fx, fz: hacia dónde mira la señal; k: cuánto molesta, de 0 a 1). agente: { x, y } del que regula, si hay. tapa(p, q): opcional, si alguna pieza
+// suelta se cruza entre dos puntos. No usa three ni el DOM: se prueba en Node.
 const RAD = Math.PI / 180, hyp = Math.hypot, lim = (x, a, b) => Math.max(a, Math.min(b, x));
 const altura = (a, i) => (i ? 3.2 : a.T.alto ? 3.3 : 1.7);
-const quieto = (s, est, a) => { const p = est(s, a, 0); return [0.25, 0.5, 0.75, 1].every(k => { const q = est(s, a, s.dur * k); return hyp(q.x - p.x, q.y - p.y) < 0.5; }); };
 
 // Los instantes que importan: donde cambia el texto (sin el de despedida) y el golpe.
 export function sucesos({ sim, rotulos, choque }) {
   const l = rotulos.filter(r => r.t > 0.05 && !r.fin && (!choque || r.t <= choque.t + 0.1)).map(r => r.t);
   if (choque) l.push(choque.t); if (!l.length) l.push(sim.dur * 0.5);
   return [...new Set(l)].sort((a, b) => a - b);
-}
-// Qué vehículos cuentan y entre qué dos instantes.
-function plan(o) {
-  const { sim, estado, yo, choque, modo } = o, T = sucesos(o), tramo = sim.g.tipo === 'tramo', A = sim.actores, prot = A.find(a => a.d.id === yo) || A[0];
-  const mueve = A.filter(a => a === prot || (choque && (a.d.id === choque.id || a.d.id === choque.con)) || !quieto(sim, estado, a));
-  let t0, t1;
-  if (!tramo) { t0 = Math.max(0, T[0] - 0.3); t1 = Math.min(sim.dur, choque ? choque.t + 0.4 : Math.max(T[T.length - 1] + 1.5, t0 + 2)); }
-  else {      // en una carretera se recorren cientos de metros: lo que viene ahora, o el golpe si está cerca
-    t0 = o.t; t1 = Math.min(sim.dur, t0 + (modo === 'planta' ? 6 : 4)); if (choque && t0 <= choque.t && choque.t - t0 < 9) t1 = choque.t + 0.4; else if (choque && t0 > choque.t) t1 = Math.min(sim.dur, t0 + 0.5);
-  }
-  const lejos = tramo ? 0 : sim.g.Rout + 14, tope = tramo ? (modo === 'planta' ? 150 : 85) : 1e9, golpeCerca = choque && t0 <= choque.t && t1 >= choque.t;
-  for (let v = 0; ; v++) {
-    const P = [], n = Math.max(2, Math.ceil((t1 - t0) / 0.3));
-    for (let i = 0; i <= n; i++) { const t = t0 + (t1 - t0) * i / n, ep = estado(sim, prot, t);
-      for (const a of mueve) {
-        const e = a === prot ? ep : estado(sim, a, t);
-        if (a !== prot && (tramo ? hyp(e.x - ep.x, e.y - ep.y) > (modo === 'planta' ? 75 : 45) : false)) continue;
-        if (!tramo && hyp(e.x, e.y) > lejos && (Math.abs(e.v) > 4 || hyp(e.x, e.y) > lejos + 25) && !(Math.abs(ep.v) < 4 && hyp(e.x - ep.x, e.y - ep.y) < 20)) continue;      // los que aún vienen de lejos no cuentan, salvo que el protagonista esté allí parado
-        P.push({ a, e, t });
-      } }
-    if (!P.length) P.push({ a: prot, e: estado(sim, prot, t0), t: t0 });
-    const ancho = Math.max(Math.max(...P.map(p => p.e.x)) - Math.min(...P.map(p => p.e.x)), Math.max(...P.map(p => p.e.y)) - Math.min(...P.map(p => p.e.y)));
-    if (ancho <= tope || v > 12 || t1 - t0 < 0.4) return { P, T: T.filter(t => t >= t0 - 0.1 && t <= t1 + 0.1), t0, t1, prot };
-    if (golpeCerca) t0 += (t1 - t0) * 0.2; else t1 -= (t1 - t0) * 0.2;
-  }
 }
 const esquinas = (r, m) => [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([i, j]) => { const u = i * (r.L / 2 + m), w = j * (r.W / 2 + m), c = Math.cos(r.h), s = Math.sin(r.h); return [r.x + u * c - w * s, r.y + u * s + w * c]; });
 // ¿La recta de p a q (three) pasa por la caja de un vehículo? Se recorta contra sus seis caras.
@@ -76,33 +52,102 @@ function golpeado(o) {
 }
 const noSeVe = (G, C, q, o) => Math.max(0, ...G.map(g => g.l.filter(p => (o && !enCuadro(C, q, p, o)) || g.otras.some(c => corta(C, p, c.r, c.y0, c.h))).length / g.l.length));
 
-export function encuadra(o) {
-  const { sim, rects, alto, modo } = o, pl = o.pl || plan(o), fov = (o.fov || 50) * RAD, tv = Math.tan(fov / 2), th = tv * o.aspecto, H = o.hueco || { i: 0, d: 0, s: 0, b: 0 };
-  // Lo que se puede usar de la pantalla, en tangentes desde el centro, con un respiro por cada lado (arriba, más: ahí van los nombres).
-  const a = (-1 + 2 * H.i + 0.08) * th, b = (1 - 2 * H.d - 0.08) * th, c = (-1 + 2 * H.b + 0.08) * tv, d = (1 - 2 * H.s - 0.16) * tv;
-  const pts = []; for (const { a: ac, e } of pl.P) rects(ac.d.tipo, e).forEach((r, i) => { const y = alto(e.x, e.y), h = altura(ac, i); for (const [x, z] of esquinas(r, 1.2)) pts.push([x, y, -z], [x, y + h, -z]); });
-  const cen = [0, 1, 2].map(i => (Math.max(...pts.map(p => p[i])) + Math.min(...pts.map(p => p[i]))) / 2), min = modo === 'planta' ? 30 : 17;
-  const cabe = (r, u, f) => {      // la cámara más cercana, mirando hacia f, en la que entran todos los puntos: sale de los cuatro planos de la pantalla
-    let L = 1e9, R = -1e9, D = 1e9, U = -1e9; const pe = (p, v) => p[0] * v[0] + p[1] * v[1] + p[2] * v[2];
-    for (const p of pts) { const x = pe(p, r), y = pe(p, u), z = pe(p, f); L = Math.min(L, x - a * z); R = Math.max(R, x - b * z); D = Math.min(D, y - c * z); U = Math.max(U, y - d * z); }
-    let cz = Math.min((L - R) / (b - a), (D - U) / (d - c)); cz = Math.min(cz, pe(cen, f) - min); if (o.foco) cz = Math.min(cz, pe(o.foco, f) - 13);
-    const cx = (L + a * cz + R + b * cz) / 2, cy = (D + c * cz + U + d * cz) / 2; return [0, 1, 2].map(i => cx * r[i] + cy * u[i] + cz * f[i]);
-  };
-  const suelo = (C, f) => { let y = cen[1], q = null; for (let i = 0; i < 4; i++) { const k = f[1] < -0.02 ? (y - C[1]) / f[1] : 60, m = lim(k, 6, 400); q = [C[0] + f[0] * m, C[1] + f[1] * m, C[2] + f[2] * m]; y = alto(q[0], -q[2]); } return q; };
-  if (modo === 'planta') { const C = cabe([1, 0, 0], [0, 0, -1], [0, -1, 0]), y = alto(C[0], -C[2]); return { p: [C[0], C[1], C[2] + 0.01], q: [C[0], y, C[2]], t0: pl.t0, t1: pl.t1 }; }
-  const S = vistas(o, pl), G = o.choque && pl.t0 <= o.choque.t && pl.t1 >= o.choque.t ? golpeado(o) : null, h0 = o.estado(sim, pl.prot, pl.T[0] ?? pl.t0).h, cands = [], foco = o.foco || cen, desde = o.desde ? Math.atan2(o.desde.q[2] - o.desde.p[2], o.desde.q[0] - o.desde.p[0]) : null;
-  for (const el of o.foco ? [18, 27, 36] : [27, 36, 48]) for (let k = 0; k < 24; k++) {
-    const az = h0 + k * 15 * RAD, ce = Math.cos(el * RAD), se = Math.sin(el * RAD), f = [Math.cos(az) * ce, -se, -Math.sin(az) * ce], r = [Math.sin(az), 0, Math.cos(az)], u = [Math.cos(az) * se, ce, -Math.sin(az) * se];
-    const C = cabe(r, u, f), lejos = hyp(C[0] - foco[0], C[1] - foco[1], C[2] - foco[2]), giro = Math.abs(((k * 15 + 180) % 360) - 180);
-    // De lado se entiende mejor quién llega a quién; justo por detrás o de cara, los vehículos se tapan. Se prefiere ir con el sentido de la marcha.
-    const vira = desde == null ? 0 : Math.abs(Math.atan2(Math.sin(-az - desde), Math.cos(-az - desde))) / Math.PI;      // en la de entrada, cuanto menos haya que girar después, mejor
-    const oculta = G ? Math.max(0, noSeVe(G, C) - 0.25) : 0;
-    cands.push({ C, f, lejos, el, oculta, nota: 0.5 * vira + 3 * oculta + 1.7 * tapado(S, C) + (giro > 90 ? 0.12 + (giro - 90) / 300 : 0) + Math.abs(giro - 35) / 500 + (el === 48 ? 0.16 : el === 27 ? 0.03 : 0) });
+// ---------- El guion de la cámara ----------
+const PASO = 0.25, MINIMO = 0.088;      // cada cuánto se calcula; y lo que debe ocupar el protagonista, como poco, en fracción del ancho (algo más del 7 % pedido: luego se suaviza)
+const pe = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const caja8 = (l, r, y, h, m) => { for (const [x, z] of esquinas(r, m)) l.push([x, y, -z], [x, y + h, -z]); };
+// ¿Pasa la recta de p a q por un poste (o tronco)? ¿Y por una copa? ¿Y por una caja?
+const poste = (p, q, f, m) => { const dx = q[0] - p[0], dz = q[2] - p[2], L = dx * dx + dz * dz; if (L < 1e-6) return false; const k = ((f.x - p[0]) * dx + (f.z - p[2]) * dz) / L; if (k < 0.01 || k > 0.99) return false; const y = p[1] + (q[1] - p[1]) * k; return y > f.y0 && y < f.y1 && hyp(p[0] + dx * k - f.x, p[2] + dz * k - f.z) < f.r + m * k; };
+const copa = (p, q, c) => { const d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], v = [c.x - p[0], c.y - p[1], c.z - p[2]], k = lim(pe(v, d) / pe(d, d), 0, 1); return hyp(v[0] - d[0] * k, v[1] - d[1] * k, v[2] - d[2] * k) < c.r; };
+const bloque = (p, d, c, tope) => { let k0 = 0, k1 = tope; for (let i = 0; i < 3; i++) { if (Math.abs(d[i]) < 1e-9) { if (p[i] < c[i] || p[i] > c[i + 3]) return false; continue; } let u = (c[i] - p[i]) / d[i], w = (c[i + 3] - p[i]) / d[i]; if (u > w) [u, w] = [w, u]; k0 = Math.max(k0, u); k1 = Math.min(k1, w); if (k0 > k1) return false; } return true; };
+
+// Lo que hay que meter en el cuadro en cada instante, por orden de importancia. Lo primero es obligatorio; lo demás entra mientras el protagonista no quede pequeño.
+function temas(o) {
+  const { sim, estado, rects, yo, choque, alto, est } = o, A = sim.actores, prot = A.find(a => a.d.id === yo) || A[0], planta = o.modo === 'planta', N = Math.max(1, Math.ceil(sim.dur / PASO)), g = sim.g;
+  const E = A.map(a => { const l = []; for (let i = 0; i <= N; i++) l.push(estado(sim, a, Math.min(sim.dur, i * PASO))); return l; }), ip = A.indexOf(prot), P = E[ip], fijo = A.map((a, k) => hyp(E[k][N].x - E[k][0].x, E[k][N].y - E[k][0].y) < 0.5 && hyp(E[k][N >> 1].x - E[k][0].x, E[k][N >> 1].y - E[k][0].y) < 0.5);
+  const cajas = (a, e, m) => { const l = [], y = alto(e.x, e.y); rects(a.d.tipo, e).forEach((r, i) => caja8(l, r, y, altura(a, i), m)); return l; }, en = k => lim(k, 0, N), ic = choque ? Math.round(choque.t / PASO) : 1e9, L = [];
+  for (let i = 0; i <= N; i++) {
+    const e = P[i], c = Math.cos(e.h), s = Math.sin(e.h), ajeno = choque && i > ic - 7 && prot.d.id !== choque.id && prot.d.id !== choque.con && hyp(choque.x - e.x, choque.y - e.y) > 26;      // el golpe es de otros dos y le pilla lejos: mandan ellos
+    const l = [{ pts: cajas(prot, e, 1), ya: !ajeno, n: 0, falta: 0.3, a: prot }];
+    { const hasta = (j, m) => { while (j && hyp(P[en(i + j)].x - e.x, P[en(i + j)].y - e.y) > m) j -= Math.sign(j); return P[en(i + j)]; }, f = hasta(4, 13), b = hasta(-2, 5); l[0].pts.push(...cajas(prot, f, 0.3), ...cajas(prot, b, 0)); const u = prot.T.L / 2 + (prot.T.L > 3 ? 8 : 2.5), x = e.x + c * u, y = e.y + s * u; if (!e.chocado) l[0].pts.push([x, alto(x, y), -y]); }
+    A.forEach((a, k) => {
+      if (k === ip) return; const x = E[k], d = hyp(x[i].x - e.x, x[i].y - e.y), pareja = choque && i > ic - 12 && ((a.d.id === choque.con && prot.d.id === choque.id) || (a.d.id === choque.id && prot.d.id === choque.con)), otro = choque && i > ic - 12 && (a.d.id === choque.id || a.d.id === choque.con);
+      let cerca = d; for (let j = 1; j <= 16; j += 3) cerca = Math.min(cerca, hyp(x[en(i + j)].x - P[en(i + j)].x, x[en(i + j)].y - P[en(i + j)].y)); for (let j = 2; j <= 8; j += 3) cerca = Math.min(cerca, hyp(x[en(i - j)].x - P[en(i - j)].x, x[en(i - j)].y - P[en(i - j)].y) + 3);
+      const lado = Math.abs(-(x[i].x - e.x) * s + (x[i].y - e.y) * c);
+      if (!pareja && !otro && (cerca > (planta ? 45 : 24) || (fijo[k] && (cerca > 14 || lado > 9)))) return;
+      l.push({ pts: cajas(a, x[i], 0.8), a, ya: (pareja || otro) && i > ic - 7, n: (pareja ? -20 : otro ? -15 : 0) + cerca + d * 0.35 + (fijo[k] ? 8 : 0), falta: pareja || otro ? 1.2 : cerca < 12 ? 0.5 : 0.2 });
+      if (!fijo[k]) l[l.length - 1].pts.push(...cajas(a, x[en(i + 3)], 0));
+    });
+    const mas = (x, y, z, n, falta, fx, fz, m = 0.5) => l.push({ pts: [[x - m, y - 0.6, z - m], [x + m, y + 0.6, z + m], [x - m, y - 0.6, z + m], [x + m, y + 0.6, z - m]], n, falta, cara: fx == null ? null : [fx, fz], p: [x, y, z] });
+    for (const q of (est && est.senales) || []) {      // la señal o el semáforo de él: delante, de cara y cerca
+      const dx = q.x - e.x, dy = -q.z - e.y, u = dx * c + dy * s, w = -dx * s + dy * c; if (u < -3 || u > 30 || Math.abs(w) > 12 || q.fx * c - q.fz * s > -0.6) continue; mas(q.x, q.y, q.z, 3 + u * 0.3, 0.45, q.fx, q.fz);
+    }
+    { const q = o.agente || g.agente; if (q && hyp(q.x - e.x, q.y - e.y) < 45) mas(q.x, alto(q.x, q.y) + 1.2, -q.y, -8, 1, null, null, 0.7); }
+    if (g.pasoNivel && g.xy) { const q = g.xy(g.pasoNivel.u, 0), d = hyp(q[0] - e.x, q[1] - e.y); if (d < 50) for (const w of [-5, 5]) { const x = q[0] - Math.sin(q[2]) * w, y = q[1] + Math.cos(q[2]) * w; mas(x, alto(x, y) + 1.4, -y, -6 + d * 0.1, 0.6); } }
+    L.push(l.sort((a, b) => (b.ya ? 1 : 0) - (a.ya ? 1 : 0) || a.n - b.n));
   }
-  const cerca = Math.min(...cands.map(x => x.lejos)); for (const x of cands) x.nota += 0.75 * (x.lejos / cerca - 1);
-  cands.sort((x, y) => x.nota - y.nota);
-  if (o.tapa) { const ver = S.flatMap(s => s.ver.filter(v => v.golpe || s.peso === 1).map(v => v.p)).slice(-7); for (const x of cands.slice(0, 7)) x.nota += 4 * x.oculta + 1.3 * ver.filter(p => o.tapa(x.C, p)).length / Math.max(1, ver.length); const l = cands.slice(0, 7).sort((x, y) => x.nota - y.nota); cands.splice(0, 7, ...l); }
-  const m = cands[0]; return { p: m.C, q: suelo(m.C, m.f), t0: pl.t0, t1: pl.t1, nota: m.nota, tapado: tapado(S, m.C) };
+  return { L, E, P, prot, N, A };
+}
+export function guion(o) {
+  const { sim, rects, alto, modo } = o, planta = modo === 'planta', fov = (o.fov || 50) * RAD, tv = Math.tan(fov / 2), th = tv * o.aspecto, H = o.hueco || { i: 0, d: 0, s: 0, b: 0 }, M = temas(o), { P, N, prot } = M;
+  // Lo que se puede usar de la pantalla, en tangentes desde el centro, con un respiro por cada lado (arriba, más: ahí van los nombres).
+  const a = (-1 + 2 * H.i + 0.08) * th, b = (1 - 2 * H.d - 0.08) * th, c = (-1 + 2 * H.b + 0.08) * tv, d = (1 - 2 * H.s - 0.16) * tv, cerca = planta ? 26 : 15, largo = Math.max(3, prot.T.L + (prot.T.rem ? prot.T.rem.L : 0)), ancho = Math.max(1.8, prot.T.W);
+  // La cámara de un instante mirando en la dirección f: se van añadiendo temas y se queda con los que caben sin que el protagonista baje de tamaño.
+  const camara = (i, D) => {
+    const { r, u, f, az } = D, e = P[i], pp = [e.x, alto(e.x, e.y) + 0.8, -e.y], g = az - e.h, w = planta ? largo : Math.abs(Math.sin(g)) * largo + Math.abs(Math.cos(g)) * ancho, tope = Math.max(cerca, w / (2 * Math.max(th, tv) * MINIMO)), zp = pe(pp, f), rel = largo > 8 ? 13 + largo * 0.9 : cerca;
+    let X = [1e9, -1e9, 1e9, -1e9], C = null, falta = 0; const dentro = [];
+    for (const q of M.L[i]) {
+      const Y = X.slice(); for (const p of q.pts) { const x = pe(p, r), y = pe(p, u), z = pe(p, f); Y[0] = Math.min(Y[0], x - a * z); Y[1] = Math.max(Y[1], x - b * z); Y[2] = Math.min(Y[2], y - c * z); Y[3] = Math.max(Y[3], y - d * z); }
+      const cz = Math.min((Y[0] - Y[1]) / (b - a), (Y[2] - Y[3]) / (d - c), zp - rel);
+      if (!q.ya && zp - cz > tope) { falta += q.falta; continue; }      // con esto dentro, él saldría demasiado pequeño
+      X = Y; C = [(Y[0] + a * cz + Y[1] + b * cz) / 2, (Y[2] + c * cz + Y[3] + d * cz) / 2, cz]; dentro.push(q); if (q.cara && q.cara[0] * f[0] + q.cara[1] * f[2] > -0.15) falta += q.falta * 0.5;      // se ve la señal, pero por detrás
+    }
+    return { C, falta, dentro, tam: w / (2 * Math.max(th, tv) * (zp - C[2])) };      // C en los ejes de la cámara
+  };
+  const mundo = (C, D) => [0, 1, 2].map(i => C[0] * D.r[i] + C[1] * D.u[i] + C[2] * D.f[i]);
+  const claves = sucesos(o), ks = claves.map(t => lim(Math.round(t / PASO), 0, N)), eje = (az, el) => { const ce = Math.cos(el), se = Math.sin(el); return { az, el, f: [Math.cos(az) * ce, -se, -Math.sin(az) * ce], r: [Math.sin(az), 0, Math.cos(az)], u: [Math.cos(az) * se, ce, -Math.sin(az) * se] }; };
+  let D, nota = 0;
+  if (planta) D = { az: Math.PI / 2, el: Math.PI / 2, r: [1, 0, 0], u: [0, 0, -1], f: [0, -1, 0] };
+  else {
+    const S = vistas(o, { prot, T: claves, t0: 0, t1: sim.dur, P: M.A.map(a => ({ a })) }), G = o.choque ? golpeado(o) : null, est = o.est || {}, finos = est.finos || [], copas = est.copas || [], cabezas = copas.filter(q => q.cabeza), cajas = est.cajas || [], h0 = P[ks[ks.length - 1]].h, cands = [];
+    const mira = [...new Set([0, ...ks.slice(-4).flatMap(k => [k - 2, k, k + 2]), ...ks.slice(0, -4)].map(k => lim(k, 0, N)))], pesoDe = i => (o.choque && Math.abs(i * PASO - o.choque.t) < 0.7 ? 3 : i === 0 ? 0.6 : 1);
+    const paso = []; for (let i = Math.max(0, ks[0] - 8); i <= Math.min(N, ks[ks.length - 1] + 8); i += 4) paso.push(i);      // y entre medias, que tampoco se cruce nada con él
+    const ver = mira.map(i => { const l = []; for (const q of M.L[i]) if (q.a && (q.a === prot || q.ya || q.n < 14)) { const e = M.E[M.A.indexOf(q.a)][i], y = alto(e.x, e.y); for (const r of rects(q.a.d.tipo, e)) for (const u of q.a.T.L > 3 ? [-0.42, -0.15, 0.15, 0.42] : [0]) l.push([r.x + Math.cos(r.h) * r.L * u, y + altura(q.a, 0) * 0.6, -(r.y + Math.sin(r.h) * r.L * u)]); } return l; });
+    for (const el of [26, 34, 43]) for (let k = 0; k < 24; k++) {
+      const D = eje(h0 + k * 15 * RAD, el * RAD), giro = Math.abs(((k * 15 + 180) % 360) - 180); let n = 0, W = 0, peor = 1; const cams = {};
+      mira.forEach((i, j) => {
+        const m = camara(i, D), C = mundo(m.C, D), w = pesoDe(i), l = ver[j]; cams[i] = C; let x = m.falta * 0.5; if (i || !o.choque) peor = Math.min(peor, m.tam);
+        x += 5 * Math.max(0, 0.075 - m.tam) / 0.075 * 0.4 - 1.2 * Math.min(0.14, m.tam);
+        // un poste o una luminaria pegados a la cámara llenan la imagen aunque no tapen a nadie
+        for (const q of finos) if (q.k > 0.5 && q.y1 > C[1] - 6) { const dx = q.x - C[0], dz = q.z - C[2], z = dx * D.f[0] + dz * D.f[2], m = hyp(dx, dz); if (m < 9 && z > m * 0.75) x += 0.3 * (1 - m / 12); }
+        for (const q of cabezas) { const v = [q.x - C[0], q.y - C[1], q.z - C[2]], m = hyp(...v); if (m < 14 && pe(v, D.f) > m * 0.72) x += 0.9 * (1 - m / 16); }
+        if (l.length) { let t = 0; for (const p of l) { let v = 0; for (const q of finos) if (v < q.k && poste(C, p, q, 0.5)) v = q.k; if (v < 0.5) for (const q of copas) if (copa(C, p, q)) { v = Math.max(v, q.k); break; } t += v; } x += 2.2 * t / l.length; }
+        // edificios: que la cámara no esté dentro ni pegada a uno, y que ninguno llene la imagen
+        let tapan = 0, dist = hyp(C[0] - P[i].x, C[2] + P[i].y); for (const q of cajas) if (hyp(Math.max(q[0] - C[0], 0, C[0] - q[3]), Math.max(q[2] - C[2], 0, C[2] - q[5])) < 1.5 && C[1] < q[4] + 2) { x += 0.5; break; }
+        const cc = cajas.filter(q => hyp(Math.max(q[0] - C[0], 0, C[0] - q[3]), Math.max(q[2] - C[2], 0, C[2] - q[5])) < dist);
+        if (cc.length) for (const sx of [-0.85, -0.45, 0, 0.45, 0.85]) for (const sy of [-0.75, 0, 0.6]) { const v = [0, 1, 2].map(q => D.f[q] + D.r[q] * sx * th + D.u[q] * sy * tv); if (cc.some(q => bloque(C, v, q, dist * 0.95))) tapan++; }
+        x += 1.8 * tapan / 15; n += x * w; W += w;
+      });
+      n /= W; { let t = 0; for (const i of paso) { const e = P[i], C = mundo(camara(i, D).C, D), y = alto(e.x, e.y) + 0.9; for (const u of [-0.3, 0.3]) { const p = [e.x + Math.cos(e.h) * prot.T.L * u, y, -(e.y + Math.sin(e.h) * prot.T.L * u)]; if (finos.some(q => q.k > 0.5 && poste(C, p, q, 0.3)) || copas.some(q => q.k >= 1 && copa(C, p, q.cabeza ? q : { ...q, r: q.r * 1.25 }))) t++; } if (copas.some(q => { if (q.cabeza || q.k < 1) return false; const v = [q.x - C[0], q.y - C[1], q.z - C[2]], m = hyp(...v); return m < q.r * 4 && pe(v, D.f) > m * 0.6; })) t += 1.5; } n += 1.6 * t / Math.max(1, paso.length); }
+      if (peor < 0.07) n += 0.5 * (0.07 - peor) / 0.07;
+      // De lado se entiende mejor quién llega a quién; justo por detrás o de cara, los vehículos se tapan. Se prefiere ir con el sentido de la marcha.
+      let tp = 0, tw = 0; for (const s of S) { const i = lim(Math.round(s.t / PASO), 0, N), C = cams[i] || (cams[i] = mundo(camara(i, D).C, D)); tp += tapado([s], C) * s.peso; tw += s.peso; }
+      const kc = G ? lim(Math.round(o.choque.t / PASO), 0, N) : 0, Cg = G ? cams[kc] || mundo(camara(kc, D).C, D) : null;
+      n += 1.7 * tp / Math.max(1, tw) + (G ? 3 * Math.max(0, noSeVe(G, Cg) - 0.25) : 0) + (giro > 90 ? 0.12 + (giro - 90) / 300 : 0) + Math.abs(giro - 40) / 500 + (el === 43 ? 0.1 : el === 26 ? 0.02 : 0);
+      cands.push({ D, n, cams });
+    }
+    cands.sort((x, y) => x.n - y.n);
+    if (o.tapa) { const l = cands.slice(0, 5); for (const x of l) { let m = 0, t = 0; mira.forEach((i, j) => { for (const p of ver[j].slice(0, 4)) { t++; if (o.tapa(x.cams[i], p)) m++; } }); x.n += 1.3 * m / Math.max(1, t); } l.sort((x, y) => x.n - y.n); cands.splice(0, 5, ...l); }
+    D = cands[0].D; nota = cands[0].n;
+  }
+  // El recorrido entero, suavizado: primero, que nunca se acerque de más justo antes de tener que alejarse; luego, una media móvil.
+  const R = []; for (let i = 0; i <= N; i++) R.push(camara(i, D).C);
+  const media = (l, m) => l.map((_, i) => { const n = Math.min(m, i, N - i); let s = 0, w = 0; for (let j = -n; j <= n; j++) { const k = n + 1 - Math.abs(j); s += l[i + j] * k; w += k; } return s / w; });      // en los extremos se estrecha: al abrir, él está en su sitio
+  const X = media(R.map(q => q[0]), 5), Y = media(R.map(q => q[1]), 5), Zm = R.map((_, i) => Math.min(...R.slice(Math.max(0, i - 2), i + 3).map(q => q[2] - zDe(i, D)))), Z = media(Zm, 5).map((z, i) => z + zDe(i, D)), pc = [], qc = [];
+  function zDe(i, D) { const e = P[i]; return pe([e.x, alto(e.x, e.y), -e.y], D.f); }
+  for (let i = 0; i <= N; i++) { const C = mundo([X[i], Y[i], Z[i]], D); let q = null, y = alto(P[i].x, P[i].y); for (let j = 0; j < 3; j++) { const m = D.f[1] < -0.02 ? lim((y - C[1]) / D.f[1], 6, 400) : 60; q = [C[0] + D.f[0] * m, C[1] + D.f[1] * m, C[2] + D.f[2] * m]; if (sim.g.tipo === 'tramo') y = alto(q[0], -q[2]); } if (planta) C[2] += 0.01; pc.push(C); qc.push(q); }
+  const en = t => { const x = lim(t / PASO, 0, N), i = Math.min(N - 1, Math.floor(x)), k = x - i, m = (l) => [0, 1, 2].map(j => l[i][j] + (l[i + 1][j] - l[i][j]) * k); return { p: m(pc), q: m(qc) }; };
+  return { en, az: D.az, el: D.el, nota, claves, prot };
 }
 
 // ¿Se ve el punto P (three) desde p mirando a q, en la parte de la pantalla que no tapan los paneles?
@@ -112,17 +157,6 @@ export function enCuadro(p, q, P, o) {
   const tv = Math.tan((o.fov || 50) * RAD / 2), x = pe(d, r) / z / (tv * o.aspecto), y = pe(d, u) / z / tv, H = o.hueco || { i: 0, d: 0, s: 0, b: 0 };
   return x > -1 + 2 * H.i + 0.03 && x < 1 - 2 * H.d - 0.03 && y > -1 + 2 * H.b + 0.03 && y < 1 - 2 * H.s - 0.05;
 }
-// En cruces y glorietas el protagonista sale a 50 o 100 m: con la cámara puesta donde pasa todo, al abrir no se vería a nadie. Se abre con él delante y el cruce al fondo.
-export function entrada(o, k) {
-  const { sim, estado, alto } = o; if (sim.g.tipo === 'tramo') return null;
-  const prot = sim.actores.find(a => a.d.id === o.yo) || sim.actores[0], en = t => estado(sim, prot, t), pt = e => [e.x, alto(e.x, e.y) + 0.8, -e.y], ve = t => enCuadro(k.p, k.q, pt(en(t)), o);
-  if (ve(0)) return null; let hasta = 0; while (hasta < k.t1 && !ve(hasta)) hasta += 0.1; hasta = Math.max(hasta, Math.min(2.5, k.t0 - 1), 0.6);      // si ya entra enseguida, se espera un poco: que la cámara no se mueva nada más empezar
-  if (o.choque) hasta = Math.min(hasta, Math.max(0.6, o.choque.t - 1.8));      // y que no esté aún viajando en el golpe
-  const P = []; for (let i = 0; i <= 8; i++) P.push({ a: prot, e: en(hasta * i / 8), t: hasta * i / 8 });
-  const m = encuadra({ ...o, pl: { P, T: [0], t0: 0, t1: hasta, prot }, foco: pt(en(0)), desde: k });
-  return { p: m.p, q: m.q, hasta };
-}
-
 // Siguiendo a «yo»: lados = { T: [x, y, z], D: …, I: …, A: …, F: … }, dónde va la cámara respecto a él (x hacia delante, y arriba, z a su derecha).
 // Por detrás mientras se vea lo que pasa; si no, por un lado, desde arriba o de frente, por ese orden de gusto.
 const GUSTO = { T: 0, D: 0.22, I: 0.22, A: 0.4, F: 0.5 };

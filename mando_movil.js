@@ -8,9 +8,9 @@
 // tiempo: al tocarlo se agranda y entonces se eligen vehículos tocándolos. Los botones de las esquinas (menú y escenas) se mantienen pulsados y abren
 // una bandeja de casillas con submenús. En el centro, la franja de acercar y alejar. A los lados del plano, los botones del tiempo.
 // El mando no guarda nada suyo: pide cosas al visor y dibuja lo que el visor le cuenta. Los mensajes están descritos en enlace_mando.js
-// y, lo que cambió en la versión 6 (luces por vehículo, marcadores, capturas, medidas, grupos de escenas…), en PROTOCOLO_mando_v6.md.
-import { abreCanal, limpiaSala, salaBonita, VERSION } from "./canal.js";
-const VERSION_MANDO = 8;                                             // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
+// y, lo que cambió desde la versión 6 (luces por vehículo, marcadores, capturas, medidas, grupos de escenas, «Mi clase», plano con tren y túnel…), en PROTOCOLO_mando_v6.md.
+import { abreCanal, limpiaSala, salaBonita, VERSION } from "./canal.js?v=9";      // con número, para que no se mezcle un canal.js viejo guardado con un mando nuevo
+const VERSION_MANDO = 9;                                             // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
 { const q = document.getElementById("ver"); if (q) q.textContent = "v" + VERSION_MANDO; }      // a la vista en la cabecera: así se sabe qué programa tiene cargado el móvil
 // Un QR o un enlace del mando de OTRO visor (el del BMW): en vez de quedarse en esta página con su código (enlazaría, pero con las opciones cambiadas),
 // se abre la página de ese mando. Solo dentro de esta misma web.
@@ -143,9 +143,9 @@ function inicia() {
   const AJ0 = { brillo: 1, niebla: 1, farolas: 1, sol: 1 };          // ajustes del ambiente: 1 = como viene
   const S = { esc: "", iVar: 0, dur: 1, vel: 1, modo: "libre", lado: "", mirar: "", espejo: "", espejos: [], sel: "", amb: "dia", cal: "auto", actores: [], de: {}, zonas: true, rutas: false, nombres: true, des: {},
     marc: [], bucle: "no", tramo: null, fotos: [], aj: { ...AJ0 }, reglas: [], frenos: [],
-    R: 20, R0: 12, lim: { polMin: 0.02, polMax: 1.54, rMin: 2.5, rMax: 420 }, rotulo: "", rotMal: false, res: "", resMal: false, marcas: [], choque: -1, favs: null, golpe: null, titulo: "", norma: "", fuente: "", frente: 0 };
+    R: 20, R0: 12, lim: { polMin: 0.02, polMax: 1.54, rMin: 2.5, rMax: 420 }, rotulo: "", rotMal: false, res: "", resMal: false, marcas: [], choque: -1, favs: null, golpe: null, mia: null, vent: null, metros: "", fijos: [], suelo: "", titulo: "", norma: "", fuente: "", frente: 0 };
   const cam = { az: 0.6, pol: 0.9, r: 80, tx: 0, tz: 0 }, T = { x: 0, s: 0, dur: 1, play: false }, pos = new Map();      // pos: vehículo -> [id, x, z, giro, y lo mismo del remolque]
-  let cat = [], grupos = [], enlazado = false, fase = "buscando", textoEstado = "Buscando la pantalla…", versionVisor = VERSION_MANDO, ida = 0, miaCam = 0, mapa = null, mapaLado = 0, avisado = false;
+  let cat = [], grupos = [], enlazado = false, fase = "buscando", textoEstado = "Buscando la pantalla…", versionVisor = VERSION_MANDO, ida = 0, miaCam = 0, mapa = null, mapaZ = null, mapaFondo = "", avisado = false;
   const ecos = new Map(); let nPing = 0;
   const elEstado = $("estado"), dentro = () => S.modo === "dentro" || S.modo === "retro", escena = () => cat.find((e) => e.id === S.esc);      // por los retrovisores también se va dentro: los gestos giran la cabeza
   const ZONA = { directo: "#2e9d57", espejo: "#3a6fd8", ciego: "#c63b3b", tapado: "#7c838d" };      // cómo ve el conductor elegido a cada vehículo (los colores del visor)
@@ -162,19 +162,19 @@ function inicia() {
   let canal = null;                                                  // se abre al final, cuando todo lo demás está listo
   function alEstado(texto, si, f) {
     enlazado = si; fase = f; textoEstado = texto; document.body.classList.toggle("sinEnlace", !si);
-    if (si) { canal.manda({ t: "hola", v: VERSION, d: 1, app: "vial" }); luz(); guardaSala(); } else ida = 0;
+    if (si) { canal.manda({ t: "hola", v: VERSION, d: 1, app: "vial", vm: VERSION_MANDO }); luz(); guardaSala(); } else ida = 0;
     pintaEstado(); botones(); pinta();
   }
   function pintaEstado() {
-    elEstado.textContent = enlazado ? "Enlazado" + (ida ? " · " + ida.toFixed(ida < 10 ? 1 : 0).replace(".", ",") + " ms" : "") : fase === "fuera" ? "Sin mando" : "Sin enlace"; elEstado.classList.toggle("si", enlazado);
-    $("aviso").hidden = enlazado; $("avisoTexto").textContent = textoEstado; $("bRetoma").hidden = fase !== "fuera";
-    $("avisoMas").textContent = fase === "sinpaso" ? "Las redes del móvil y de la pantalla no dejan conectar directamente (suele pasar con el móvil en datos). Pon los dos en la misma wifi, o conecta la pantalla a la wifi compartida del móvil. Sigo intentándolo." : fase === "nohay" ? "Comprueba que el visor sigue abierto en el ordenador y que el código es " + salaBonita(sala) + "." : fase === "fuera" ? "" : fase === "error" ? "Hace falta internet en el móvil y en el ordenador para enlazarlos." : "Código " + salaBonita(sala);
+    elEstado.textContent = enlazado ? "Enlazado" + (ida && innerWidth > innerHeight ? " · " + ida.toFixed(ida < 10 ? 1 : 0).replace(".", ",") + " ms" : "") : fase === "fuera" ? "Sin mando" : "Sin enlace"; elEstado.classList.toggle("si", enlazado);
+    $("aviso").hidden = enlazado; $("avisoTexto").textContent = textoEstado; $("bRetoma").hidden = fase !== "fuera" && fase !== "sinpaso"; $("bRetoma").textContent = fase === "fuera" ? "Tomar el mando" : "Probar otra vez"; $("aviso").classList.toggle("redes", fase === "sinpaso");
+    $("avisoMas").textContent = fase === "sinpaso" ? "Pon los dos en la misma wifi: en cuanto lo estén, enlaza solo. Si en el aula no hay wifi para el teléfono, comparte la conexión del teléfono y conecta el ordenador a ella. (Si ya están en la misma, esa wifi no deja que los aparatos se hablen: usa la del teléfono.)" : fase === "nohay" ? "Comprueba que el visor sigue abierto en el ordenador y que el código es " + salaBonita(sala) + "." : fase === "fuera" ? "" : fase === "error" ? "Hace falta internet en el móvil y en el ordenador para enlazarlos." : "Código " + salaBonita(sala);
   }
   $("bRetoma").addEventListener("click", () => canal.retoma());
   const otroCodigo = () => { location.href = location.pathname + (via === "bc" ? "?via=bc" : ""); };      // vuelve a la pantalla de escribir el código
   $("bOtro").addEventListener("click", otroCodigo);
   setInterval(() => {
-    if (!canal) return; if (!canal.enlazado()) { if (via === "bc") canal.manda({ t: "hola", v: VERSION, d: 1, app: "vial" }); return; }
+    if (!canal) return; if (!canal.enlazado()) { if (via === "bc") canal.manda({ t: "hola", v: VERSION, d: 1, app: "vial", vm: VERSION_MANDO }); return; }
     const n = ++nPing; ecos.set(n, performance.now()); canal.manda({ t: "ping", n }, true); if (ecos.size > 20) ecos.delete(ecos.keys().next().value);
   }, 1000);
   // Que el móvil no apague la pantalla mientras el mando está abierto (si se bloquea, el enlace cae y hay que esperar a que vuelva).
@@ -203,20 +203,26 @@ function inicia() {
     if (m.t === "pong") { const t0 = ecos.get(m.n); if (t0) { ida = performance.now() - t0; ecos.delete(m.n); pintaEstado(); } return; }
     if (m.t === "cat") {
       cat = lista(m.escenas).filter((e) => e && typeof e === "object" && Array.isArray(e.variantes)); grupos = lista(m.grupos).filter((q) => q && typeof q === "object"); versionVisor = m.v; nCat++; pintaNombre();
+      if (m.v > VERSION_MANDO && window.top === window) {      // la pantalla es más nueva: este programa se vuelve a cargar solo, una vez por versión, sin perder el enlace
+        let ya = true; try { ya = sessionStorage.getItem("mandovial.sube") === String(m.v); sessionStorage.setItem("mandovial.sube", String(m.v)); } catch (err) { /* sin almacén: no se intenta */ }
+        if (!ya) { tostada("Poniendo el mando al día…", "", 4000); location.replace(location.pathname + "?sala=" + sala + (via === "bc" ? "&via=bc" : "") + "&v=" + m.v); return; }
+      }
       if (m.v !== VERSION_MANDO && !avisado) { avisado = true; tostada("El visor y este mando son de versiones distintas. Si algo no responde: Menú › Refrescar.", "no", 9000); }
       if (hojaViva === "escenas") refrescaEscenas(); if (fan && !fan.gesto && !fan.izq) cierraFan(); botones(); return;
     }
     if (m.t === "t") { T.x = +m.x || 0; T.s = +m.s || 0; T.dur = +m.dur || 1; const p = !!m.play; if (p !== T.play) { T.play = p; botones(); } pintaTiempo(); return; }
-    if (m.t === "pos") { pos.clear(); for (const q of lista(m.l)) if (Array.isArray(q)) pos.set(q[0], q); if (typeof m.fr === "number") S.frente = m.fr; pinta(); return; }
+    if (m.t === "pos") { mueve(m); if (typeof m.fr === "number") S.frente = m.fr; pinta(); return; }
     if (m.t === "cam") { if (!arB && performance.now() > miaCam) { cam.az = +m.az || 0; cam.pol = +m.pol || 0; cam.r = +m.r || 1; } cam.tx = +m.tx || 0; cam.tz = +m.tz || 0; pinta(); return; }
-    if (m.t === "mapa") { if (typeof m.url === "string" && m.url.startsWith("data:image/")) { const im = new Image(); im.onload = () => { mapa = nivelesDe(im); mapaLado = +m.lado || 0; pinta(); }; im.src = m.url; } return; }
+    if (m.t === "mapa") { if (typeof m.url === "string" && m.url.startsWith("data:image/")) { const im = new Image(); im.onload = () => { mapa = nivelesDe(im); const l = +m.lado || 0; mapaZ = m.an > 0 && m.al > 0 ? [+m.x0, +m.z0, +m.an, +m.al] : [-l / 2, -l / 2, l, l]; mapaFondo = /^(rgb\([\d,]+\)|#[0-9a-f]{6})$/.test(m.fondo) ? m.fondo : ""; ajusta = true; pinta(); }; im.src = m.url; } return; }
     if (m.t === "estado") {
       const antes = S.esc, frente = S.frente;
       Object.assign(S, m, { frente, actores: lista(m.actores).filter((a) => a && typeof a === "object"), marcas: lista(m.marcas), de: cosa(m.de), des: cosa(m.des), lim: m.lim && typeof m.lim === "object" ? m.lim : S.lim,
         lado: texto(m.lado), mirar: texto(m.mirar), espejo: texto(m.espejo), espejos: lista(m.espejos), marc: lista(m.marc), bucle: texto(m.bucle) || "no", tramo: Array.isArray(m.tramo) && m.tramo.length >= 2 ? m.tramo : null,
         fotos: lista(m.fotos), aj: { ...AJ0, ...cosa(m.aj) }, reglas: lista(m.reglas), frenos: lista(m.frenos).filter((f) => f && typeof f === "object"), rotulo: texto(m.rotulo), res: texto(m.res),
-        clase: m.clase && typeof m.clase === "object" ? m.clase : null, favs: Array.isArray(m.favs) ? m.favs : null, golpe: m.golpe && typeof m.golpe === "object" && m.golpe.a && m.golpe.b ? m.golpe : null });      // un visor antiguo no los manda: null, y no se enseñan
-      if (S.esc !== antes) { mapa = null; aMano = false; ajusta = true; midiendo = null; if (hojaViva === "desf") abreDesf(); else if (hojaViva === "nombres") abreNombres(); }      // otra escena: otro plano
+        clase: m.clase && typeof m.clase === "object" ? m.clase : null, favs: Array.isArray(m.favs) ? m.favs : null, golpe: m.golpe && typeof m.golpe === "object" && m.golpe.a && m.golpe.b ? m.golpe : null,
+        mia: Array.isArray(m.mia) ? m.mia : null, vent: Array.isArray(m.vent) ? m.vent : null, metros: texto(m.metros), fijos: lista(m.fijos), suelo: texto(m.suelo) });      // un visor antiguo no los manda: null, y no se enseñan
+      if (S.esc !== antes) { mapa = null; cola = null; aMano = false; ajusta = true; midiendo = null; sigueV = S.suelo === "tramo"; vistaLista = false; apuntaReciente(S.esc);      // en una carretera se corren cientos de metros: el plano sigue al vehículo
+        if (hojaViva === "desf") abreDesf(); else if (hojaViva === "nombres") abreNombres(); }      // otra escena: otro plano
       if (quien !== "todos" && !actor(quien)) quien = "todos";
       pintaNombre(); avisaInfo();
       pintaMarcas(); pintaMitades(); botones(); rehaceFan();
@@ -259,12 +265,30 @@ function inicia() {
     try { while (Math.max(w, h) > 480 && niv.length < 4) { w = Math.round(w / 2); h = Math.round(h / 2); const c = document.createElement("canvas"); c.width = w; c.height = h; const q = c.getContext("2d"); q.imageSmoothingEnabled = true; q.imageSmoothingQuality = "high"; q.drawImage(de, 0, 0, w, h); niv.push(c); de = c; } } catch (err) { /* sin copias: se pinta con la grande */ }
     return niv;
   }
+  // Entre dos mensajes de la pantalla (unos doce por segundo) cada uno sigue con la velocidad que llevaba: así en el plano van seguidos y no a saltos.
+  let cola = null, tMov = 0, sigueAnim = false;
+  const PASO_MAX = 0.3;      // segundos, como mucho, que se adelanta sin noticias
+  function mueve(m) {
+    const a = performance.now(), l = new Map(); for (const q of lista(m.l)) if (Array.isArray(q)) l.set(q[0], q);
+    const s = +m.s, ds = cola && Number.isFinite(s) ? s - cola.s : 0, va = T.play && ds > 0.004 && ds < 0.6, vel = new Map(), giro = (x) => Math.atan2(Math.sin(x), Math.cos(x));
+    if (va) for (const [id, q] of l) { const p = cola.l.get(id); if (p && p.length === q.length) vel.set(id, q.map((x, i) => (i ? (i === 3 || i === 6 ? giro(x - p[i]) : x - p[i]) / ds : 0))); }
+    const ex = cosa(m.ex), vt = va && cola.ex.tren && ex.tren && cola.ex.tren.length === ex.tren.length ? ex.tren.map((q, i) => [(q[0] - cola.ex.tren[i][0]) / ds, (q[1] - cola.ex.tren[i][1]) / ds]) : null;
+    cola = { l, s, ex, vel, vt, a, va }; tMov = va ? S.vel || 1 : 0; coloca(0); if (va && !sigueAnim) { sigueAnim = true; requestAnimationFrame(anda); }
+  }
+  let ex = {}; function coloca(d) {
+    if (d <= 0 || pos.size !== cola.l.size) { pos.clear(); for (const [id, q] of cola.l) pos.set(id, q); ex = cola.ex; if (d <= 0) return; }
+    for (const [id, q] of cola.l) { const w = cola.vel.get(id); if (w) pos.set(id, q.map((x, i) => (i ? x + w[i] * d : x))); }
+    if (cola.vt) ex = { ...cola.ex, tren: cola.ex.tren.map((q, i) => [q[0] + cola.vt[i][0] * d, q[1] + cola.vt[i][1] * d, ...q.slice(2)]) };
+  }
+  function anda() { if (!cola || !cola.va || !T.play || document.hidden) { sigueAnim = false; return; } const d = (performance.now() - cola.a) / 1000; if (d < PASO_MAX) { coloca(d * tMov); pinta(); } requestAnimationFrame(anda); }
   const px = (x) => lz.width / 2 + (x - cx) * esc, pz = (z) => lz.height / 2 + (z - cz) * esc;
   const aMetros = (x, y) => { const r = lz.getBoundingClientRect(); return [cx + ((x - r.left) * dpr - lz.width / 2) / esc, cz + ((y - r.top) * dpr - lz.height / 2) / esc]; };
   const pie = () => { const r = lz.getBoundingClientRect(), t = $("pista").getBoundingClientRect().top; return entre((r.bottom - t + (document.body.classList.contains("planoGrande") ? 6 : 0)) * dpr, 0, lz.height * 0.45); };      // lo que tapa, abajo, la barra del tiempo
   function encuadre() {                                              // lo que tiene que caber: la glorieta con el arranque de sus calles, o el vehículo elegido y lo que tiene alrededor
-    const W = lz.width, H = lz.height - pie(), q = sigueV && pos.get(S.sel), m = q ? 32 : S.R + 34, e = Math.min(W, H) / (2 * m);
-    return { esc: e, cx: q ? q[1] : 0, cz: (q ? q[2] : 0) + pie() / 2 / e };
+    const W = lz.width, H = lz.height - pie(), q = sigueV && pos.get(S.sel), via = S.suelo === "tramo";
+    if (via && !q && mapaZ) { const e = Math.max(W / mapaZ[2], 0.35 * dpr); return { esc: e, cx: mapaZ[0] + mapaZ[2] / 2, cz: mapaZ[1] + mapaZ[3] / 2 + pie() / 2 / e }; }      // la carretera entera, de lado a lado
+    const m = q ? (via ? 24 : 32) : S.R + 34, e = Math.min(W, H) / (2 * m), ad = q && via ? Math.min(W, H) / e * 0.22 : 0;      // en carretera se deja más sitio por delante
+    return { esc: e, cx: q ? q[1] + Math.cos(q[3]) * ad : 0, cz: (q ? q[2] - Math.sin(q[3]) * ad : 0) + pie() / 2 / e };
   }
   const redondo = (x, y, w, h, r) => { if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
   function coche(L, A) { g.beginPath(); redondo(-L / 2, -A / 2, L, A, Math.min(A * 0.28, L * 0.2)); g.fill(); g.stroke(); g.beginPath(); g.moveTo(L / 2 - A * 0.2, -A * 0.3); g.lineTo(L / 2 - A * 0.2, A * 0.3); g.stroke(); }   // la raya marca el morro
@@ -275,14 +299,17 @@ function inicia() {
     if (!aMano && !arr) {                                            // el plano se encuadra solo, con suavidad, mientras no se haya movido a mano
       const t = encuadre();
       if (!vistaLista) { esc = t.esc; cx = t.cx; cz = t.cz; vistaLista = enlazado; }
+      else if (sigueV && T.play && !ajusta) { esc = t.esc; cx = t.cx; cz = t.cz; }      // siguiendo en marcha va clavado: con suavidad se quedaba atrás
       else if (ajusta || sigueV) { esc += (t.esc - esc) * 0.3; cx += (t.cx - cx) * 0.3; cz += (t.cz - cz) * 0.3; if (Math.abs(t.esc / esc - 1) > 0.004 || Math.hypot(t.cx - cx, t.cz - cz) * esc > 1) pinta(); else { esc = t.esc; cx = t.cx; cz = t.cz; ajusta = false; } }
     }
     $("bEncuadra").hidden = !aMano;
     g.clearRect(0, 0, W, H);
-    if (mapa && mapaLado) {                                          // solo el trozo que se ve, con suavizado de calidad
-      const an = (q) => q.naturalWidth || q.width, pm = an(mapa[0]) / mapaLado, m2 = mapaLado / 2; let n = 0; while (n < mapa.length - 1 && an(mapa[n + 1]) / mapaLado >= esc * 0.95) n++;
-      const im = mapa[n], kx = an(im) / mapaLado, kz = (im.naturalHeight || im.height) / mapaLado, x0 = Math.max(-m2, cx - W / 2 / esc), x1 = Math.min(m2, cx + W / 2 / esc), z0 = Math.max(-m2, cz - H / 2 / esc), z1 = Math.min(m2, cz + H / 2 / esc);
-      if (x1 > x0 && z1 > z0 && pm > 0) { g.globalAlpha = 0.92; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; g.drawImage(im, (x0 + m2) * kx, (z0 + m2) * kz, (x1 - x0) * kx, (z1 - z0) * kz, px(x0), pz(z0), (x1 - x0) * esc, (z1 - z0) * esc); g.globalAlpha = 1; }
+    if (mapa && mapaZ) {                                             // solo el trozo que se ve, con suavizado de calidad; lo de fuera, del color del suelo
+      if (mapaFondo) { g.fillStyle = mapaFondo; g.fillRect(0, 0, W, H); }
+      const [mx, mz, mW, mH] = mapaZ, an = (q) => q.naturalWidth || q.width, al = (q) => q.naturalHeight || q.height; let n = 0; while (n < mapa.length - 1 && an(mapa[n + 1]) / mW >= esc * 0.95) n++;
+      const im = mapa[n], kx = an(im) / mW, kz = al(im) / mH, x0 = Math.max(mx, cx - W / 2 / esc), x1 = Math.min(mx + mW, cx + W / 2 / esc), z0 = Math.max(mz, cz - H / 2 / esc), z1 = Math.min(mz + mH, cz + H / 2 / esc);
+      if (x1 > x0 && z1 > z0) { g.globalAlpha = 1; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = T.play ? "medium" : "high"; g.drawImage(im, (x0 - mx) * kx, (z0 - mz) * kz, (x1 - x0) * kx, (z1 - z0) * kz, px(x0), pz(z0), (x1 - x0) * esc, (z1 - z0) * esc); }
+      g.globalAlpha = 1; g.fillStyle = "rgba(20,24,28,0.22)"; g.fillRect(0, 0, W, H);      // un velo: el suelo va apagado y los vehículos destacan
     }
     else {                                                           // mientras llega el dibujo de la glorieta: su calzada y su isleta, a compás
       g.fillStyle = "rgba(120,128,136,0.5)"; g.beginPath(); g.arc(px(0), pz(0), S.R * esc, 0, 7); g.arc(px(0), pz(0), S.R0 * esc, 0, 7, true); g.fill();
@@ -313,7 +340,17 @@ function inicia() {
       const k = Math.max(1, 6.5 * dpr / (A * esc));                    // con el plano pequeño se dibujan algo más grandes de lo que son, para que se vean
       g.save(); g.translate(px(x), pz(z)); g.rotate(-gi); g.fillStyle = a.color || "#9fb6d0"; g.strokeStyle = sel ? "#ffffff" : ZONA[a.z] || "rgba(15,18,21,0.85)"; g.lineWidth = (sel ? 2.4 : a.z ? 2 : 1) * dpr; coche(L * esc * k, A * esc * k); g.restore();
     };
-    for (const a of S.actores) { const q = pos.get(a.id); if (!q) continue; const sel = a.id === S.sel;
+    // el tren, la barrera, la gente que baja y el agente
+    const muneco = (x, z, col, borde, r0) => { const r = Math.max(r0 * dpr, 0.45 * esc); g.beginPath(); g.arc(px(x), pz(z), r, 0, 7); g.fillStyle = col; g.fill(); g.lineWidth = 1.6 * dpr; g.strokeStyle = borde; g.stroke(); };
+    for (const b of lista(ex.bar)) { if (!b[4] && !b[5]) continue; const l = Math.max(2.4 * dpr, 0.4 * esc); g.beginPath(); g.moveTo(px(b[0]), pz(b[1])); if (b[4]) g.lineTo(px(b[2]), pz(b[3])); else g.lineTo(px(b[0] + (b[2] - b[0]) * 0.08), pz(b[1] + (b[3] - b[1]) * 0.08)); g.lineWidth = l; g.strokeStyle = "#e23b30"; g.stroke(); }
+    for (const q of lista(ex.tren)) { const k = Math.max(1, 6 * dpr / (q[4] * esc)); g.save(); g.translate(px(q[0]), pz(q[1])); g.rotate(-q[2]); g.fillStyle = "#c9d1d8"; g.strokeStyle = "#15181b"; g.lineWidth = 1.4 * dpr; const Lt = q[3] * esc, At = q[4] * esc * k; g.beginPath(); redondo(-Lt / 2, -At / 2, Lt, At, At * 0.35); g.fill(); g.stroke(); g.fillStyle = "#3a6fd8"; g.fillRect(-Lt / 2 + At * 0.4, -At * 0.1, Lt - At * 0.8, At * 0.2); g.restore(); }
+    for (const q of lista(ex.gente)) muneco(q[0], q[1], "#e8d9b0", "#15181b", 3.2);
+    for (const q of S.fijos) { muneco(+q[0], +q[1], "#e9f04a", "#15181b", 4); }
+    for (const a of [...S.actores.filter((q) => !q.cl || q.cl === "vehiculo"), ...S.actores.filter((q) => q.cl && q.cl !== "vehiculo")]) { const q = pos.get(a.id); if (!q) continue; const sel = a.id === S.sel;      // la gente, las bicis y los animales, encima
+      if (a.cl && a.cl !== "vehiculo") {      // a pie: un punto con la punta hacia donde va; en dos ruedas: una cápsula estrecha; un animal: un óvalo con su cabeza
+        const L = Math.max((a.L || 1) * esc, (a.cl === "persona" ? 8 : 15) * dpr), A = Math.max((a.W || 0.5) * esc, (a.cl === "persona" ? 8 : a.cl === "animal" ? 7.5 : 5.5) * dpr); g.save(); g.translate(px(q[1]), pz(q[2])); g.rotate(-q[3]); g.fillStyle = a.color || "#9fb6d0"; g.strokeStyle = sel ? "#ffffff" : ZONA[a.z] || "rgba(15,18,21,0.9)"; g.lineWidth = (sel ? 2.2 : 1.5) * dpr; g.lineJoin = "round";
+        g.beginPath(); if (a.cl === "persona") { const r = L / 2; g.arc(0, 0, r, 0.6, Math.PI * 2 - 0.6); g.lineTo(r * 1.75, 0); g.closePath(); } else if (a.cl === "animal") { g.ellipse(-L * 0.08, 0, L * 0.42, A / 2, 0, 0, 7); g.moveTo(L * 0.56, 0); g.arc(L * 0.4, 0, A * 0.34, 0, 7); } else redondo(-L / 2, -A / 2, L, A, A / 2); g.fill(); g.stroke(); g.restore(); continue;
+      }
       if (a.rem && q.length >= 7) caja(q[4], q[5], q[6], a.rem[0], a.rem[1], a, sel);
       caja(q[1], q[2], q[3], a.L || 4.3, a.W || 1.8, a, sel); }
     // las medidas (cinta): línea amarilla con sus dos extremos y los metros
@@ -335,8 +372,12 @@ function inicia() {
       else { g.rotate(ang); g.fillStyle = "rgba(63,214,208,0.95)"; g.strokeStyle = "rgba(15,18,21,0.8)"; g.lineWidth = dpr; g.beginPath(); g.moveTo((q ? 16 : 9) * dpr, 0); g.lineTo(-7 * dpr, -7 * dpr); g.lineTo(-7 * dpr, 7 * dpr); g.closePath(); g.fill(); g.stroke(); }
       g.restore();
     }
-    if (gr && S.nombres) { g.font = "600 " + 12 * dpr + "px system-ui, sans-serif"; g.textAlign = "center"; g.lineWidth = 3 * dpr; g.strokeStyle = "rgba(20,23,26,0.85)"; g.fillStyle = "#e8edf2";
-      for (const a of S.actores) { const q = pos.get(a.id); if (!q || !a.nombre) continue; if (S.de[a.id] && !cosa(S.de[a.id]).nombre) continue; const y = pz(q[2]) - Math.max(9 * dpr, (a.L || 4.3) * esc * 0.55) - 4 * dpr; g.strokeText(a.nombre, px(q[1]), y); g.fillText(a.nombre, px(q[1]), y); } }      // el nombre de cada uno, si lo lleva puesto
+    if (gr && S.nombres) {      // los nombres: primero el elegido; el que caería encima de otro se prueba por debajo y, si tampoco cabe, no se escribe
+      g.font = "600 " + 12 * dpr + "px system-ui, sans-serif"; g.textAlign = "center"; const puestos = [], al = 13 * dpr;
+      const pon = (tx, x, z, sep, col) => { const an = g.measureText(tx).width / 2 + 2 * dpr, X = px(x), Z = pz(z); for (const y of [Z - sep - 4 * dpr, Z + sep + 13 * dpr]) { if (puestos.some((p) => Math.abs(p[0] - X) < p[2] + an && Math.abs(p[1] - y) < al)) continue; puestos.push([X, y, an]); rotula(tx, X, y, col); return; } };
+      for (const a of [...S.actores.filter((q) => q.id === S.sel), ...S.actores.filter((q) => q.id !== S.sel)]) { const q = pos.get(a.id); if (!q || !a.nombre) continue; if (S.de[a.id] && !cosa(S.de[a.id]).nombre) continue; pon(a.nombre, q[1], q[2], Math.max(9 * dpr, ((a.L || 4.3) * Math.abs(Math.sin(q[3])) + (a.W || 1.8) * Math.abs(Math.cos(q[3]))) * esc * 0.5), "#e8edf2"); }
+      for (const q of S.fijos) pon(texto(q[2]), +q[0], +q[1], 6 * dpr, "#f3f7a0");
+    }
     const el0 = S.actores.find((a) => a.id === S.sel);
     $("elegida").textContent = !enlazado ? "" : midiendo ? "Midiendo: toca el " + (midiendo.a ? "segundo" : "primer") + " punto. Un dedo mueve el plano, dos lo acercan." : (el0 ? el0.nombre + " (" + el0.tipo + ") · " : "") + "Toca un vehículo para elegirlo. Un dedo mueve el plano, dos lo acercan.";
   }
@@ -407,8 +448,23 @@ function inicia() {
     $("tPlay").innerHTML = icoDe(T.play ? "pausa" : "sigue"); $("tPlay").setAttribute("aria-pressed", String(T.play));
     $("tVel").textContent = "×" + String(S.vel).replace(".", ",");
     const e = escena(), v = e && e.variantes[S.iVar], b = $("tVar"); b.hidden = !v; if (v) { b.textContent = v.ok ? "✓ Bien" : "✗ Mal"; b.className = "txt " + (v.ok ? "bien" : "mal"); }
-    $("bSigue").classList.toggle("on", sigueV); pintaTiempo();
+    $("bSigue").classList.toggle("on", sigueV); $("bSigue").textContent = S.suelo === "tramo" && sigueV ? "Ver la carretera entera" : "Seguir al vehículo"; pintaTiempo(); rapidos();
   }
+
+  // ---------- Lo más usado, a un toque ----------
+  // «Momento»: reproduce hasta el próximo texto de la escena y se para solo; si ya no quedan, abre la otra versión y luego la escena siguiente.
+  // «Vista»: va pasando por las vistas; con el dedo puesto se abre el menú Vista entero. «Escena»: la siguiente de la lista del profesor (o del grupo).
+  const NOM_V = { libre: ["Libre", "girar"], planta: ["Arriba", "arriba"], seguir: ["Seguir", "seguir"], dentro: ["Dentro", "conducir"], retro: ["Espejos", "espejo"] }, VUELTA = ["libre", "planta", "seguir", "dentro"];
+  function rapidos() {
+    const v = NOM_V[S.modo] || NOM_V.libre, k = S.clase, pon = (id, ico, tx) => { const b = $(id), h = icoDe(ico) + "<span></span>"; if (b.dataset.i !== ico) { b.innerHTML = h; b.dataset.i = ico; } b.lastChild.textContent = tx; };
+    pon("qMom", "momento", "Momento"); pon("qVista", v[1], v[0]); pon("qEsc", "escSig", k && k.n && k.i ? "Escena " + k.i + "/" + k.n : k && k.lista ? "Mi clase" : "Escena"); $("qMom").hidden = $("qEsc").hidden = !k; $("qVista").hidden = !S.esc;
+  }
+  $("qMom").addEventListener("click", () => canal.manda({ t: "clase", q: "mom" }));
+  $("qEsc").addEventListener("click", () => { const k = S.clase; if (k && k.i >= k.n) { tostada(k.lista ? "Es la última de «Mi clase»." : "Es la última de este grupo: elige otro en Escenas.", "", 3500); return; } canal.manda({ t: "clase", q: "esc" }); });
+  { const b = $("qVista"); let t1 = 0, largo = false;
+    b.addEventListener("pointerdown", (e) => { largo = false; clearTimeout(t1); t1 = setTimeout(() => { largo = true; if (enlazado) abreMenuEn("Vista"); }, 420); });
+    for (const n of ["pointerup", "pointercancel", "pointerleave"]) b.addEventListener(n, () => clearTimeout(t1)); b.addEventListener("contextmenu", (e) => e.preventDefault());
+    b.addEventListener("click", () => { if (largo) { largo = false; return; } const m = VUELTA[(VUELTA.indexOf(S.modo) + 1) % VUELTA.length]; canal.manda(m === "seguir" ? { t: "lado", l: "T" } : { t: "modo", m }); }); }
 
   // ---------- Bola de vista ----------
   const lb = $("bola"), gb = lb.getContext("2d"); let arB = null, pomos = []; const dedosB = new Map();
@@ -468,32 +524,42 @@ function inicia() {
   // Escenas: la lista entera, por grupos, con el título completo y sus versiones: la bien hecha SIEMPRE a la izquierda y la mal hecha a la derecha
   // (lo que se manda es el número de la versión tal como viene en el catálogo, no el sitio en que se enseña).
   // Favoritos: los guarda el visor (cada ordenador, los suyos); aquí se enseñan en un grupo aparte, el primero, y se ponen y quitan con la estrella.
+  // «Mi clase»: la lista que prepara el profesor (también la guarda el visor; es la que recorren «Momento» y «Escena»). «Recientes»: las últimas que se han
+  // puesto desde este teléfono; esas las recuerda el mando. Los tres grupos llevan un identificador que empieza por «*».
+  const MIA = "*mia", REC = "*rec", enMia = (id) => !!S.mia && S.mia.includes(id), ponMia = (id) => canal.manda({ t: "miClase", id, si: !enMia(id) }), especial = (id) => String(id)[0] === "*";
+  let recientes = []; try { recientes = lista(JSON.parse(localStorage.getItem("mandovial.rec") || "[]")).filter((x) => typeof x === "string").slice(0, 12); } catch (err) { recientes = []; }
+  function apuntaReciente(id) { if (!id) return; recientes = [id, ...recientes.filter((x) => x !== id)].slice(0, 12); try { localStorage.setItem("mandovial.rec", JSON.stringify(recientes)); } catch (err) { /* vale mientras no se cierre */ } }
   const FAV = "*fav", esFav = (id) => !!S.favs && S.favs.includes(id), ponFav = (id) => canal.manda({ t: "fav", id, si: !esFav(id) }); let altoFav = 0;
   function estrella(e, enFav) {
     const si = esFav(e.id), b = el("button", { type: "button", textContent: si ? "★" : "☆", style: "flex:none;width:46px;min-height:40px;padding:0;font-size:20px;line-height:1;" + (si ? "color:var(--acento)" : "color:var(--tenue)") });
     b.setAttribute("aria-label", si ? "Quitar de favoritos" : "Guardar en favoritos"); b.setAttribute("aria-pressed", String(si));
     b.addEventListener("click", () => { altoFav = enFav ? 0 : cuerpo.scrollHeight; ponFav(e.id); }); return b;      // al crecer o encoger el grupo de arriba, la lista se recoloca para que la escena tocada no se mueva
   }
-  const icoGrupo = (q) => { if (q && q.id === FAV) return "fav"; if (q && ICO["g_" + q.id]) return "g_" + q.id; if (q && q.id === "choques") return "golpe"; const s = ((q && q.id) || "") + " " + ((q && q.nombre) || ""); return /glorieta|rotonda/i.test(s) ? "glorieta" : /sem[aá]foro/i.test(s) ? "semaforo" : /peat|cebra|paso/i.test(s) ? "cebra" : /cruce|intersec/i.test(s) ? "cruce" : "escena"; };
+  function botonMia(e, propio) {
+    const si = enMia(e.id), b = el("button", { type: "button", textContent: si ? "✓" : "+", style: "flex:none;width:46px;min-height:40px;padding:0;font-size:20px;line-height:1;" + (si ? "color:#4fd08a" : "color:var(--tenue)") });
+    b.setAttribute("aria-label", si ? "Quitar de mi clase" : "Añadir a mi clase"); b.setAttribute("aria-pressed", String(si)); b.addEventListener("click", () => { altoFav = propio ? 0 : cuerpo.scrollHeight; ponMia(e.id); }); return b;
+  }
+  const icoGrupo = (q) => { if (q && q.id === FAV) return "fav"; if (q && q.id === MIA) return "pizarra"; if (q && q.id === REC) return "reloj"; if (q && ICO["g_" + q.id]) return "g_" + q.id; if (q && q.id === "choques") return "golpe"; const s = ((q && q.id) || "") + " " + ((q && q.nombre) || ""); return /glorieta|rotonda/i.test(s) ? "glorieta" : /sem[aá]foro/i.test(s) ? "semaforo" : /peat|cebra|paso/i.test(s) ? "cebra" : /cruce|intersec/i.test(s) ? "cruce" : "escena"; };
   // Los grupos, en el orden en que los manda el visor, cada uno con sus escenas; las que no digan grupo (o digan uno que no está) van aparte, al final.
-  const CORTO_G = { cruces: "Cruces", senales: "Stop, ceda y semáforos", estrechos: "Estrechos", bicis: "Bicis y motos", urgencias: "Urgencias", carriles: "Carriles", incorporaciones: "Cambios de carril", adelantar: "Adelantar", autovia: "Autovía", giros: "Giros y marcha atrás", estacionar: "Estacionar", choques: "Choques", frenada: "Frenada", fisica: "Viento, agua y carga", lentos: "Lentos y parados", visibilidad: "Ver y ser visto" };      // en las casillas del menú y en las pestañas de la lista caben dos líneas cortas; el nombre entero va en la lista
+  const CORTO_G = { cruces: "Cruces", senales: "Stop, ceda y semáforos", estrechos: "Estrechos", bicis: "Bicis y motos", urgencias: "Urgencias", carriles: "Carriles", incorporaciones: "Cambios de carril", adelantar: "Adelantar", autovia: "Autovía", giros: "Giros y marcha atrás", estacionar: "Estacionar", choques: "Choques", frenada: "Frenada", fisica: "Viento, agua y carga", lentos: "Lentos y parados", visibilidad: "Ver y ser visto", remolques: "Remolques", temario: "Agente, tren y más" };      // en las casillas del menú y en las pestañas de la lista caben dos líneas cortas; el nombre entero va en la lista
   const nomG = (g) => CORTO_G[g.id] || g.nombre || g.id;
   function porGrupos() {
     const l = grupos.map((q) => ({ g: q, e: cat.filter((e) => e.grupo === q.id) })).filter((q) => q.e.length), resto = cat.filter((e) => !grupos.some((q) => q.id === e.grupo));
     if (resto.length) l.push({ g: { id: "", nombre: l.length ? "Otras" : "Escenas" }, e: resto });
-    const f = S.favs ? S.favs.map((id) => cat.find((e) => e.id === id)).filter(Boolean) : []; if (f.length) l.unshift({ g: { id: FAV, nombre: "Favoritos" }, e: f }); return l;
+    const de = (ids) => ids.map((id) => cat.find((e) => e.id === id)).filter(Boolean), pon = (id, nombre, ids) => { const e = de(ids); if (e.length) l.unshift({ g: { id, nombre }, e }); };
+    pon(REC, "Recientes", recientes); pon(FAV, "Favoritos", S.favs || []); pon(MIA, "Mi clase", S.mia || []); return l;
   }
   // Con muchas escenas (180 en 19 grupos) no se pintan todas: arriba, una pestaña por grupo (se abre por el de la escena puesta) y un buscador
   // que mira en todos los grupos a la vez. Lo que cuenta el visor solo repinta la lista si cambia algo de lo que enseña, y nunca la casilla de buscar.
   let escG = "", escQ = "", escCaja = null, escVisto = "", nCat = 0;
-  const llano = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(), huellaE = () => JSON.stringify([nCat, S.esc, S.iVar, S.favs]);
-  function abreEscenas(g) {
+  const llano = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(), huellaE = () => JSON.stringify([nCat, S.esc, S.iVar, S.favs, S.mia, escG === REC ? recientes : 0]);
+  function abreEscenas(g, busca) {
     montaHoja("escenas", "Escenas"); escCaja = null; escQ = "";
     if (!cat.length) { cuerpo.append(el("p", { textContent: enlazado ? "El visor todavía no ha mandado las escenas." : "Todavía no hay enlace con la pantalla." })); return; }
-    const mia = escena(), gs = porGrupos(), suyo = gs.find((q) => q.g.id !== FAV && q.e.includes(mia)); escG = typeof g === "string" ? g : suyo ? suyo.g.id : "*todas";
+    const mia = escena(), gs = porGrupos(), suyo = gs.find((q) => !especial(q.g.id) && q.e.includes(mia)); escG = typeof g === "string" ? g : suyo ? suyo.g.id : "*todas";
     const b = el("input", { type: "search", placeholder: "Buscar en las " + cat.length + " escenas", autocomplete: "off", spellcheck: false, enterKeyHint: "search", style: "width:100%;height:42px;margin:0 0 8px;padding:6px 12px;font:500 16px system-ui,sans-serif;color:var(--texto);background:var(--fondo);border:1px solid var(--linea);border-radius:10px;-webkit-user-select:text;user-select:text" });
     b.setAttribute("aria-label", "Buscar escenas"); let tB = 0; b.addEventListener("input", () => { clearTimeout(tB); tB = setTimeout(() => { escQ = b.value; pintaEscenas(); cuerpo.scrollTop = 0; }, 120); }); b.addEventListener("keydown", (e) => { if (e.key === "Enter") b.blur(); });
-    escCaja = el("div"); if (cat.length > 12) cuerpo.append(b); cuerpo.append(escCaja); pintaEscenas(); cuerpo.scrollTop = 0;
+    escCaja = el("div"); if (cat.length > 12) cuerpo.append(b); cuerpo.append(escCaja); pintaEscenas(); cuerpo.scrollTop = 0; if (busca) { b.focus(); return; }
     const viva = [...chips.children].find((x) => x.getAttribute("aria-pressed") === "true"); if (viva && viva.scrollIntoView) viva.scrollIntoView({ inline: "center", block: "nearest" });
     const puesta = cuerpo.querySelector('button[aria-current="true"]'); if (puesta && puesta.scrollIntoView) puesta.scrollIntoView({ block: "center" });      // que se vea la escena que está puesta
   }
@@ -501,9 +567,9 @@ function inicia() {
   function pintaEscenas() {
     escVisto = huellaE(); const y = cuerpo.scrollTop, xC = chips.scrollLeft, gs = porGrupos(), pal = llano(escQ).split(/\s+/).filter(Boolean); escCaja.textContent = ""; chips.textContent = "";
     if (escG !== "*todas" && !gs.some((q) => q.g.id === escG)) escG = "*todas";      // se ha quitado la última favorita, por ejemplo
-    chips.hidden = gs.length < 2; if (gs.length > 1) for (const [id, n, m] of [["*todas", "Todas", cat.length], ...gs.map((q) => [q.g.id, (q.g.id === FAV ? "★ " : "") + nomG(q.g), q.e.length])]) chips.append(pulsa(n + " " + m, () => { escG = id; escQ = ""; const b = cuerpo.querySelector("input"); if (b) b.value = ""; pintaEscenas(); cuerpo.scrollTop = 0; }, !pal.length && id === escG));
+    chips.hidden = gs.length < 2; if (gs.length > 1) for (const [id, n, m] of [["*todas", "Todas", cat.length], ...gs.map((q) => [q.g.id, (q.g.id === FAV ? "★ " : q.g.id === MIA ? "✓ " : "") + nomG(q.g), q.e.length])]) chips.append(pulsa(n + " " + m, () => { escG = id; escQ = ""; const b = cuerpo.querySelector("input"); if (b) b.value = ""; pintaEscenas(); cuerpo.scrollTop = 0; }, !pal.length && id === escG));
     let hay = 0; for (const q of gs) {
-      if (pal.length ? q.g.id === FAV : escG !== "*todas" && q.g.id !== escG) continue;      // buscando, cada escena sale una sola vez
+      if (pal.length ? especial(q.g.id) : escG === "*todas" ? especial(q.g.id) : escG !== q.g.id) continue;      // buscando, cada escena sale una sola vez
       const es = pal.length ? q.e.filter((e) => { const s = llano([e.id, e.titulo, e.corto, q.g.nombre, ...e.variantes.map((v) => v.n)].join(" ")); return pal.every((p) => s.includes(p)); }) : q.e; if (!es.length) continue; hay += es.length;
       if (gs.length > 1) { const c = el("div", { className: "grupoT" }); c.innerHTML = icoDe(icoGrupo(q.g)); c.append(el("span", { textContent: q.g.nombre || q.g.id })); escCaja.append(c); }
       for (const e of es) {
@@ -511,7 +577,8 @@ function inicia() {
         const vs = e.variantes.map((v, i) => [v, i]), bien = vs.filter(([v]) => v.ok), mal = vs.filter(([v]) => !v.ok);
         for (let k = 0; k < Math.max(bien.length, mal.length); k++) fila.append(bien[k] ? boton(...bien[k]) : el("span"), mal[k] ? boton(...mal[k]) : el("span"));
         const tit = [el("b", { textContent: e.n ? e.n + " · " : "" }), e.titulo || e.corto || "", el("small", { textContent: e.id })];
-        escCaja.append(S.favs ? el("h3", { style: "display:flex;align-items:center;gap:8px" }, el("span", { style: "flex:1;min-width:0" }, ...tit), estrella(e, q.g.id === FAV)) : el("h3", {}, ...tit), fila);
+        const lados = [...(S.mia ? [botonMia(e, q.g.id === MIA)] : []), ...(S.favs ? [estrella(e, q.g.id === FAV)] : [])];
+        escCaja.append(lados.length ? el("h3", { style: "display:flex;align-items:center;gap:8px" }, el("span", { style: "flex:1;min-width:0" }, ...tit), ...lados) : el("h3", {}, ...tit), fila);
       }
     }
     if (!hay) escCaja.append(el("p", { textContent: "Ninguna escena con «" + escQ.trim() + "»." }));
@@ -533,8 +600,10 @@ function inicia() {
   function refrescaGolpe() { if (!S.golpe) cierraHoja(); else if (huellaG() !== golpeVisto) abreGolpe(); }      // solo si ha cambiado algo: así no se repinta con el dedo encima
   function abreGolpe() {
     const G = S.golpe; if (!G) return; const y = montaHoja("golpe", "El golpe"), n = (x) => el("b", { textContent: x }), kmh = (x) => coma(x, 0) + " km/h", manda = (o) => () => canal.manda({ t: "golpe", ...o }); golpeVisto = huellaG();
-    cuerpo.append(el("p", { className: "ahora mal", textContent: G.nombre || "Golpe" }), el("p", {}, "Se dan a ", n(kmh(G.vRel)), " · ", n(coma(G.kJ, 0) + " kJ"), " que se van en deformar."));
+    cuerpo.append(el("p", { className: "ahora mal", textContent: G.nombre || "Golpe" }), G.cab ? el("p", { textContent: texto(G.cab) }) : el("p", {}, "Se dan a ", n(kmh(G.vRel)), " · ", n(coma(G.kJ, 0) + " kJ"), " que se van en deformar."));
+    const negritas = (s) => texto(s).split(/<\/?b>/).map((x, i) => (i % 2 ? n(x) : x));      // las frases que ya vienen escritas traen las cifras entre <b> y </b>; lo demás se escribe como texto, nunca como HTML
     for (const r of [G.a, G.b]) {
+      if (r.txt) { const a = actor(r.id) || {}, nf = r.fijo ? texto(r.fijo.nombre) : ""; cuerpo.append(r.fijo ? el("h3", { textContent: nf.charAt(0).toUpperCase() + nf.slice(1) }) : el("h3", {}, el("span", { textContent: "● ", style: "color:" + (a.color || "#9fb6d0") }), n(a.nombre || r.id), a.tipo ? " · " + String(a.tipo).toLowerCase() : ""), el("p", {}, ...negritas(r.txt))); continue; }      // una caída o un vuelco
       if (r.fijo) { cuerpo.append(el("h3", { textContent: texto(r.fijo.nombre) }), el("p", { textContent: texto(r.fijo.txt) })); continue; }      // farola, árbol, muro…
       const a = actor(r.id) || {}, p = el("p", {});
       if (r.blando && r.conFijo) p.append("Iba a ", n(kmh(r.v)), ". No lleva carrocería que le proteja: todo el golpe es para su cuerpo.");
@@ -551,15 +620,15 @@ function inicia() {
     const tres = (l) => el("div", { className: "talla3" }, ...l.map(([t, si, o]) => { const b = pulsa(t, manda(o), si); if (si) b.classList.add("puesto"); return b; }));
     if (G.opc) {
       cuerpo.append(el("h3", { textContent: "Quien va dentro" }), tres([["Con cinturón", !!G.cint, { cint: true }], ["Sin cinturón", !G.cint, { cint: false }]]));
-      cuerpo.append(el("h3", { textContent: "Bulto suelto" }), tres([0, 10, 25].map((k) => [k ? k + " kg" : "No", G.carga === k, { carga: k }])));
-      if (typeof G.nino === "string") cuerpo.append(el("h3", { textContent: "Niño" }), tres([["", "No"], ["si", "Con sillita"], ["sin", "Sin sillita"]].map(([k, t]) => [t, G.nino === k, { nino: k }])));      // un visor antiguo no manda estas dos
-      if (typeof G.sobre === "number") cuerpo.append(el("h3", { textContent: "Sobrecarga" }), tres([0, 300].map((k) => [k ? k + " kg" : "No", G.sobre === k, { sobre: k }])));
+      if (G.opc === 1) cuerpo.append(el("h3", { textContent: "Bulto suelto" }), tres([0, 10, 25].map((k) => [k ? k + " kg" : "No", G.carga === k, { carga: k }])));
+      if (G.opc === 1 && typeof G.nino === "string") cuerpo.append(el("h3", { textContent: "Niño" }), tres([["", "No"], ["si", "Con sillita"], ["sin", "Sin sillita"]].map(([k, t]) => [t, G.nino === k, { nino: k }])));      // un visor antiguo no manda estas dos
+      if (G.opc === 1 && typeof G.sobre === "number") cuerpo.append(el("h3", { textContent: "Sobrecarga" }), tres([0, 300].map((k) => [k ? k + " kg" : "No", G.sobre === k, { sobre: k }])));
     }
     if (G.bulto) cuerpo.append(el("p", {}, "Un bulto suelto de " + G.bulto.kg + " kg sigue hacia delante a ", n(kmh(G.bulto.v)), ": llega a quien tenga delante como si le cayera desde ", n(coma(G.bulto.caida, 1) + " m"), "."));
     const N = G.dNino, X = G.dSobre;
     if (N) cuerpo.append(el("p", {}, texto(N.txt) + (!N.sillita && N.v >= 8 ? " Para sujetar en brazos a un niño de " + N.kg + " kg habría que aguantar unos " + coma(N.brazos, 0) + " kg." : "") + " ", el("small", { textContent: texto(N.aviso) })));
     if (X) cuerpo.append(el("p", {}, "Con " + X.kg + " kg de más, frenar a fondo desde " + kmh(X.v) + " pasa de " + coma(X.d0, 1) + " a ", n(coma(X.d, 1) + " m"), ". ", el("small", { textContent: texto(X.aviso) })));
-    cuerpo.append(el("h3", { textContent: "En la pantalla grande" }), tres([["Ir al golpe", false, { ir: 1 }], ["Abolladura", !!G.abolla, { abolla: !G.abolla }], ["Ver la ficha", !!G.ficha, { ficha: !G.ficha }]]));
+    cuerpo.append(el("h3", { textContent: "En la pantalla grande" }), tres([["Ir al golpe", false, { ir: 1 }], ["Abolladura", !!G.abolla, { abolla: !G.abolla }], ["Ver la ficha", !!G.ficha, { ficha: !G.ficha }], ...(G.dentro === undefined ? [] : [["Ver dentro", !!G.dentro, { dentro: !G.dentro }]])]));
     for (const q of lista(G.notas)) cuerpo.append(el("p", {}, texto(q.txt) + " ", el("small", { textContent: texto(q.de) })));
     if (G.aviso) cuerpo.append(el("p", {}, el("small", { textContent: G.aviso })));
     cuerpo.scrollTop = y;
@@ -700,7 +769,9 @@ function inicia() {
   const ICO = { pared: '<rect x="3" y="6" width="18" height="12"/><path d="M3 10h18M3 14h18M9 6v4M15 6v4M6 10v4M12 10v4M18 10v4M9 14v4M15 14v4"/>', columna: '<path d="M7 4h10M7 20h10M9.5 4v16M14.5 4v16"/>', bordillo: '<path d="M3 16h8v-4h10"/><path d="M3 20h18"/>', rampa: '<path d="M3 19h18V8z"/><path d="M9 14.5l4-2.1"/>', plaza: '<path d="M7 19V5h10v14"/><path d="M10.5 15.5v-6h2a1.8 1.8 0 0 1 0 3.6h-2"/>', plazas: '<rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M10 17V8h3.2a2.6 2.6 0 0 1 0 5.2H10"/>', bulto: '<rect x="5" y="7" width="14" height="12" rx="1.5"/><path d="M5 11h14M10.5 14h3"/>', techo: '<path d="M2.5 8h19M5 8v11M19 8v11"/>', techos: '<path d="M2.5 12.5L12 5l9.5 7.5"/><path d="M5.5 10.5V19h13v-8.5"/>', personas: '<circle cx="9" cy="4.6" r="2.2"/><path d="M9 7v7.2M5 10h8M9 14.2l-3.2 6M9 14.2l3.2 6"/><circle cx="18" cy="10.4" r="1.6"/><path d="M18 12.2v4.4M15.4 14h5.2M18 16.6l-2 3.6M18 16.6l2 3.6"/>', vehiculos: '<path d="M4.7 15.6H3v-3.3l2.6-.8 2.2-3.6h7l3.2 3.6 3 1v3.1h-2"/><path d="M8.7 15.6h6.3"/><circle cx="6.7" cy="15.8" r="2"/><circle cx="17" cy="15.8" r="2"/>', perros: '<circle cx="7" cy="9" r="1.8"/><circle cx="12" cy="6.3" r="1.8"/><circle cx="17" cy="9" r="1.8"/><path d="M12 11.5c-3 0-5.2 2.6-5.2 5 0 1.6 1.2 2.6 2.7 2.6 1 0 1.6-.5 2.5-.5s1.5.5 2.5.5c1.5 0 2.7-1 2.7-2.6 0-2.4-2.2-5-5.2-5z"/>', maletas: '<rect x="5" y="8" width="14" height="11" rx="2"/><path d="M9 8V5.5h6V8M9 12v3M15 12v3"/>', bebe: '<path d="M5 11a7 7 0 0 1 7-7v7z"/><path d="M5 11h13.5a6.6 6.6 0 0 1-6.7 5A6.6 6.6 0 0 1 5 11zM18.5 11L21 6.5"/><circle cx="8.5" cy="19" r="1.5"/><circle cx="15.5" cy="19" r="1.5"/>', calle: '<path d="M9 21V7.5A4.5 4.5 0 0 1 13.5 3H15M6.5 21h5"/><path d="M15 3h4.5l-.9 3.2h-2.7z"/>', varios: '<path d="M12 3l8 4.2v9.6L12 21l-8-4.2V7.2z"/><path d="M4 7.2l8 4.3 8-4.3M12 11.5V21"/>', medida: '<path d="M3 16.5L16.5 3 21 7.5 7.5 21zM7 12.5l2 2M10 9.5l2 2M13 6.5l2 2"/>', mas: '<circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/>', lista: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>', atras: '<path d="M15 5l-7 7 7 7"/>', vista: '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>', plano: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 12h8v7M11 5v3"/>', medidas: '<path d="M3 16.5L16.5 3 21 7.5 7.5 21zM7 12.5l2 2M10 9.5l2 2M13 6.5l2 2"/>', malla: '<path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>', maniobras: '<path d="M4 6h10M4 12h7M4 18h10"/><path d="M16 9l5 3-5 3z"/>', calcular: '<circle cx="5" cy="18.5" r="2"/><path d="M7 18.5h6.5a4 4 0 0 0 0-8H11a3 3 0 0 1 0-6h7"/><path d="M15.5 2l3 2.5-3 2.5"/>', sitio: '<path d="M3.5 11.5L12 4l8.5 7.5"/><path d="M6 10v9.5h4.2v-5.2h3.6v5.2H18V10"/>', borrar: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>', elegido: '<path d="M5 3l14 8-6 2-2 6z"/>', girar: '<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 3.8v4.6h-4.6"/>', duplicar: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>', deshacer: '<path d="M8 6L3 11l5 5"/><path d="M3 11h11a5 5 0 0 1 0 10h-3"/>', rehacer: '<path d="M16 6l5 5-5 5"/><path d="M21 11H10a5 5 0 0 0 0 10h3"/>', demo: '<path d="M7 4l13 8-13 8z"/>', enlace: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
     ojoNo: '<path d="M3 3l18 18"/><path d="M10.6 5.7A10.6 10.6 0 0 1 12 5.5c6.4 0 10 6.5 10 6.5a17 17 0 0 1-3 3.8M6.2 7.4A17 17 0 0 0 2 12s3.6 6.5 10 6.5a10 10 0 0 0 4-.8"/><path d="M9.9 9.9a2.8 2.8 0 0 0 4 4"/>', candado: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', candadoAbierto: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-1.9"/>',
     giraIzq: '<path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 3.8v4.6h4.6"/>', pausa: '<path d="M8 5v14M16 5v14"/>', sigue: '<path d="M7 4l13 8-13 8z"/>', inicio: '<path d="M6 5v14"/><path d="M20 5l-10 7 10 7z"/>', retro: '<path d="M12 6l-8 6 8 6zM21 6l-8 6 8 6z"/>', avanza: '<path d="M12 6l8 6-8 6zM3 6l8 6-8 6z"/>', bucle: '<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>', quitar: '<path d="M6 6l12 12M18 6L6 18"/>', fondo: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 5"/>', fotos: '<rect x="3" y="7" width="18" height="12" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 7l1.5-2.5h5L16 7"/>', punto: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/>', visor: '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>', guardar: '<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>', conducir: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2"/><path d="M12 14v6.5M10.2 11.2L4 9.2M13.8 11.2l6.2-2"/>' };
-  Object.assign(ICO, { faro: '<path d="M10 5a7 7 0 0 0 0 14c3 0 3-14 0-14z"/><path d="M14 8h6M14 12h7M14 16h6"/>', sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>',
+  Object.assign(ICO, { momento: '<path d="M4 5l9 7-9 7zM16 5v14M20 5v14"/>', escSig: '<path d="M4 5l7 7-7 7zM12 5l7 7-7 7zM21 5v14"/>', lupa: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>', pizarra: '<path d="M3 5h18v11H3zM8 21l4-5 4 5M7 9h6M7 12h9"/>', ventana: '<rect x="3" y="4" width="18" height="16" rx="2"/><rect x="12" y="11" width="7" height="6" rx="1"/>', nieve: '<path d="M12 3v18M4.2 7.500l15.600 9M19.800 7.500l-15.600 9"/>',
+    g_remolques: '<path d="M2 7h10v8H2zM12 13h3l2-3h4v5h-9"/><circle cx="6" cy="17.500" r="2"/><circle cx="18" cy="17.500" r="2"/>', g_temario: '<circle cx="12" cy="5" r="2.500"/><path d="M12 8v7M5 10h14M12 15l-3 6M12 15l3 6"/>', g_propios: '<path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4"/>',
+    faro: '<path d="M10 5a7 7 0 0 0 0 14c3 0 3-14 0-14z"/><path d="M14 8h6M14 12h7M14 16h6"/>', sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>',
     atardecer: '<path d="M5 17a7 7 0 0 1 14 0M2 17h20M5 21h14M12 3v4M4.5 9.5l2 2M19.5 9.5l-2 2"/>', luna: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>', niebla: '<path d="M4 8h16M2 12h14M8 16h14M5 20h12"/>',
     zonas: '<path d="M4 12l15-7v14z"/><circle cx="4" cy="12" r="1.6"/>', rutas: '<path d="M5 20c0-8 14-8 14-16"/><path d="M16 4h3v3"/>', nombres: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.4"/>',
     lluvia: '<path d="M7 14a4 4 0 0 1 0-8 5.5 5.5 0 0 1 10.5 1.5A3.5 3.5 0 0 1 17 14M8 17l-1 3M12.5 17l-1 3M17 17l-1 3"/>', norma: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6"/>', reloj: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>', calidad: '<path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/>',
@@ -811,13 +882,15 @@ function inicia() {
   ab.addEventListener("pointerdown", (e) => { if (!fan || fan.gesto) return; e.preventDefault(); const i = enFan(e); if (i >= 0) eligeFan(fan.pos[i].it); else if (!enCaja(e)) { sinClic = performance.now() + 500; cierraFan(); } });      // tocar fuera de la bandeja la cierra
   window.addEventListener("resize", () => { if (fan) { fan.sobre = -1; pintaFan(); } });
 
+  function abreMenuEn(t) { fan = { boton: $("bMenu"), izq: true, lista: itemsMenu, ruta: [t], items: itemsMenu(), pila: [], gesto: false, sobre: -1, mov: 0 }; sinClic = performance.now() + 700; rehaceFan(); }
+
   // El botón de la derecha: las escenas. Si hay más de un grupo (glorietas, cruces, peatones…), primero una casilla por grupo con su dibujo y, dentro,
   // sus escenas; con un solo grupo, las escenas directamente. Cada escena, con su número y su nombre corto. "Lista" las enseña todas con el título entero y sus versiones.
   function itemsMas() {
-    const cas = (e) => ({ t: e.corto || e.titulo || e.id, rot: e.n ? String(e.n) : "", puesto: e.id === S.esc, h: () => canal.manda({ t: "escena", id: e.id }) }), verLista = { t: "Lista", i: "lista", h: () => abreEscenas() };
-    const gs = porGrupos(), mia = escena(), l = gs.length > 1 ? gs.map((q) => ({ t: nomG(q.g), i: icoGrupo(q.g), puesto: q.g.id !== FAV && !!mia && q.e.includes(mia), sub: () => [...q.e.slice(0, 24).map(cas), { ...verLista, h: () => abreEscenas(q.g.id) }] })) : cat.slice(0, 24).map(cas);
+    const cas = (e) => ({ t: e.corto || e.titulo || e.id, rot: e.n ? String(e.n) : "", puesto: e.id === S.esc, h: () => canal.manda({ t: "escena", id: e.id }) }), verLista = { t: "Lista", i: "lista", h: () => abreEscenas() }, busca = { t: "Buscar", i: "lupa", h: () => abreEscenas("*todas", true) };
+    const gs = porGrupos(), mia = escena(), l = gs.length > 1 ? gs.map((q) => ({ t: nomG(q.g), i: icoGrupo(q.g), puesto: !especial(q.g.id) && !!mia && q.e.includes(mia), sub: () => [...q.e.slice(0, 24).map(cas), { ...verLista, h: () => abreEscenas(q.g.id) }] })) : cat.slice(0, 24).map(cas);
     if (S.favs && mia) l.push({ t: "Favorita", i: "fav", puesto: esFav(mia.id), h: () => { tostada(esFav(mia.id) ? "Quitada de favoritos" : "Guardada en favoritos", "si", 2500); ponFav(mia.id); } });      // la escena que está puesta
-    l.push(verLista); return l;
+    if (cat.length > 12) l.unshift(busca); l.push(verLista); return l;
   }
   // El botón de la izquierda: el menú. No se cierra solo: se van tocando cosas y se cierra tocando fuera o su botón.
   // Tres clases de casilla: las que encienden y apagan algo (se marcan en el acto y el visor confirma), las de "una entre varias" y las que hacen algo
@@ -831,25 +904,28 @@ function inicia() {
     // Lo mismo, pero una casilla por vehículo (trayectorias y nombres): «Todos» y cada uno, que se encienden y se apagan.
     const cadaUno = (k) => [{ t: "Todos", i: "todos", puesto: tiene(k, "todos"), h: orden({ t: "pon", k, id: "todos" }) }, ...S.actores.map((a) => ({ t: a.nombre || a.id, rot: "●", col: a.color, puesto: tiene(k, a.id), h: orden({ t: "pon", k, id: a.id }) }))];
     // Modo clase: los mismos tres pasos que la barra de la pantalla. La bandeja no se cierra, para poder ir tocando.
-    if (S.clase) l.push({ t: "Clase", i: "norma", sub: () => [{ t: "Anterior", i: "retro", h: fija({ t: "clase", q: "ant" }) }, { t: "Siguiente momento", i: "sigue", h: fija({ t: "clase", q: "mom" }) }, { t: "Siguiente escena", i: "avanza", h: fija({ t: "clase", q: "esc" }) }, { t: "Letra grande", i: "nombres", puesto: !!S.letra, h: () => canal.manda({ t: "letra", si: !S.letra }) }] });
+    if (S.clase) l.push({ t: "Clase", i: "pizarra", sub: () => [{ t: "Anterior", i: "retro", h: fija({ t: "clase", q: "ant" }) }, { t: "Siguiente momento", i: "sigue", h: fija({ t: "clase", q: "mom" }) }, { t: "Siguiente escena", i: "avanza", h: fija({ t: "clase", q: "esc" }) }, { t: "Letra grande", i: "nombres", puesto: !!S.letra, h: () => canal.manda({ t: "letra", si: !S.letra }) },
+      ...(S.enClase === undefined ? [] : [{ t: "Pantalla de clase", i: "plano", puesto: !!S.enClase, h: () => canal.manda({ t: "modoClase", si: !S.enClase }) }]), ...(S.mia && escena() ? [{ t: "En mi clase", i: "pizarra", puesto: enMia(S.esc), h: () => ponMia(S.esc) }] : [])] });
     // Vista: una sola cosa marcada a la vez. «Fijar posición» sigue al vehículo desde donde se está mirando; "respira" cuando, siguiéndolo, se ha movido la vista a mano.
     l.push({ t: "Vista", i: "vista", sub: () => [uno("modo", "Libre", "girar", { t: "modo", m: "libre" }, "libre"), uno("modo", "Desde arriba", "arriba", { t: "modo", m: "planta" }, "planta"),
       { t: "Seguir", i: "seguir", puesto: seg() && S.lado !== "fijo", sub: () => [["F", "De frente", "#ffb224"], ["T", "Por detrás", "#b48cff"], ["D", "Lado derecho", "#ff6b6b"], ["I", "Lado izquierdo", "#3fd6d0"], ["A", "Desde arriba", "#e8edf2"]].map(([e, t, col]) => ({ t, rot: e, col, puesto: seg() && S.lado === e, h: fija({ t: "lado", l: e }) })) },      // las letras y los colores de la bola
       { t: "Desde dentro", i: "conducir", puesto: den(), sub: () => [["F", "De frente", "flArr"], ["T", "Hacia atrás", "flAba"], ["D", "Lado derecho", "flDer"], ["I", "Lado izquierdo", "flIzq"]].map(([e, t, i]) => ({ t, i, puesto: den() && (S.mirar || "F") === e, h: () => { if (!den()) canal.manda({ t: "modo", m: "dentro" }); canal.manda({ t: "mirar", l: e }); rehaceFan(); } })) },
       { t: "Retrovisores", i: "espejo", puesto: ret(), apagado: !S.espejos.length, sub: () => S.espejos.filter((n) => NOM_ESPEJO[n]).map((n) => ({ t: NOM_ESPEJO[n], i: "espejo", puesto: ret() && S.espejo === n, h: fija({ t: "espejo", n }) })) },
-      { t: "Fijar posición", i: "fijar", puesto: seg() && S.lado === "fijo", cl: seg() && S.lado === "" ? "respira" : "", h: fija({ t: "lado", l: "fijo" }) }] });
+      { t: "Fijar posición", i: "fijar", puesto: seg() && S.lado === "fijo", cl: seg() && S.lado === "" ? "respira" : "", h: fija({ t: "lado", l: "fijo" }) },
+      ...(S.vent ? [{ t: "Vista pequeña", i: "ventana", puesto: S.vent.length > 0, sub: () => [{ t: "Desde arriba", i: "arriba", puesto: S.vent.includes("planta"), h: orden({ t: "ventana", q: "planta" }) }, ...S.actores.map((a) => ({ t: "Dentro: " + (a.nombre || a.id), rot: "●", col: a.color, puesto: S.vent.includes(a.id), h: orden({ t: "ventana", q: a.id }) })), { t: "Quitar todas", i: "borrar", apagado: !S.vent.length, h: fija({ t: "ventana", q: "" }) }] }] : [])] });      // hasta dos a la vez que la principal; con dos puestas, la nueva quita la más antigua
     l.push({ t: "Vehículo", i: "vehiculos", sub: () => S.actores.map((a) => ({ t: a.nombre || a.id, rot: "●", col: a.color, puesto: a.id === S.sel, h: fija({ t: "sel", id: a.id }) })) });
     // Luces: primero para quién y, en el mismo sitio, las luces y las señales (intermitentes, emergencia, freno y marcha atrás).
     l.push({ t: "Luces", i: "faro", sub: () => [...paraQuien(), pon("auto", "Automáticas", "faro"), pon("pos", "Posición", "faro"), pon("cruce", "Cortas", "faro"), pon("carretera", "Largas", "faro"), pon("nieblaDel", "Antiniebla del.", "niebla"), pon("nieblaTras", "Antiniebla tras.", "niebla"),
       pon("intIzq", "Interm. izq.", "intIzq"), pon("intDer", "Interm. der.", "intDer"), pon("emerg", "Emergencia", "emerg"), pon("freno", "Freno", "freno"), pon("atras", "Marcha atrás", "atrasR")] });
-    l.push({ t: "Ambiente", i: "sol", sub: () => [uno("amb", "Día", "sol", { t: "amb", a: "dia" }, "dia"), uno("amb", "Atardecer", "atardecer", { t: "amb", a: "atardecer" }, "atardecer"), uno("amb", "Noche", "luna", { t: "amb", a: "noche" }, "noche"), uno("amb", "Niebla", "niebla", { t: "amb", a: "niebla" }, "niebla"), ...(lista(S.ambs).includes("lluvia") ? [uno("amb", "Lluvia", "lluvia", { t: "amb", a: "lluvia" }, "lluvia")] : []),
+    l.push({ t: "Ambiente", i: "sol", sub: () => [...(lista(S.ambs).length ? S.ambs : ["dia", "atardecer", "noche", "niebla"]).map((a) => { const [n, i] = NOM_AMB[a] || [String(a)[0].toUpperCase() + String(a).slice(1), "sol"]; return uno("amb", n, i, { t: "amb", a }, a); }),
       { t: "Ajustes", i: "ajustes", cierra: true, h: abreAjustes }] });
     l.push({ t: "Ver", i: "zonas", sub: () => [
       { t: "Zonas de visión", i: "zonas", puesto: !!S.zonas, sub: () => [...paraQuien(), pon("zonas", "Encendidas", "zonas"), pon("zDel", "Delante", "zDel"), pon("zLat", "Lados", "zLat"), pon("zTras", "Detrás", "zTras")] },
       { t: "Trayectorias", i: "rutas", puesto: !!S.rutas, sub: () => cadaUno("ruta") },
-      { t: "Nombres", i: "nombres", puesto: !!S.nombres, sub: () => [...cadaUno("nombre"), { t: "Cambiar nombre", i: "lapiz", cierra: true, h: abreNombres }] }] });
+      { t: "Nombres", i: "nombres", puesto: !!S.nombres, sub: () => [...cadaUno("nombre"), { t: "Cambiar nombre", i: "lapiz", cierra: true, h: abreNombres }] },
+      ...(S.metros ? [{ t: "Metros de frenada", i: "g_frenada", puesto: S.metros !== "no", sub: () => [uno("metros", "No", "quitar", { t: "metros", m: "no" }, "no"), uno("metros", "Sí", "g_frenada", { t: "metros", m: "si" }, "si"), uno("metros", "Comparar", "medida", { t: "metros", m: "comp" }, "comp")] }] : [])] });      // solo en las escenas con frenada; «Comparar» pone al lado los de la otra versión
     // Tiempo: velocidades, saltos de medio segundo, marcadores, bucle y capturas de momento. (Los botones de los lados del plano van fotograma a fotograma.)
-    l.push({ t: "Tiempo", i: "reloj", sub: () => [...VELS.map((v) => uno("vel", "×" + String(v).replace(".", ","), "reloj", { t: "vel", v }, v)),
+    l.push({ t: "Tiempo", i: "reloj", sub: () => [...[0.1, ...VELS].map((v) => uno("vel", "×" + String(v).replace(".", ","), "reloj", { t: "vel", v }, v)),
       { t: "−0,5 s", i: "retro", h: fija({ t: "paso", d: -1 }) }, { t: "+0,5 s", i: "avanza", h: fija({ t: "paso", d: 1 }) },
       { t: "Marcadores", i: "marca", puesto: S.marc.length > 0, sub: () => [{ t: "Marcar aquí", i: "marca", h: fija({ t: "marca" }) }, { t: "Marca anterior", i: "marcaAnt", apagado: !S.marc.length, h: fija({ t: "marcaIr", d: -1 }) }, { t: "Marca siguiente", i: "marcaSig", apagado: !S.marc.length, h: fija({ t: "marcaIr", d: 1 }) }, { t: "Quitar marcas", i: "borrar", apagado: !S.marc.length, h: fija({ t: "marcasFuera" }) }] },
       { t: "Bucle", i: "bucle", puesto: S.bucle === "todo" || S.bucle === "marc", sub: () => [uno("bucle", "No", "quitar", { t: "bucle", b: "no" }, "no"), uno("bucle", "Toda la escena", "bucle", { t: "bucle", b: "todo" }, "todo"),
@@ -866,6 +942,7 @@ function inicia() {
       { t: "Este mando", i: "enlace", cierra: true, h: () => { location.replace(location.pathname + "?sala=" + sala + (via === "bc" ? "&via=bc" : "") + "&v=" + Date.now()); } }] });
     l.push({ t: "Enlace", i: "enlace", cierra: true, h: abreEnlace }); return l;
   }
+  const NOM_AMB = { dia: ["Día", "sol"], atardecer: ["Atardecer", "atardecer"], noche: ["Noche", "luna"], niebla: ["Niebla", "niebla"], lluvia: ["Lluvia", "lluvia"], nieve: ["Nieve", "nieve"] };
   const NOM_ESPEJO = { izq: "Izquierdo", int: "Interior", der: "Derecho" };
 
   let pedido = false; function pinta() { if (pedido) return; pedido = true; requestAnimationFrame(() => { pedido = false; pintaPlano(); pintaBola(); }); }
@@ -876,5 +953,5 @@ function inicia() {
   for (const [id, i] of [["tIni", "inicio"], ["tAtr", "retro"], ["tDel", "avanza"]]) $(id).innerHTML = icoDe(i);
   botones(); pintaEstado(); pintaMitades(); pintaTiempo(); pinta();
   canal = abreCanal({ sala, papel: "mando", via, recibe, estado: alEstado });
-  window.__mando = { S, cam, T, pos, canal, sala, fan: () => fan, itemsMas, itemsMenu, planoGrande, cat: () => cat, grupos: () => grupos, quien: () => quien, midiendo: () => midiendo, icono: (k) => icoDe(k), enlazado: () => enlazado, geo: () => ({ esc, cx, cz, dpr, W: lz.width, H: lz.height, aMano, sigueV }), pintaAhora: () => { pedido = false; pintaPlano(); pintaBola(); } };
+  window.__mando = { S, cam, T, pos, canal, sala, fan: () => fan, itemsMas, itemsMenu, planoGrande, abreEscenas, abreMenuEn, recientes: () => recientes, ex: () => ex, mapaZ: () => mapaZ, tamMapa: () => mapa && [mapa[0].naturalWidth, mapa[0].naturalHeight], cat: () => cat, grupos: () => grupos, quien: () => quien, midiendo: () => midiendo, icono: (k) => icoDe(k), enlazado: () => enlazado, geo: () => ({ esc, cx, cz, dpr, W: lz.width, H: lz.height, aMano, sigueV }), pintaAhora: () => { pedido = false; pintaPlano(); pintaBola(); } };
 }

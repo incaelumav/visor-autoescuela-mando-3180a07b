@@ -1,10 +1,10 @@
 // sim.js — motor de escenas de la línea autoescuela. Sin three.js: sirve igual en el navegador y en Node.
 // Plano: x al este, y al norte, en metros. Ángulos en radianes, positivos en sentido contrario a las agujas del reloj.
 // Las escenas de glorieta (esc.glorieta) se resuelven aquí; las de cruce (esc.cruce), en cruces.js. geomDe() y simula() valen para las dos.
-import { geomCruce, simulaCruce, creaRutaTraza, ordenesDe, velOrden, paraOrden } from './cruces.js?v=f2082f04b9';
-import { geomTramo, simulaTramo } from './tramos.js?v=f2082f04b9';
-import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=f2082f04b9';
-import { TIPOS_REMOLQUES, creaVisionRemolques } from './tipos_remolques.js?v=f2082f04b9';
+import { geomCruce, simulaCruce, creaRutaTraza, ordenesDe, velOrden, paraOrden } from './cruces.js?v=589dc9ce7e';
+import { geomTramo, simulaTramo } from './tramos.js?v=589dc9ce7e';
+import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=589dc9ce7e';
+import { TIPOS_REMOLQUES, creaVisionRemolques } from './tipos_remolques.js?v=589dc9ce7e';
 export const DT = 0.05;
 const TAU = Math.PI * 2, RAD = Math.PI / 180;
 export const wrap = a => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };
@@ -25,6 +25,13 @@ Object.assign(TIPOS, TIPOS_EXTRA, TIPOS_REMOLQUES);
 // ---------- Glorieta ----------
 export function geom(c) {
   const N = c.carriles, w = c.w || 4, R0 = c.R0 || 12;
+  // cebra: { brazo, r: metros del centro, ancho }: paso de peatones en un brazo (lo pinta piezas_luces.js). La glorieta no trata a quien va a pie: la
+  // escena dice quién espera. altura: para que quien cruza suba al bordillo y a la isleta (solo en estas glorietas).
+  if (c.cebra) {
+    const q = c.cebra, med = c.med || 1.5, borde = med + w * Math.max(c.ent || Math.min(2, N), c.sal || Math.min(2, N)) + 0.5, cs = Math.cos(q.brazo * Math.PI / 2), sn = Math.sin(q.brazo * Math.PI / 2), Z = { brazo: q.brazo, r: q.r, ancho: q.ancho ?? 4, borde };
+    const altura = (x, y) => { const a = x * cs + y * sn, b = Math.abs(-x * sn + y * cs); return Math.abs(a - Z.r) > Z.ancho / 2 + 1 ? 0 : 0.15 * Math.max(0, Math.min(1, Math.max((b - borde) / 0.25, (med - 0.2 - b) / 0.25))); };
+    return { ...geom({ ...c, cebra: null }), cebra: Z, altura };
+  }
   return {
     tipo: 'glorieta', N, w, R0, Rout: R0 + N * w, med: c.med || 1.5, brazos: 4,
     nEnt: c.ent || Math.min(2, N), nSal: c.sal || Math.min(2, N), L0: 10, largo: c.largo || 60,
@@ -386,9 +393,10 @@ export function simula(esc, variante, desf = {}) {
 }
 
 // Alumbrado que pide la escena para un actor (si no pide nada, null: el visor pone el que toca con cada ambiente).
-//   faros: 'no' | 'cruce' | 'largas', o una lista que cambia con los sucesos: ['largas', ['A:cortas', 'cruce'], ['A:largas', 'largas']].
+//   faros: 'no' | 'posicion' | 'cruce' | 'largas', o una lista que cambia con los sucesos: ['largas', ['A:cortas', 'cruce'], ['A:largas', 'largas']].
+//   motorApagado: 'A:apaga' (desde ese suceso, parado y sin pisar el freno: se le apagan las luces de freno).
 //   sinLuces: true equivale a faros: 'no'.   v16: true | 'A:baliza' (desde ese suceso, luz de avería ámbar en el techo).
-const FAROS = { no: {}, cruce: { pos: true, cruce: true }, largas: { pos: true, carretera: true } };
+const FAROS = { no: {}, posicion: { pos: true }, cruce: { pos: true, cruce: true }, largas: { pos: true, carretera: true } };
 const yaPaso = (sim, clave, t) => { const e = sim.eventos.find(e => e.id + ':' + e.tipo === clave); return !!e && t >= e.t; };
 function farosDe(sim, d, t) {
   const F = d.faros || (d.sinLuces ? 'no' : null); if (!F) return null;
@@ -406,7 +414,7 @@ export function estado(sim, a, t) {
   for (const q of a.ru.ints) if (s >= q.a && s <= q.b) inter = q.lado;
   if (chocado) inter = 'emerg';
   // aparcado, averiado o sin nadie dentro (sinConductor): nadie pisa el freno, así que no lleva encendida su luz
-  const solo = !!(a.fijo || a.inmovil || a.d.sinConductor || (a.d.parado && /^(aparca|arcen)$/.test(a.d.carril)));
+  const solo = !!(a.fijo || a.inmovil || a.d.sinConductor || (a.d.parado && /^(aparca|arcen)$/.test(a.d.carril)) || (a.d.motorApagado && yaPaso(sim, a.d.motorApagado, t)));
   return { x: p[0], y: p[1], h: p[2], s, v, a: ac, freno: !chocado && !solo && (ac < -0.6 || Math.abs(v) < 0.2), atras: v < -0.05, inter, chocado,
     luces: farosDe(sim, a.d, t), v16: !!a.d.v16 && (a.d.v16 === true || yaPaso(sim, a.d.v16, t)),
     rem: a.T.rem ? remolque(a.ru, a.T.rem, s, p) : null };

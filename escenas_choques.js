@@ -1,7 +1,9 @@
 // escenas_choques.js — «Los choques más habituales»: una escena por cada tipo de siniestro de la tabla de la DGT que los motores saben
 // representar. El número de la escena es el del tipo en esa tabla (Anuario Estadístico de Accidentes 2023, tabla 28, pág. 132; copiada en
-// Autoescuela\DATOS_choques.md): CH-01 frontolateral, CH-02 alcance, CH-03 salida de la vía, CH-04 atropello, CH-05 lateral, CH-08 frontal, CH-09 obstáculo y CH-10 múltiple.
-// Faltan a propósito, porque el motor no los representa y no se fingen: 6 caída (nadie pierde el equilibrio solo) y 7 vuelco (todo se mueve en plano).
+// Autoescuela\DATOS_choques.md): CH-01 frontolateral, CH-02 alcance, CH-03 salida de la vía, CH-04 atropello, CH-05 lateral, CH-06 caída, CH-07 vuelco,
+// CH-08 frontal, CH-09 obstáculo y CH-10 múltiple. Están las diez.
+// tras: true → lo que pasa después del golpe lo mueve tras_golpe.js (los vehículos se empujan, giran y patinan hasta pararse; la moto y el motorista
+// resbalan; el coche vuelca o no según cómo entre en la cuneta). En la 6 y la 7, «pierde» dice en el actor cómo pierde el control.
 // Cada escena: primero «Cómo se evita» (ok: true) y después «El choque» (ok: false). espera: 'choque' en todas las segundas.
 // golpe: cómo tiene que llamar choque.js a ese golpe (lo comprueba prueba_choques.mjs). dgt: los datos de la tabla, tal cual.
 // Formato de «cruce» y de «via» y de los actores: cabeceras de cruces.js y tramos.js. Textos propios, sin detalle escabroso.
@@ -19,7 +21,7 @@ export const GRUPOS_CHOQUES = [{ id: 'choques', nombre: 'Los choques más habitu
 export const ESCENAS_CHOQUES = [
   {
     id: 'CH-01', grupo: 'choques', corto: 'Choque frontolateral', titulo: 'Choque frontolateral: el más frecuente, sobre todo en ciudad', yo: 'A',
-    cruce: { forma: 'cruz', carriles: 1, senal: ['', 'ceda', '', 'ceda'] }, golpe: 'Choque frontolateral',
+    cruce: { forma: 'cruz', carriles: 1, senal: ['', 'ceda', '', 'ceda'] }, tras: true, golpe: 'Choque frontolateral',
     dgt: { n: 1, tipo: 'Colisión frontolateral', accidentes: 21756, fallecidos: 196, ano: 2023 },
     norma: 'RGC art. 56.5', fuente: FUENTE,
     variantes: [
@@ -33,7 +35,7 @@ export const ESCENAS_CHOQUES = [
   },
   {
     id: 'CH-02', grupo: 'choques', corto: 'Alcance por detrás', titulo: 'Alcance: el de delante frena y el de detrás no llega a parar', yo: 'A',
-    via: { clase: 'convencional', vmax: 90, vista: 130 }, golpe: 'Alcance por detrás',
+    via: { clase: 'convencional', vmax: 90, vista: 130 }, tras: true, golpe: 'Alcance por detrás',
     dgt: { n: 2, tipo: 'Colisión por alcance', accidentes: 17098, fallecidos: 129, ano: 2023 },
     norma: 'RGC art. 54.1', fuente: FUENTE,
     variantes: [
@@ -47,7 +49,7 @@ export const ESCENAS_CHOQUES = [
   },
   {
     id: 'CH-03', grupo: 'choques', corto: 'Salida de la vía', titulo: 'Salida de la vía: demasiado rápido para la curva', yo: 'A',
-    via: { clase: 'convencional', vmax: 90, vista: 130, curva: { u0: -40, u1: 90, radio: 75, lado: 'izq' }, obstaculos: [{ tipo: 'arbol', u: 34, lado: 1, fuera: 1.6, id: 'arbol' }] }, golpe: 'Choque contra un árbol',
+    via: { clase: 'convencional', vmax: 90, vista: 130, curva: { u0: -40, u1: 90, radio: 75, lado: 'izq' }, obstaculos: [{ tipo: 'arbol', u: 34, lado: 1, fuera: 1.6, id: 'arbol' }] }, tras: true, golpe: 'Choque contra un árbol',
     dgt: { n: 3, tipo: 'Salida de la vía (todas)', accidentes: 15665, fallecidos: 642, ano: 2023 },
     norma: 'RGC art. 45', fuente: FUENTE,
     variantes: [
@@ -61,7 +63,7 @@ export const ESCENAS_CHOQUES = [
   },
   {
     id: 'CH-04', grupo: 'choques', corto: 'Atropello', titulo: 'Atropello: a quien va a pie no lo protege nada', yo: 'A',
-    cruce: { forma: 'cruz', carriles: 1, pasos: true, senal: ['ceda', '', 'ceda', ''] }, golpe: 'Atropello',
+    cruce: { forma: 'cruz', carriles: 1, pasos: true, senal: ['ceda', '', 'ceda', ''] }, tras: true, golpe: 'Atropello',
     dgt: { n: 4, tipo: 'Atropello a personas', accidentes: 12541, fallecidos: 334, ano: 2023 },
     norma: 'RGC arts. 65.1.a y 46.1.b', fuente: FUENTE,
     variantes: [
@@ -75,7 +77,7 @@ export const ESCENAS_CHOQUES = [
   },
   {
     id: 'CH-05', grupo: 'choques', corto: 'Choque lateral', titulo: 'Choque lateral: cambiar de carril sin mirar al lado', yo: 'A',
-    via: { clase: 'autovia', carriles: 2, vmax: 120, vista: 170 }, golpe: 'Golpe lateral',
+    via: { clase: 'autovia', carriles: 2, vmax: 120, vista: 170 }, tras: true, golpe: 'Golpe lateral',
     dgt: { n: 5, tipo: 'Colisión lateral', accidentes: 8976, fallecidos: 52, ano: 2023 },
     norma: 'RGC art. 74.2', fuente: FUENTE,
     variantes: [
@@ -84,12 +86,44 @@ export const ESCENAS_CHOQUES = [
         textos: { inicio: 'En una autovía, A quiere pasar al carril izquierdo. B va por él, casi a su lado.', 'A:cedeCarril': 'A mira el espejo y gira la cabeza: ahí está B. Espera.', 'A:cambia': 'B ya ha pasado. Ahora A cambia de carril.', fin: 'Espejo, ángulo muerto e intermitente, en ese orden y antes de moverse. En 2023 hubo 8.976 choques laterales con víctimas (DGT), 6.227 en ciudad.' } },
       { n: 'El choque', ok: false, espera: 'choque',
         actores: [A({ u: -130, carril: 1, v: 100, vel: 100, plan: [{ cuando: { t: 2.4 }, haz: 'carril', a: 2, cede: false, avisa: 0.3, dur: 2.2, suceso: 'cambia' }] }), B({ u: -131, carril: 2, v: 100, vel: 100, atento: false })],
-        textos: { inicio: 'La misma autovía. B va al lado de A, justo en el ángulo muerto.', 'A:cambia': 'A mira solo un instante el espejo, no ve a nadie y se mueve.', choque: 'Se dan de costado. El golpe es pequeño, pero los dos siguen lanzados. Lo que pase después no se simula.', fin: 'En 2023 hubo 8.976 choques laterales, con 52 fallecidos (DGT).' } },
+        textos: { inicio: 'La misma autovía. B va al lado de A, justo en el ángulo muerto.', 'A:cambia': 'A mira solo un instante el espejo, no ve a nadie y se mueve.', choque: 'Se dan de costado. El golpe es pequeño y los dos conservan el control: frenan en su carril. A esa velocidad no siempre sale tan bien.', fin: 'En 2023 hubo 8.976 choques laterales, con 52 fallecidos (DGT).' } },
+    ],
+  },
+  {
+    id: 'CH-06', grupo: 'choques', corto: 'Caída de la moto', titulo: 'Caída: una curva mojada y demasiada velocidad para dos ruedas', yo: 'A',
+    via: { clase: 'convencional', vmax: 90, vista: 120, firme: 'mojado', curva: { u0: -20, u1: 60, radio: 50, lado: 'der' }, obstaculos: [{ tipo: 'arbol', u: 20, lado: -1, fuera: 14, id: 'arbol' }] }, ambiente: 'lluvia', tras: true, golpe: 'Caída de la moto',
+    // (el árbol está lejos de por donde se resbala: con algo plantado por fuera, suelo_tramo.js no pone quitamiedos, que aquí habría que atravesar)
+    dgt: { n: 6, tipo: 'Caída', accidentes: 8458, fallecidos: 49, ano: 2023 },
+    norma: 'RGC arts. 45, 46.1.g y 118.1', fuente: FUENTE,
+    variantes: [
+      { n: 'Cómo se evita', ok: true,
+        actores: [A({ tipo: 'moto', u: -100, v: 60, vel: 60, plan: [{ cuando: { t: 0.8 }, haz: 'vel', v: 38, suceso: 'afloja' }, { cuando: { u: 66 }, haz: 'vel', v: 60, suceso: 'sigue' }] })],
+        textos: { inicio: 'Llueve. A va en moto y llega a una curva a la derecha.', 'A:afloja': 'A baja la velocidad en la recta, con la moto derecha y sin brusquedades.', 'A:sigue': 'Ha pasado la curva sin inclinar apenas. Ahora acelera, poco a poco.', fin: 'En mojado, menos velocidad y menos inclinación. Y siempre casco abrochado y calzado cerrado. En 2023 hubo 8.458 caídas con víctimas (DGT), 7.037 en ciudad.' } },
+      { n: 'La caída', ok: false, espera: 'choque',
+        actores: [A({ tipo: 'moto', u: -100, v: 60, vel: 60, atento: false, saleVia: true, pierde: 'caida' })],
+        textos: { inicio: 'La misma curva mojada. A no afloja: entra a 60 km/h.', 'A:saleVia': 'La curva pide más agarre del que dan los neumáticos en mojado. La moto se va de lado.', choque: 'La moto y el motorista resbalan cada uno por su cuenta. Aquí es donde trabajan el casco, los guantes y la ropa.', fin: 'En 2023 hubo 8.458 caídas con víctimas y 49 fallecidos (DGT). Lo que protege al caer es lo que se llevaba puesto al salir.' } },
+    ],
+  },
+  {
+    id: 'CH-07', grupo: 'choques', corto: 'Vuelco', titulo: 'Vuelco: salirse y dar un volantazo para volver', yo: 'A',
+    via: { clase: 'convencional', vmax: 90, vista: 130, curva: { u0: -30, u1: 40, radio: 36, lado: 'izq' }, obstaculos: [{ tipo: 'arbol', u: 6, lado: 1, fuera: 16, id: 'arbol' }] }, tras: true, golpe: 'Vuelco',
+    dgt: { n: 7, tipo: 'Vuelco', accidentes: 3676, fallecidos: 20, ano: 2023 },
+    norma: 'RGC arts. 45 y 117.1', fuente: FUENTE,
+    variantes: [
+      { n: 'Cómo se evita', ok: true,
+        actores: [A({ u: -115, v: 63, vel: 63, plan: [{ cuando: { t: 0.8 }, haz: 'vel', v: 40, suceso: 'afloja' }, { cuando: { u: 46 }, haz: 'vel', v: 63, suceso: 'sigue' }] })],
+        textos: { inicio: 'Una curva cerrada a la izquierda. Por fuera hay una cuneta.', 'A:afloja': 'A baja la velocidad en la recta, antes de girar.', 'A:sigue': 'La curva queda atrás.', fin: 'Casi todos los vuelcos empiezan saliéndose. Si se llega despacio, no hay nada que corregir. En 2023 hubo 3.676 vuelcos con víctimas (DGT), 2.560 en ciudad.' } },
+      { n: 'El vuelco', ok: false, espera: 'choque',
+        actores: [A({ u: -115, v: 63, vel: 63, atento: false, saleVia: true, pierde: 'vuelco' })],
+        textos: { inicio: 'La misma curva. A llega a 63 km/h y no afloja.', 'A:saleVia': 'El coche se va hacia fuera. A da un volantazo para volver y se queda cruzado.', choque: 'De lado, las ruedas se clavan en la tierra de la cuneta y el coche vuelca. Mira en la ficha, con «Ver dentro», lo que hace el cinturón.', fin: 'En 2023 hubo 3.676 vuelcos con víctimas y 20 fallecidos (DGT). En llano y sobre el asfalto, un turismo así habría patinado sin volcar.' } },
+      { n: 'Se sale, pero no vuelca', ok: false, espera: 'saleVia',
+        actores: [A({ u: -115, v: 63, vel: 63, atento: false, saleVia: true, pierde: 'recto' })],
+        textos: { inicio: 'La misma curva, a los mismos 63 km/h.', 'A:saleVia': 'Se sale igual, pero no da un volantazo ni frena de golpe: sujeta el volante recto.', fin: 'El coche baja la cuneta de frente y se para en el campo, sin volcar. De los 3.676 vuelcos de 2023 (DGT), la tabla no dice cuántos empezaron con un volantazo.' } },
     ],
   },
   {
     id: 'CH-08', grupo: 'choques', corto: 'Choque frontal', titulo: 'Choque frontal: de los menos frecuentes y de los que más matan', yo: 'A',
-    via: { clase: 'convencional', vmax: 90, vista: 170 }, golpe: 'Choque frontal',
+    via: { clase: 'convencional', vmax: 90, vista: 170 }, tras: true, golpe: 'Choque frontal',
     dgt: { n: 8, tipo: 'Colisión frontal', accidentes: 3281, fallecidos: 263, ano: 2023 },
     norma: 'RGC art. 84.1', fuente: FUENTE,
     variantes: [
@@ -98,12 +132,12 @@ export const ESCENAS_CHOQUES = [
         textos: { inicio: 'A va detrás de una furgoneta y quiere adelantar. De frente viene C.', 'A:esperaFrente': 'A no sale: C viene de frente.', 'A:saleAdelantar': 'C ya ha pasado y no viene nadie más. Ahora sí.', 'A:adelantado': 'A vuelve a su carril con sitio de sobra.', fin: 'Si viene alguien, se espera: son unos segundos. En 2023 hubo 3.281 choques frontales con víctimas (DGT), con 263 fallecidos.' } },
       { n: 'El choque', ok: false, espera: 'choque',
         actores: [A({ u: -160, v: 50, vel: 90, atento: false, plan: [{ haz: 'adelanta', a: 'B', mira: false, desiste: false, avisa: 0.6 }] }), B({ tipo: 'furgo', u: -135, vel: 50 }), C({ sentido: -1, u: 57, vel: 90, atento: false })],
-        textos: { inicio: 'La misma carretera. A tiene prisa y no comprueba si viene alguien.', 'A:saleAdelantar': 'A sale al carril contrario. C viene de frente.', choque: 'De frente, las dos velocidades se suman.', fin: 'En 2023, 263 fallecidos en 3.281 choques frontales (DGT); 245 de ellos, en carretera.' } },
+        textos: { inicio: 'La misma carretera. A tiene prisa y no comprueba si viene alguien.', 'A:saleAdelantar': 'A sale al carril contrario. C viene de frente.', choque: 'Se acercan muy deprisa: ahí sí se suman las dos velocidades. Pero cada coche pierde la suya, como si diera contra un muro a la velocidad que llevaba.', fin: 'En 2023, 263 fallecidos en 3.281 choques frontales (DGT); 245 de ellos, en carretera. Con dos coches iguales es como un muro a la misma velocidad, no al doble; si uno pesa menos, sale peor parado.' } },
     ],
   },
   {
     id: 'CH-09', grupo: 'choques', corto: 'Contra un obstáculo', titulo: 'Choque contra un obstáculo: un bolardo en un estrechamiento', yo: 'A',
-    via: { clase: 'calle', w: 3.5, vmax: 30, vista: 60, obstaculos: [{ tipo: 'bolardo', u: 10, lat: -2.4, id: 'bolardo' }, { tipo: 'bolardo', u: 14, lat: -2.4, id: 'bolardo2' }, { tipo: 'bolardo', u: 18, lat: -2.4, id: 'bolardo3' }] }, golpe: 'Choque contra un bolardo',
+    via: { clase: 'calle', w: 3.5, vmax: 30, vista: 60, obstaculos: [{ tipo: 'bolardo', u: 10, lat: -2.4, id: 'bolardo' }, { tipo: 'bolardo', u: 14, lat: -2.4, id: 'bolardo2' }, { tipo: 'bolardo', u: 18, lat: -2.4, id: 'bolardo3' }] }, tras: true, golpe: 'Choque contra un bolardo',
     dgt: { n: 9, tipo: 'Colisión contra obstáculo o elemento de la vía', accidentes: 2482, fallecidos: 46, ano: 2023 },
     norma: 'RGC arts. 3.1 y 45', fuente: FUENTE,
     variantes: [
@@ -117,7 +151,7 @@ export const ESCENAS_CHOQUES = [
   },
   {
     id: 'CH-10', grupo: 'choques', corto: 'Choque en cadena', titulo: 'Choque múltiple: uno frena y detrás no para nadie', yo: 'A',
-    via: { clase: 'autovia', carriles: 2, vmax: 120, vista: 170 }, golpe: 'Alcance por detrás', golpes: 2,
+    via: { clase: 'autovia', carriles: 2, vmax: 120, vista: 170 }, tras: true, golpe: 'Alcance por detrás', golpes: 2,
     dgt: { n: 10, tipo: 'Colisión múltiple o en caravana', accidentes: 2107, fallecidos: 20, ano: 2023 },
     norma: 'RGC art. 54.1', fuente: FUENTE,
     variantes: [

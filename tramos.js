@@ -24,7 +24,7 @@
 //  · en poblado, con carriles delimitados, pasar por la derecha a otro no se apunta como «adelantaDerecha» (82.3);
 //  · pasos de peatones: se deja pasar al peatón (65.1).
 // Los números de física (frenada según el firme, empuje del viento) son ilustrativos, no un cálculo exacto.
-import { DT, TIPOS, pos, esquinas, solapan, wrap, preparaRemolque } from './sim.js?v=f2082f04b9';   // (solo se usan dentro de funciones: sim.js importa este archivo)
+import { DT, TIPOS, pos, esquinas, solapan, wrap, preparaRemolque } from './sim.js?v=589dc9ce7e';   // (solo se usan dentro de funciones: sim.js importa este archivo)
 
 const G = 9.81, hyp = Math.hypot, PI = Math.PI;
 const lim = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -91,6 +91,12 @@ export const FIRMES = { seco: 0.75, mojado: 0.45, nieve: 0.22, hielo: 0.12 };
 //             sentidos comparten para adelantar (art. 30.1.b); quien sale a adelantar por él mira antes que no venga nadie usándolo,
 //   arcenMotos: { u0, u1 }   tramo donde las motos pueden ir por el arcén derecho con el tráfico detenido (art. 36.3): cartel de aviso; la moto
 //             que va por ese arcén a más de 30 km/h da el suceso «exceso» (la señal oficial de estos tramos está pendiente de confirmar),
+//   pasoNivel: { u, tipo: 'barreras' | 'semibarreras' | 'sin', trenes: [{ t: segundo en que el morro llega al eje de la carretera, dir: 1 (hacia lat
+//              creciente) | -1, v: km/h, L: metros }], aviso: segundos que las luces rojas se adelantan al tren (18), arma: segundos de luces antes de que
+//              la barrera empiece a bajar (4), baja: lo que tarda (6), sube: lo que tarda en levantarse (5) }   vía férrea perpendicular a la carretera.
+//              Se para ante la línea con las luces encendidas o la barrera en movimiento (arts. 95.2 y 96.1) y no se entra si al otro lado no se cabe
+//              (95.3); sin barreras, además, si viene el tren (96.2). Los tiempos son orientativos: no salen de ninguna norma,
+//   tunel: { u0, u1, alto: metros, nombre }   túnel: las paredes van a 1 m del asfalto; con un carril por sentido, adelantar da «adelantaTunel» (95.6 y 87.1.d),
 //   pasos: [u, …]  pasos de peatones;   bici: { lado: 1 | -1 | 0 (los dos), ancho }  carril bici,
 //   viento: { de: 'der' | 'izq' (respecto al sentido +), a: m/s² sobre un turismo, zona: [u0, u1], racha: { t0, t1, a } },
 //   senales: [{ tipo, u, s, texto }]   señales verticales de más (las habituales se ponen solas),
@@ -244,6 +250,22 @@ export function geomTramo(c = {}) {
 
   // --- pasos de peatones, viento y señales ---
   const pasos = (c.pasos || []).map(p => (typeof p === 'number' ? { u: p, ancho: 4 } : { u: p.u, ancho: p.ancho ?? 4 }));
+  // paso a nivel: el tren y las barreras, según el segundo
+  const PN = c.pasoNivel ? { u: c.pasoNivel.u ?? 0, tipo: ['barreras', 'semibarreras', 'sin'].includes(c.pasoNivel.tipo) ? c.pasoNivel.tipo : 'barreras', aviso: c.pasoNivel.aviso ?? 18, arma: c.pasoNivel.arma ?? 4, baja: c.pasoNivel.baja ?? 6, sube: c.pasoNivel.sube ?? 5, trenes: [] } : null;
+  if (PN) {
+    PN.barrera = 4.6; PN.linea = PN.tipo === 'sin' ? 5.2 : 6.6; PN.libre = 4.2;      // metros del eje de la vía férrea a la barrera, a la línea de detención y a donde ya no estorba quien ha pasado
+    PN.W = 2.9;                                                                 // ancho del tren
+    for (const q of c.pasoNivel.trenes || []) { const v = (q.v ?? 60) / 3.6, Lt = q.L ?? 46; PN.trenes.push({ t: q.t, dir: q.dir === -1 ? -1 : 1, v, L: Lt, luz: q.t - PN.aviso, abre: q.t + (Lt + PN.barrera + 6) / v }); }
+    // dónde está cada tren: lat del centro (hacia dir), o null si está muy lejos
+    PN.tren = (q, t) => { const c0 = q.dir * ((t - q.t) * q.v - q.L / 2); return Math.abs(c0) < 700 ? c0 : null; };
+    PN.rojas = t => PN.tipo !== 'sin' && PN.trenes.some(q => t >= q.luz && t < q.abre + PN.sube);
+    // lo levantada que está la barrera: 1 arriba (vertical), 0 abajo (atravesada)
+    PN.alza = t => { let k = 1; if (PN.tipo !== 'sin') for (const q of PN.trenes) { const b0 = q.luz + PN.arma; if (t > b0 && t < q.abre + PN.sube) k = Math.min(k, t < q.abre ? 1 - sstep((t - b0) / PN.baja) : sstep((t - q.abre) / PN.sube)); } return k; };
+  }
+  const tunel = c.tunel ? { u0: c.tunel.u0, u1: c.tunel.u1, alto: c.tunel.alto ?? 6.2, hastial: c.tunel.hastial ?? 1, nombre: c.tunel.nombre || '' } : null;      // hastial: metros del asfalto a la pared
+  const enTunel = u => !!tunel && u >= tunel.u0 && u <= tunel.u1;
+  // sitio donde no puede haber plantas: la vía férrea y el hueco y las paredes del túnel (m: lo que abulta la planta)
+  const sinPlantas = PN || tunel ? (x, y, m = 0) => { const u = uDe(x, y), p = xy(u, 0), la = -(x - p[0]) * Math.sin(p[2]) + (y - p[1]) * Math.cos(p[2]); return (!!PN && Math.abs(u - PN.u) < 5.5 + m) || (!!tunel && u > tunel.u0 - 17 - m && u < tunel.u1 + 17 + m && Math.abs(la) < pavDer(u, la < 0 ? 1 : -1) + tunel.hastial + 66 + m); } : null;
   const viento = c.viento ? { de: c.viento.de === 'izq' ? 'izq' : 'der', a: c.viento.a ?? 1.2, zona: c.viento.zona || null, racha: c.viento.racha || null } : null;
   const senales = [];
   const pon = (tipo, u, s, x = {}) => senales.push({ tipo, u, s, ...x });
@@ -327,6 +349,7 @@ export function geomTramo(c = {}) {
     eje, xy, der, bordeDer, bordeBase, bordeIzq, pavDer, enCalzada, finCarril, anchoExtra, derExtra, perdido, tE, tO,
     relieve, alto, uDe, ulDe: (x, y) => { const u = uDe(x, y); return [u, latDe]; }, alturaEn, relieveEn, cabeceoEn, altura: relieve ? alturaEn : null, obstaculos,
     obra, paso, pendiente, luzObra, reservado, enPasoReservado, separa, sepContinua, central, arcenMotos,
+    ...(PN ? { pasoNivel: PN } : {}), ...(tunel ? { tunel, enTunel } : {}), ...(sinPlantas ? { sinPlantas } : {}),
     extras, ramales, pierde, estrecho, bici, hayBici, curvas, rasante, zonas, pasos, senales, tramosLinea, linea, cruzable, puedeAdelantar, seVen, vision,
   };
 }
@@ -472,7 +495,7 @@ function flecha(M, u, lat, hacia, ancho, s = 1) {
 //   camino: [[u, der], …] para peatones y animales (van de punto a punto a «vel» km/h, con «cuando» para empezar; der en el marco del sentido +),
 //   tFrente / tPeligro: segundos antes del encuentro a los que empieza a frenar (5) y frena a fondo (2,5) si le viene uno de frente por su sitio,
 //   y, para las versiones «mal»: atento: false (no frena por nadie), cede: false (no cede en pasos ni estrechamientos), semaforo: false (se salta el de obra),
-//   facilita: false (no colabora cuando lo adelantan), manos: segundos que tarda en corregir el viento (0,6), exceso: true (no respeta el límite),
+//   saltaVia: true (entra en el paso a nivel aunque no deba), bloquea: true (entra en él aunque al otro lado no quepa), facilita: false (no colabora cuando lo adelantan), manos: segundos que tarda en corregir el viento (0,6), exceso: true (no respeta el límite),
 //   plan: [ paso, paso… ]  (se hacen en orden; cada uno empieza cuando se cumple su «cuando») }
 //   ordenes: [{ u, v }] = al pasar por u se pone a v km/h, o [{ u, seg }] = se detiene en u esos segundos (van aparte del plan)
 // Paso: { cuando: { u, t, tras: 'B:suceso', mas: seg, cerca: ['B', m], lejos: ['B', m], delante: ['B', m] (le saco m metros), pasa: 'B' (B me ha pasado), parado: 'B', libre: { carril, det, del } },
@@ -491,6 +514,8 @@ function flecha(M, u, lat, hacia, ancho, s = 1) {
 //   cede (ante un paso de peatones o un estrechamiento), afloja (el adelantado reduce porque hay peligro), deFrente (tiene que frenar porque le viene uno de frente por su carril), entra / sale (del estrechamiento), fuera (deja la zona de la escena);
 //   del adelantamiento: espera, esperaLinea, esperaVision, esperaFrente, esperaAtras, esperaDelante, esperaHueco, intermitente, saleAdelantar, alLado, pasa,
 //   vuelve, adelantado, desiste, detras, apura;   de las normas: pisaContinua, adelantaDerecha, pasaCerca, pasaRapido, exceso, porReservado, saltaRojo;
+//   del paso a nivel: esperaTren, noCabe, cruzaVia, libraVia, saltaBarrera, sobreVia (se queda parado encima) y, con id 'tren', luces, baja, cerrado, llega, pasado, sube,
+//   abierto;   del túnel: entraTunel, saleTunel, pegado, adelantaTunel;
 //   del viento: tapado, rafaga, seDesvia;   de los peatones: cruza, llega;   marcha atrás: atras, atrasFin;   y los que nombre cada paso (suceso, sucesoFin).
 export function simulaTramo(esc, variante, desf = {}) {
   const g = geomTramo({ ...esc.via, ...(variante.cond || {}) });
@@ -755,6 +780,17 @@ export function simulaTramo(esc, variante, desf = {}) {
         for (const q of [a, c]) if (q.choque < 0) { q.choque = t; q.v = 0; }
       }
     }
+    // paso a nivel: sucesos del tren y de las barreras, y golpe contra el tren
+    if (g.pasoNivel) {
+      const N = g.pasoNivel, dice = (tipo, tq) => { if (tq >= 0 ? t >= tq && t < tq + DT - 1e-9 : false) eventos.push({ t, tipo, id: 'tren' }); };
+      for (const q of N.trenes) {
+        if (N.tipo !== 'sin') { dice('luces', q.luz); dice('baja', q.luz + N.arma); dice('cerrado', q.luz + N.arma + N.baja); dice('sube', q.abre); dice('abierto', q.abre + N.sube); }
+        dice('llega', q.t - 0.5); dice('pasado', q.t + (q.L + 6) / q.v);
+        const c0 = N.tren(q, t); if (c0 == null || Math.abs(c0) > q.L / 2 + 30) continue;
+        const p = g.xy(N.u, c0), ct = esquinas(p[0], p[1], p[2] + PI / 2, q.L, N.W);
+        for (const a of A) if (!a.fin && a.choque < 0 && a.cuerpos.some(c => solapan(c, ct))) { eventos.push({ t, tipo: 'choque', id: a.d.id, con: 'tren', fijo: 'tren', x: a.px, y: a.py }); if (tChoque < 0) tChoque = t; a.choque = t; a.v = 0; }
+      }
+    }
     // choques contra lo que no se mueve (farolas, muros, bolardos, quitamiedos, árboles)
     if (OBS.length) for (const a of A) {
       if (a.fin || a.choque >= 0 || a.libre) continue;
@@ -818,6 +854,32 @@ export function simulaTramo(esc, variante, desf = {}) {
           if (fuera || (j.vlat * rel > 0 && Math.abs(rel) > a.W2 + 1.2) || (!j.enMarcha && j.tPlan >= 0)) continue;       // aún lejos del bordillo, ya se aleja de mi carril o ya ha llegado
           ctl.para.push(linea); cediendo = cediendo || dist < 40;
         }
+      }
+      // paso a nivel: con las luces rojas o la barrera en movimiento no se entra (95.2 y 96.1); sin barreras, tampoco si viene el tren (96.2);
+      // y nunca si al otro lado no se cabe (95.3). saltaVia: true = no hace caso ni a las luces ni al tren; bloquea: true = entra aunque no quepa
+      if (g.pasoNivel && a.v >= 0 && !a.atras) {
+        const N = g.pasoNivel, linea = (N.u - a.dir * N.linea) * a.dir, dist = linea - (pA + a.Lf);
+        if (dist > -0.4 && dist < 160) {
+          let motivo = null;
+          if (atento && !d.saltaVia && N.rojas(t)) motivo = 'esperaTren';
+          else if (atento && !d.saltaVia && N.tipo === 'sin') { const tS = (dist + 2 * N.linea + a.Lf + a.Lr) / Math.max(a.v, 4) + 4; for (const q of N.trenes) if (t > q.t - tS - 2 && t < q.t + (q.L + 8) / q.v) motivo = 'esperaTren'; }
+          if (!motivo && !d.bloquea && atento && dist < 45) {
+            const fin = N.u * a.dir + N.libre + a.Lf + a.Lr + 1;      // hasta dónde llegaría el morro con la cola ya fuera de la vía
+            for (const j of A) { if (j === a || j.fin || j.dir !== a.dir || j.libre || Math.abs(latDe(j) - latDe(a)) > a.W2 + j.W2) continue; const cj = j.u * j.dir - j.Lr; if (cj > pA && cj < fin + 2 && j.v < 3) motivo = 'noCabe'; }
+          }
+          if (motivo && (dist >= a.v * a.v / (2 * aLim * 0.6) - 0.3 || dist < 0.6)) { ctl.para.push(linea); una(t, a, motivo, dist < 45); a.ante = motivo; } else a.ante = null;
+        }
+        una(t, a, 'saltaBarrera', N.rojas(t) && pA + a.Lf > linea + 0.6 && pA + a.Lf < linea + 0.6 + Math.max(1, a.v * DT * 2) && a.v > 0.5);
+        una(t, a, 'cruzaVia', pA + a.Lf > N.u * a.dir - 1); una(t, a, 'libraVia', pA - a.Lr > N.u * a.dir + N.libre);
+        const encima = pA + a.Lf > N.u * a.dir - 2 && pA - a.Lr < N.u * a.dir + 2; a.tVia = encima && a.v < 0.1 ? (a.tVia || 0) + DT : 0; una(t, a, 'sobreVia', a.tVia > 0.6);
+      }
+      // túnel: entra, sale, se pega al de delante (95.6: 100 m o 4 s; más de 3.500 kg, 150 m o 6 s) y adelanta donde no se puede
+      if (g.tunel) {
+        const T0 = g.tunel, e0 = (a.dir > 0 ? T0.u0 : T0.u1) * a.dir, e1 = (a.dir > 0 ? T0.u1 : T0.u0) * a.dir, den = pA + a.Lf > e0 && pA - a.Lr < e1;
+        una(t, a, 'entraTunel', pA + a.Lf > e0); una(t, a, 'saleTunel', pA - a.Lr > e1);
+        una(t, a, 'adelantaTunel', den && !!a.adel && a.adel.fase === 2 && (a.dir > 0 ? g.n[0] : g.n[1]) === 1);
+        if (den && a.v > 5 && !a.adel) { let h = 1e9; for (const j of A) if (j !== a && !j.fin && j.dir === a.dir && !j.libre && j.v > 5 && Math.abs(latDe(j) - latDe(a)) < a.W2 + j.W2) { const x = (j.u - a.u) * a.dir - j.Lr - a.Lf; if (x > -1) h = Math.min(h, x); }
+          const pesado = a.d.tipo === 'camion' || a.d.tipo === 'bus'; una(t, a, 'pegado', h < (pesado ? 150 : 100) && h < (pesado ? 6 : 4) * a.v * 0.9, { m: Math.round(h) }); }
       }
       // paso de un solo carril (estrechamiento u obra que corta un carril): quién pasa
       const enVia = typeof a.carril === 'number' || a.carril === 'contrario';      // quien va por un apartadero, una parada o el arcén no entra en la cuenta
