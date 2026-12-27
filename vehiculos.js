@@ -39,17 +39,17 @@
 // con las geometrías compartidas entre todos los vehículos del mismo tipo.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { TIPOS, VISION } from './sim.js?v=94ea673638';
-import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=94ea673638';
-import { UNOCHE, TAU, clamp, suave, quieta, sinRayo, QID, ABAJO, EJE_Y, BL, _f1, _f2, _f3, _f4, _f5, _fq, AC, geoEsf, geoCapsula, geoCajaRed, matrizDe, Pieza, fig, matFig, mallaFig, mechon, cap, eli, campo, piel, entre, geoHuesos, mallaHuesos, hueso } from './figuras_base.js?v=94ea673638';
-import { HOM, HU, ASPECTOS, ADULTOS, turno, aspectoDe, adivina, personaje, creaPersona, tronco, planta, alcanza, alCuerpo, piernaPlana, posa, hazBrazos, HUECO, EJE_Z, llevaEnLaMano, plano, _q1, _q2, _m1 } from './gente.js?v=94ea673638';      // las personas
-import { andarin, jinete, sacaBrazo } from './andares.js?v=94ea673638';      // cómo se mueven
-import { conNiveles, pideSimple, numeros, suelta } from './niveles.js?v=94ea673638';
-import { TIPOS_REMOLQUES } from './tipos_remolques.js?v=94ea673638';
-import { creaTranvia } from './tranvia.js?v=94ea673638';
-import { esDeAutopista, creaDeAutopista } from './vehiculos_autopista.js?v=94ea673638';      // quitanieves, conservación y transporte especial
-import { creaConRemolque, esConRemolque, ponNocheRemolques } from './vehiculos_remolques.js?v=94ea673638';
-import { creaEspecial, esEspecial, ponNocheEspeciales, repartoEspeciales } from './vehiculos_especiales.js?v=94ea673638';      // góndola, pala, grúa, hormigonera, cosechadora, carruaje…
+import { TIPOS, VISION } from './sim.js?v=9277a14c47';
+import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=9277a14c47';
+import { UNOCHE, TAU, clamp, suave, quieta, sinRayo, QID, ABAJO, EJE_Y, BL, _f1, _f2, _f3, _f4, _f5, _fq, AC, geoEsf, geoCapsula, geoCajaRed, matrizDe, Pieza, fig, matFig, mallaFig, mechon, cap, eli, campo, piel, entre, geoHuesos, mallaHuesos, hueso } from './figuras_base.js?v=9277a14c47';
+import { HOM, HU, ASPECTOS, ADULTOS, turno, aspectoDe, adivina, personaje, creaPersona, tronco, planta, alcanza, alCuerpo, piernaPlana, posa, hazBrazos, HUECO, EJE_Z, llevaEnLaMano, plano, _q1, _q2, _m1 } from './gente.js?v=9277a14c47';      // las personas
+import { andarin, jinete, sacaBrazo } from './andares.js?v=9277a14c47';      // cómo se mueven
+import { conNiveles, pideSimple, numeros, suelta } from './niveles.js?v=9277a14c47';
+import { TIPOS_REMOLQUES } from './tipos_remolques.js?v=9277a14c47';
+import { creaTranvia } from './tranvia.js?v=9277a14c47';
+import { esDeAutopista, creaDeAutopista } from './vehiculos_autopista.js?v=9277a14c47';      // quitanieves, conservación y transporte especial
+import { creaConRemolque, esConRemolque, ponNocheRemolques } from './vehiculos_remolques.js?v=9277a14c47';
+import { creaEspecial, esEspecial, ponNocheEspeciales, repartoEspeciales } from './vehiculos_especiales.js?v=9277a14c47';      // góndola, pala, grúa, hormigonera, cosechadora, carruaje…
 
 const RAD = Math.PI / 180, DL = THREE.DoubleSide;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -1045,7 +1045,8 @@ const matVelo = clase => mat('velo' + clase, () => new THREE.ShaderMaterial({
 function hazDeslumbra(grupo, sitios) {
   const l = sitios.map(p => { const m = new THREE.Mesh(GEO_VELO, matVelo('cruce')); m.position.copy(p); m.position.x += 0.12; m.visible = false; m.renderOrder = 6; m.frustumCulled = false; m.raycast = () => {}; m.userData.sinAbollar = true; m.name = 'velo'; m.matrixAutoUpdate = false; m.updateMatrix(); grupo.add(m); return m; });
   return {
-    pon(cual) { for (const m of l) { m.visible = !!cual; if (cual) m.material = matVelo(cual); } },
+    funde(i) { l[i].userData.fundido = true; },
+    pon(cual) { for (const m of l) { m.visible = !!cual && !m.userData.fundido; if (cual) m.material = matVelo(cual); } },
     sitio(ps) { l.forEach((m, i) => { m.position.copy(ps[i]); m.position.x += 0.12; m.updateMatrix(); }); },
   };
 }
@@ -1932,7 +1933,7 @@ function cambiaPersona(grupo, p, esc, d, como = a => a, hecho) {
 }
 function figPeaton(color, op) {
   const a = aspectoDe('peaton', adivina('peaton', color, op.modelo)), ojo = ojoDe('peaton', a.talla);
-  const grupo = new THREE.Group(), p = a.extra ? creaPersona(a, color, undefined, undefined, undefined, { agarra: true }) : creaPersona(a, color), lleva = a.extra ? llevaEnLaMano(a.extra, p, grupo, a.talla) : null;
+  const grupo = new THREE.Group(), p = a.extra ? creaPersona(a, color, undefined, undefined, undefined, { agarra: true }) : creaPersona(a, color, op.casco), lleva = a.extra ? llevaEnLaMano(a.extra, p, grupo, a.talla) : null;
   p.cuerpo.scale.setScalar(a.talla); grupo.add(p.cuerpo);
   const ponRuedas = andarin(grupo, p, a, { lleva, alCambiar: (esc, d) => cambiaPersona(grupo, p, esc, d, undefined, b => { p.cuerpo.scale.setScalar(b.talla); ojo.copy(ojoDe('peaton', b.talla)); }) });
   ponRuedas(0, 0, 0);
@@ -2007,7 +2008,7 @@ function montaDosRuedas(grupo, ejeM, incl) {
 }
 function figCiclista(color, op) {
   unidades();
-  const T = TIPOS_EXTRA.ciclista, B = BICI, a = aspectoDe('ciclista', adivina('ciclista', color, op.modelo), 2), k = turno('bici', COLBICI.length), G = geosBici(k), m = matFig(color);
+  const T = TIPOS_EXTRA.ciclista, B = BICI, a = aspectoDe('ciclista', adivina('ciclista', color, op.modelo), 2), k = op.bici ?? turno('bici', COLBICI.length), G = geosBici(k), m = matFig(color);
   const grupo = new THREE.Group(), { tumba, giro } = montaDosRuedas(grupo, G.ejeM);
   const cuadro = mallaFig(G.cuadro, m, tumba), manillar = mallaFig(G.direccion, m, giro);
   const rt = mallaFig(G.rueda, m, tumba, B.ra[0], B.ra[1], 0), rd = mallaFig(G.rueda, m, giro, G.ejeDel.x, G.ejeDel.y, 0), bielas = mallaFig(G.bielas, m, tumba, B.bb[0], B.bb[1], 0);
@@ -3289,6 +3290,19 @@ function creaBase(tipo, color = 0x2f6fb5, op = {}) {
   }
 
   const brillo = hazDeslumbra(grupos[0], conos.cruce.map(m => m.position.clone()));
+  // faro fundido (op.faroFundido: 'izq' | 'der'): ese lado no da luz, ni haz, ni destello. fund: -1 el izquierdo (z negativa), 1 el derecho, 0 ninguno
+  const fund = op.faroFundido === 'izq' ? -1 : op.faroFundido === 'der' ? 1 : 0, DELANTE = ['pos', 'cruce', 'carretera', 'nieblaDel'];
+  if (fund) { for (const c in conos) conos[c][fund < 0 ? 0 : 1].userData.fundido = true; for (const k of DELANTE) if (luces[k]) luces[k].halos = luces[k].halos.filter(h => !(h.position.x > 0 && h.position.z * fund > 0.05)); brillo.funde(fund < 0 ? 0 : 1); foco.position.z = foco.target.position.z = -fund * T.W * 0.36; }
+  // las luces de un modelo llevan los dos lados en la misma malla: se parte y la mitad fundida se queda siempre apagada
+  const funde = r => {
+    r.halos = r.halos.filter(h => { const si = DELANTE.includes(h.clave) && h.sp.position.x > 0 && h.sp.position.z * fund > 0.05; if (si) h.sp.visible = false; return !si; });
+    for (const l of r.luces) {
+      if (!l.claves.some(k => DELANTE.includes(k))) continue; const geo = l.malla.geometry, ix = geo.index, P = geo.attributes.position, n = ix ? ix.count : P.count, buenos = [], malos = [];
+      for (let i = 0; i < n; i += 3) { const t = [0, 1, 2].map(j => (ix ? ix.getX(i + j) : i + j)), z = (P.getZ(t[0]) + P.getZ(t[1]) + P.getZ(t[2])) / 3, x = (P.getX(t[0]) + P.getX(t[1]) + P.getX(t[2])) / 3; (x > 0 && z * fund > 0.02 ? malos : buenos).push(...t); }
+      if (!malos.length) continue; const con = q => { const g = new THREE.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.setIndex(q); return g; };
+      l.malla.geometry = con(buenos); if (!l.oculta) { const m = new THREE.Mesh(con(malos), l.off); m.name = 'faro-fundido'; m.castShadow = true; m.matrixAutoUpdate = false; l.malla.parent.add(m); }
+    }
+  };
 
   // ----- modelo real -----
   let clave = null;
@@ -3318,6 +3332,7 @@ function creaBase(tipo, color = 0x2f6fb5, op = {}) {
       if (!p) return null;
       const r = monta(p, color);
       r.g.traverse(o => { Object.assign(o.userData, grupos[g].userData); });   // lo que quien llama haya apuntado en el grupo (para elegir con el ratón)
+      if (fund && g === 0) funde(r);
       grupos[g].add(r.g); return r;
     });
     for (const clase in conos) { const f = pls[0].faros[clase] || pls[0].faros.cruce; if (f) conos[clase].forEach((m, i) => { m.position.copy(f[i]); if (clase === 'niebla' && !pls[0].faros.niebla) m.position.y *= 0.6; m.updateMatrix(); }); }
@@ -3349,7 +3364,7 @@ function creaBase(tipo, color = 0x2f6fb5, op = {}) {
     for (const k of PRIO) pon(k, est[k]);
     veConos();
     const cual = est.carretera ? 'carretera' : est.cruce ? 'cruce' : est.nieblaDel ? 'niebla' : null;
-    ponFoco(foco, cual); brillo.pon(cual === 'niebla' ? null : cual);
+    ponFoco(foco, cual, fund ? 0.6 : 1); brillo.pon(cual === 'niebla' ? null : cual);
     if (real) for (const r of real) {
       if (!r) continue;
       for (const h of r.halos) h.sp.visible = est[h.clave] && !(interior && h.sp.position.x > 0.5);      // los de delante, desde el asiento, no se ven
@@ -3368,7 +3383,7 @@ function creaBase(tipo, color = 0x2f6fb5, op = {}) {
     if (real) for (const q of real) if (q) giraRuedas(q.ruedas, avance, direccion);
   }
   // desde el asiento los haces propios solo se ven con el aire cargado: en una noche clara salían como dos bolas de luz delante del capó
-  function veConos() { const si = !interior || BRUMA > 0.45; for (const [c, k] of [['cruce', 'cruce'], ['carretera', 'carretera'], ['niebla', 'nieblaDel']]) for (const m of conos[c]) m.visible = si && est[k]; }
+  function veConos() { const si = !interior || BRUMA > 0.45; for (const [c, k] of [['cruce', 'cruce'], ['carretera', 'carretera'], ['niebla', 'nieblaDel']]) for (const m of conos[c]) m.visible = si && est[k] && !m.userData.fundido; }
   function ponInterior(si) {
     si = !!si; if (si === interior) return reparte();
     interior = si; reparte(); firma = -1; for (const k in luces) luces[k].on = null; ponLuces(ultimas);

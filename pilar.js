@@ -1,7 +1,7 @@
 // pilar.js — lo que el pilar del parabrisas le tapa a un conductor. Sin three.js: lo usan sim.js (escenas con «pilar») y prueba_pilar.mjs.
 // Cuando dos trayectorias se van a cruzar y los dos avanzan acompasados, el otro se ve siempre en la misma dirección. Si esa dirección es la del
 // pilar, no se le ve en ningún momento. Las cuentas son las de queVe() (sim.js), con los mismos nueve puntos del cuerpo que mira comoVe() en app.js.
-import { DT, rects, queVe, VISION, estado } from './sim.js?v=94ea673638';
+import { DT, rects, queVe, VISION, estado } from './sim.js?v=9277a14c47';
 
 // → { z: 'pilar' (no se le ve nada, y es por el pilar) | 'parte' | 'directo' | lo que diga queVe, tapa: qué parte de él queda detrás del pilar (0 a 1),
 //     d: metros del ojo a él, ang: en qué dirección lo tiene (grados; positivo, a la izquierda), v y vb: km/h de cada uno }

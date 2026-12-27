@@ -1,7 +1,7 @@
 // tranvia.js — tranvía de un solo cuerpo (20 × 2,4 m), hecho por código: para enseñar que quien va por raíles pasa antes (art. 57.1.b del Reglamento General
 // de Circulación). Delante = +X, izquierda = −Z, arriba = +Y. Lo llama vehiculos.js (creaBase). Medidas en tipos_extra.js. No es ningún modelo real concreto.
 import * as THREE from 'three';
-import { taller } from './piezas_util.js?v=94ea673638';
+import { taller } from './piezas_util.js?v=9277a14c47';
 
 export function creaTranvia(color) {
   const G = new THREE.Group(); G.name = 'vehiculo:tranvia'; const T = taller(THREE, G), M = 10, V = [], faro = new THREE.MeshStandardMaterial({ color: 0xe8eef2, emissive: 0xfff4d8, emissiveIntensity: 0.05, roughness: 0.2 }), piloto = new THREE.MeshStandardMaterial({ color: 0x5a0c0a, emissive: 0xff2412, emissiveIntensity: 0.05, roughness: 0.3 });

@@ -1,7 +1,7 @@
 // suelo_tramo.js — el suelo de los tramos de carretera (escenas con esc.via): calzada, arcenes, líneas, mediana, ramales,
 // cunetas, señales, hitos, barreras, terreno y árboles. Hermano de suelo.js (glorietas y cruces): devuelve lo mismo.
 //
-//   import { creaSueloTramo } from './suelo_tramo.js?v=94ea673638';
+//   import { creaSueloTramo } from './suelo_tramo.js?v=9277a14c47';
 //   const s = creaSueloTramo(geomTramo(esc.via), renderer, { calidad: 'alta' });     // g = geomTramo() de ./tramos.js
 //   escena.add(s.grupo);  await s.listo;  s.ponAmbiente('noche');  s.libera();
 //
@@ -19,13 +19,13 @@
 //
 // Las utilidades marcadas como «copia de suelo.js» son las mismas funciones de ese archivo, que no las exporta.
 import * as THREE from 'three';
-import { bandasTramo, marcasTramo } from './tramos.js?v=94ea673638';
-import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=94ea673638';
-import { U_TECHO, GLSL_TECHO, techoDe } from './techo.js?v=94ea673638';
-import { planCiudad, montaCiudad } from './ciudad.js?v=94ea673638';
-import { atlasPlantas, textura, comun, bosque, siembra, modeloArbol, geoMata, sombreaHojas, materialSombraCopas } from './plantas.js?v=94ea673638';
-import { visteNieve } from './nieve.js?v=94ea673638';
-import { CAT, creaSenales, placasDe, esSenal } from './senales.js?v=94ea673638';
+import { bandasTramo, marcasTramo } from './tramos.js?v=9277a14c47';
+import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=9277a14c47';
+import { U_TECHO, GLSL_TECHO, techoDe } from './techo.js?v=9277a14c47';
+import { planCiudad, montaCiudad } from './ciudad.js?v=9277a14c47';
+import { atlasPlantas, textura, comun, bosque, siembra, modeloArbol, geoMata, sombreaHojas, materialSombraCopas } from './plantas.js?v=9277a14c47';
+import { visteNieve } from './nieve.js?v=9277a14c47';
+import { CAT, creaSenales, placasDe, esSenal } from './senales.js?v=9277a14c47';
 
 const TAU = Math.PI * 2;
 const LIENZO = 2048;        // lado del lienzo «plano» (userData.lienzo), el que usa el mando del móvil
@@ -497,6 +497,14 @@ export function creaSueloTramo(g, renderer, op = {}) {
       tierra(u) { const a = g.pavDer(u, 1), hueco = this.dentro(u) - a; return hueco <= 0 ? a : a + hueco * sstep((hueco - 2) / 1.2); },
     };
   });
+  // carril de frenado de emergencia (g.frenado, malestado_sim.js): el asfalto acaba donde empieza la grava, que la pone piezas_malestado.js encima de la tierra;
+  // detrás del lecho, el borde vuelve poco a poco al de la carretera
+  const FR = g.frenado;
+  for (const r of ramales) if (FR && r.e === FR.e) {
+    const f0 = r.fuera, t0 = r.tierra; r.borde = r.dentro; const tapa = u => sstep((u - FR.b - 8) / 40); r.frenado = true; r.u1 = Math.min(LV, FR.b + 50);
+    r.fuera = u => { const a = g.pavDer(u, 1), q = Math.min(u, FR.b + 4); return a + (f0(q) + (u > FR.a ? 0.8 : 0) - a) * (1 - tapa(u)); };
+    r.tierra = u => (u <= FR.a + 0.05 ? t0.call(r, u) : r.fuera(u));
+  }
   // borde de fuera de todo lo pavimentado, a la derecha de cada sentido (s = 1: lado de lat negativa; s = −1: el otro)
   const fuera = (u, s) => {
     let f = g.pavDer(u, s) + g.acera;
@@ -510,6 +518,7 @@ export function creaSueloTramo(g, renderer, op = {}) {
     for (let u = -tope; u <= tope; u += 2) if (u % 8 === 0 || Math.abs(u) < CERCA || enCurva(u) || enCurva(u + 6) || enCurva(u - 6)) UG.push(u);
     for (const e of g.extras) nudos.push(e.u0, e.u1, e.u0 - e.cuna, e.u1 + e.cuna);
     for (const r of ramales) nudos.push(r.u0, r.u1, r.r.u0, r.r.u1);
+    if (FR) nudos.push(FR.a, FR.a + 0.4, FR.b);
     if (g.pierde) nudos.push(g.pierde.u0, g.pierde.u0 + g.pierde.cuna);
     if (g.estrecho) nudos.push(g.estrecho.u0 - g.estrecho.trans, g.estrecho.u0, g.estrecho.u1, g.estrecho.u1 + g.estrecho.trans);
     if (g.obra) nudos.push(g.obra.u0 - g.obra.trans, g.obra.u0, g.obra.u1, g.obra.u1 + g.obra.trans);
@@ -551,7 +560,7 @@ export function creaSueloTramo(g, renderer, op = {}) {
     for (const b of bandas) {
       const ram = b.mat === 'asfalto' && ramales.find(r => r.r.u0 === b.u0 && r.r.u1 === b.u1);
       const u0 = b.u0 <= -L ? -LV : b.u0, u1 = b.u1 >= L ? LV : b.u1;
-      if (ram) rejilla(A, est(ram.u0, ram.u1), u => { const f = ram.fuera(u); return [[-f, 0], [-Math.min(ram.tierra(u) - 0.05, f - 0.2), 0]]; });
+      if (ram) rejilla(A, est(ram.u0, ram.frenado ? FR.a + 0.05 : ram.u1), u => { const f = ram.fuera(u); return [[-f, 0], [-Math.min(ram.tierra(u) - 0.05, f - 0.2), 0]]; });
       else if (b.mat === 'asfalto') rejilla(A, est(u0, u1), u => [[b.a(u), 0], [b.b(u), 0]]);
       else if (b.mat === 'bici') rejilla(Abi, est(u0, u1), u => [[b.a(u), 0.002], [b.b(u), 0.002]]);
       else if (b.mat === 'acera') {                      // bordillo de 14 cm y losa
@@ -581,7 +590,8 @@ export function creaSueloTramo(g, renderer, op = {}) {
       rejilla(Ag, us, u => fila(u, 0, 1));
       rejilla(At, us, u => fila(u, 1, PD.length - 1));
     }
-    for (const r of ramales) rejilla(At, est(r.u0, r.u1), u => { const a = g.pavDer(u, 1), b = Math.max(a, r.tierra(u)), hueco = b - a; return [[-b, 0], [-(a + b) / 2, -0.14 * Math.min(1, hueco / 5)], [-a, 0]]; });
+    for (const r of ramales) if (r.frenado) rejilla(At, est(r.u0, r.u1), u => { const a = g.pavDer(u, 1), b = Math.max(a, r.tierra(u)), hueco = b - a, F = []; for (let k = 0; k <= 16; k++) { const f = k / 16; F.push([-(b - hueco * f), -0.03 - 0.16 * Math.min(1, hueco / 6) * Math.sin(Math.PI * Math.min(1, Math.max(0, (f - (u > FR.a ? 0.55 : 0)) / (u > FR.a ? 0.45 : 1)))) + (k === 0 || k === 16 ? 0.03 : 0)]); } return F; });
+    else rejilla(At, est(r.u0, r.u1), u => { const a = g.pavDer(u, 1), b = Math.max(a, r.tierra(u)), hueco = b - a; return [[-b, 0], [-(a + b) / 2, -0.14 * Math.min(1, hueco / 5)], [-a, 0]]; });
     malla(conNormales(Ag.geo()), M.grava, 'berma');
     malla(conNormales(At.geo()), M.terreno, 'cuneta', false);
     // la hierba no acaba en línea recta: una tira de 1 m que se mete en la berma a mechones
@@ -629,7 +639,7 @@ export function creaSueloTramo(g, renderer, op = {}) {
 
   // --- 4. marcas viales, como geometría ---
   const marcas = marcasTramo(g);
-  for (const r of ramales) {                             // las dos líneas de borde del trozo de ramal que se dibuja de más
+  for (const r of ramales) if (!r.frenado) {                             // las dos líneas de borde del trozo de ramal que se dibuja de más
     const a = r.acel ? r.u0 : r.r.u1, b = r.acel ? r.r.u0 : r.u1;
     for (const sg of [-1, 1]) if (b > a) marcas.push({ k: 'linea', lat: x => -(g.derExtra(r.e, x) + sg * r.e.w / 2), u0: a, u1: b, an: auto ? 0.2 : 0.15, tr: null, col: 'b', fase: 0 });
   }
@@ -740,7 +750,7 @@ export function creaSueloTramo(g, renderer, op = {}) {
     // 5d. hito de vértice (verde) en la nariz de cada salida
     for (const r of ramales) if (!r.acel) {
       let u = r.uN + 4; while (u < r.uN + 120 && r.tierra(u) - g.pavDer(u, 1) < 1.7) u += 2;
-      const a = g.pavDer(u, 1), b = r.tierra(u), p = g.xy(u, -(a + b) / 2);
+      if (r.frenado) u = Math.min(u, FR.a + 34); const a = g.pavDer(u, 1), b = r.frenado ? r.borde(u) : r.tierra(u), p = g.xy(u, -(a + b) / 2);
       A.c = VERDE; cil(A, V3(p[0], -0.14, -p[1]), V3(p[0], 1.05, -p[1]), 0.42, 0.42, 16, true);
       A.c = CLARO; cil(A, V3(p[0], 0.6, -p[1]), V3(p[0], 0.82, -p[1]), 0.425, 0.425, 16);
     }
@@ -854,7 +864,7 @@ export function creaSueloTramo(g, renderer, op = {}) {
   {
     const A = new Acu(true), Lz = new Acu(), GALV = [0.56, 0.58, 0.6], GRIS = [0.16, 0.17, 0.18], sitios = [];   // [u, s]
     if (urb) for (const u of [-75, -25, 25, 75]) sitios.push([u, u % 50 === 25 ? 1 : -1]);
-    else for (const r of ramales) { const d = r.acel ? -1 : 1; for (const k of [-0.6, 0.4, 1.4]) sitios.push([r.uN + d * k * 36, 1]); }
+    else for (const r of ramales) if (!r.frenado) { const d = r.acel ? -1 : 1; for (const k of [-0.6, 0.4, 1.4]) sitios.push([r.uN + d * k * 36, 1]); }
     const puestos = sitios.slice(0, 6).map(([u, s]) => { const d = urb ? -g.acera + 0.5 : 1.7; return [g.xy(u, -s * (fuera(u, s) + d)), s, urb ? hAcera : altoFranja(u, s, d) - 0.05]; });
     // farolas-obstáculo (via.obstaculos): la misma farola, plantada justo donde choca la simulación
     for (const o of g.obstaculos || []) if (o.tipo === 'farola') for (const q of o.piezas) {
@@ -961,7 +971,7 @@ export function creaSueloTramo(g, renderer, op = {}) {
     }
     const paso = alta ? 0.8 : 1.7;
     for (const s of [1, -1]) for (let u = -HASTA + rH() * paso; u < HASTA; u += paso * (0.5 + rH())) { const d = (urb ? 0.3 : 0.9) + rH() * rH() * 7, p = g.xy(u, -s * (fuera(u, s) + d)); Ls.push([p[0], p[1], altoFranja(u, s, d)]); }
-    for (const r of ramales) for (let u = Math.max(r.u0, -HASTA); u < Math.min(r.u1, HASTA); u += paso * (0.5 + rH())) { const a = g.pavDer(u, 1), b = r.tierra(u); if (b - a < 2.4) continue; const p = g.xy(u, -(a + 0.9 + rH() * (b - a - 1.8))); Ls.push([p[0], p[1], -0.08]); }
+    for (const r of ramales) if (!r.frenado) for (let u = Math.max(r.u0, -HASTA); u < Math.min(r.u1, HASTA); u += paso * (0.5 + rH())) { const a = g.pavDer(u, 1), b = r.tierra(u); if (b - a < 2.4) continue; const p = g.xy(u, -(a + 0.9 + rH() * (b - a - 1.8))); Ls.push([p[0], p[1], -0.08]); }
     for (let i = 0, nS = alta ? 700 : 250; i < nS; i++) { const s = rH() < 0.5 ? 1 : -1, u = (rH() * 2 - 1) * HASTA, d = 8 + rH() * 120, p = g.xy(u, -s * (fuera(u, s) + d)); if (!ramales.some(r => u > r.u0 && u < r.u1 && s > 0 && d < 30)) Ls.push([p[0], p[1], d < 22 ? altoFranja(u, s, d) : alturaT(p[0], p[1])]); }
     if (enRio) sinRio(Ls, q => !enRio(q[0], q[1], 0.4));
     const im = new THREE.InstancedMesh(A.geo(), M.hierbajo, Ls.length), mt = new THREE.Matrix4(), qt = new THREE.Quaternion(), col = new THREE.Color();
@@ -1137,7 +1147,7 @@ export function creaSueloTramo(g, renderer, op = {}) {
         // El terreno general, de celdas grandes, va unos centímetros más bajo: entre dos vértices no llega a asomar por encima de la vía.
         const N = o.geometry.attributes.normal, baja = o.name === 'terreno' ? (alta ? 0.05 : 0.14) : 0;
         for (let i = 0; i < Q.count; i++) {
-          const r = g.relieveEn(Q.getX(i), -Q.getZ(i)); Q.setY(i, Q.getY(i) + r[0] - baja);
+          const r = FR && o.name === 'terreno' ? [g.alturaBase(Q.getX(i), -Q.getZ(i)) - 0.1, 0, 0] : g.relieveEn(Q.getX(i), -Q.getZ(i)); Q.setY(i, Q.getY(i) + r[0] - baja);
           if (N) { const ny = N.getY(i), nx = N.getX(i) - r[1] * ny, nz = N.getZ(i) + r[2] * ny, l = Math.hypot(nx, ny, nz) || 1; N.setXYZ(i, nx / l, ny / l, nz / l); }
         }
         Q.needsUpdate = true; if (N) N.needsUpdate = true; o.geometry.computeBoundingSphere(); o.geometry.computeBoundingBox();

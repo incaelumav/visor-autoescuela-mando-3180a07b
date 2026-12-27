@@ -9,7 +9,7 @@
 //   'pasoIzq' y 'pasoDer'   f) «cualquier otra indicación» hecha de forma clara: el brazo barre hacia el carril al que hay que irse (izquierda o derecha
 //                  de quien llega, con el agente de cara a él).
 // Prendas de colores llamativos y retrorreflectantes (art. 141). Uniforme genérico: sin escudos, nombres ni siglas.
-import { taller } from './piezas_util.js?v=94ea673638';
+import { taller } from './piezas_util.js?v=9277a14c47';
 
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), suave = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
 
@@ -87,15 +87,44 @@ export function creaAgente(THREE, VEH, G, { x = 0, y = 0, alto = 0, fases }) {
   return { grupo, ponTiempo, libera: T.libera };
 }
 
+// Postura al llegar (gente: pose): 'tumbado' (boca arriba), 'rodillas' (de rodillas junto a alguien), 'sentado' (en el suelo), 'telefono' (llamando) y
+// 'triangulo' (lo lleva en la mano mientras anda y lo deja en el suelo al llegar). manta: true tapa a quien está tumbado, desde el segundo mantaT.
+// Huesos: 1-2 brazo izquierdo, 3-4 derecho, 5-7 y 8-10 piernas; cada uno cuelga hacia -Y y el giro en z lo lleva hacia delante.
+const POSTURA = {
+  tumbado: { y: 0.13, z: Math.PI / 2, H: { 1: [-0.3, 0, 0.05], 2: [0, 0, 0.2], 3: [0.34, 0, 0.05], 4: [0, 0, 0.35], 5: [-0.06, 0, 0.06], 6: [0, 0, -0.1], 7: [0, 0, -0.35], 8: [0.1, 0, 0.3], 9: [0, 0, -0.5], 10: [0, 0, -0.1] }, cab: 0 },
+  rodillas: { y: 0.5, z: -0.42, H: { 1: [-0.05, 0, 1.05], 2: [0, 0, 0.35], 3: [0.05, 0, 0.95], 4: [0, 0, 0.45], 5: [-0.12, 0, 0.45], 6: [0, 0, -1.6], 7: [0, 0, -0.75], 8: [0.12, 0, 0.42], 9: [0, 0, -1.57], 10: [0, 0, -0.75] }, cab: -0.3 },
+  sentado: { y: 0.14, z: 0.12, H: { 1: [-0.2, 0, 0.65], 2: [0, 0, 0.9], 3: [0.2, 0, 0.65], 4: [0, 0, 0.9], 5: [-0.12, 0, 2.25], 6: [0, 0, -1.75], 7: [0, 0, 0.2], 8: [0.12, 0, 2.15], 9: [0, 0, -1.6], 10: [0, 0, 0.2] }, cab: -0.1 },
+  telefono: { H: { 3: [0.42, 0, 0.75], 4: [-0.5, 0, 2.25] } }, triangulo: { H: {} },
+};
+function ponPose(THREE, o, T, p) {
+  const Z = POSTURA[p.pose]; let piel = null; o.grupo.traverse(x => { if (x.isSkinnedMesh && !piel) piel = x; }); if (!Z || !piel) return null;
+  const c = piel.parent, H = piel.skeleton.bones, cab = c.children.find(x => x.isMesh && !x.isSkinnedMesh), e = c.scale.x, q = new THREE.Quaternion(), eu = new THREE.Euler(), malla = (geo, mat, padre) => { const m = new THREE.Mesh(geo, mat); T.geos.push(geo); m.castShadow = m.receiveShadow = true; m.userData.sinAbollar = true; padre.add(m); return m; };
+  let manta = null, movil = null, tri = null;
+  if (p.manta) {      // una manta: cae sobre el cuerpo y se apoya a los lados
+    const n = 30, m = 22, g = new THREE.PlaneGeometry(1.32, 1.2, n, m), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getY(i), a = Math.abs(z), b = 0.3 - 0.29 * suave((a - 0.17) / 0.24) - 0.05 * suave((x - 0.1) / 0.5); P.setXYZ(i, x - 0.18, Math.max(0.02, b + 0.014 * Math.sin(x * 17 + z * 6) * Math.cos(z * 21 - x * 5)), -z * (1 - 0.2 * suave((a - 0.17) / 0.2))); }
+    g.computeVertexNormals(); manta = malla(g, T.mat('manta', () => T.std(p.manta === true ? 0x9a3f36 : p.manta, { roughness: 0.95, side: THREE.DoubleSide })), o.grupo); manta.rotation.y = Math.PI;
+  }
+  if (p.pose === 'telefono') { movil = malla(new THREE.BoxGeometry(0.075, 0.15, 0.01), T.mat('movil', () => T.std(0x16181c, { roughness: 0.3 })), H[4]); movil.position.set(0.02, -0.33, -0.03); movil.rotation.set(0.1, 0, 0.2); }
+  if (p.pose === 'triangulo') { tri = new THREE.Group(); const f = (R, r, m) => { const s = new THREE.Shape(), h = new THREE.Path(), v = (k, a) => [k * Math.cos(a), k * Math.sin(a)]; [0, 1, 2].forEach(i => { const a = Math.PI / 2 + i * 2 * Math.PI / 3; s[i ? 'lineTo' : 'moveTo'](...v(R, a)); h[i ? 'lineTo' : 'moveTo'](...v(r, a)); }); s.holes.push(h); const g = new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: false }); const M = malla(g, m, tri); M.rotation.y = Math.PI / 2; M.position.y = 0.15; }; f(0.29, 0.21, T.mat('tri', () => T.std(0xd8141c, { roughness: 0.35, emissive: 0xd8141c, emissiveIntensity: 0.35, side: THREE.DoubleSide }))); f(0.21, 0.15, T.mat('tri2', () => T.std(0xe8541c, { roughness: 0.6, emissive: 0xe8541c, emissiveIntensity: 0.25, side: THREE.DoubleSide }))); o.grupo.parent.add(tri); }
+  return (k, t) => {
+    if (tri) { const a = o.grupo.rotation.y, c = Math.cos(a), s = -Math.sin(a), d = 0.55 * k, l = 0.3 * (1 - k); tri.position.set(c * d - s * l, 0.55 * (1 - k), s * d + c * l); tri.rotation.y = a + (p.gira ?? 0); }
+    if (manta) { const v = p.mantaT == null ? k : suave((t - p.mantaT) / 1.2); manta.visible = k > 0.98 && v > 0.01; manta.scale.set(Math.max(0.01, v), 1, 1); }
+    if (movil) movil.visible = k > 0.3; if (!(k > 0)) return;
+    if (Z.y != null) { c.position.y += (Z.y * e - c.position.y) * k; c.rotation.z += (Z.z - c.rotation.z) * k; if (cab) cab.rotation.z += (Z.cab - cab.rotation.z) * k; }
+    for (const i in Z.H) { q.setFromEuler(eu.set(...Z.H[i])); H[i].quaternion.slerp(q, k); }
+  };
+}
+
 // Alguien que baja de un vehículo y anda: no sale en escena hasta su momento. p: { t: segundo en que aparece, camino: [[x, y], …] en el plano, vel: km/h,
 // modelo, color, chaleco, entra: true (al llegar, desaparece: ha salido por la puerta), hacia: rumbo al quedarse quieto }
 export function creaPersonaQueAnda(THREE, VEH, G, p) {
-  const grupo = new THREE.Group(); grupo.name = 'persona-a-pie'; G.add(grupo); const T = taller(THREE, grupo), o = VEH.creaVehiculo('peaton', p.color ?? 0x5b6f8a, { modelo: p.modelo || 'adulto3' }); if (p.chaleco) viste(THREE, o, T, false); grupo.add(o.grupo);
-  const C = p.camino, L = [0]; for (let i = 1; i < C.length; i++) L.push(L[i - 1] + Math.hypot(C[i][0] - C[i - 1][0], C[i][1] - C[i - 1][1])); const v = (p.vel ?? 5) / 3.6, fin = L[L.length - 1];
+  const grupo = new THREE.Group(); grupo.name = 'persona-a-pie'; G.add(grupo); const T = taller(THREE, grupo), o = VEH.creaVehiculo('peaton', p.color ?? 0x5b6f8a, { modelo: p.modelo || 'adulto3', casco: p.casco }); if (p.chaleco) viste(THREE, o, T, false); grupo.add(o.grupo);
+  const postura = p.pose ? ponPose(THREE, o, T, p) : null, C = p.camino, L = [0]; for (let i = 1; i < C.length; i++) L.push(L[i - 1] + Math.hypot(C[i][0] - C[i - 1][0], C[i][1] - C[i - 1][1])); const v = (p.vel ?? 5) / 3.6, fin = L[L.length - 1], sE = p.espera ? L[Math.min(p.esperaEn ?? 1, L.length - 1)] : 0;      // espera: segundos que se queda en el punto «esperaEn» del camino
+  const avance = t => { const d = (t - p.t) * v; return lim(p.espera && d > sE ? Math.max(sE, d - p.espera * v) : d, 0, fin); };
   function ponTiempo(t) {
-    const s = lim((t - p.t) * v, 0, fin); grupo.visible = t >= p.t && !(p.entra && s >= fin); if (!grupo.visible) return;
-    let i = 1; while (i < L.length - 1 && L[i] < s) i++; const f = (s - L[i - 1]) / Math.max(1e-6, L[i] - L[i - 1]), a = C[i - 1], b = C[i]; grupo.position.set(a[0] + (b[0] - a[0]) * f, p.alto ? p.alto(s, fin) : 0, -(a[1] + (b[1] - a[1]) * f));
-    o.grupo.rotation.y = s >= fin && p.hacia != null ? p.hacia : Math.atan2(b[1] - a[1], b[0] - a[0]); o.ponRuedas(s, 0, s > 0 && s < fin ? v : 0);
+    const s = avance(t); grupo.visible = t >= p.t && !(p.entra && s >= fin) && !(p.hasta != null && t >= p.hasta); if (!grupo.visible) return;
+    let i = 1; while (i < L.length - 1 && L[i] < s) i++; const f = (s - L[i - 1]) / Math.max(1e-6, L[i] - L[i - 1]), a = C[i - 1], b = C[i]; { const x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f; grupo.position.set(x, (p.alto ? p.alto(s, fin) : 0) + (p.suelo ? p.suelo(x, y) : 0), -y); }      // suelo: alto del terreno donde hay cuesta
+    o.grupo.rotation.y = s >= fin && p.hacia != null ? p.hacia : Math.atan2(b[1] - a[1], b[0] - a[0]); o.ponRuedas(s, 0, s > 0 && s < fin ? v : 0); if (postura) postura(suave((t - p.t - fin / v - (p.espera || 0)) / 0.8), t);
   }
-  ponTiempo(0); return { grupo, ponTiempo, libera: T.libera, en: t => { const s = lim((t - p.t) * v, 0, fin); if (t < p.t || (p.entra && s >= fin)) return null; let i = 1; while (i < L.length - 1 && L[i] < s) i++; const f = (s - L[i - 1]) / Math.max(1e-6, L[i] - L[i - 1]); return [C[i - 1][0] + (C[i][0] - C[i - 1][0]) * f, C[i - 1][1] + (C[i][1] - C[i - 1][1]) * f]; } };
+  ponTiempo(0); return { grupo, ponTiempo, libera: T.libera, en: t => { const s = avance(t); if (t < p.t || (p.entra && s >= fin)) return null; let i = 1; while (i < L.length - 1 && L[i] < s) i++; const f = (s - L[i - 1]) / Math.max(1e-6, L[i] - L[i - 1]); return [C[i - 1][0] + (C[i][0] - C[i - 1][0]) * f, C[i - 1][1] + (C[i][1] - C[i - 1][1]) * f]; } };
 }

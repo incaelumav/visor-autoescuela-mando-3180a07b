@@ -11,7 +11,7 @@
 // y, lo que cambió desde la versión 6 (luces por vehículo, marcadores, capturas, medidas, grupos de escenas, «Mi clase», plano con tren y túnel…), en PROTOCOLO_mando_v6.md.
 import { abreCanal, limpiaSala, salaBonita, VERSION } from "./canal.js?v=11";      // con número, para que no se mezcle un canal.js viejo guardado con un mando nuevo
 import { prepara as preparaLineas, pinta as pintaLineas } from "./plano_lineas.js?v=10";      // el plano llega en líneas y se dibuja aquí, a la escala que se mira
-const VERSION_MANDO = 20;                                            // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
+const VERSION_MANDO = 21;                                            // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
 { const q = document.getElementById("ver"); if (q) q.textContent = "v" + VERSION_MANDO; }      // a la vista en la cabecera: así se sabe qué programa tiene cargado el móvil
 // Un QR o un enlace del mando de OTRO visor (el del BMW): en vez de quedarse en esta página con su código (enlazaría, pero con las opciones cambiadas),
 // se abre la página de ese mando. Solo dentro de esta misma web.
@@ -992,6 +992,8 @@ function inicia() {
     luzNieD: '<path d="M9 5a7 7 0 0 0 0 14c3 0 3-14 0-14z"/><path d="M13 8l7 2M13 12l7 2M13 16l7 2M17 5.500c-1.500 2 1.500 4 0 6.500s1.500 4 0 6.500"/>', luzNieT: '<path d="M15 5a7 7 0 0 1 0 14c-3 0-3-14 0-14z"/><path d="M11 8H4M11 12H4M11 16H4M7.500 5.500c-1.500 2 1.500 4 0 6.500s1.500 4 0 6.500"/>',
     momento: '<path d="M4 5l9 7-9 7zM16 5v14M20 5v14"/>', escSig: '<path d="M4 5l7 7-7 7zM12 5l7 7-7 7zM21 5v14"/>', lupa: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>', pizarra: '<path d="M3 5h18v11H3zM8 21l4-5 4 5M7 9h6M7 12h9"/>', ventana: '<rect x="3" y="4" width="18" height="16" rx="2"/><rect x="12" y="11" width="7" height="6" rx="1"/>', nieve: '<path d="M12 3v18M4.2 7.500l15.600 9M19.800 7.500l-15.600 9"/>',
     senal: '<path d="M12 2.500l8.500 14.500h-17z"/><path d="M12 7.500v4.500M12 14.300v.1M12 17v5"/>',
+    g_malestado: '<path d="M12 2.5l1.7 3.4 3.8-.9.1 3.9 3.5 1.7-2.3 3.1 1.6 3.5-3.8.8-.8 3.8-3.4-1.8-3.1 2.3-1.6-3.5-3.9-.1.9-3.8L2 12.5l3-2.4-1-3.7 3.9-.2z"/><path d="M12 8v5M12 16.2v.3"/>',
+    g_despues: '<path d="M4 16l1.5-5h9l1.5 5M3 16h14v3H3zM6 19v2M14 19v2M20 5v6M17 8h6"/>',
     g_cristal: '<path d="M2.500 18L6.500 6h11l4 12z"/><path d="M12 8.500c1.600 2 2.400 3.100 2.400 4.300a2.400 2.400 0 0 1-4.800 0c0-1.200.800-2.300 2.400-4.300z"/>', g_solbajo: '<path d="M7.500 17a4.500 4.500 0 0 1 9 0M2 17h20M7 21h10M12 6.500v3M4.600 10l2 1.900M19.400 10l-2 1.900"/><path d="M9 3h6"/>', amanecer: '<path d="M6 17a6 6 0 0 1 12 0M2 17h20M5 21h14M12 7V2M9.500 4.500L12 2l2.500 2.500"/>',
     g_largos: '<path d="M1.5 9.5h13V14h-13zM16 9h3.2l3.3 3v3H16zM14.5 13H16"/><path d="M4 9.5 6 6h4.5l2 3.5"/><circle cx="4.5" cy="16.5" r="1.7"/><circle cx="9" cy="16.5" r="1.7"/><circle cx="19" cy="17" r="1.8"/>',
     g_noche: '<path d="M15.5 3.5a7 7 0 1 0 5 9.5 5.5 5.5 0 0 1-5-9.5z"/><path d="M3 19h9M3 21.5h6"/>',

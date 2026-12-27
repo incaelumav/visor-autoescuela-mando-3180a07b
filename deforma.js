@@ -201,6 +201,11 @@ function deFicha(r, G) {
 }
 
 const cuota = { simN: null, desde: 0, im: null, ms: 0 };      // lo que queda de esta imagen para preparar chapa
+// Un vehículo que ya llega golpeado a la escena (actor.danado: { cara: 'delante' | 'detras' | 'izq' | 'der', hondo: 0.35, ancho: 1.3, donde: metros desde el centro de esa cara })
+function deAntes(q, a) {
+  const L = a.T.L / 2, W = a.T.W / 2, h = q.hondo ?? 0.35, d = q.donde ?? 0, c = { delante: [L, d, -1, 0], detras: [-L, d, 1, 0], izq: [d, -W, 0, 1], der: [d, W, 0, -1] }[q.cara || 'delante'];
+  return { px: c[0], pz: c[1], nx: c[2], nz: c[3], tx: 0, tz: 0, ancho: q.ancho ?? 1.3, hondo: h, t0: -2, t1: -1, poste: !!q.poste };
+}
 export function ponDanos(o, id, t, sim, G, op = {}) {
   const gr = o.v.grupo, T = sim && sim.tras, r = G && (G.a.id === id ? G.a : G.b.id === id ? G.b : null), p = T ? T.postura(id, t) : null; let cambia = false;
   // --- postura ---
@@ -211,7 +216,7 @@ export function ponDanos(o, id, t, sim, G, op = {}) {
   if (x || gr.rotation.x) { gr.rotation.order = 'YXZ'; gr.rotation.x = x; }
   if (T && T.jinete) motorista(o, p && p.caida ? T.jinete(t) : null); else if (o.jinete) motorista(o, null);
   // --- chapa ---
-  const M = op.ver === false ? [] : T ? T.mellas(id) : r && r.hondo >= 0.03 && !r.persona && !r.animal ? [deFicha(r, G)] : [];
+  const da = sim && sim.actores && sim.actores.find(a => a.d.id === id), ya0 = da && da.d.danado ? [].concat(da.d.danado).map(q => deAntes(q, da)) : null, M = op.ver === false ? [] : ya0 ? [...ya0, ...(T ? T.mellas(id) : [])] : T ? T.mellas(id) : r && r.hondo >= 0.03 && !r.persona && !r.animal ? [deFicha(r, G)] : [];
   if (o.abo && (!M.length || o.abo.simN !== op.simN)) { liberaAbolladura(o.abo.lista); o.abo = null; cambia = true; }
   if (!M.length || o.cargado === false) return cambia;
   // La chapa se prepara a ratos: se deja asentar la escena segundo y medio y luego unas milésimas por imagen, las mismas para todos los vehículos

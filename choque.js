@@ -5,7 +5,7 @@
 //  · FÍSICA: aritmética con supuestos sencillos (choque sin rebote, pesos típicos, distancias de parada del cuerpo). ORIENTATIVA.
 //  · RIESGO PARA LAS PERSONAS: solo cifras publicadas por la DGT o la OMS, con su cita (FUENTES). No se interpola ni se inventa ninguna.
 // PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA.
-import { estado, TIPOS } from './sim.js?v=94ea673638';
+import { estado, TIPOS } from './sim.js?v=9277a14c47';
 
 const G = 9.81, KMH = 3.6, hyp = Math.hypot;
 
@@ -83,7 +83,7 @@ export const hundido = (dv, masa, otro, poste = false) => Math.min(1.25, 0.012 *
 // quita la velocidad que va contra ella y el golpe se reparte por todo el ancho que toca.
 export const FIJOS = {
   farola: { nombre: 'una farola', poste: true }, arbol: { nombre: 'un árbol', poste: true }, bolardo: { nombre: 'un bolardo', poste: true },
-  muro: { nombre: 'un muro', poste: false }, quitamiedos: { nombre: 'un quitamiedos', poste: false },
+  muro: { nombre: 'un muro', poste: false }, carga: { nombre: 'la carga caída', poste: false }, quitamiedos: { nombre: 'un quitamiedos', poste: false },
 };
 // Dónde toca el vehículo (e: estado; T: medidas) al obstáculo «o» de geomTramo: punto, dirección de la cara que toca y ancho del contacto.
 function contacto(e, T, o, ev, marcha) {

@@ -24,10 +24,11 @@
 //  · en poblado, con carriles delimitados, pasar por la derecha a otro no se apunta como «adelantaDerecha» (82.3);
 //  · pasos de peatones: se deja pasar al peatón (65.1).
 // Los números de física (frenada según el firme, empuje del viento) son ilustrativos, no un cálculo exacto.
-import { DT, TIPOS, AVISO, pos, esquinas, solapan, wrap, preparaRemolque } from './sim.js?v=94ea673638';   // (solo se usan dentro de funciones: sim.js importa este archivo)
+import { DT, TIPOS, AVISO, pos, esquinas, solapan, wrap, preparaRemolque } from './sim.js?v=9277a14c47';   // (solo se usan dentro de funciones: sim.js importa este archivo)
 
-import { TIPOS_ESPECIALES, DIN_ESPECIALES, LENTOS } from './tipos_especiales.js?v=94ea673638';
-import { creaDerrame, gotea, pasoDerrape, apunta, remDe } from './derrapes_sim.js?v=94ea673638';      // aceite, tijera y coletazo
+import { TIPOS_ESPECIALES, DIN_ESPECIALES, LENTOS } from './tipos_especiales.js?v=9277a14c47';
+import { geomFrenado, preparaEstado, pasoEstado, sigueEstado, creaCargas, pasoCargas } from './malestado_sim.js?v=9277a14c47';      // frenos calientes, lecho de grava y carga suelta
+import { creaDerrame, gotea, pasoDerrape, apunta, remDe } from './derrapes_sim.js?v=9277a14c47';      // aceite, tijera y coletazo
 const G = 9.81, hyp = Math.hypot, PI = Math.PI;
 const lim = (x, a, b) => Math.max(a, Math.min(b, x));
 const sstep = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -122,6 +123,8 @@ export const FIRMES = { seco: 0.75, mojado: 0.45, nieve: 0.22, hielo: 0.12 };
 //              (95.3); sin barreras, además, si viene el tren (96.2). Los tiempos son orientativos: no salen de ninguna norma,
 //   tunel: { u0, u1, alto: metros, nombre }   túnel: las paredes van a 1 m del asfalto; con un carril por sentido, adelantar da «adelantaTunel» (95.6 y 87.1.d),
 //   pasos: [u, …]  pasos de peatones;   bici: { lado: 1 | -1 | 0 (los dos), ancho }  carril bici,
+//   frenado: { u0, u1, cuna, asf, largo, w, k, sube }   carril de frenado de emergencia con su lecho de grava (ver malestado_sim.js); carril «frenado» en los planes,
+//   cuestaLargo: 110   metros a cada lado del centro en los que la cuesta mantiene su pendiente,
 //   viento: { de: 'der' | 'izq' (respecto al sentido +), a: m/s² sobre un turismo, zona: [u0, u1], racha: { t0, t1, a } },
 //   senales: [{ tipo, u, s, texto }]   señales verticales de más (las habituales se ponen solas),
 //   vista: medio largo de la zona donde pasa la escena (quien la deja da el suceso «fuera»),  encuadre: radio que se da a la cámara y al plano
@@ -170,6 +173,8 @@ export function geomTramo(c = {}) {
   const mete = (tipo, e) => { if (!e) return; const bahia = tipo === 'bus' || tipo === 'apartadero' || tipo === 'aparca'; extras.push({ tipo, nombre: e.nombre || tipo, u0: e.u0, u1: e.u1, w: e.w ?? (tipo === 'aparca' ? 2.2 : bahia ? 3 : w), cuna: e.cuna ?? (tipo === 'aparca' ? 0 : bahia ? 12 : auto ? 80 : 50), k: e.pendiente ?? 0.075, ramal: e.ramal ?? 320 }); };
   mete('acel', c.aceleracion); mete('decel', c.deceleracion); mete('lento', c.lento); mete('bus', c.bus); mete('apartadero', c.apartadero); mete('aparca', c.aparca);
   for (const e of c.extras || []) mete(e.tipo || 'lento', e);
+  // carril de frenado de emergencia (ver malestado_sim.js): se abre como una salida y acaba en un lecho de grava
+  let frenado = null; if (c.frenado) { const q = c.frenado; mete('decel', { u0: q.u0, u1: q.u1, w: q.w ?? 4.5, cuna: q.cuna ?? 60, pendiente: q.k ?? 0.13, nombre: 'frenado', ramal: (q.asf ?? 24) + (q.largo ?? 130) + 4 }); frenado = geomFrenado(q, extras.at(-1)); }
   const abre = d => 0.9 * d * d / (d + 40);        // cuánto se ha separado el ramal a d metros de la nariz (empieza suave)
   const anchoExtra = (e, u) => {               // ancho de calzada que añade el carril e en la estación u
     const sube = e.cuna > 0 ? sstep((u - (e.u0 - e.cuna)) / e.cuna) : (u >= e.u0 ? 1 : 0), baja = e.cuna > 0 ? 1 - lim((u - e.u1) / e.cuna, 0, 1) : (u <= e.u1 ? 1 : 0);
@@ -325,7 +330,7 @@ export function geomTramo(c = {}) {
   if (reservado && reservado.tipo === 'bus') pon('S-51', Math.max(reservado.u0, -vista * 0.8), 1);
   if (arcenMotos) pon('cartel', Math.max(arcenMotos.u0, -vista * 0.8), 1, { texto: c.arcenMotos.texto || 'MOTOS: ARCÉN|con retención|máx. 30' });
   for (const p of pasos) for (const s of [1, -1]) { pon('S-13', p.u - s * (p.ancho / 2 + 0.6), s); if (!urb) pon('P-20a', p.u - s * 90, s); }
-  for (const e of extras) { if (e.tipo === 'acel') pon('R-1', e.u0 - 12, 1, { ramal: e.nombre }); if (e.tipo === 'decel') pon('salida', e.u0 - e.cuna - 40, 1); if (e.tipo === 'bus') pon('S-19', e.u1, 1); }
+  for (const e of extras) { if (e.tipo === 'acel') pon('R-1', e.u0 - 12, 1, { ramal: e.nombre }); if (e.tipo === 'decel' && e.nombre === 'frenado') pon('S-16', e.u0 - e.cuna * 0.6, 1); else if (e.tipo === 'decel') pon('salida', e.u0 - e.cuna - 40, 1); if (e.tipo === 'bus') pon('S-19', e.u1, 1); }
   if (pierde) pon(pierde.carril === 1 ? 'P-17a' : 'P-17b', pierde.u0 - 150, 1);      // estrechamiento por la derecha / por la izquierda
   if (viento) pon('P-29', (viento.zona ? viento.zona[0] : -vista) - 60, 1);
   if (rasante) { pon('P-50', rasante.u - 160, 1, { texto: 'cambio de rasante' }); if (!auto) pon('P-50', rasante.u + 160, -1, { texto: 'cambio de rasante' }); }
@@ -346,42 +351,50 @@ export function geomTramo(c = {}) {
   // --- relieve: altura de la calzada en cada estación (0 si la vía es llana). Sube con «pendiente», con «cuesta» (% hacia +u, solo relieve,
   //     sin señales ni prioridad) y hace una loma en el cambio de «rasante». Nada de esto cambia la simulación: solo el dibujo. ---
   const cuesta = pendiente ? pendiente.sube * pendiente.pct : (typeof c.cuesta === 'number' ? c.cuesta : 0);
+  const LC = c.cuestaLargo ?? 110;            // cuestaLargo: a cuántos metros del centro se empieza a allanar (110); con un puerto, 300 o más
   const relieve = !!(cuesta || rasante);
   const alto = u => {
     let h = 0;
-    if (cuesta) h += Math.abs(cuesta) / 100 * 110 * (1 + Math.tanh(Math.sign(cuesta) * u / 110));   // nunca por debajo del llano de alrededor; se allana lejos
+    if (cuesta) h += Math.abs(cuesta) / 100 * LC * (1 + Math.tanh(Math.sign(cuesta) * u / LC));   // nunca por debajo del llano de alrededor; se allana lejos
     if (rasante) { const d = (u - rasante.u) / 90; h += 4 * Math.exp(-d * d); }
     return h;
   };
+  const recta = frenado && !curvas.length;      // en una recta, el punto más cercano del eje sale directo
   const uDe = (x, y) => {                      // estación del eje más cercana al punto (x, y)
+    if (recta) { latSg = y; latDe = Math.abs(y); rumboDe = 0; return uSg = x; }
     let m = 0, dm = Infinity;
     for (let i = 0; i < nE; i += 4) { const d = (EX[i] - x) ** 2 + (EY[i] - y) ** 2; if (d < dm) { dm = d; m = i; } }
     for (let i = Math.max(0, m - 4); i <= Math.min(nE - 1, m + 4); i++) { const d = (EX[i] - x) ** 2 + (EY[i] - y) ** 2; if (d < dm) { dm = d; m = i; } }
     latSg = -(x - EX[m]) * Math.sin(EH[m]) + (y - EY[m]) * Math.cos(EH[m]); latDe = Math.abs(latSg); rumboDe = EH[m];
-    return m - i0 + (x - EX[m]) * Math.cos(EH[m]) + (y - EY[m]) * Math.sin(EH[m]);
+    return uSg = m - i0 + (x - EX[m]) * Math.cos(EH[m]) + (y - EY[m]) * Math.sin(EH[m]);
   };
-  let latDe = 0, latSg = 0, rumboDe = 0;       // del último punto mirado con uDe: distancia al eje, la misma con signo (izquierda +) y rumbo del eje allí
+  let latDe = 0, latSg = 0, uSg = 0, rumboDe = 0;       // del último punto mirado con uDe: distancia al eje, la misma con signo (izquierda +) y rumbo del eje allí
   // altura del suelo en el punto (x, y) del plano: lejos de la carretera baja hasta el llano de alrededor (entera hasta 90 m del eje; nada a partir de 300 m)
   const R_LLENO = 90, R_NADA = 300;
-  const alturaEn = (x, y) => { if (!relieve) return 0; const h = alto(uDe(x, y)), k = Math.max(0, Math.min(1, (R_NADA - latDe) / (R_NADA - R_LLENO))); return h * k * k * (3 - 2 * k); };
+  // lo que se levanta el lecho de frenado sobre la carretera: sube poco a poco y baja en talud a los dos lados
+  const lecho = (u, lat) => { const F = frenado; if (!F || lat > 0 || u < F.a - 20 || u > F.b + 46) return 0; const d = -lat, pav = pavDer(u, 1), dc = derExtra(F.e, Math.min(u, F.b)), i = Math.max(pav + 0.3, dc - F.w / 2 - 0.3), o = dc + F.w / 2 + 1.2; return F.sube * sstep((u - F.a - 22) / (F.b - F.a - 22)) * (1 - sstep((u - F.b - 6) / 38)) * sstep((d - pav - 0.2) / Math.max(0.5, i - pav - 0.2)) * (1 - sstep((d - o) / 17)); };
+  const alturaBase = (x, y) => { const u = uDe(x, y), k = Math.max(0, Math.min(1, (R_NADA - latDe) / (R_NADA - R_LLENO))); return alto(u) * k * k * (3 - 2 * k); };      // sin lo que se levanta el lecho
+  const alturaEn = (x, y) => { if (!relieve) return 0; if (frenado) { const h = alturaBase(x, y); return h + lecho(uSg, latSg); } const h = alto(uDe(x, y)), k = Math.max(0, Math.min(1, (R_NADA - latDe) / (R_NADA - R_LLENO))); return h * k * k * (3 - 2 * k); };
   // relieveEn(x, y) → [altura, pendiente hacia x, pendiente hacia y]: para subir cada vértice del suelo e inclinar su normal
   const relieveEn = (x, y) => {
     if (!relieve) return [0, 0, 0];
+    if (frenado) { const h = alturaEn(x, y); return [h, (alturaEn(x + 0.4, y) - alturaEn(x - 0.4, y)) / 0.8, (alturaEn(x, y + 0.4) - alturaEn(x, y - 0.4)) / 0.8]; }
     const u = uDe(x, y), sg = latSg < 0 ? -1 : 1, c = Math.cos(rumboDe), sn = Math.sin(rumboDe), A = alto(u), dA = alto(u + 0.5) - alto(u - 0.5);
     const k = Math.max(0, Math.min(1, (R_NADA - latDe) / (R_NADA - R_LLENO))), F = k * k * (3 - 2 * k), dF = k > 0 && k < 1 ? -6 * k * (1 - k) / (R_NADA - R_LLENO) : 0;
     return [A * F, dA * F * c - A * dF * sg * sn, dA * F * sn + A * dF * sg * c];
   };
   const cabeceoEn = (x, y, h) => {             // cuánto levanta el morro (rad) un vehículo en (x, y) con rumbo h
     if (!relieve) return 0;
+    if (frenado) { const c = Math.cos(h) * 1.5, s = Math.sin(h) * 1.5; return Math.atan((alturaEn(x + c, y + s) - alturaEn(x - c, y - s)) / 3); }
     const u = uDe(x, y); return Math.atan((alto(u + 1) - alto(u - 1)) / 2) * Math.cos(h - eje(u)[2]);
   };
   return {
     tipo: 'tramo', clase, auto, urb, N: n[0], n, w, lat0, arcen, arcenIzq, mediana, acera, vmax, firme, mu, noche: !!c.noche, viento, vista, L,
     Rout: lim(c.encuadre ?? vista * 0.5, 25, 140), R0: Math.max(3, Math.min(mitad, 12)), largo: 60, L0: 10, brazos: 0,
     eje, xy, der, bordeDer, bordeBase, bordeIzq, pavDer, enCalzada, finCarril, anchoExtra, derExtra, perdido, tE, tO,
-    relieve, alto, uDe, ulDe: (x, y) => { const u = uDe(x, y); return [u, latDe]; }, alturaEn, relieveEn, cabeceoEn, altura: relieve ? alturaEn : null, obstaculos,
+    relieve, alto, uDe, ulDe: (x, y) => { const u = uDe(x, y); return [u, latDe, -latSg]; }, alturaEn, relieveEn, cabeceoEn, altura: relieve ? alturaEn : null, obstaculos,
     obra, paso, pendiente, cuesta, luzObra, reservado, trasvase, enTrasvase, reversible, enPasoReservado, separa, sepContinua, central, arcenMotos,
-    ...(PN ? { pasoNivel: PN } : {}), ...(tunel ? { tunel, enTunel } : {}), ...(sinPlantas ? { sinPlantas } : {}),
+    ...(frenado ? { frenado, lecho, alturaBase } : {}), ...(PN ? { pasoNivel: PN } : {}), ...(tunel ? { tunel, enTunel } : {}), ...(sinPlantas ? { sinPlantas } : {}),
     extras, ramales, pierde, estrecho, bici, hayBici, curvas, rasante, zonas, pasos, senales, tramosLinea, linea, cruzable, puedeAdelantar, seVen, vision,
   };
 }
@@ -419,7 +432,7 @@ export function marcasTramo(g) {
     for (const [a, b] of abiertos) { lin(est, u, a, { an: anB }); u = b; }
     lin(est, u, L, { an: anB });
     for (const e of g.extras) {
-      const a = e.tipo === 'acel' ? e.u0 - e.ramal : e.u0 - e.cuna, b = e.tipo === 'decel' ? e.u1 + e.ramal : e.u1 + e.cuna;
+      const a = e.tipo === 'acel' ? e.u0 - e.ramal : e.u0 - e.cuna, b = e.tipo === 'decel' ? (e.nombre === 'frenado' && g.frenado ? g.frenado.a : e.u1 + e.ramal) : e.u1 + e.cuna;      // en el carril de frenado, las rayas acaban donde empieza la grava
       lin(x => -(x < e.u0 && e.tipo === 'acel' ? g.derExtra(e, x) + e.w / 2 : x > e.u1 && e.tipo === 'decel' ? g.derExtra(e, x) + e.w / 2 : g.bordeDer(x, 1)), a, b, { an: anB });
       // separación con el carril 1: trazos cortos y gruesos; en el ramal, la línea izquierda del ramal (que cierra la nariz)
       const sep = x => -(g.estrecho && e.tipo === 'apartadero' ? g.bordeBase(x, 1) : lat0 + n[0] * w);
@@ -427,13 +440,13 @@ export function marcasTramo(g) {
       else if (e.tipo === 'bus' || e.tipo === 'apartadero') lin(sep, e.u0 - e.cuna, e.u1 + e.cuna, { tr: [1, 1], an: 0.15 });
       else lin(sep, e.tipo === 'acel' ? e.u0 : e.u0 - e.cuna, e.tipo === 'decel' ? e.u1 : e.u1 + e.cuna, { tr: [1, 1], an: auto ? 0.3 : 0.2 });
       if (e.tipo === 'acel' || e.tipo === 'decel') {
-        const r0 = e.tipo === 'acel' ? e.u0 - e.ramal : e.u1, r1 = e.tipo === 'acel' ? e.u0 : e.u1 + e.ramal, izq = x => -(g.derExtra(e, x) - e.w / 2);
+        const r0 = e.tipo === 'acel' ? e.u0 - e.ramal : e.u1, r1 = e.tipo === 'acel' ? e.u0 : e.nombre === 'frenado' && g.frenado ? g.frenado.a : e.u1 + e.ramal, izq = x => -(g.derExtra(e, x) - e.w / 2);
         lin(izq, r0, r1, { an: anB });
         // cebreado de la nariz (M-7.1b): rayas entre el borde de la autovía y el del ramal, donde aún están a menos de 4,5 m
         const sg = e.tipo === 'acel' ? -1 : 1, uN = e.tipo === 'acel' ? e.u0 : e.u1;
         for (let d = 6; d < 120; d += 4) {
-          const x = uN + sg * d, a0 = lat0 + n[0] * w + 0.25, a1 = g.derExtra(e, x) - e.w / 2 - 0.25;
-          if (a1 - a0 < 0.5) continue; if (a1 - a0 > 4.5) break;
+          const x = uN + sg * d, a0 = lat0 + n[0] * w + 0.25, a1 = Math.min(g.derExtra(e, x) - e.w / 2 - 0.25, g.frenado && e === g.frenado.e && x > g.frenado.a - 6 ? Math.min(g.derExtra(e, x) - e.w / 2 - 1, g.pavDer(x, 1) - 0.2) : 1e9);
+          if (a1 - a0 < (g.frenado && e === g.frenado.e ? 1.3 : 0.5)) continue; if (a1 - a0 > 4.5 || (g.frenado && e === g.frenado.e && x > g.frenado.a + 34)) break;
           poli([[x, -a0], [x + sg * 1.0, -a0], [x + sg * (1.0 + (a1 - a0) * 0.8), -a1], [x + sg * (a1 - a0) * 0.8, -a1]]);
         }
       }
@@ -589,6 +602,7 @@ export function simulaTramo(esc, variante, desf = {}) {
     return a;
   });
   const porId = id => A.find(a => a.d.id === id);
+  for (const a of A) preparaEstado(a, nT); const cargas = creaCargas(A, nT);      // frenos con temperatura y carga suelta (malestado_sim.js)
   let kAhora = 0; const derrame = creaDerrame(g, esc, variante);
 
   // ---- condiciones de los pasos del plan ----
@@ -870,6 +884,7 @@ export function simulaTramo(esc, variante, desf = {}) {
       a.S[k] = a.sig; a.V[k] = a.v; a.AC[k] = a.a; a.U[k] = a.u; a.D[k] = a.der;
       const luz = a.luz || a.int; a.I[k] = luz === 'izq' ? 1 : luz === 'der' ? 2 : luz === 'emerg' ? 3 : 0;
       a.acc = 0; a.emp = 0;
+      if (a.fre) sigueEstado(a, k);
       if (a.choque >= 0) { a.v = 0; a.a = 0; continue; }
       if (a.libre) continue;
       if (a.sale) { a.acc = a.v > 0.05 ? -a.sale.fren : 0; if (a.v <= 0.05 && a.tPlan < 0) a.tPlan = t; continue; }      // se ha salido de la vía: ya solo se va parando
@@ -1004,7 +1019,8 @@ export function simulaTramo(esc, variante, desf = {}) {
           else { const nec = a.v * a.v / (2 * dist); if (nec > bConf * 0.75) acc = Math.min(acc, -nec); }
         }
         if (ctl.aFija != null) acc = Math.min(acc, ctl.aFija);
-        acc = lim(acc, -aLim, a.din.acel); if (d.pedales) acc = lim(d.pedales(t, a.v, acc, 99), -aLim, a.din.acel);      // lo conduce una persona (conduce.js)
+        acc = lim(acc, -aLim * (d.goma ?? 1), a.din.acel); if (d.pedales) acc = lim(d.pedales(t, a.v, acc, 99), -aLim, a.din.acel);      // lo conduce una persona (conduce.js)
+        if (a.fre || g.frenado) acc = pasoEstado(a, acc, g, t, k, una, aLim);      // la cuesta, el motor, los frenos calientes y la grava
         if (a.v <= 0 && acc < 0) acc = 0;
       }
       a.acc = acc;
@@ -1029,6 +1045,7 @@ export function simulaTramo(esc, variante, desf = {}) {
         if (a.tapado && tapa < 0.15) { a.tapado = false; una(t, a, 'rafaga', true); }
       }
     }
+    if (cargas) pasoCargas(cargas, A, t, k, eventos, una, (o, c) => { una(t, o, 'pisaCarga', true, { con: c.a.d.id }); if (c.masa >= 35) { eventos.push({ t, tipo: 'choque', id: o.d.id, con: 'carga', fijo: 'carga', x: o.px, y: o.py }); if (tChoque < 0) tChoque = t; o.choque = t; o.v = 0; } });
     // integración
     for (const a of A) {
       if (a.choque >= 0 || a.fin) continue;
@@ -1046,7 +1063,7 @@ export function simulaTramo(esc, variante, desf = {}) {
       } else {
         if (a.d.saleVia && !a.sale && a.v > 3) {      // pierde la trayectoria: en una curva, si va más deprisa de lo que aguanta el firme; o donde diga la escena
           const sv = a.d.saleVia, kc = wrap(g.eje(a.u + 1)[2] - g.eje(a.u - 1)[2]) / 2, forz = typeof sv === 'object' && sv.u != null && (a.u - sv.u) * a.dir >= 0;
-          if (forz || (Math.abs(kc) > 1e-4 && a.v * a.v * Math.abs(kc) > g.mu * 9.81)) {
+          if (forz || (Math.abs(kc) > 1e-4 && a.v * a.v * Math.abs(kc) > g.mu * 9.81 * (a.d.goma ?? 1))) {
             const lado = typeof sv === 'object' && sv.lado ? (sv.lado === 'izq' ? -1 : 1) : Math.abs(kc) > 1e-4 ? Math.sign(kc) * a.dir : 1;
             a.sale = { lado, vl: 0, d: 0, fren: Math.max(2.5, g.mu * 9.81 * 0.7), k: Math.abs(kc) };
             evento(t, 'saleVia', a, { kmh: Math.round(a.v * 3.6), lado: lado > 0 ? 'der' : 'izq' });
@@ -1106,7 +1123,7 @@ export function simulaTramo(esc, variante, desf = {}) {
   if (tChoque >= 0) dur = Math.min(dur, tChoque + 5);
   else if (A.some(a => a.plan.length || a.libre || a.orden.length) && A.every(a => a.tPlan >= 0 && a.tOrd >= 0)) dur = Math.min(dur, Math.max(Math.max(...A.map(a => Math.max(a.tPlan, a.tOrd))) + (variante.cola ?? esc.cola ?? 4), esc.durMin ?? 8));
   eventos.sort((x, y) => x.t - y.t);
-  return { g, actores: A, eventos, dur, nT, derrame };
+  return { g, actores: A, eventos, dur, nT, derrame, ...(cargas ? { cargas } : {}) };
 }
 
 // El intermitente se enciende con «antelación suficiente» (RGC art. 109.1; la norma no da segundos: AVISO, en sim.js, es criterio nuestro). Quien lo puso más

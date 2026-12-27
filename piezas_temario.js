@@ -12,21 +12,24 @@
 //   real:   [{ que: 'agua' | 'piedras' | 'talud' | 'humo' | 'granizo' | 'rueda' | 'sol' | 'camino', … }]         riada, desprendimiento, incendio…: ver piezas_carretera_real.js
 //   detalles: [{ que: 'gravilla' | 'tapa' | 'bache', … }]                                                           lo que hay en el suelo y tira a una moto: ver piezas_dosruedas.js
 //   placas: [{ u, s: 1 | -1 (para quién es), fuera: metros del borde, tipos: ['R-101', 'R-301:10', …] }]                           señales que no tiene suelo_tramo.js
-import { taller } from './piezas_util.js?v=94ea673638';
-import { creaAgente, creaPersonaQueAnda } from './agente.js?v=94ea673638';
-import { montaPasoNivel } from './paso_nivel.js?v=94ea673638';
-import { montaTunel } from './tunel.js?v=94ea673638';
-import { montaPortico, montaFlecha, montaCebra } from './piezas_luces.js?v=94ea673638';
-import { montaDerrapes, hayDerrapes } from './piezas_derrapes.js?v=94ea673638';
-import { creaEfectos } from './efectos.js?v=94ea673638';
-import { montaAutopista } from './piezas_autopista.js?v=94ea673638';
-import { montaMarcas } from './piezas_marcas.js?v=94ea673638';
-import { montaDetalles } from './piezas_dosruedas.js?v=94ea673638';
-import { montaReal } from './piezas_carretera_real.js?v=94ea673638';
+import { DT } from './sim.js?v=9277a14c47';
+import { perfil } from './tras_golpe.js?v=9277a14c47';
+import { taller } from './piezas_util.js?v=9277a14c47';
+import { creaAgente, creaPersonaQueAnda } from './agente.js?v=9277a14c47';
+import { montaPasoNivel } from './paso_nivel.js?v=9277a14c47';
+import { montaTunel } from './tunel.js?v=9277a14c47';
+import { montaPortico, montaFlecha, montaCebra } from './piezas_luces.js?v=9277a14c47';
+import { montaDerrapes, hayDerrapes } from './piezas_derrapes.js?v=9277a14c47';
+import { creaEfectos } from './efectos.js?v=9277a14c47';
+import { montaAutopista } from './piezas_autopista.js?v=9277a14c47';
+import { montaMarcas } from './piezas_marcas.js?v=9277a14c47';
+import { montaDetalles } from './piezas_dosruedas.js?v=9277a14c47';
+import { montaReal } from './piezas_carretera_real.js?v=9277a14c47';
+import { montaMalEstado, hayMalEstado } from './piezas_malestado.js?v=9277a14c47';
 
 export function creaPiezas(sim, esc, variante, THREE, VEH) {
   const g = sim.g, v = variante || {}, agente = v.agente || esc.agente, gente = v.gente || esc.gente, placas = v.placas || esc.placas, porticos = v.porticos || esc.porticos, vial = [...(esc.vial || []), ...(v.vial || [])], pintadas = [...(esc.pintadas || []), ...(v.pintadas || [])], detalles = [...(esc.detalles || []), ...(v.detalles || [])], real = [...(esc.real || []), ...(v.real || [])];
-  if (!hayDerrapes(sim) && !vial.length && !pintadas.length && !detalles.length && !real.length && !g.agente && !g.pasoNivel && !g.tunel && !agente && !gente && !placas && !porticos && !g.flechaVerde && !g.cebra) return creaEfectos(sim, esc, v, THREE);
+  if (!hayDerrapes(sim) && !hayMalEstado(sim) && !vial.length && !pintadas.length && !detalles.length && !real.length && !g.agente && !g.pasoNivel && !g.tunel && !agente && !gente && !placas && !porticos && !g.flechaVerde && !g.cebra) return creaEfectos(sim, esc, v, THREE);
   const grupo = new THREE.Group(); grupo.name = 'piezas-temario'; const L = [], cuando = (clave, mas = 0) => { const e = sim.eventos.find(e => e.id + ':' + e.tipo === clave); return e ? e.t + mas : Infinity; };
   if (g.agente) {      // de pie en el cruce. De cara a quien llega por el brazo «mira»; con los brazos extendidos, perpendicular a ellos
     let ant = 3; const F = g.agente.fases.map(f => { const m = f.mira ?? (f.gesto === 'brazos' ? (f.eje === 'NS' ? (ant % 2 ? 0 : ant) : ant % 2 ? ant : 3) : ant); ant = m; return { ...f, mira: m * Math.PI / 2 }; });
@@ -38,8 +41,11 @@ export function creaPiezas(sim, esc, variante, THREE, VEH) {
   if (porticos && g.tipo === 'tramo') for (const q of porticos) L.push(montaPortico(g, THREE, grupo, q));
   if (g.flechaVerde) L.push(montaFlecha(g, THREE, grupo));
   if (g.cebra) L.push(montaCebra(g, THREE, grupo));
-  if (gente && g.tipo === 'tramo') for (const q of gente) { const t = q.tras ? cuando(q.tras, q.mas) : q.t ?? 0; if (t < 1e8) L.push(creaPersonaQueAnda(THREE, VEH, grupo, { ...q, t, camino: q.camino.map(([u, der]) => g.xy(u, -der).slice(0, 2)), alto: q.acera ? (s, fin) => 0.15 * Math.max(0, Math.min(1, (s - fin + q.acera) / 0.3)) : null })); }
+  // fuera del asfalto el terreno baja un poco (perfil, el mismo del suelo): quien anda por la hierba la pisa. En la grava del carril de frenado, no
+  const sueloGente = (x, y) => { const h = g.altura ? g.altura(x, y) || 0 : 0; if (g.frenado || !g.ulDe) return h; const q = g.ulDe(x, y), d = q[2] ?? -q[1]; return h + perfil(Math.abs(d) - g.pavDer(q[0], d < 0 ? -1 : 1)); };
+  if (gente && g.tipo === 'tramo') for (const q of gente) { const t = q.tras ? cuando(q.tras, q.mas) : q.t ?? 0; if (t < 1e8) L.push(creaPersonaQueAnda(THREE, VEH, grupo, { ...q, t, camino: q.camino.map(([u, der]) => { const o = q.dondePara && sim.actores.find(a => a.d.id === q.dondePara), k = o ? Math.min(sim.nT - 1, Math.round(cuando(q.tras) / DT)) : 0; return g.xy(o ? o.U[k] + u : u, -der).slice(0, 2); }), alto: q.bordillo ? () => 0.15 : q.acera ? (s, fin) => 0.15 * Math.max(0, Math.min(1, (s - fin + q.acera) / 0.3)) : null, suelo: q.acera || q.bordillo || g.urb ? g.altura : sueloGente })); }
   if (placas && g.tipo === 'tramo') { const T = taller(THREE, grupo), P = new THREE.Group(); P.name = 'senales-temario'; grupo.add(P); for (const q of placas) { const s = q.s === -1 ? -1 : 1, lado = q.lado === 'izq' ? -1 : 1, p = g.xy(q.u, -s * lado * (g.pavDer(q.u, s * lado) + (q.fuera ?? 1))); T.placa(P, { x: p[0], y: q.alto ?? 0, z: -p[1], giro: p[2] - s * Math.PI / 2, placas: q.tipos.map((t, i) => ({ tipo: t.split(':')[0], texto: t.split(':')[1], ...(i === 0 && q.bajo ? { bajo: q.bajo } : {}) })) }); } L.push({ ponTiempo() {}, libera: () => T.libera() }); }
+  if (hayMalEstado(sim) && g.tipo === 'tramo') L.push(montaMalEstado(sim, esc, v, THREE, grupo, VEH, cuando));      // grava, frenos calientes y carga suelta
   if (hayDerrapes(sim)) L.push(montaDerrapes(sim, esc, THREE, grupo));      // aceite, rodadas, marcas de neumático y humo
   if (vial.length && g.tipo === 'tramo') L.push(montaAutopista(sim, vial, THREE, VEH, grupo, cuando));
   if (pintadas.length) L.push(montaMarcas(sim, pintadas, THREE, VEH, grupo, cuando));
@@ -47,5 +53,5 @@ export function creaPiezas(sim, esc, variante, THREE, VEH) {
     L.push(montaReal(sim, real, THREE, grupo, cuando));
   if (detalles.length && g.tipo === 'tramo') L.push(montaDetalles(sim, detalles, THREE, grupo));      // gravilla, tapas y baches (piezas_dosruedas.js)
   { const e = creaEfectos(sim, esc, v, THREE); if (e) { grupo.add(e.grupo); L.push(e); } }      // viento, balsa de agua, cuesta y alcance de los faros
-  return { grupo, ponTiempo(t) { for (const x of L) x.ponTiempo(t); }, libera() { for (const x of L) x.libera(); grupo.removeFromParent(); } };
+  return { grupo, ponTiempo(t) { for (const x of L) x.ponTiempo(t); }, sobre(t, q) { for (const x of L) if (x.sobre) x.sobre(t, q); }, libera() { for (const x of L) x.libera(); grupo.removeFromParent(); } };
 }
