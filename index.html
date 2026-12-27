@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Visor de educación vial · Glorietas (prototipo)</title>
+<title>Visor de educación vial (prototipo)</title>
 <style>
   :root { --fondo: rgba(18, 22, 30, .86); --borde: rgba(255, 255, 255, .13); --txt: #e8ecf3; --suave: #9aa6b8; --marca: #4f9cff; }
   * { box-sizing: border-box; }
@@ -15,11 +15,27 @@
   button:hover { background: rgba(255, 255, 255, .15); }
   button.on { background: var(--marca); border-color: var(--marca); color: #fff; }
   select { background: #1a2030; border: 1px solid var(--borde); border-radius: 7px; padding: 6px 8px; max-width: 100%; }
+  [hidden] { display: none !important; }
   .caja { background: var(--fondo); border: 1px solid var(--borde); border-radius: 11px; backdrop-filter: blur(6px); }
 
   #arriba { position: absolute; left: 10px; top: 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 7px 9px; max-width: calc(100% - 350px); z-index: 5; }
   #arriba .var.ok.on { background: #2e9d57; border-color: #2e9d57; }
   #arriba .var.mal.on { background: #cf4a3d; border-color: #cf4a3d; }
+  #bEscena { display: flex; align-items: center; gap: 8px; text-align: left; padding: 4px 10px 4px 7px; max-width: min(520px, 100%); }
+  #bEscena svg { width: 26px; height: 26px; flex: none; color: #8fc1ff; }
+  #bEscena span { display: flex; flex-direction: column; line-height: 1.2; font-weight: 600; min-width: 0; }
+  #bEscena small { font-weight: 400; color: var(--suave); font-size: 11.5px; }
+  #vEscenas { position: absolute; left: 10px; top: 60px; z-index: 9; width: min(560px, calc(100% - 20px)); max-height: calc(100% - 190px); overflow-y: auto; padding: 10px; }
+  #vEscenas .grupos { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 9px; }
+  #vEscenas .grupo { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 104px; padding: 8px 6px 7px; font-weight: 600; }
+  #vEscenas .grupo svg { width: 34px; height: 34px; }
+  #vEscenas .grupo small { font-weight: 400; color: var(--suave); font-size: 11.5px; }
+  #vEscenas .grupo.on small { color: #e3eeff; }
+  #vEscenas .lista { display: flex; flex-direction: column; gap: 4px; }
+  #vEscenas .esc { display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; align-items: center; text-align: left; padding: 7px 9px; }
+  #vEscenas .esc b { width: 24px; height: 24px; border-radius: 50%; background: rgba(255, 255, 255, .14); display: grid; place-items: center; font-size: 12.5px; }
+  #vEscenas .esc small { color: var(--suave); font-size: 11px; }
+  #vEscenas .esc.on small { color: #e3eeff; }
   #resultado { font-weight: 600; padding: 3px 9px; border-radius: 20px; font-size: 12.5px; }
   #resultado.ok { background: rgba(46, 157, 87, .25); color: #7be3a1; }
   #resultado.mal { background: rgba(207, 74, 61, .25); color: #ff9c92; }
@@ -44,6 +60,12 @@
   .q.ciego { background: rgba(240, 60, 60, .4); } .q.tapado { background: rgba(150, 150, 160, .4); }
   .desf { display: grid; grid-template-columns: 46px 1fr 92px; gap: 6px; align-items: center; margin: 4px 0; font-size: 13px; }
   input[type=range] { width: 100%; accent-color: var(--marca); }
+  .aj { display: grid; grid-template-columns: 62px 1fr 46px; gap: 6px; align-items: center; margin: 4px 0; font-size: 13px; }
+  .aj output { text-align: right; color: var(--suave); font-variant-numeric: tabular-nums; }
+  .sub { margin-left: 8px; padding-left: 8px; border-left: 2px solid var(--marca); }
+  #bFijar.respira { animation: respira 1.6s ease-in-out infinite; border-color: var(--marca); }
+  @keyframes respira { 0%, 100% { box-shadow: 0 0 0 0 rgba(79, 156, 255, 0); background: rgba(79, 156, 255, .12); } 50% { box-shadow: 0 0 0 5px rgba(79, 156, 255, .28); background: rgba(79, 156, 255, .38); } }
+  button:disabled { opacity: .4; cursor: default; }
   label.chk { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
 
   #abajo { position: absolute; left: 10px; bottom: 10px; right: 340px; padding: 8px 11px 9px; z-index: 5; }
@@ -51,31 +73,44 @@
   #rotulo { font-size: 17px; font-weight: 600; min-height: 24px; margin-bottom: 6px; text-shadow: 0 1px 2px #000; }
   #rotulo.mal { color: #ffb0a6; }
   #tiempo { display: flex; gap: 6px; align-items: center; }
+  #tiempo2 { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-top: 6px; font-size: 13px; }
+  #tiempo2 button { padding: 3px 8px; }
+  #tiempo2 .sep { width: 1px; height: 18px; background: var(--borde); margin: 0 3px; }
+  #fotos { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+  .foto { display: inline-flex; } .foto button:first-child { border-radius: 7px 0 0 7px; } .foto button:last-child { border-radius: 0 7px 7px 0; border-left: 0; padding: 3px 6px; }
   #tiempo button { min-width: 34px; }
   #pista { position: relative; flex: 1; height: 26px; }
   #pista input { position: absolute; inset: 0; margin: 0; height: 26px; }
   #marcas { position: absolute; left: 8px; right: 8px; top: 0; height: 26px; pointer-events: none; }
   #marcas i { position: absolute; top: 2px; width: 2px; height: 6px; background: #ffd35a; border-radius: 1px; }
   #marcas i.choque { background: #ff5a4a; width: 3px; height: 22px; }
+  #marcas i.mia { top: 0; width: 0; height: 0; background: none; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 9px solid #3fd6d0; transform: translateX(-5px); border-radius: 0; }
+  #marcas b { position: absolute; top: 9px; height: 8px; background: rgba(63, 214, 208, .35); border-radius: 3px; }
   #reloj { font-variant-numeric: tabular-nums; min-width: 86px; text-align: right; color: var(--suave); }
 
   #rotulos { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; }
   .nombre { position: absolute; transform: translate(-50%, -100%); padding: 1px 7px; border-radius: 10px; font-size: 12.5px; font-weight: 600; background: rgba(10, 12, 18, .75); border: 1.5px solid #fff; white-space: nowrap; }
   .golpe { position: absolute; transform: translate(-50%, -50%); font-weight: 800; font-size: 20px; color: #fff; background: #d93a2b; padding: 3px 12px; border-radius: 16px; box-shadow: 0 0 0 4px rgba(217, 58, 43, .35); }
-  .marco { position: absolute; border: 3px solid #11151c; border-radius: 9px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .35), 0 4px 14px rgba(0, 0, 0, .5); display: none; }
+  .medida { position: absolute; transform: translate(-50%, -100%); padding: 2px 8px; border-radius: 8px; font-size: 12.5px; background: rgba(10, 12, 18, .82); border: 1.5px solid #ffd21f; white-space: nowrap; }
+  .medida.regla { font-weight: 700; color: #ffe27a; }
+  .medida.freno { border-color: #ff8a5a; white-space: normal; width: max-content; max-width: 250px; }
+  .medida small { display: block; color: var(--suave); font-size: 11px; line-height: 1.25; margin-top: 1px; }
+  .nombre.foto { border-style: dashed; opacity: .85; font-weight: 500; }
+  .marco { pointer-events: auto; cursor: pointer; position: absolute; border: 3px solid #11151c; border-radius: 9px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .35), 0 4px 14px rgba(0, 0, 0, .5); display: none; }
   .marco span { position: absolute; left: 50%; bottom: -21px; transform: translateX(-50%); font-size: 11.5px; background: rgba(10, 12, 18, .8); padding: 1px 8px; border-radius: 9px; white-space: nowrap; }
-  #mira { position: absolute; left: 50%; bottom: 118px; transform: translateX(-50%); display: none; gap: 5px; padding: 5px; z-index: 5; }
+  #mira { position: absolute; left: 50%; bottom: 152px; transform: translateX(-50%); display: none; gap: 5px; padding: 5px; z-index: 5; }
   /* Pantallas de teléfono (de pie o tumbado): el panel empieza plegado y, abierto, deja sitio a su botón; la barra de arriba y la del tiempo van de lado a lado */
   @media (max-width: 760px), (max-height: 480px) {
     #arriba { max-width: calc(100% - 58px); padding: 5px 7px; gap: 5px; font-size: 13px; }
-    #arriba select { max-width: 100%; padding: 4px 6px; }
+    #tiempo2 { gap: 4px; font-size: 12px; margin-top: 4px; } #tiempo2 button { padding: 3px 6px; }
+    .medida.freno small { display: none; }
     #panel { width: min(320px, calc(100% - 54px)); }
     #panel.cerrado { transform: translateX(calc(100% + 16px)); }
     #abajo { right: 10px; padding: 6px 8px 7px; }
     #rotulo { font-size: 14px; min-height: 0; margin-bottom: 4px; }
     #reloj { min-width: 0; font-size: 12px; }
     #tiempo { gap: 4px; } #tiempo button { min-width: 30px; padding: 5px 6px; }
-    #mira { bottom: 100px; max-width: calc(100% - 20px); flex-wrap: wrap; justify-content: center; }
+    #mira { bottom: 132px; max-width: calc(100% - 20px); flex-wrap: wrap; justify-content: center; }
   }
   #error { position: absolute; inset: auto 10px 120px 10px; background: #a02a20; color: #fff; padding: 9px 12px; border-radius: 9px; display: none; z-index: 20; white-space: pre-wrap; font-size: 12.5px; }
 </style>
@@ -86,10 +121,11 @@
 <div id="rotulos"></div>
 
 <div id="arriba" class="caja">
-  <select id="selEscena" title="Escena"></select>
+  <button id="bEscena" title="Elegir escena"></button>
   <span id="variantes" class="fila" style="margin:0"></span>
   <span id="resultado"></span>
 </div>
+<div id="vEscenas" class="caja" hidden></div>
 
 <div id="panel" class="caja">
   <button id="pliega" title="Plegar o abrir el panel">›</button>
@@ -98,21 +134,30 @@
     <details open>
       <summary>Vista</summary>
       <div class="fila" id="modos">
-        <button data-m="libre">Libre</button><button data-m="planta">Desde arriba</button><button data-m="seguir">Seguir</button><button data-m="dentro">Desde dentro</button>
+        <button data-m="libre">Libre</button><button data-m="planta">Desde arriba</button><button data-m="seguir">Seguir</button><button data-m="dentro">Desde dentro</button><button data-m="retro">Retrovisores</button>
       </div>
+      <div class="fila sub" id="lados" hidden><button data-l="F">De frente</button><button data-l="T">Por detrás</button><button data-l="D">Lado derecho</button><button data-l="I">Lado izquierdo</button><button data-l="A">Desde arriba</button></div>
+      <div class="fila sub" id="miras" hidden><button data-k="F">De frente</button><button data-k="T">Hacia atrás</button><button data-k="D">Lado derecho</button><button data-k="I">Lado izquierdo</button></div>
+      <div class="fila sub" id="espejos" hidden><button data-n="izq">Izquierdo</button><button data-n="int">Interior</button><button data-n="der">Derecho</button></div>
+      <div class="fila"><button id="bFijar" title="Sigue al vehículo desde donde estás mirando ahora">Fijar posición</button></div>
       <div class="nota">Vehículo elegido (también se elige pinchándolo):</div>
       <div class="fila" id="chips"></div>
-      <div class="fila"><label class="chk"><input type="checkbox" id="giraCon"> Girar la cámara con el vehículo</label></div>
       <div class="nota">Calidad de imagen (en automático se ajusta sola para que vaya fluido):</div>
       <div class="fila" id="calidad"><button data-q="auto">Automática</button><button data-q="2">Alta</button><button data-q="1">Media</button><button data-q="0">Baja</button></div>
     </details>
+    <details open id="vehiculos">
+      <summary>Vehículos: zonas, luces y señales</summary>
+      <div class="nota">Lo de abajo se aplica a:</div>
+      <div class="fila" id="para"></div>
+      <div class="fila"><button data-k="zonas">Zonas de visión</button><button data-k="zDel">delante</button><button data-k="zLat">lados</button><button data-k="zTras">detrás</button></div>
+      <div class="fila"><button data-k="ruta">Trayectoria</button><button data-k="nombre">Nombre</button><button id="bAlias" title="Elige antes un vehículo arriba">Cambiar nombre</button></div>
+      <div class="nota">Luces:</div>
+      <div class="fila"><button data-k="auto">Automáticas</button><button data-k="pos">Posición</button><button data-k="cruce">Cortas</button><button data-k="carretera">Largas</button><button data-k="nieblaDel">Antiniebla del.</button><button data-k="nieblaTras">Antiniebla tras.</button></div>
+      <div class="nota">Señales (los intermitentes y el freno de la escena van solos):</div>
+      <div class="fila"><button data-k="intIzq">Interm. izq.</button><button data-k="intDer">Interm. der.</button><button data-k="emerg">Emergencia</button><button data-k="freno">Freno</button><button data-k="atras">Marcha atrás</button></div>
+    </details>
     <details open>
       <summary>Qué ve y qué no ve</summary>
-      <div class="fila">
-        <label class="chk"><input type="checkbox" id="verZonas" checked> Zonas</label>
-        <label class="chk"><input type="checkbox" id="verRutas"> Recorridos</label>
-        <label class="chk"><input type="checkbox" id="verNombres" checked> Nombres</label>
-      </div>
       <div class="ley">
         <i style="background:#3cc864"></i><span>Lo ve mirando (de frente y a los lados)</span>
         <i style="background:#468cff"></i><span>Solo lo ve por un retrovisor</span>
@@ -123,20 +168,20 @@
       <div class="nota">Zonas orientativas, no medidas en un modelo concreto de vehículo.</div>
     </details>
     <details open>
-      <summary>Luces y ambiente</summary>
+      <summary>Ambiente</summary>
       <div class="fila" id="ambiente"><button data-a="dia">Día</button><button data-a="atardecer">Atardecer</button><button data-a="noche">Noche</button><button data-a="niebla">Niebla</button></div>
-      <div class="nota">Alumbrado de todos los vehículos:</div>
-      <div class="fila" id="luces">
-        <button data-l="auto">Automático</button><button data-l="pos">Posición</button><button data-l="cruce">Cortas</button><button data-l="carretera">Largas</button><button data-l="nieblaDel">Antiniebla del.</button><button data-l="nieblaTras">Antiniebla tras.</button>
+      <div id="ajustes">
+        <div class="aj"><span>Brillo</span><input type="range" min="0" max="2" step="0.05" value="1" data-k="brillo"><output></output></div>
+        <div class="aj"><span>Niebla</span><input type="range" min="0" max="2" step="0.05" value="1" data-k="niebla"><output></output></div>
+        <div class="aj"><span>Farolas</span><input type="range" min="0" max="2" step="0.05" value="1" data-k="farolas"><output></output></div>
+        <div class="aj"><span>Sol</span><input type="range" min="0" max="2" step="0.05" value="1" data-k="sol"><output></output></div>
       </div>
-      <div class="nota">Probar en el vehículo elegido (los intermitentes y el freno de la escena van solos):</div>
-      <div class="fila" id="prueba">
-        <button data-p="intIzq">Interm. izq.</button><button data-p="intDer">Interm. der.</button><button data-p="emerg">Emergencia</button><button data-p="freno">Freno</button><button data-p="atras">Marcha atrás</button>
-      </div>
+      <div class="fila"><button id="ajCero">Como venía</button></div>
+      <div class="nota">Farolas a 0: apagadas. De día, por encima del 100 % se encienden.</div>
     </details>
     <details>
-      <summary>Acercar o alejar vehículos</summary>
-      <div class="nota">Adelanta o retrasa la llegada de cada vehículo y la escena se vuelve a calcular.</div>
+      <summary>¿Y si llega antes o después?</summary>
+      <div class="nota">Adelanta o retrasa la llegada de cada vehículo y la escena se vuelve a calcular: así se ve si habría golpe.</div>
       <div id="desfases"></div>
       <div class="fila"><button id="desfCero">Volver a lo previsto</button></div>
     </details>
@@ -152,21 +197,35 @@
   </div>
 </div>
 
-<div id="mira" class="caja"><button data-y="80">◀ Izquierda</button><button data-y="0">Frente</button><button data-y="-80">Derecha ▶</button><button data-y="150">Atrás (hombro izq.)</button></div>
+<div id="mira" class="caja"><button data-k="I">◀ Izquierda</button><button data-k="F">Frente</button><button data-k="D">Derecha ▶</button><button data-k="T">Atrás</button></div>
 
 <div id="abajo" class="caja">
   <div id="rotulo"></div>
   <div id="tiempo">
     <button id="bIni" title="Al principio">⏮</button>
-    <button id="bAtr" title="Medio segundo atrás">◀</button>
+    <button id="bAtr" title="Medio segundo atrás (mayúsculas + flecha izquierda)">«</button>
+    <button id="bAtrF" title="Un fotograma atrás (flecha izquierda)">‹</button>
     <button id="bPlay" title="Reproducir o parar (barra espaciadora)">▶</button>
-    <button id="bDel" title="Medio segundo adelante">▶|</button>
+    <button id="bDelF" title="Un fotograma adelante (flecha derecha)">›</button>
+    <button id="bDel" title="Medio segundo adelante (mayúsculas + flecha derecha)">»</button>
     <div id="pista"><input type="range" id="barra" min="0" max="1000" value="0" step="1"><div id="marcas"></div></div>
-    <select id="velo" title="Velocidad"><option value="0.25">×0,25</option><option value="0.5">×0,5</option><option value="1" selected>×1</option><option value="2">×2</option></select>
+    <select id="velo" title="Velocidad"><option value="0.1">×0,1</option><option value="0.25">×0,25</option><option value="0.5">×0,5</option><option value="1" selected>×1</option><option value="2">×2</option></select>
     <span id="reloj"></span>
+  </div>
+  <div id="tiempo2">
+    <button id="bMarca" title="Poner o quitar un marcador en este instante (tecla M)">⚑ Marcar</button>
+    <button id="bMarcaA" title="Ir al marcador anterior (tecla ,)">◂⚑</button>
+    <button id="bMarcaD" title="Ir al marcador siguiente (tecla .)">⚑▸</button>
+    <button id="bBucle" title="Repetir: nada, toda la escena o el trozo entre dos marcadores"></button>
+    <i class="sep"></i>
+    <button id="bFoto" title="Deja una copia translúcida de los vehículos tal como están ahora, para ver varios momentos a la vez">◉ Captura</button>
+    <span id="fotos"></span>
+    <i class="sep"></i>
+    <button id="bRegla" title="Medir entre dos puntos del suelo: pincha el primero y luego el segundo">📏 Regla</button>
+    <button id="bReglaQ" hidden>Quitar reglas</button>
   </div>
 </div>
 <div id="error"></div>
-<script type="module" src="app.js?v=14"></script>
+<script type="module" src="app.js?v=15"></script>
 </body>
 </html>

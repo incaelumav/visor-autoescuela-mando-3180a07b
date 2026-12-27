@@ -27,8 +27,8 @@ export const AMBIENTES = {
     expo: 0.95, bloom: [0.14, 0.5, 1.1], rayos: 0.2, farola: 0, cono: 0, noche: 0, bruma: 0.04, hemi: 0 },
   atardecer: { nombre: 'Atardecer', cielo: 'qwantani_sunset_puresky', az: 205, sol: 3.6, colSol: 0xffa868, env: 1.1, fondo: 0.95, niebla: 0.0011, colNiebla: 0xc9ab94,
     expo: 1.0, bloom: [0.22, 0.7, 1.05], rayos: 0.3, farola: 26, cono: 0.25, noche: 0.5, bruma: 0.3, hemi: 0 },
-  noche: { nombre: 'Noche', cielo: 'qwantani_night_puresky', az: 120, sol: 0.22, colSol: 0xa9bcff, env: 0.3, fondo: 0.16, niebla: 0.0032, colNiebla: 0x070a10,
-    expo: 1.0, bloom: [0.7, 0.8, 0.62], rayos: 0, farola: 85, cono: 0.55, noche: 1, bruma: 0.4, hemi: 0.05 },
+  noche: { nombre: 'Noche', cielo: 'qwantani_night_puresky', az: 120, sol: 0.2, colSol: 0xa9bcff, env: 0.2, fondo: 0.13, niebla: 0.0032, colNiebla: 0x070a10,
+    expo: 0.9, bloom: [0.7, 0.8, 0.62], rayos: 0, farola: 85, cono: 0.55, noche: 1, bruma: 0.4, hemi: 0.05 },
   // con niebla no se ven las nubes: el fondo es liso, del color de la niebla
   niebla: { nombre: 'Niebla', cielo: 'kloofendal_overcast_puresky', az: 55, sol: 0.35, colSol: 0xe9eef5, env: 0.85, fondo: 0.9, liso: true, niebla: 0.014, colNiebla: 0xb4b9bf,
     expo: 0.95, bloom: [0.55, 0.9, 0.75], rayos: 0, farola: 30, cono: 1, noche: 0.45, bruma: 1, hemi: 0 },
@@ -142,10 +142,20 @@ export function creaAmbiente(renderer, scene, cam) {
     });
     scene.add(conos); aplicaFarolas();
   }
+  // Ajustes a mano (de 0 a 2; 1 = como viene el ambiente): brillo general, niebla, farolas y sol.
+  const aj = { brillo: 1, niebla: 1, farolas: 1, sol: 1 };
   function aplicaFarolas() {
+    const c = AMBIENTES[A.actual] || AMBIENTES.dia, mas = Math.max(0, aj.farolas - 1);
+    const f = c.farola > 0 ? c.farola * aj.farolas : 45 * mas, k = c.cono > 0 ? c.cono * Math.min(1.6, aj.farolas) : 0.3 * mas;   // de día están apagadas: por encima de 1 se encienden
+    for (const l of focos) { l.intensity = f; l.visible = f > 0; }
+    mCono.uniforms.uFuerza.value = k * 0.16; if (conos) conos.visible = k > 0;
+  }
+  function aplicaAj() {
     const c = AMBIENTES[A.actual] || AMBIENTES.dia;
-    for (const l of focos) { l.intensity = c.farola; l.visible = c.farola > 0; }
-    mCono.uniforms.uFuerza.value = c.cono * 0.16; if (conos) conos.visible = c.cono > 0;
+    scene.fog.density = c.niebla * Math.min(1, aj.niebla) + Math.max(0, aj.niebla - 1) * 0.02;   // por encima de 1 se añade niebla aunque el ambiente no la traiga
+    renderer.toneMappingExposure = c.expo * (0.25 + 0.75 * aj.brillo);
+    sol.intensity = (nivel === 0 ? c.sol * 1.1 : c.sol) * aj.sol;
+    aplicaFarolas(); sucias = Math.max(sucias, 30);
   }
 
   let nivel = 2, sucias = 60, turno = 0;
@@ -156,12 +166,12 @@ export function creaAmbiente(renderer, scene, cam) {
       const c = AMBIENTES[nombre] || AMBIENTES.dia; A.actual = AMBIENTES[nombre] ? nombre : 'dia'; A.datos = { noche: c.noche, bruma: c.bruma, nombre: c.nombre };
       const miTurno = ++turno;
       // lo que no depende del cielo se pone ya
-      scene.fog.color.setHex(c.colNiebla); scene.fog.density = c.niebla;
+      scene.fog.color.setHex(c.colNiebla);
       if (!scene.background || scene.background.isColor || c.liso) scene.background = new THREE.Color(c.colNiebla);
-      renderer.toneMappingExposure = c.expo; hemi.intensity = c.hemi;
-      sol.color.setHex(c.colSol); sol.intensity = nivel === 0 ? c.sol * 1.1 : c.sol;
+      hemi.intensity = c.hemi;
+      sol.color.setHex(c.colSol);
       pBloom.strength = c.bloom[0]; pBloom.radius = c.bloom[1]; pBloom.threshold = c.bloom[2];
-      aplicaFarolas(); sucias = 90;
+      aplicaAj(); sucias = 90;
       return cielo(c.cielo).then(k => {
         if (miTurno !== turno) return;
         // se gira el cielo para que su sol venga del rumbo pedido
@@ -176,7 +186,8 @@ export function creaAmbiente(renderer, scene, cam) {
         sucias = 90;
       });
     },
-    ponFarolas,
+    ponFarolas, aj,
+    ajusta(o) { for (const k in aj) if (typeof o[k] === 'number' && isFinite(o[k])) aj[k] = Math.max(0, Math.min(2, o[k])); aplicaAj(); },
     tamano(w, h, pr) { comp.setPixelRatio(pr); comp.setSize(w, h); pRayos.uniforms.uAspecto.value = w / h; },
     calidad(n) {
       nivel = n; const m = n >= 2 ? 4096 : 2048;

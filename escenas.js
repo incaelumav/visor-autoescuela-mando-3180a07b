@@ -1,14 +1,18 @@
-// escenas.js — las 10 primeras escenas de glorieta (ver Autoescuela\SITUACIONES_glorietas.md).
+// escenas.js — todas las escenas, en una sola lista. Aquí están las 10 de glorieta (ver Autoescuela\SITUACIONES_glorietas.md);
+// las de cruces están en escenas_cruces.js y se añaden al final. Cada escena lleva grupo (ver GRUPOS) y corto (nombre para los menús).
 // Brazos: 0 este, 1 norte, 2 oeste, 3 sur. Carril del anillo: 0 interior, 1 exterior.
 // PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA.
+import { ESCENAS_CRUCES } from './escenas_cruces.js';
 const AZUL = 0x2f6fde, ROJO = 0xd6453a, VERDE = 0x3aa655, GRIS = 0x8a8f98, NARANJA = 0xe08a1e, BLANCO = 0xe9e9ee;
 const A = (ruta, x = {}) => ({ id: 'A', nombre: 'A (tú)', tipo: 'turismo', color: AZUL, ruta, ...x });
 const B = (ruta, x = {}) => ({ id: 'B', nombre: 'B', tipo: 'turismo', color: ROJO, ruta, ...x });
 const C = (ruta, x = {}) => ({ id: 'C', nombre: 'C', tipo: 'turismo', color: VERDE, ruta, ...x });
 
+export const GRUPOS = [{ id: 'glorietas', nombre: 'Glorietas' }, { id: 'cruces', nombre: 'Cruces' }];
+
 export const ESCENAS = [
   {
-    id: 'G-01', titulo: 'Entrar: el que está dentro pasa primero', glorieta: { carriles: 1 }, yo: 'A',
+    id: 'G-01', grupo: 'glorietas', corto: 'Entrar en la glorieta', titulo: 'Entrar: el que está dentro pasa primero', glorieta: { carriles: 1 }, yo: 'A',
     norma: 'RGC art. 57.1.c', fuente: 'Norma',
     variantes: [
       { n: 'Bien: espera', ok: true,
@@ -20,7 +24,7 @@ export const ESCENAS = [
     ],
   },
   {
-    id: 'G-03', titulo: 'Aquí no vale «la derecha»', glorieta: { carriles: 1 }, yo: 'A',
+    id: 'G-03', grupo: 'glorietas', corto: 'No vale «la derecha»', titulo: 'Aquí no vale «la derecha»', glorieta: { carriles: 1 }, yo: 'A',
     norma: 'RGC art. 57.1.c', fuente: 'Norma',
     variantes: [
       { n: 'Bien: B espera', ok: true,
@@ -32,7 +36,7 @@ export const ESCENAS = [
     ],
   },
   {
-    id: 'G-05', titulo: 'El de dentro va por el carril interior', glorieta: { carriles: 2 }, yo: 'A',
+    id: 'G-05', grupo: 'glorietas', corto: 'Dentro por el interior', titulo: 'El de dentro va por el carril interior', glorieta: { carriles: 2 }, yo: 'A',
     norma: 'RGC art. 57.1.c (a confirmar por un profesor)', fuente: 'Norma; Profesor',
     variantes: [
       { n: 'Espera aunque vaya por el interior', ok: true,
@@ -44,7 +48,7 @@ export const ESCENAS = [
     ],
   },
   {
-    id: 'G-11', titulo: 'Dar la vuelta por el carril exterior', glorieta: { carriles: 2 }, yo: 'A',
+    id: 'G-11', grupo: 'glorietas', corto: 'Vuelta por el exterior', titulo: 'Dar la vuelta por el carril exterior', glorieta: { carriles: 2 }, yo: 'A',
     norma: 'RGC art. 74.2', fuente: 'Norma',
     variantes: [
       { n: 'Bien: B se coloca detrás', ok: true,
@@ -56,7 +60,7 @@ export const ESCENAS = [
     ],
   },
   {
-    id: 'G-12', titulo: 'A la tercera salida por el carril interior', glorieta: { carriles: 2 }, yo: 'A',
+    id: 'G-12', grupo: 'glorietas', corto: 'Tercera salida', titulo: 'A la tercera salida por el carril interior', glorieta: { carriles: 2 }, yo: 'A',
     norma: 'RGC arts. 74.2 y 77; criterio DGT', fuente: 'DGT',
     variantes: [
       { n: 'Con el exterior libre', ok: true,
@@ -68,7 +72,7 @@ export const ESCENAS = [
     ],
   },
   {
-    id: 'G-14', titulo: 'Adelantar dentro de la glorieta', glorieta: { carriles: 2 }, yo: 'A',
+    id: 'G-14', grupo: 'glorietas', corto: 'Adelantar dentro', titulo: 'Adelantar dentro de la glorieta', glorieta: { carriles: 2 }, yo: 'A',
     norma: 'RGC arts. 87.1.c.1.º, 82.1 y 74.2', fuente: 'Norma',
     variantes: [
       { n: 'Bien: vuelve con hueco', ok: true, finCon: 'A',
@@ -80,7 +84,7 @@ export const ESCENAS = [
     ],
   },
   {
-    id: 'G-18', titulo: 'Salir desde el exterior, avisando', glorieta: { carriles: 2 }, yo: 'A',
+    id: 'G-18', grupo: 'glorietas', corto: 'Salir avisando', titulo: 'Salir desde el exterior, avisando', glorieta: { carriles: 2 }, yo: 'A',
     norma: 'RGC arts. 74.1, 109 y 77', fuente: 'Norma',
     variantes: [
       { n: 'Con intermitente', ok: true,
@@ -92,7 +96,7 @@ export const ESCENAS = [
     ],
   },
   {
-    id: 'G-19', titulo: 'La «cruzada»: salir desde el carril interior', glorieta: { carriles: 2 }, yo: 'A', dur: 75,
+    id: 'G-19', grupo: 'glorietas', corto: 'La «cruzada»', titulo: 'La «cruzada»: salir desde el carril interior', glorieta: { carriles: 2 }, yo: 'A', dur: 75,
     norma: 'RGC art. 74.2; criterio DGT', fuente: 'Norma; DGT',
     variantes: [
       { n: 'Mal: sale desde el interior', ok: false,
@@ -104,7 +108,7 @@ export const ESCENAS = [
     ],
   },
   {
-    id: 'G-22', titulo: 'No llego a mi salida', glorieta: { carriles: 2 }, yo: 'A', dur: 80,
+    id: 'G-22', grupo: 'glorietas', corto: 'Salida perdida', titulo: 'No llego a mi salida', glorieta: { carriles: 2 }, yo: 'A', dur: 80,
     norma: 'Criterio DGT; RGC art. 74.2', fuente: 'DGT',
     variantes: [
       { n: 'Bien: otra vuelta', ok: true,
@@ -121,7 +125,7 @@ export const ESCENAS = [
     ],
   },
   {
-    id: 'G-28', titulo: 'Camión articulado: no ponerse a su lado', glorieta: { carriles: 2 }, yo: 'A', dur: 70,
+    id: 'G-28', grupo: 'glorietas', corto: 'Camión articulado', titulo: 'Camión articulado: no ponerse a su lado', glorieta: { carriles: 2 }, yo: 'A', dur: 70,
     norma: 'Criterio DGT (prudencia)', fuente: 'DGT; Prudencia',
     variantes: [
       { n: 'Bien: detrás del camión', ok: true,
@@ -135,3 +139,4 @@ export const ESCENAS = [
     ],
   },
 ];
+ESCENAS.push(...ESCENAS_CRUCES);

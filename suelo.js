@@ -8,6 +8,9 @@
 //
 // La forma de las bocas sale de los propios recorridos de creaRuta: si sim.js cambia, el asfalto cambia con él.
 //
+// También hace el suelo de un cruce de dos calles (en cruz o en T; g = geomDe(esc) con g.tipo === 'cruce'): los bordes
+// y lo pintado salen de ./suelo_cruce.js, y aquí cambia lo justo (aceras en vez de isletas, R-1 / R-2, semáforos).
+//
 // Cómo está hecho el suelo:
 //  · El asfalto es una malla con una textura de detalle que se repite (color + relieve + rugosidad, Poly Haven, CC0).
 //    Las marcas viales NO son una imagen de color: son una «máscara» de un solo canal (blanco = pintura) que el
@@ -18,6 +21,7 @@
 //    sacada al arrancar (render a textura).
 import * as THREE from 'three';
 import { creaRuta } from './sim.js';
+import { calculaCruce, pintaCruce, pintaDesgasteCruce, ACERA } from './suelo_cruce.js';
 
 const TAU = Math.PI * 2, RAD = Math.PI / 180;
 const LIENZO = 2048;        // lado del lienzo «plano» de depuración (userData.lienzo)
@@ -414,6 +418,10 @@ function lienzoSenal(tipo) {
     x.fillStyle = '#ffffff'; x.beginPath(); x.arc(256, 256, 240, 0, TAU); x.fill();
     x.fillStyle = '#0c4da2'; x.beginPath(); x.arc(256, 256, 231, 0, TAU); x.fill();
     flechas(256, 256, 126, 46, 66, '#ffffff');
+  } else if (tipo === 'R2') { // detención obligatoria (stop): octógono rojo con filo blanco y la palabra STOP
+    const oct = (R, color) => { x.beginPath(); for (let i = 0; i < 8; i++) { const an = Math.PI / 8 + i * TAU / 8, X = 256 + R * Math.cos(an), Y = 256 + R * Math.sin(an); i ? x.lineTo(X, Y) : x.moveTo(X, Y); } x.closePath(); x.fillStyle = color; x.fill(); };
+    oct(259, '#ffffff'); oct(241, '#d3161c');
+    x.fillStyle = '#ffffff'; x.font = 'bold 152px Arial, Helvetica, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('STOP', 256, 264);
   } else { // panel direccional: galones blancos sobre azul, apuntando a la derecha de quien lo mira
     x.fillStyle = '#ffffff'; x.fillRect(0, 0, 1024, 256);
     x.fillStyle = '#0b3c86'; x.fillRect(10, 10, 1004, 236);
@@ -431,7 +439,7 @@ function lienzoDorso(c) { // la misma silueta en gris, para la cara de atrás
   return d;
 }
 // Las cuatro placas juntas en una sola imagen (una sola llamada de dibujo para todas las señales).
-const CELDA = { R1: [0, 0, 512, 512], R402: [512, 0, 512, 512], P4: [1024, 0, 512, 512], panel: [0, 512, 1024, 256] };
+const CELDA = { R1: [0, 0, 512, 512], R402: [512, 0, 512, 512], P4: [1024, 0, 512, 512], R2: [1536, 0, 512, 512], panel: [0, 512, 1024, 256] };
 function atlasSenales() {
   const c = lienzoNuevo(2048, 1024), x = c.getContext('2d');
   for (const t in CELDA) { const s = lienzoSenal(t); x.drawImage(s, CELDA[t][0], CELDA[t][1]); s.width = s.height = 0; }
@@ -665,7 +673,8 @@ diffuseColor.rgb *= texture2D( tCampo, vUvW / ${CAMPO.toFixed(1)} + 0.5 ).rgb * 
 }
 
 // ---------- lo que se exporta ----------
-// g = geom(cfg) de ./sim.js. Devuelve { grupo, libera, ponAmbiente, listo }.
+// g = geomDe(escena) de ./sim.js (glorieta o cruce). Devuelve { grupo, libera, ponAmbiente, ponTiempo, listo }.
+//  · ponTiempo(t): pone las luces de los semáforos del cruce como están en el segundo t de la escena (en la glorieta no hace nada).
 //  · op.calidad: 'alta' (por defecto) o 'media' (texturas más pequeñas y menos árboles, para equipos flojos).
 //  · op.px (opcional): lado de la máscara de marcas en píxeles (por defecto 8192 en alta y 4096 en media).
 //  · op.arbolCentral: false quita el árbol del centro de la isleta.
@@ -674,16 +683,18 @@ diffuseColor.rgb *= texture2D( tCampo, vUvW / ${CAMPO.toFixed(1)} + 0.5 ).rgb * 
 //    usar desde el primer momento (se ve con colores lisos y marcas algo menos finas).
 // grupo.userData lleva además: lienzo (canvas del suelo con colores lisos, para depurar; se pinta la primera vez que
 // se pide), info (medidas), isletas (polígonos de las isletas separadoras en el plano de sim.js) y farolas (dónde
-// está cada foco, por si se les quiere poner luz).
+// está cada foco, por si se les quiere poner luz). En un cruce, isletas va vacío e info trae tipo: 'cruce'; si hay
+// semáforos, semaforos dice dónde está cada uno ({ q, x, y, z } de la luz del medio).
 export function creaSuelo(g, renderer, op = {}) {
+  const X = g.tipo === 'cruce';                           // cruce de dos calles en vez de glorieta
   const { N, w, R0, Rout, med, nEnt, nSal } = g;
-  const B = calcula(g);
+  const B = X ? calculaCruce(g) : calcula(g), pintaSuelo = X ? pintaCruce : pinta;
   const alta = op.calidad !== 'media';
   const maxTex = renderer?.capabilities?.maxTextureSize || 4096;
   const lado = 2 * (B.aRecta + 26 + PERIODO), medio = lado / 2;
   const PXM = Math.min(op.px || (alta ? 8192 : 4096), maxTex);
   const LEJOS = medio + PERIODO * Math.ceil((450 - medio) / PERIODO);     // hasta dónde llega el asfalto de los brazos
-  const grupo = new THREE.Group(); grupo.name = 'suelo-glorieta';
+  const grupo = new THREE.Group(); grupo.name = X ? 'suelo-cruce' : 'suelo-glorieta';
   const texturas = [], lienzos = [], blancos = [];
   const anisMax = renderer?.capabilities?.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 8, anis = Math.min(anisMax, alta ? 16 : 4);
   const rng = azar(7 + N);
@@ -741,7 +752,7 @@ export function creaSuelo(g, renderer, op = {}) {
     lzTesela.width = lzTesela.height = T;
     const ctx = lzTesela.getContext('2d', { willReadFrequently: true });
     const tesela = (tx, ty) => {
-      pinta(ctx, g, B, lado, ppm, PX / 2 - tx * T, PX / 2 - ty * T, false);
+      pintaSuelo(ctx, g, B, lado, ppm, PX / 2 - tx * T, PX / 2 - ty * T, false);
       const d = ctx.getImageData(0, 0, T, T).data;
       for (let y = 0; y < T; y++) { let o = (ty * T + y) * PX + tx * T, i = y * T * 4; for (let x = 0; x < T; x++, i += 4) out[o++] = d[i]; }
     };
@@ -760,6 +771,7 @@ export function creaSuelo(g, renderer, op = {}) {
   // --- cadenas de borde hasta donde haga falta, con estaciones de más donde el bordillo se hunde ---
   const rFin = B.aRecta + 18, cortes = [0, 1.2, 2.5, 3.8, 5].map(d => rFin + d);
   const cadena = (q, d, A, conCortes) => {
+    if (X) return B.cadena(q, d, A, conCortes ? cortes : null);
     const e = B.bordeEnt(d).map(p => [p[0], p[1]]), s = B.bordeSal(d).map(p => [p[0], p[1]]);
     e[0][0] = A; s[s.length - 1][0] = A;
     if (conCortes) {
@@ -796,11 +808,12 @@ export function creaSuelo(g, renderer, op = {}) {
   {
     const A = new Acu(); A.uvM = [];
     const contorno = []; for (let q = 0; q < 4; q++) contorno.push(...cadena(q, -ARCEN, medio));
-    A.poligono(contorno);
+    A.poligono(X ? sinRepetidos(contorno) : contorno);
     for (let i = 0; i < A.n; i++) A.uvM.push(0.5 + A.pos[i * 3] / lado, 0.5 + A.pos[i * 3 + 2] / lado);
     for (let q = 0; q < 4; q++) for (let k = 0; medio + PERIODO * k < LEJOS - 0.01; k++) {
-      const A0 = medio + PERIODO * k, A1 = A0 + PERIODO, i0 = A.n;
-      for (const [a, b] of [[A0, -(B.bS + ARCEN)], [A1, -(B.bS + ARCEN)], [A1, B.bE + ARCEN], [A0, B.bE + ARCEN]]) {
+      if (X && !B.hay(q)) break;                                         // cruce en T: ese brazo no existe
+      const A0 = medio + PERIODO * k, A1 = A0 + PERIODO, i0 = A.n, bS = X ? B.bSq(q) : B.bS, bE = X ? B.bEq(q) : B.bE;
+      for (const [a, b] of [[A0, -(bS + ARCEN)], [A1, -(bS + ARCEN)], [A1, bE + ARCEN], [A0, bE + ARCEN]]) {
         const p = gira([a, b], q), o = gira([a - PERIODO * (k + 1), b], q);
         A.v(p[0], 0, -p[1], 0, 1, 0, p[0], p[1]); A.uvM.push(0.5 + o[0] / lado, 0.5 - o[1] / lado);
       }
@@ -818,16 +831,19 @@ export function creaSuelo(g, renderer, op = {}) {
   };
   const bordes = [];   // estaciones del borde del asfalto de cada cuadrante (para sembrar hierbajos)
   {
-    const Ab = new Acu(), Ag = new Acu(), At = new Acu();
+    const Ab = new Acu(), Ag = new Acu(), At = new Acu(), Aa = new Acu();
     const alto = p => 0.012 + BORD_AL * p.f;
+    const acera = p => (X ? Math.max(0.002, ACERA * p.f) : 0);           // en el cruce, acera de losa detrás del bordillo; se acaba donde el bordillo se hunde
     for (let q = 0; q < 4; q++) {
       const E = estaciones(cadena(q, -ARCEN, LEJOS, true)); bordes.push(E);
       cinta(Ab, E, p => [[0, 0], [0.035, alto(p)]], 0);
       cinta(Ab, E, p => [[0.035, alto(p)], [BORD_AN, alto(p)]], 0.16);
-      cinta(Ag, E, p => [[BORD_AN, alto(p)], [FUERA, 0]]);
-      const c = gira([LEJOS, LEJOS], q);
-      At.poligono([...E.map(p => [p.x + p.ux * p.k * FUERA, p.y + p.uy * p.k * FUERA]), c]);
+      if (X) cinta(Aa, E, p => [[BORD_AN, alto(p)], [BORD_AN + acera(p), alto(p)]]);
+      cinta(Ag, E, p => [[BORD_AN + acera(p), alto(p)], [FUERA + acera(p), 0]]);
+      const c = X ? B.cierre(q, LEJOS) : [gira([LEJOS, LEJOS], q)];
+      At.poligono([...E.map(p => [p.x + p.ux * p.k * (FUERA + acera(p)), p.y + p.uy * p.k * (FUERA + acera(p))]), ...c]);
     }
+    if (X) malla(Aa.geo(), M.adoquin, 'aceras');
     // lomas: malla en abanico desde el cuadrado llano hasta TERRENO, y una falda llana muy grande alrededor
     const nT = 144, ts = [0, 0.03, 0.08, 0.15, 0.24, 0.35, 0.5, 0.7, 1], i0 = At.n;
     for (let i = 0; i <= nT; i++) {
@@ -848,15 +864,15 @@ export function creaSuelo(g, renderer, op = {}) {
   // --- 3. isletas ---
   // 3a. isletas separadoras, levantadas 15 cm: adoquín arriba y bordillo de hormigón en el canto
   const isletas = [];
-  for (let q = 0; q < 4; q++) isletas.push(B.isleta.map(p => gira(p, q)));
-  {
+  if (!X) for (let q = 0; q < 4; q++) isletas.push(B.isleta.map(p => gira(p, q)));
+  if (!X) {
     const formas = isletas.map(pl => new THREE.Shape(pl.map(p => new THREE.Vector2(p[0], p[1]))));
     const geo = new THREE.ExtrudeGeometry(formas, { depth: ALTO_ISLETA - 0.03, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelOffset: -0.03, bevelSegments: 1, curveSegments: 1 });
     malla(geo.rotateX(-Math.PI / 2), [M.adoquin, M.bordillo], 'isletas-separadoras', true);
   }
   // 3b. isleta central: bordillo, corona adoquinada y césped algo abombado
   const Rg = R0 - 0.3, Rc = Rg - 1.1, domo = r => 0.15 + 0.4 * (1 - Math.min(1, r / Rg) ** 2);
-  {
+  if (!X) {
     const perfil = [[R0, -0.03], [R0, 0.13], [R0 - 0.03, 0.16], [Rg - 0.02, 0.16], [Rg - 0.02, 0.1]].map(p => new THREE.Vector2(p[0], p[1]));
     const gb = new THREE.LatheGeometry(perfil, 128), Ub = gb.attributes.uv;
     for (let i = 0; i < Ub.count; i++) Ub.setXY(i, Ub.getX(i) * Math.round(TAU * R0 / 2) * 2, Ub.getY(i) * 0.5);   // en metros: una junta cada metro
@@ -883,7 +899,13 @@ export function creaSuelo(g, renderer, op = {}) {
         h.position.set(0, pl.y, -0.008); h.rotation.set(0, Math.PI, 0); o.updateMatrixWorld(true); Ad.suma(new THREE.PlaneGeometry(an, al), h.matrixWorld, uvCelda(pl.t));
       }
     };
-    for (let q = 0; q < 4; q++) {
+    // cruce: ceda el paso (R-1) o stop (R-2) en la acera, a la derecha de quien llega, a la altura de la línea
+    if (X) for (let q = 0; q < 4; q++) {
+      if (!B.hay(q) || !g.senal[q]) continue;
+      const p = B.poste(q, g.sem ? 1.7 : 0.3);
+      senal(p[0], p[1], gira([1, 0], q), [{ t: g.senal[q] === 'stop' ? 'R2' : 'R1', y: 2.72 }], [[0, 3.1]], BORD_AL);
+    }
+    for (let q = 0; q < 4 && !X; q++) {
       const u = gira([1, 0], q);
       // ceda el paso (R-1) y, debajo, sentido giratorio obligatorio (R-402): a la derecha de la entrada, junto al anillo
       const an = -Math.PI / 2 + 0.65 * (-Math.PI / 2 + B.E.th), rr = Math.max(0.6, B.E.Rf - ARCEN - 0.9);
@@ -901,13 +923,44 @@ export function creaSuelo(g, renderer, op = {}) {
     malla(Af.geo(), M.placa, 'senales', true, false); malla(Ad.geo(), M.dorso, 'senales-dorso', false, false);
   }
 
+  // --- 4b. semáforos del cruce: báculo y caja en una malla; cada luz es una malla suelta con su material (ponTiempo las enciende) ---
+  const semaforos = [];
+  if (X && g.sem) {
+    const A = new Acu(true), lente = new THREE.CylinderGeometry(0.1, 0.1, 0.03, 20).rotateX(Math.PI / 2);
+    const LUZ = { rojo: [0x3a0e0a, 0xff2412, 3.34], ambar: [0x3a2a08, 0xffa200, 3.04], verde: [0x0a2e14, 0x18ff62, 2.74] };
+    A.c = [0.05, 0.07, 0.06];
+    for (let q = 0; q < 4; q++) {
+      if (!B.hay(q)) continue;
+      const u = gira([1, 0], q), p = B.poste(q, 0.5), giro = Math.atan2(u[0], -u[1]), h0 = BORD_AL;
+      cil(A, V3(p[0], h0 - 0.1, -p[1]), V3(p[0], h0 + 3.62, -p[1]), 0.07, 0.06, 10, true);                              // báculo
+      caja(A, p[0] + u[0] * 0.17, h0 + 3.04, -(p[1] + u[1] * 0.17), 0.34, 1.0, 0.24, giro);                                // caja de las tres luces
+      const lentes = {};
+      for (const k in LUZ) {
+        const mat = lentes[k] = std({ color: LUZ[k][0], emissive: LUZ[k][1], emissiveIntensity: 0, roughness: 0.3 });
+        const m = new THREE.Mesh(lente, mat); m.name = 'semaforo-' + k + '-' + q;
+        m.position.set(p[0] + u[0] * 0.3, h0 + LUZ[k][2], -(p[1] + u[1] * 0.3)); m.rotation.y = giro; grupo.add(m);
+      }
+      semaforos.push({ q, lentes, x: p[0] + u[0] * 0.3, y: h0 + 3.04, z: -(p[1] + u[1] * 0.3) });
+    }
+    malla(A.geo(), M.farola, 'semaforos', true);
+  }
+  // luces de los semáforos en el segundo t de la escena (g.luz es la misma función que usa la simulación)
+  function ponTiempo(t) {
+    for (const s of semaforos) {
+      const l = g.luz(s.q, t), on = { rojo: l === 'rojo', ambar: l === 'ambar' || (l === 'ambarInt' && ((t % 1) + 1) % 1 < 0.5), verde: l === 'verde' };
+      for (const k in on) s.lentes[k].emissiveIntensity = on[k] ? 3.2 : 0;
+    }
+  }
+  ponTiempo(0);
+
   // --- 5. farolas: fuste galvanizado, brazo y luminaria con lente (se enciende con ponAmbiente('noche')) ---
   const farolas = [];
   {
     const A = new Acu(true), L = new Acu(), GALV = [0.56, 0.58, 0.6], GRIS = [0.16, 0.17, 0.18];
     for (let q = 0; q < 4; q++) {
-      const al = q * Math.PI / 2 + Math.PI / 4, r = Rout + ARCEN + 2.4;
-      const m = new THREE.Matrix4().makeRotationY(al + Math.PI).setPosition(r * Math.cos(al), 0, -r * Math.sin(al)), i0 = A.n, j0 = L.n;
+      const pf = X ? B.farola(q) : null, h0 = X ? BORD_AL : 0;         // en el cruce, en la acera de cada esquina
+      const al = X ? Math.atan2(pf[1], pf[0]) : q * Math.PI / 2 + Math.PI / 4, r = X ? Math.hypot(pf[0], pf[1]) : Rout + ARCEN + 2.4;
+      const m = new THREE.Matrix4().makeRotationY(al + Math.PI).setPosition(r * Math.cos(al), h0, -r * Math.sin(al)), i0 = A.n, j0 = L.n;
       A.c = GALV;
       cil(A, V3(0, 0, 0), V3(0, 0.3, 0), 0.15, 0.13, 12, true);                         // placa de anclaje y base
       cil(A, V3(0, 0.3, 0), V3(0, 8, 0), 0.1, 0.06, 12);                                // fuste troncocónico
@@ -922,7 +975,7 @@ export function creaSuelo(g, renderer, op = {}) {
         v.set(X.pos[i * 3], X.pos[i * 3 + 1], X.pos[i * 3 + 2]).applyMatrix4(m); X.pos[i * 3] = v.x; X.pos[i * 3 + 1] = v.y; X.pos[i * 3 + 2] = v.z;
         v.set(X.nor[i * 3], X.nor[i * 3 + 1], X.nor[i * 3 + 2]).transformDirection(m); X.nor[i * 3] = v.x; X.nor[i * 3 + 1] = v.y; X.nor[i * 3 + 2] = v.z;
       }
-      farolas.push({ x: (r - 1.75) * Math.cos(al), y: 7.82, z: -(r - 1.75) * Math.sin(al) });
+      farolas.push({ x: (r - 1.75) * Math.cos(al), y: 7.82 + h0, z: -(r - 1.75) * Math.sin(al) });
     }
     malla(A.geo(), M.farola, 'farolas', true); malla(L.geo(), M.lente, 'farolas-lente', false, false);
   }
@@ -931,7 +984,7 @@ export function creaSuelo(g, renderer, op = {}) {
   {
     const A = new Acu(), perfil = [[0, 0.46], [0.05, 0.5], [0.05, 0.55], [0, 0.61], [0.05, 0.67], [0.05, 0.72], [0, 0.76]];
     const tramo = (q, sg, a0, a1) => { // sg = +1 lado de la entrada, −1 lado de la salida
-      const b = sg * ((sg > 0 ? B.bE : B.bS) + ARCEN + 0.72), est = [[a0 - 4, -0.44], [a0, 0], [a1, 0], [a1 + 4, -0.44]];
+      const b = sg * ((X ? B.bEq(q) : sg > 0 ? B.bE : B.bS) + ARCEN + 0.72), est = [[a0 - 4, -0.44], [a0, 0], [a1, 0], [a1 + 4, -0.44]];
       const P = (a, dentro, alto) => { const p = gira([a, b - sg * dentro], q); return [p[0], alto, -p[1]]; };
       for (let i = 1; i < est.length; i++) for (let k = 1; k < perfil.length; k++) {
         const [aA, hA] = est[i - 1], [aB, hB] = est[i], [d0, y0] = perfil[k - 1], [d1, y1] = perfil[k];
@@ -939,7 +992,7 @@ export function creaSuelo(g, renderer, op = {}) {
       }
       for (let a = a0; a <= a1 + 0.01; a += 4) { const p = gira([a, b + sg * 0.07], q); postes.push(new THREE.Matrix4().makeScale(1.5, 0.74, 1.5).setPosition(p[0], -0.04, -p[1])); }
     };
-    for (let q = 0; q < 4; q++) { const a0 = B.aRecta + 34; tramo(q, 1, a0, a0 + (q % 2 ? 28 : 44)); if (q % 2 === 0) tramo(q, -1, a0 + 8, a0 + 36); }
+    for (let q = 0; q < 4; q++) { if (X && !B.hay(q)) continue; const a0 = B.aRecta + 34; tramo(q, 1, a0, a0 + (q % 2 ? 28 : 44)); if (q % 2 === 0) tramo(q, -1, a0 + 8, a0 + 36); }
     malla(A.geo(), M.metal, 'bionda', true);
     const im = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.035, 0.035, 1, 10).translate(0, 0.5, 0), M.metal, postes.length);
     postes.forEach((m, i) => im.setMatrixAt(i, m)); im.name = 'postes'; im.castShadow = true; im.receiveShadow = true; grupo.add(im);
@@ -999,7 +1052,7 @@ export function creaSuelo(g, renderer, op = {}) {
     };
     const pon = (lista, t, x, y, s, extra) => lista.push({ t, x, y, s, giro: rng() * TAU, c: tinte(t), ...extra });
     // el arbolillo del centro de la isleta (un olivo): copa por encima de la vista de los conductores
-    if (op.arbolCentral !== false) arboles.redondo.push({ t: 'redondo', x: 0, y: 0, s: 0.5, giro: 1, c: [0.74, 0.8, 0.7], suelo: domo(0) - 0.05 });
+    if (!X && op.arbolCentral !== false) arboles.redondo.push({ t: 'redondo', x: 0, y: 0, s: 0.5, giro: 1, c: [0.74, 0.8, 0.7], suelo: domo(0) - 0.05 });
     // bosquetes en los cuadrantes
     for (let i = 0, n = alta ? 42 : 22, k = 0; i < n && k < 2000; k++) {
       const r = Rout + 40 + rng() * 125, an = rng() * TAU, x = r * Math.cos(an), y = r * Math.sin(an), t = rng() < 0.5 ? 'redondo' : rng() < 0.55 ? 'pino' : 'chopo';
@@ -1008,6 +1061,7 @@ export function creaSuelo(g, renderer, op = {}) {
     }
     // hileras junto a las carreteras: chopos en los brazos este y oeste, pinos sueltos en los del norte y el sur
     for (let q = 0; q < 4; q++) for (let a = 112 + (q % 2) * 6; a < LEJOS + 60; a += q % 2 ? 19 : 14) for (const sg of [-1, 1]) {
+      if (X && !B.hay(q)) continue;
       if (q % 2 && rng() < 0.35) continue;
       const t = q % 2 ? 'pino' : 'chopo', p = gira([a + (rng() - 0.5) * (q % 2 ? 8 : 1.5), sg * (Bx + 6 + (q % 2 ? rng() * 9 : rng()))], q), s = 0.85 + rng() * 0.3;
       if (a < (alta ? 200 : 150)) pon(arboles[t], t, p[0], p[1], s); else pon(lejanos, t, p[0], p[1], s);
@@ -1029,7 +1083,7 @@ export function creaSuelo(g, renderer, op = {}) {
       pon(lejanos, t, x, y, 1.1 + rng() * 0.8);
     }
     // matas bajas en la isleta central: no llegan a la altura de los ojos de un conductor (1,18 m)
-    for (let i = 0; i < 38; i++) {
+    for (let i = 0; i < 38 && !X; i++) {
       const r = 1.8 + Math.sqrt(rng()) * Math.max(1, R0 - 6.3), an = rng() * TAU, s = 0.55 + rng() * 0.6, t = rng();
       matas.push({ x: r * Math.cos(an), y: r * Math.sin(an), suelo: domo(r) - 0.03, sx: s, sy: Math.min(0.3 + rng() * 0.25, 1 - domo(r)), sz: s * (0.8 + rng() * 0.4), giro: rng() * TAU, c: t < 0.22 ? [0.62, 0.5, 0.82] : [0.42 + t * 0.25, 0.6 + t * 0.18, 0.38] });
     }
@@ -1042,7 +1096,7 @@ export function creaSuelo(g, renderer, op = {}) {
     // setos de linde, paralelos a los brazos y lejos de las bocas
     for (let q = 0; q < 4; q++) {
       const sg = q % 2 ? -1 : 1, b = sg * (lim + 3), a0 = Rout + 52;
-      for (let a = a0; a < a0 + 60; a += 5) {
+      for (let a = a0; a < a0 + 60 && !(X && !B.hay(q)); a += 5) {
         const p = gira([a + 2.5, b], q), h = 1.15 + rng() * 0.25;
         setos.push({ x: p[0], y: p[1], h, giro: q * Math.PI / 2 });
         for (let k = 0; k < 3; k++) { const pm = gira([a + rng() * 5, b + (rng() - 0.5) * 0.5], q), s = 0.55 + rng() * 0.3; matas.push({ x: pm[0], y: pm[1], suelo: h - 0.3, sx: s, sy: 0.4, sz: s, giro: rng() * TAU, c: [0.5, 0.68, 0.42] }); }
@@ -1092,7 +1146,8 @@ export function creaSuelo(g, renderer, op = {}) {
       for (let d = rH() * paso; d < largo; d += paso * (0.5 + rH())) {
         const t = d / largo, x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t; if (Math.max(Math.abs(x), Math.abs(y)) > 210) continue;
         const ux = a.ux + (b.ux - a.ux) * t, uy = a.uy + (b.uy - a.uy) * t, e = FUERA - 0.5 + rH() * rH() * 6;
-        L.push([x + ux * e, y + uy * e, e < FUERA ? 0.05 : 0]);
+        const ac = X ? ACERA * (a.f + (b.f - a.f) * t) : 0;            // en el cruce, por detrás de la acera
+        L.push([x + ux * (e + ac), y + uy * (e + ac), e < FUERA ? 0.05 : 0]);
       }
     }
     for (let i = 0, n = alta ? 900 : 300, k = 0; i < n && k < 9000; k++) {
@@ -1112,11 +1167,11 @@ export function creaSuelo(g, renderer, op = {}) {
   // --- datos que se llevan con el grupo ---
   let lienzoPlano = null;
   const ud = {
-    isletas, farolas,
-    info: { lado, ppm: LIENZO / lado, pxMarcas: PX0, radioEntrada: B.E.Rf, radioSalida: B.S.Rf, holguraEntrada: B.E.hol, holguraSalida: B.S.hol, anguloEntrada: B.E.th / RAD, anguloSalida: B.S.th / RAD, finBrazo: B.aFin, finCarretera: LEJOS, terreno: TERRENO, calidad: alta ? 'alta' : 'media', ms: {} },
+    isletas, farolas, semaforos: semaforos.map(s => ({ q: s.q, x: s.x, y: s.y, z: s.z })),
+    info: { lado, ppm: LIENZO / lado, pxMarcas: PX0, ...(X ? { tipo: 'cruce', forma: g.forma } : { tipo: 'glorieta', radioEntrada: B.E.Rf, radioSalida: B.S.Rf, holguraEntrada: B.E.hol, holguraSalida: B.S.hol, anguloEntrada: B.E.th / RAD, anguloSalida: B.S.th / RAD }), finBrazo: B.aFin, finCarretera: LEJOS, terreno: TERRENO, calidad: alta ? 'alta' : 'media', ms: {} },
   };
   Object.defineProperty(ud, 'lienzo', { enumerable: false, get() {
-    if (!lienzoPlano && !liberado) { lienzoPlano = lienzoNuevo(LIENZO, LIENZO); pinta(lienzoPlano.getContext('2d', { willReadFrequently: true }), g, B, lado, LIENZO / lado, LIENZO / 2, LIENZO / 2, true); lienzos.push(lienzoPlano); }
+    if (!lienzoPlano && !liberado) { lienzoPlano = lienzoNuevo(LIENZO, LIENZO); pintaSuelo(lienzoPlano.getContext('2d', { willReadFrequently: true }), g, B, lado, LIENZO / lado, LIENZO / 2, LIENZO / 2, true); lienzos.push(lienzoPlano); }
     return lienzoPlano;
   } });
   grupo.userData = ud;
@@ -1195,7 +1250,7 @@ export function creaSuelo(g, renderer, op = {}) {
     ms.texturas = Math.round(performance.now() - t0);
     // desgaste y parcelas
     await pausa(); if (liberado) return;
-    { const S = Math.min(alta ? 4096 : 2048, maxTex), t = texLienzo(pintaDesgaste(g, B, lado, S, azar(41 + N))); t.colorSpace = THREE.NoColorSpace; t.flipY = false; const v = U.tDesgaste.value; U.tDesgaste.value = t; v.dispose(); }
+    { const S = Math.min(alta ? 4096 : 2048, maxTex), t = texLienzo(X ? pintaDesgasteCruce(g, B, lado, S, azar(41 + N), lienzoNuevo) : pintaDesgaste(g, B, lado, S, azar(41 + N))); t.colorSpace = THREE.NoColorSpace; t.flipY = false; const v = U.tDesgaste.value; U.tDesgaste.value = t; v.dispose(); }
     await pausa(); if (liberado) return;
     { const t = texLienzo(pintaCampo(1024, azar(53), LEJOS)); t.colorSpace = THREE.NoColorSpace; const v = UT.tCampo.value; UT.tCampo.value = t; v.dispose(); }
     ms.desgaste = Math.round(performance.now() - t0);
@@ -1264,5 +1319,5 @@ export function creaSuelo(g, renderer, op = {}) {
     lzTesela.width = lzTesela.height = 0;
     grupo.removeFromParent(); grupo.clear(); grupo.userData = {};
   }
-  return { grupo, libera, ponAmbiente, listo };
+  return { grupo, libera, ponAmbiente, ponTiempo, listo };
 }

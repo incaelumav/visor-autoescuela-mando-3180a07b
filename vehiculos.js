@@ -55,8 +55,8 @@ const TL = {
   ambar: { c: rgb(0xff9d00), halo: 0xff9000, op: 0.9, dia: 0.85 },
   ambarS: { c: rgb(0xff9d00), halo: 0xff9000, op: 0.5, dia: 0.5 },     // gálibo lateral
   roja: { c: rgb(0xb00c0c), halo: 0xff1400, op: 0.4, dia: 0.5 },       // posición trasera: roja tenue
-  freno: { c: rgb(0xff1a08), halo: 0xff1c08, op: 1, dia: 0.9 },
-  niebla: { c: rgb(0xff0a00), halo: 0xff0c00, op: 1, dia: 0.85 },
+  freno: { c: rgb(0xff2a12, 2.6), halo: 0xff2410, op: 1, dia: 1 },      // bastante más viva que la de posición: tiene que verse de día y de lejos
+  niebla: { c: rgb(0xff1400, 2.4), halo: 0xff1000, op: 1, dia: 1 },
   atras: { c: rgb(0xffffff, 3), halo: 0xffffff, op: 0.8, dia: 0.45 },
 };
 
@@ -128,7 +128,7 @@ const matHalo = tl => mat('halo' + tl, () => {
 const HAZ = {
   cruce: { largo: 36, ancho: 13, op: 0.5 },
   carretera: { largo: 92, ancho: 18, op: 0.45 },
-  niebla: { largo: 13, ancho: 15, op: 0.38 },
+  niebla: { largo: 11, ancho: 13, op: 0.2 },
 };
 function texHaz(clase) {
   const w = 256, h = 128, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
@@ -173,7 +173,7 @@ export function ponBruma(f) { BRUMA = Math.min(1, Math.max(0, +f || 0)); UVOL.va
 
 // Foco único por vehículo: [intensidad, alcance, ángulo, a qué distancia apunta]
 // La luz cae con la distancia más despacio que en la realidad (exponente 0,6): así alumbra igual a lo lejos y no quema de blanco lo que tiene pegado delante.
-const FOCO = { cruce: [8.7, 55, 0.5, 22], carretera: [11, 130, 0.42, 70], niebla: [5, 20, 0.9, 9] };
+const FOCO = { cruce: [8.7, 55, 0.5, 22], carretera: [11, 130, 0.42, 70], niebla: [2.2, 16, 0.9, 8] };
 
 // ---------- Fundir piezas en una sola geometría (posición, normal y color por vértice) ----------
 function une(partes) {
@@ -880,7 +880,7 @@ function tlDe(clave, cara) {
   if (clave === 'intIzq' || clave === 'intDer') return 'ambar';
   return clave === 'freno' ? 'freno' : clave === 'nieblaTras' ? 'niebla' : clave === 'atras' ? 'atras' : 'faro';
 }
-const TAM = { pos: 0.32, cruce: 0.9, carretera: 1.3, nieblaDel: 0.7, nieblaTras: 1.1, freno: 0.8, atras: 0.55, intIzq: 0.55, intDer: 0.55 };
+const TAM = { pos: 0.32, cruce: 0.9, carretera: 1.3, nieblaDel: 0.42, nieblaTras: 1.7, freno: 1.35, atras: 0.55, intIzq: 0.55, intDer: 0.55 };
 
 // ---------- Haces volumétricos ----------
 // Un cono por faro, pintado sumando luz: se apaga con la distancia y hacia el contorno (donde la pared del cono queda de canto),
@@ -888,7 +888,7 @@ const TAM = { pos: 0.32, cruce: 0.9, carretera: 1.3, nieblaDel: 0.7, nieblaTras:
 const CONO = {
   cruce: { largo: 15, r0: 0.09, r1: 2.3, cae: 0.04, ey: 0.75, ez: 1.25, f: 1 },
   carretera: { largo: 30, r0: 0.1, r1: 3.0, cae: 0, ey: 0.8, ez: 1.1, f: 0.75 },
-  niebla: { largo: 6.5, r0: 0.07, r1: 1.5, cae: 0.07, ey: 0.42, ez: 2.0, f: 0.8 },
+  niebla: { largo: 5.5, r0: 0.07, r1: 1.3, cae: 0.07, ey: 0.42, ez: 2.0, f: 0.4 },
 };
 const GEOCONO = {};
 function geoCono(clase) {

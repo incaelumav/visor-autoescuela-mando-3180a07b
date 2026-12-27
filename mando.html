@@ -197,7 +197,7 @@ body.sinSala #estado { display: none; }
 #barra::-moz-range-track { height: 6px; border-radius: 3px; background: rgba(214, 222, 228, 0.28); }
 #barra::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--acento); border: 2px solid #14171a; }
 #marcas { position: absolute; left: 16px; right: 72px; top: 5px; height: 5px; pointer-events: none; }
-#marcas i { position: absolute; width: 2px; height: 5px; margin-left: -1px; background: var(--agua); } #marcas i.choque { background: #ff6363; width: 3px; height: 8px; top: -2px; }
+#marcas i { position: absolute; width: 2px; height: 5px; margin-left: -1px; background: rgba(233, 238, 242, 0.8); } #marcas i.choque { background: #ff6363; width: 3px; height: 8px; top: -2px; }
 #reloj { position: absolute; right: 6px; top: 0; height: 100%; display: flex; align-items: center; font-size: 11px; color: var(--tenue); font-variant-numeric: tabular-nums; pointer-events: none; }
 /* con el plano grande la barra del tiempo sube por encima de los botones de abajo y deja sitio a los de las esquinas */
 body.planoGrande #pista { left: 72px; right: 72px; bottom: calc(var(--barraPie) + 40px); height: 40px; border: 1px solid var(--linea); border-radius: 12px; } body.planoGrande #planoTapa { display: none; } body.planoGrande #reloj { font-size: 13px; } body.planoGrande #marcas { top: 10px; }
@@ -205,24 +205,51 @@ body.planoGrande #pista { left: 72px; right: 72px; bottom: calc(var(--barraPie) 
 :root { --barraPie: max(12px, var(--sb)); } #barras { bottom: var(--barraPie); }
 #barras button.txt { font-size: 13px; font-weight: 600; min-width: 46px; white-space: nowrap; }
 #tVar.bien { border-color: #4fd08a; color: #4fd08a; } #tVar.mal { border-color: #ff6363; color: #ff8a80; }
-/* El rótulo de la escena: debajo de la cabecera, sin estorbar a los dedos */
-#rotulo { position: fixed; z-index: 2; left: calc(max(12px, var(--sl)) + 64px); right: calc(50% + 38px); top: calc(var(--cabT) + 6px); margin: 0 auto; max-width: 560px; padding: 6px 12px; border-radius: 10px; background: rgba(20, 23, 26, 0.86); border: 1px solid var(--linea); font-size: 13px; line-height: 1.3; text-align: center; pointer-events: none; }
-#rotulo.mal { border-color: #ff6363; } #rotulo:empty { display: none; } body.planoGrande #rotulo, body.sinEnlace #rotulo { display: none; }
 #abanico .b em { font-style: normal; font-size: 15px; font-weight: 700; line-height: 1.1; color: var(--acento); } #abanico .b.on em { color: #14171a !important; } #abanico.bajo .b em { font-size: 12px; }
 #elegida { text-shadow: 0 1px 3px #000; color: var(--texto) !important; }
 #bMas svg { width: 28px; height: 28px; display: block; margin: auto; }
-/* Hojas: quién ve a quién, escenas, adelantar o retrasar */
-#hojaCuerpo .ve { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 5px 0; font-size: 14px; }
-#hojaCuerpo .q { font-size: 12.5px; padding: 2px 9px; border-radius: 7px; color: #fff; text-align: right; }
-#hojaCuerpo .q.directo { background: #2e9d57; } #hojaCuerpo .q.espejo { background: #3a6fd8; } #hojaCuerpo .q.ciego { background: #c63b3b; } #hojaCuerpo .q.tapado { background: #7c838d; }
-#hojaCuerpo .ley { display: grid; grid-template-columns: 16px 1fr; gap: 5px 8px; font-size: 12.5px; align-items: center; margin: 10px 0 4px; color: var(--tenue); } #hojaCuerpo .ley i { width: 14px; height: 14px; border-radius: 4px; }
+/* Hojas: escenas, adelantar o retrasar */
 #hojaCuerpo .fila button.bien[aria-pressed="true"] { border-color: #4fd08a; color: #4fd08a; } #hojaCuerpo .fila button.mal[aria-pressed="true"] { border-color: #ff6363; color: #ff8a80; }
-@media (orientation: portrait) { :root { --barraPie: calc(max(12px, var(--sb)) + 66px); --planoPie: calc(var(--planoAlto) + max(12px, var(--sb)) + 114px); } body.planoGrande #pista { left: 8px; right: 8px; } #rotulo { left: calc(max(12px, var(--sl)) + 56px); right: calc(max(10px, var(--sr)) + 100px); font-size: 12.5px; } }
+@media (orientation: portrait) { :root { --barraPie: calc(max(12px, var(--sb)) + 66px); --planoPie: calc(var(--planoAlto) + max(12px, var(--sb)) + 114px); } body.planoGrande #pista { left: 8px; right: 8px; } }
 header h1 small { margin-left: 5px; font-size: 10.5px; font-weight: 500; opacity: 0.55; }
+/* --- Versión 6 --- */
+/* La «i» de la cabecera, pegada al nombre de la escena: al tocarla sale el texto de lo que está pasando. Da un latido corto cuando el texto cambia. */
+#nombre { flex: 0 1 auto; } header .aire { flex: 1; min-width: 0; }
+#bInfo { flex: none; min-height: 0; height: 26px; width: 32px; padding: 0; border-radius: 999px; font: italic 700 15px Georgia, "Times New Roman", serif; line-height: 1; color: var(--agua); border-color: rgba(63, 214, 208, 0.6); }
+#bInfo.mal { color: #ff8a80; border-color: #ff6363; }
+body.sinEnlace #bInfo, body.sinSala #bInfo { display: none; }
+@keyframes late { 0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 178, 36, 0.75); } 35% { transform: scale(1.28); } 100% { transform: scale(1); box-shadow: 0 0 0 10px rgba(255, 178, 36, 0); } }
+#bInfo.late { animation: late 0.55s ease-out 2; border-color: var(--acento); color: var(--acento); }
+#hojaCuerpo p.ahora { font-size: 17px; line-height: 1.4; color: var(--texto); padding: 10px 12px; margin: 2px 0 10px; border-radius: 10px; border: 1px solid var(--linea); background: rgba(20, 23, 26, 0.5); }
+#hojaCuerpo p.ahora.mal { border-color: #ff6363; }
+#hojaCuerpo p b.bien { color: #4fd08a; } #hojaCuerpo p b.mal { color: #ff8a80; }
+/* Bandejas: las casillas de «para quién» (Todos, A, B…) son redondeadas, para no confundirlas con lo que se enciende y se apaga */
+#abanico .b.quien { border-radius: 999px; } #abanico .b.quien:not(.on) { background: #1d2226; } #abanico .b.quien.puesto:not(.on) { background: rgba(255, 178, 36, 0.16); }
+/* «Fijar posición» respira cuando, siguiendo a un vehículo, se ha movido la vista a mano: invita a pulsarla */
+@keyframes respira { 0%, 100% { border-color: var(--linea); color: var(--texto); box-shadow: 0 0 0 0 rgba(255, 178, 36, 0); transform: scale(1); } 50% { border-color: var(--acento); color: var(--acento); box-shadow: 0 0 0 4px rgba(255, 178, 36, 0.22); transform: scale(1.045); } }
+#abanico .b.respira:not(.on):not(.puesto) { animation: respira 1.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { #abanico .b.respira:not(.on):not(.puesto) { animation: none; border-color: var(--acento); } #bInfo.late { animation: none; } }
+/* Barra del tiempo: marcadores puestos a mano (banderitas cian), el trozo que se repite (sombreado) y las capturas (puntos); el reloj lleva dos decimales */
+#marcas i.mia { width: 2px; height: 12px; top: -5px; background: #4fe3f5; }
+#marcas i.mia::after { content: ""; position: absolute; left: 2px; top: 0; border-left: 6px solid #4fe3f5; border-top: 3px solid transparent; border-bottom: 3px solid transparent; }
+#marcas i.foto { width: 6px; height: 6px; margin-left: -3px; top: 15px; border-radius: 50%; background: var(--acento); }
+#marcas b.tramo { position: absolute; top: 5px; height: 10px; border-radius: 3px; background: rgba(79, 227, 245, 0.3); border-left: 2px solid #4fe3f5; border-right: 2px solid #4fe3f5; }
+#reloj.bucle { color: #4fe3f5; }
+body.planoGrande #barra { right: 124px; width: calc(100% - 130px); } body.planoGrande #marcas { right: 134px; }
+/* Hojas nuevas: ajustes del ambiente, cambiar nombres y la lista de escenas por grupos */
+#hojaCuerpo .talla.ancha { grid-template-columns: 96px 1fr 54px; }
+#hojaCuerpo .nomFila { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; align-items: center; gap: 10px; margin: 8px 0; }
+#hojaCuerpo .nomFila i { width: 14px; height: 14px; border-radius: 50%; }
+#hojaCuerpo .nomFila input { width: 100%; min-width: 0; height: 42px; font: 500 16px system-ui, sans-serif; color: var(--texto); background: var(--fondo); border: 1px solid var(--linea); border-radius: 10px; padding: 6px 10px; -webkit-user-select: text; user-select: text; }
+#hojaCuerpo .nomFila input:focus { outline: 2px solid var(--acento); outline-offset: 1px; }
+#hojaCuerpo .grupoT { display: flex; align-items: center; gap: 8px; margin: 16px 0 2px; padding-top: 12px; border-top: 1px solid var(--linea); font-size: 15px; font-weight: 600; color: var(--texto); }
+#hojaCuerpo .grupoT:first-child { margin-top: 0; padding-top: 2px; border-top: none; } #hojaCuerpo .grupoT svg { width: 20px; height: 20px; flex: none; color: var(--acento); }
+#hojaCuerpo h3 b { color: var(--texto); font-weight: 600; } #hojaCuerpo h3 small { margin-left: 7px; font-size: 10.5px; opacity: 0.65; }
+@media (max-height: 480px) { #bInfo { height: 22px; width: 28px; font-size: 13px; } }
 </style>
 </head>
 <body class="sinEnlace">
-<header><h1>Mando<small id="ver"></small></h1><span id="nombre"></span><button type="button" id="estado">Buscando la pantalla…</button><button type="button" id="bPantalla" aria-label="Pantalla completa" title="Pantalla completa" hidden></button></header>
+<header><h1>Mando<small id="ver"></small></h1><span id="nombre"></span><button type="button" id="bInfo" aria-label="Qué está pasando en la escena" title="Qué está pasando en la escena" hidden>i</button><span class="aire"></span><button type="button" id="estado">Buscando la pantalla…</button><button type="button" id="bPantalla" aria-label="Pantalla completa" title="Pantalla completa" hidden></button></header>
 <div id="toque">
   <div class="mitad izq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg><span>Desplazar</span><small>como el clic derecho</small></div>
   <div class="mitad der"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="12" rx="9" ry="3.6"/><path d="M12 3a9 9 0 0 1 0 18a9 9 0 0 1 0-18"/><path d="M18.5 16.5l2.3-1.6-.4 2.8"/></svg><span>Girar la vista</span><small>como el clic izquierdo</small></div>
@@ -234,7 +261,6 @@ header h1 small { margin-left: 5px; font-size: 10.5px; font-weight: 500; opacity
 </div>
 <div class="zz" id="zzC" aria-hidden="true"></div>
 <div class="zz lat" id="zzI" title="Acercar y alejar: desliza arriba o abajo"><div class="tira"></div></div>
-<div id="rotulo"></div>
 <div id="plano">
   <canvas id="lz"></canvas>
   <div id="elegida"></div>
@@ -243,7 +269,7 @@ header h1 small { margin-left: 5px; font-size: 10.5px; font-weight: 500; opacity
   <div id="pista"><div id="marcas"></div><input id="barra" type="range" min="0" max="1000" value="0" aria-label="Línea de tiempo"><span id="reloj"></span></div>
 </div>
 <div id="barras">
-  <div class="fila" id="barraT"><div class="g"><button type="button" id="tIni" aria-label="Al principio" title="Al principio"></button><button type="button" id="tAtr" aria-label="Medio segundo atrás" title="Medio segundo atrás"></button><button type="button" id="tPlay" aria-label="Reproducir o parar" title="Reproducir o parar"></button></div><div class="hueco"></div><div class="g"><button type="button" id="tDel" aria-label="Medio segundo adelante" title="Medio segundo adelante"></button><button type="button" id="tVel" class="txt" aria-label="Velocidad" title="Velocidad">×1</button><button type="button" id="tVar" class="txt" aria-label="Cambiar entre la versión bien y la versión mal" title="Cambiar entre la versión bien y la versión mal"></button></div></div>
+  <div class="fila" id="barraT"><div class="g"><button type="button" id="tIni" aria-label="Al principio" title="Al principio"></button><button type="button" id="tAtr" aria-label="Un fotograma atrás (mantén el dedo para seguir)" title="Un fotograma atrás (mantén el dedo para seguir)"></button><button type="button" id="tPlay" aria-label="Reproducir o parar" title="Reproducir o parar"></button></div><div class="hueco"></div><div class="g"><button type="button" id="tDel" aria-label="Un fotograma adelante (mantén el dedo para seguir)" title="Un fotograma adelante (mantén el dedo para seguir)"></button><button type="button" id="tVel" class="txt" aria-label="Velocidad" title="Velocidad">×1</button><button type="button" id="tVar" class="txt" aria-label="Cambiar entre la versión bien y la versión mal" title="Cambiar entre la versión bien y la versión mal"></button></div></div>
 </div>
 <div id="bolaCaja">
   <canvas id="bola" aria-label="Bola de vista: arrastra para girar la vista de la pantalla grande"></canvas>
@@ -269,6 +295,6 @@ header h1 small { margin-left: 5px; font-size: 10.5px; font-weight: 500; opacity
   <button type="button" id="bApp" hidden>Pantalla completa y aplicación</button>
 </div></div>
 <div id="escaner" hidden><video playsinline muted></video><div class="marco"></div><p>Apunta al QR de la pantalla del ordenador</p><button type="button" id="bEscCierra">Cancelar</button></div>
-<script type="module" src="mando_movil.js?v=5"></script>
+<script type="module" src="mando_movil.js?v=6"></script>
 </body>
 </html>

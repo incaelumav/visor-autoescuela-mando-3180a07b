@@ -1,5 +1,7 @@
 // sim.js — motor de escenas de la línea autoescuela. Sin three.js: sirve igual en el navegador y en Node.
 // Plano: x al este, y al norte, en metros. Ángulos en radianes, positivos en sentido contrario a las agujas del reloj.
+// Las escenas de glorieta (esc.glorieta) se resuelven aquí; las de cruce (esc.cruce), en cruces.js. geomDe() y simula() valen para las dos.
+import { geomCruce, simulaCruce } from './cruces.js';
 export const DT = 0.05;
 const TAU = Math.PI * 2, RAD = Math.PI / 180;
 export const wrap = a => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };
@@ -20,11 +22,16 @@ export const TIPOS = {
 export function geom(c) {
   const N = c.carriles, w = c.w || 4, R0 = c.R0 || 12;
   return {
-    N, w, R0, Rout: R0 + N * w, med: c.med || 1.5, brazos: 4,
+    tipo: 'glorieta', N, w, R0, Rout: R0 + N * w, med: c.med || 1.5, brazos: 4,
     nEnt: c.ent || Math.min(2, N), nSal: c.sal || Math.min(2, N), L0: 10, largo: c.largo || 60,
     r: k => R0 + w * (k + 0.5),
   };
 }
+
+// Geometría de una escena, sea del tipo que sea. Siempre trae tipo ('glorieta' | 'cruce'), Rout y R0 (radios de la zona de interés).
+export function geomDe(esc) { return esc.cruce ? geomCruce(esc.cruce) : geom(esc.glorieta); }
+// Dos escenas con la misma clave comparten suelo (no hace falta volver a crearlo al pasar de una a otra).
+export function claveSuelo(esc) { return esc.cruce ? 'cruce:' + JSON.stringify(esc.cruce) : 'glorieta:' + JSON.stringify(esc.glorieta); }
 
 function bez(p0, p1, p2, p3, n, out) {
   for (let i = 1; i <= n; i++) {
@@ -122,7 +129,7 @@ export function pos(ru, s) {
 }
 
 // Rumbo del remolque en cada punto del recorrido (solo depende de por dónde ha pasado la tractora).
-function preparaRemolque(ru, rem) {
+export function preparaRemolque(ru, rem) {
   const HR = new Float32Array(ru.nS); let hr = ru.H[0];
   let px = ru.X[0] - Math.cos(ru.H[0]) * rem.eng, py = ru.Y[0] - Math.sin(ru.H[0]) * rem.eng;
   for (let i = 0; i < ru.nS; i++) {
@@ -133,7 +140,7 @@ function preparaRemolque(ru, rem) {
   }
   ru.HR = HR;
 }
-function remolque(ru, rem, s, p) {
+export function remolque(ru, rem, s, p) {
   const i = Math.max(0, Math.min(ru.nS - 2, Math.floor(s / ru.ds))), f = Math.max(0, Math.min(1, s / ru.ds - i));
   const hr = ru.HR[i] + wrap(ru.HR[i + 1] - ru.HR[i]) * f;
   const hx = p[0] - Math.cos(p[2]) * rem.eng, hy = p[1] - Math.sin(p[2]) * rem.eng, c = rem.L / 2 - rem.del;
@@ -141,11 +148,11 @@ function remolque(ru, rem, s, p) {
 }
 
 // ---------- Rectángulos y choques ----------
-function esquinas(x, y, h, L, W) {
+export function esquinas(x, y, h, L, W) {
   const c = Math.cos(h), s = Math.sin(h), a = L / 2, b = W / 2;
   return [[x + c * a - s * b, y + s * a + c * b], [x + c * a + s * b, y + s * a - c * b], [x - c * a + s * b, y - s * a - c * b], [x - c * a - s * b, y - s * a + c * b]];
 }
-function solapan(A, B) {
+export function solapan(A, B) {
   for (const P of [A, B]) for (let i = 0; i < 4; i++) {
     const ax = P[(i + 1) % 4][0] - P[i][0], ay = P[(i + 1) % 4][1] - P[i][1];
     let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
@@ -174,6 +181,7 @@ function segRect(ax, ay, bx, by, R) { // ¿el segmento corta el rectángulo?
 
 // ---------- Simulación ----------
 export function simula(esc, variante, desf = {}) {
+  if (esc.cruce) return simulaCruce(esc, variante, desf);
   const g = geom(esc.glorieta), b = 2.0, nT = Math.round((esc.dur || 60) / DT) + 1;
   const A = variante.actores.map(d => {
     const T = TIPOS[d.tipo], ru = creaRuta(g, d.ruta);

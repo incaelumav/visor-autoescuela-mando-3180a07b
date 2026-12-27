@@ -14,11 +14,12 @@
 //   { t:'vista', eje:'F|T|D|I|A' }   de frente, trasera, derecha, izquierda o desde arriba del vehículo elegido
 //   { t:'cabeza', dx, dy }  { t:'zoom', f }  { t:'mira', y }   desde dentro: girar la cabeza, acercar, mirar a un lado
 //   { t:'desf', id, d }  { t:'desfCero' }  { t:'ping', n }  { t:'recarga' }
+// Lo nuevo de la versión 6 (lados al seguir, retrovisores, cosas por vehículo, marcadores, capturas, ajustes, reglas) está en PROTOCOLO_mando_v6.md.
 // La pantalla comprueba cada orden; lo que no está en esta lista no hace nada. Las órdenes de botones se hacen pulsando
 // el mismo botón de la pantalla, así el mando y el ratón hacen siempre lo mismo.
 import { abreCanal, nuevaSala, limpiaSala, salaBonita, cargaGuion } from './canal.js';
 
-const VERSION_MANDO = 5;   // súbelo al cambiar mando.html o mando_movil.js: va en el QR para que el móvil no use el programa guardado
+const VERSION_MANDO = 6;   // súbelo al cambiar mando.html o mando_movil.js: va en el QR para que el móvil no use el programa guardado
 // Dónde está publicada la página del mando. Vacío: la de al lado de esta página (vale si el visor está en una web; en «localhost» el móvil no llega).
 const WEB_MANDO = 'https://incaelumav.github.io/visor-autoescuela-mando-3180a07b/';   // repositorio aparte, solo con el mando (copia en Visor3D_trabajo\\github_autoescuela_mando)
 const QR_URL = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
@@ -112,20 +113,29 @@ export function iniciaMando(v) {
   }
 
   // ---------- lo que se le cuenta al mando ----------
-  const cat = () => ({ t: 'cat', v: VERSION_MANDO, escenas: v.ESCENAS.map(e => ({ id: e.id, titulo: e.titulo, variantes: e.variantes.map(x => ({ n: x.n, ok: !!x.ok })) })) });
+  const cat = () => ({ t: 'cat', v: VERSION_MANDO, grupos: v.GRUPOS.filter(g => v.ESCENAS.some(e => v.grupoDe(e) === g.id)).map(g => ({ id: g.id, nombre: g.nombre })),
+    escenas: v.ESCENAS.map(e => ({ id: e.id, titulo: e.titulo, corto: v.cortoDe(e), grupo: v.grupoDe(e), n: v.nDe(e), variantes: e.variantes.map(x => ({ n: x.n, ok: !!x.ok })) })) });
+  const r2 = x => +(+x).toFixed(2);
   function estado() {
     const s = E.sim, hex = c => '#' + c.toString(16).padStart(6, '0');
-    const ve = []; document.querySelectorAll('#queVe > div').forEach(d => { const q = d.querySelector('.q'); ve.push(q ? { a: d.querySelector('b').textContent, z: q.className.replace('q', '').trim(), txt: q.textContent } : { nota: d.textContent }); });
+    const ve = [];      // (la hoja «Qué ve el conductor» del mando ya no existe: eso se mira en la pantalla grande)
     const des = {}; for (const a of s.actores) des[a.d.id] = -(E.desf[a.d.id] || 0);
     // al mando del otro visor se le pone el aviso donde él sabe enseñarlo: el nombre de la cabecera y un mensaje en pantalla
     const paraOtro = otroMando ? { mando: base().href, obj: { nombre: 'Mando equivocado: lee el QR con la cámara', largo: 4.3, ancho: 1.8, coche: 1 }, ver: { texto: avisoOtro, ok: 0 } } : {};
-    return { ...paraOtro, t: 'estado', esc: E.esc.id, iVar: E.iVar, dur: +s.dur.toFixed(2), vel: E.vel, modo: E.modo, sel: E.sel, amb: E.amb, cal: String(E.calidad),
-      actores: s.actores.map(a => { const T = v.TIPOS[a.d.tipo], o = v.veh[a.d.id]; return { id: a.d.id, nombre: a.d.nombre, tipo: T.nombre, color: hex(a.d.color), modelo: (o && o.v.modelo) || '', L: T.L, W: T.W, rem: T.rem ? [T.rem.L, T.rem.W] : 0, z: (E.zonas && a.d.id !== E.sel && o && o.ve && o.ve.z) || '' }; }),
+    const de = {}; for (const a of s.actores) { const d = v.D(a.d.id), o = de[a.d.id] = {}; for (const k of v.CLAVES) o[k] = d[k] ? 1 : 0; }
+    const tr = E.bucle === 'marc' ? (E.tramo || v.tramoDe(E.t)).map(x => +(x / s.dur).toFixed(4)) : null;
+    return { ...paraOtro, t: 'estado', esc: E.esc.id, iVar: E.iVar, dur: +s.dur.toFixed(2), vel: E.vel, modo: E.modo, lado: E.lado, mirar: E.mirar, espejo: E.espejo, sel: E.sel, amb: E.amb, cal: String(E.calidad),
+      espejos: (v.VISION[(s.actores.find(a => a.d.id === E.sel) || s.actores[0]).d.tipo].espejos || []).map(e => e.n),
+      actores: s.actores.map(a => { const T = v.TIPOS[a.d.tipo], o = v.veh[a.d.id]; return { id: a.d.id, nombre: v.nombreDe(a), nombre0: a.d.nombre, tipo: T.nombre, color: hex(a.d.color), modelo: (o && o.v.modelo) || '', L: T.L, W: T.W, rem: T.rem ? [T.rem.L, T.rem.W] : 0, z: (a.d.id !== E.sel && o && o.ve && o.ve.z) || '' }; }),
       R: s.g.Rout, R0: s.g.R0, lim: { polMin: 0.02, polMax: +v.ctl.maxPolarAngle.toFixed(3), rMin: v.ctl.minDistance, rMax: v.ctl.maxDistance },
-      luces: { ...E.luces }, prueba: { ...E.prueba }, zonas: E.zonas, rutas: E.rutas, nombres: E.nombres, giraCon: E.giraCon, des,
+      de, zonas: v.alguno('zonas') ? 1 : 0, rutas: v.alguno('ruta') ? 1 : 0, nombres: v.alguno('nombre') ? 1 : 0, des,
+      marc: E.marc.map(m => +(m / s.dur).toFixed(4)), bucle: E.bucle, tramo: tr, fotos: E.fotos.map(f => +f.t.toFixed(2)),
+      aj: { brillo: r2(v.amb.aj.brillo), niebla: r2(v.amb.aj.niebla), farolas: r2(v.amb.aj.farolas), sol: r2(v.amb.aj.sol) },
+      reglas: E.reglas.map(r => [r2(r.a[0]), r2(r.a[1]), r2(r.b[0]), r2(r.b[1]), r2(r.m)]),
+      frenos: E.frenos.map(f => ({ id: f.id, p: f.p, m: r2(f.m), v0: Math.round(f.v0), v1: Math.round(f.v1), x0: +(f.t0 / s.dur).toFixed(4), x1: +(f.t1 / s.dur).toFixed(4) })),
       rotulo: $('#rotulo').textContent, rotMal: $('#rotulo').className === 'mal', res: $('#resultado').textContent, resMal: $('#resultado').className === 'mal',
       marcas: (E.rotulos || []).filter(r => r.t > 0).map(r => +(r.t / s.dur).toFixed(4)), choque: E.choque ? +(E.choque.t / s.dur).toFixed(4) : -1,
-      titulo: E.esc.titulo, norma: E.esc.norma, fuente: E.esc.fuente, ve };
+      titulo: E.esc.titulo, corto: v.cortoDe(E.esc), grupo: v.grupoDe(E.esc), n: v.nDe(E.esc), norma: E.esc.norma, fuente: E.esc.fuente, ve };
   }
   let ultimo = '', tAnt = -1, playAnt = null, ultPos = '', ultCam = '', mapaDe = '', mapaUrl = '';
   const r3 = x => +x.toFixed(3);
@@ -134,9 +144,9 @@ export function iniciaMando(v) {
     const su = v.suelo, ud = su && su.grupo.userData, clave = E.esc.id; if (!ud || !ud.info) return null;
     if (mapaDe !== clave) {
       const L = ud.lienzo; if (!L) return null;
-      const lado = Math.min(ud.info.lado, 2 * (E.sim.g.Rout + 85)), px = lado * ud.info.ppm, c = document.createElement('canvas'); c.width = c.height = 640;
-      c.getContext('2d').drawImage(L, (L.width - px) / 2, (L.height - px) / 2, px, px, 0, 0, 640, 640);
-      mapaUrl = JSON.stringify({ t: 'mapa', url: c.toDataURL('image/jpeg', 0.82), lado: r3(lado) }); mapaDe = clave; c.width = c.height = 0;
+      const lado = Math.min(ud.info.lado, 2 * (E.sim.g.Rout + 85)), px = lado * ud.info.ppm, T = Math.round(Math.max(640, Math.min(1600, px))), c = document.createElement('canvas'); c.width = c.height = T;      // tan grande como dé el dibujo del suelo (hasta 1600): al acercar el plano en el móvil no se ve a cuadros
+      const g2 = c.getContext('2d'); g2.imageSmoothingQuality = 'high'; g2.drawImage(L, (L.width - px) / 2, (L.height - px) / 2, px, px, 0, 0, T, T);
+      mapaUrl = JSON.stringify({ t: 'mapa', url: c.toDataURL('image/jpeg', 0.86), lado: r3(lado) }); mapaDe = clave; c.width = c.height = 0;
     }
     return JSON.parse(mapaUrl);
   }
@@ -161,7 +171,6 @@ export function iniciaMando(v) {
 
   // ---------- órdenes del mando ----------
   const pulsa = sel => { const x = $(sel); if (x) x.click(); };
-  const marca = (sel, si) => { const x = $(sel); if (x && x.checked !== !!si) { x.checked = !!si; x.dispatchEvent(new Event('change')); } };
   let panG = { g: 0, sx: 0, sy: 0 };
   const esId = x => typeof x === 'string' && /^[\w-]{1,24}$/.test(x), num = x => typeof x === 'number' && isFinite(x);
   function recibe(m) {
@@ -170,19 +179,33 @@ export function iniciaMando(v) {
       case 'hola': ponOtro(m.app !== 'vial'); cuenta(true); break;
       case 'ping': if (num(m.n)) canal.manda({ t: 'pong', n: m.n }, true); return;
       case 'recarga': setTimeout(() => location.reload(), 150); return;
-      case 'escena': if (esId(m.id) && v.ESCENAS.some(e => e.id === m.id)) v.montaEscena(m.id, Math.max(0, m.v | 0)); break;
+      case 'escena': if (esId(m.id) && v.ESCENAS.some(e => e.id === m.id)) { const e = v.ESCENAS.find(q => q.id === m.id); v.montaEscena(m.id, num(m.v) && e.variantes[m.v | 0] ? m.v | 0 : v.ordenVar(e)[0]); } break;      // sin decir la variante: la bien hecha
       case 'play': pulsa('#bPlay'); break;
       case 'ini': pulsa('#bIni'); break;
-      case 'paso': pulsa(m.d < 0 ? '#bAtr' : '#bDel'); break;
+      case 'paso': v.paso(m.d < 0 ? -1 : 1, !!m.f); break;
       case 'ir': if (num(m.x)) v.manejo.ir(Math.max(0, Math.min(1, m.x)) * E.sim.dur); break;
-      case 'vel': if ([0.25, 0.5, 1, 2].includes(m.v)) { $('#velo').value = String(m.v); $('#velo').dispatchEvent(new Event('change')); } break;
-      case 'modo': if (['libre', 'planta', 'seguir', 'dentro'].includes(m.m)) v.ponModo(m.m, true); break;
+      case 'vel': if ([0.1, 0.25, 0.5, 1, 2].includes(m.v)) { $('#velo').value = String(m.v); $('#velo').dispatchEvent(new Event('change')); } break;
+      case 'modo': if (['libre', 'planta', 'seguir', 'dentro', 'retro'].includes(m.m)) v.ponModo(m.m, true); break;
+      case 'lado': if (['F', 'T', 'D', 'I', 'A', 'fijo'].includes(m.l)) v.ponLado(m.l); break;
+      case 'mirar': if (['F', 'T', 'D', 'I'].includes(m.l)) v.ponMirar(m.l); break;
+      case 'espejo': if (['izq', 'int', 'der'].includes(m.n)) v.ponEspejo(m.n); break;
       case 'sel': if (esId(m.id) && E.sim.actores.some(a => a.d.id === m.id)) v.elige(m.id); break;
       case 'amb': if (['dia', 'atardecer', 'noche', 'niebla'].includes(m.a)) v.ponAmbiente(m.a); break;
+      case 'aj': if (['brillo', 'niebla', 'farolas', 'sol'].includes(m.k) && num(m.v)) v.ponAjuste(m.k, Math.max(0, Math.min(2, m.v))); break;
+      case 'ajCero': v.ajustesCero(); break;
       case 'cal': if (['auto', '2', '1', '0'].includes(m.q)) v.ponCalidad(m.q); break;
-      case 'luz': if (esId(m.k)) pulsa('#luces button[data-l="' + m.k + '"]'); break;
-      case 'prueba': if (esId(m.k)) pulsa('#prueba button[data-p="' + m.k + '"]'); break;
-      case 'ver': { const d = { zonas: '#verZonas', rutas: '#verRutas', nombres: '#verNombres', giraCon: '#giraCon' }[m.k]; if (d) marca(d, m.si); break; }
+      case 'pon': if (v.CLAVES.includes(m.k) && (m.id === 'todos' || (esId(m.id) && E.sim.actores.some(a => a.d.id === m.id)))) v.pon(m.k, m.id); break;
+      case 'nombre': if (esId(m.id) && typeof m.txt === 'string') v.ponNombre(m.id, m.txt.slice(0, 24)); break;
+      case 'ver': { const k = { zonas: 'zonas', rutas: 'ruta', nombres: 'nombre' }[m.k]; if (k) v.pon(k, 'todos', !!m.si); break; }      // interruptor general (todos los vehículos)
+      case 'marca': v.marca(); break;
+      case 'marcaIr': v.marcaIr(m.d < 0 ? -1 : 1); break;
+      case 'marcasFuera': v.marcasFuera(); break;
+      case 'bucle': if (['no', 'todo', 'marc'].includes(m.b)) v.ponBucle(m.b); break;
+      case 'foto': v.foto(); break;
+      case 'fotoIr': if (num(m.i)) v.irFoto(m.i | 0); break;
+      case 'fotoQuita': if (num(m.i)) v.quitaFoto(m.i < 0 ? -1 : m.i | 0); break;
+      case 'regla': if (Array.isArray(m.a) && Array.isArray(m.b) && [m.a[0], m.a[1], m.b[0], m.b[1]].every(num)) v.ponRegla(m.a[0], m.a[1], m.b[0], m.b[1]); break;
+      case 'reglaQuita': if (num(m.i)) v.quitaRegla(m.i < 0 ? -1 : m.i | 0); break;
       case 'cam': if (num(m.az) && num(m.pol) && num(m.r)) { v.manejo.camara(m.az, m.pol, m.r); ultCam = ''; } return;
       case 'cabeza': if (num(m.dx) && num(m.dy)) v.manejo.orbita(m.dx, m.dy); return;
       case 'vista': if (['F', 'T', 'D', 'I', 'A'].includes(m.eje)) v.manejo.vista(m.eje); break;
