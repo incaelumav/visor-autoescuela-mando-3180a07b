@@ -5,8 +5,13 @@
 // ES UN PROTOTIPO: TODO ESTÁ PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA antes de enseñarlo a un alumno. Se comprueba con prueba_lentos_frenada.mjs.
 const AZUL = 0x2f6fde, ROJO = 0xd6453a, VERDE = 0x3aa655, GRIS = 0x8a8f98, NARANJA = 0xe08a1e, BLANCO = 0xe9e9ee, AMARILLO = 0xd9b21c;
 const A = x => ({ id: 'A', nombre: 'A (tú)', tipo: 'turismo', color: AZUL, ...x });
+const B = x => ({ id: 'B', nombre: 'B', tipo: 'turismo', color: ROJO, ...x });
 const C = x => ({ id: 'C', nombre: 'C', tipo: 'turismo', color: VERDE, ...x });
 const ciclo = (id, x) => ({ id, nombre: 'Ciclista', tipo: 'ciclista', color: NARANJA, vel: 22, orilla: 1.2, ...x });
+const TRACTOR = { tipo: 'tractor', reserva: 'furgo' };
+const marca = (cuando, suceso) => ({ cuando, haz: 'luces', que: null, suceso });      // solo apunta un suceso, para el texto
+// el operario del auxilio, con chaleco: sale de detrás de la furgoneta y se queda entre los dos vehículos, a la luz de los faros
+const OPERARIO = u => [{ t: 0, modelo: 'adulto3', color: 0x24405e, chaleco: true, vel: 3, camino: [[u + 0.2, 3.6], [u + 0.1, 2.4], [u, 1.75]], hacia: Math.PI }];
 const CONV = { clase: 'convencional', vmax: 90, vista: 150, encuadre: 65, arcen: 0.5 };      // carretera de 90 con arcén impracticable: la bici va por la calzada
 
 export const ESCENAS_LENTOS = [
@@ -100,34 +105,35 @@ export const ESCENAS_LENTOS = [
     norma: 'RGC arts. 85.4 y 122.1 (en vigor desde el 1/10/2026) y 46.1.a', fuente: 'Norma',
     variantes: [
       { n: 'Bien: reduce, espera y se abre', ok: true,
-        actores: [A({ u: -140, vel: 60, hueco0: 24, margen: 0.6, plan: [{ cuando: { t: 1.2 }, haz: 'vel', v: 40, suceso: 'reduce' }, { haz: 'adelanta', a: 'P', lateral: 1.8, vel: 45, vuelve: 8 }, { haz: 'vel', v: 60 }] }), { id: 'P', nombre: 'Peatón', tipo: 'peaton', color: NARANJA, vel: 4.5, camino: [[0, 3.3], [-60, 3.3]] }, C({ sentido: -1, u: 135, vel: 68 })],
-        textos: { inicio: 'El arcén no se puede usar y una persona camina por su izquierda, de cara a A: va bien. De frente viene C.', 'A:reduce': 'A levanta el pie en cuanto la ve.', 'A:esperaFrente': 'No caben los tres: A frena y deja pasar a C.', 'A:saleAdelantar': 'Ya está libre: A se abre.', 'A:alLado': 'Más de metro y medio y muy por debajo de 70.', 'A:adelantado': 'Vuelve a su carril.', fin: 'La regla de 1,5 m y 20 km/h menos que el límite vale también para los peatones.' } },
+        actores: [A({ u: -140, vel: 60, hueco0: 24, margen: 0.6, plan: [{ cuando: { t: 1.2 }, haz: 'vel', v: 40, suceso: 'reduce' }, { haz: 'adelanta', a: 'P', lateral: 1.8, vel: 45, avisa: 1.5, vuelve: 8 }, { haz: 'vel', v: 60 }] }), { id: 'P', nombre: 'Peatón', tipo: 'peaton', color: NARANJA, vel: 4.5, camino: [[0, 3.3], [-60, 3.3]] }, C({ sentido: -1, u: 135, vel: 68 })],
+        textos: { inicio: 'El arcén no se puede usar y una persona camina por su izquierda, de cara a A: va bien. De frente viene C.', 'A:reduce': 'A levanta el pie en cuanto la ve.', 'A:esperaFrente': 'No caben los tres: A frena y deja pasar a C.', 'A:saleAdelantar': 'Ya está libre: A se abre.', 'A:alLado': 'Más de metro y medio y muy por debajo de 70.', 'A:adelantado': 'Vuelve a su carril.', fin: 'La regla de 1,5 m y 20 km/h menos que el límite vale también para los peatones. De noche cambia mucho: mira VI-02.' } },
       { n: 'Mal: ni frena ni se aparta', ok: false, espera: 'A:pasaCerca', dur: 9,
         actores: [A({ u: -140, vel: 88, atento: false, plan: [{ cuando: { t: 0.8 }, haz: 'adelanta', a: 'P', lateral: 0.6, vel: 88, mira: false, int: false, avisa: 0, vuelve: 8 }] }), { id: 'P', nombre: 'Peatón', tipo: 'peaton', color: NARANJA, vel: 4.5, camino: [[-20, 3.3], [-60, 3.3]] }, C({ sentido: -1, u: 135, vel: 68 })],
         cola: 5, textos: { inicio: 'El arcén no se puede usar y una persona camina por su izquierda, de cara a A: va bien. De frente viene C.', 'A:saleAdelantar': 'A se aparta un palmo y sigue a casi 90.', 'A:pasaCerca': 'Le pasa a poco más de medio metro.', fin: 'Un tropiezo del peatón y es un atropello. Si viene alguien de frente, se frena y se espera.' } },
     ],
   },
   {
-    id: 'L-09', grupo: 'lentos', corto: 'Jinete en la carretera', titulo: 'Un caballo se puede asustar: despacio y muy separado', via: { ...CONV }, yo: 'A', dur: 24, cola: 2,
-    norma: 'RGC arts. 85.4 (en vigor desde el 1/10/2026) y 46.1.c', fuente: 'Norma. La velocidad de 40 es un consejo: la norma solo fija el máximo',
+    id: 'L-09', grupo: 'lentos', corto: 'Detrás de quien adelanta', titulo: 'Una furgoneta adelanta a un tractor y tú vas detrás de ella', via: { ...CONV, vista: 170 }, yo: 'A', dur: 30, cola: 2,
+    norma: 'RGC arts. 87.1.a (adelantar detrás de uno que adelanta y no deja ver) y 84.1', fuente: 'Norma',
     variantes: [
-      { n: 'Bien: despacio y por el otro carril', ok: true,
-        actores: [A({ u: -115, v: 60, vel: 60, plan: [{ cuando: { u: -100 }, haz: 'vel', v: 40, suceso: 'reduce' }, { haz: 'adelanta', a: 'J', lateral: 2.4, vel: 40, vuelve: 14 }, { haz: 'vel', v: 60 }] }), { id: 'J', nombre: 'Jinete', tipo: 'jinete', color: NARANJA, u: -20, vel: 7, orilla: 1.1 }],
-        dur: 21, cola: 5, textos: { inicio: 'Delante de A va una persona a caballo por el borde derecho.', 'A:reduce': 'A levanta el pie mucho antes: 40 por hora, sin pitar y sin acelerones.', 'A:saleAdelantar': 'Nadie de frente: ocupa el carril contrario.', 'A:alLado': 'Más de dos metros de separación.', 'A:adelantado': 'No acelera hasta que está lejos.', fin: 'Con animales, el mínimo es metro y medio y 20 km/h menos que el límite. Lo sensato es bastante más sitio y bastante menos velocidad.' } },
-      { n: 'Mal: pasa deprisa y cerca', ok: false, espera: 'A:pasaCerca', actores: [A({ u: -125, vel: 88, atento: false, plan: [{ cuando: { t: 0.8 }, haz: 'adelanta', a: 'J', lateral: 1, vel: 88, mira: false, int: false, avisa: 0, vuelve: 10 }] }), { id: 'J', nombre: 'Jinete', tipo: 'jinete', color: NARANJA, u: -20, vel: 7, orilla: 1.1, plan: [{ cuando: { tras: 'A:pasaCerca', mas: 0.6 }, haz: 'vel', v: 14, acel: 2.5, suceso: 'seAsusta' }] }],
-        cola: 6, dur: 11, textos: { inicio: 'Delante de A va una persona a caballo por el borde derecho.', 'A:saleAdelantar': 'A se aparta algo, pero sigue a casi 90.', 'J:seAsusta': 'El caballo se asusta y echa a correr.', fin: 'Esta vez no se ha cruzado. Un animal asustado puede ir hacia cualquier lado: hay que darle sitio y pasar despacio.' } },
+      { n: 'Bien: espera a que termine y a ver la carretera', ok: true,
+        actores: [A({ u: -138, v: 48, vel: 90, plan: [{ cuando: { cerca: ['C', 62] }, haz: 'adelanta', a: 'T', mira: { frente: false }, vuelve: 6 }] }), B({ nombre: 'Furgoneta', tipo: 'furgo', color: BLANCO, u: -115, v: 48, vel: 80, plan: [{ haz: 'adelanta', a: 'T', mira: false, desiste: false, avisa: 2.4, vuelve: 6 }] }), { id: 'T', nombre: 'Tractor', ...TRACTOR, color: VERDE, u: -92, vel: 28 }, C({ sentido: -1, u: 505, vel: 90, plan: [marca({ pasa: 'A' }, 'pasa')] })],
+        textos: { inicio: 'Un tractor, una furgoneta alta y, detrás, A.', 'B:saleAdelantar': 'La furgoneta adelanta. A no sale tras ella: la furgoneta le tapa toda la carretera.', 'B:adelantado': 'Al quitarse la furgoneta se ve lo que tapaba: viene C.', 'A:saleAdelantar': 'Ha pasado C y A ve el carril libre hasta lejos: ahora adelanta él solo.', fin: 'Está prohibido adelantar detrás de otro que adelanta si su tamaño no te deja ver la vía. Primero termina él.' } },
+      { n: 'Mal: sale pegado a la furgoneta', ok: false, espera: 'A:deFrente', dur: 22,
+        actores: [A({ u: -138, v: 48, vel: 85, plan: [{ cuando: { tras: 'B:saleAdelantar', mas: 0.6 }, haz: 'adelanta', a: 'T', mira: false, desiste: false, avisa: 0.9, vuelve: 6 }] }), B({ nombre: 'Furgoneta', tipo: 'furgo', color: BLANCO, u: -115, v: 48, vel: 80, plan: [{ haz: 'adelanta', a: 'T', mira: false, desiste: false, avisa: 2.4, vuelve: 5 }] }), { id: 'T', nombre: 'Tractor', ...TRACTOR, color: VERDE, u: -92, vel: 28, facilita: false }, C({ sentido: -1, u: 360, vel: 85 })],
+        cola: 6, textos: { inicio: 'La misma furgoneta empieza a adelantar al tractor. A va detrás de ella.', 'A:saleAdelantar': 'A se fía: «si pasa ella, paso yo». Solo ve la trasera de la furgoneta.', 'B:adelantado': 'La furgoneta se quita y aparece C, de frente.', 'A:para': 'A no tiene dónde meterse: los dos se paran.', fin: 'La furgoneta cabía; dos, no. Quien va detrás no sabe lo que ve el de delante.' } },
     ],
   },
   {
-    id: 'L-10', grupo: 'lentos', corto: 'Avería y asistencia', titulo: 'Una furgoneta de asistencia atiende a un coche averiado en tu carril', via: { ...CONV }, yo: 'A', dur: 26, cola: 2,
+    id: 'L-10', grupo: 'lentos', corto: 'Auxilio de noche', titulo: 'De noche, un operario atiende a un coche averiado en tu carril', via: { ...CONV, noche: true }, ambiente: 'noche', yo: 'A', dur: 26, cola: 2,
     norma: 'RGC arts. 88.1 (en vigor desde el 1/10/2026), 88.2 y 46.1.f', fuente: 'Norma',
     variantes: [
-      { n: 'Bien: espera a C y pasa separado', ok: true,
-        actores: [A({ u: -140, vel: 70, hueco0: 12, plan: [{ cuando: { t: 1.4 }, haz: 'adelanta', a: ['V', 'G'], lateral: 1.8, vel: 50, vuelve: 7 }] }), { id: 'V', nombre: 'Averiado', tipo: 'turismo', color: GRIS, u: -6, orilla: 0.5, parado: true, averiado: true, luz: 'emerg' }, { id: 'G', nombre: 'Grúa', tipo: 'furgo', color: AMARILLO, u: 2, orilla: 0.4, parado: true, averiado: true, luz: 'emerg' }, C({ sentido: -1, u: 130, vel: 68 })],
-        dur: 26, cola: 5, textos: { inicio: 'Un coche averiado y la furgoneta de asistencia ocupan el carril de A. De frente viene C.', 'A:esperaFrente': 'Hay que invadir el carril contrario y viene C: A frena y se queda detrás, con sitio.', 'A:saleAdelantar': 'Libre. A sale despacio.', 'A:alLado': 'Metro y medio como mínimo: puede haber alguien trabajando al otro lado.', 'A:adelantado': 'De vuelta a su carril.', fin: 'Junto a una avería, una grúa o una ambulancia en el carril: al menos 1,5 metros y 20 km/h menos que el límite.' } },
-      { n: 'Mal: a 90 y rozando', ok: false, espera: 'A:pasaCerca', dur: 9,
-        actores: [A({ u: -140, vel: 89, atento: false, plan: [{ cuando: { t: 0.8 }, haz: 'adelanta', a: ['V', 'G'], lateral: 0.6, vel: 89, mira: false, int: false, avisa: 0, vuelve: 7 }] }), { id: 'V', nombre: 'Averiado', tipo: 'turismo', color: GRIS, u: -26, orilla: 0.5, parado: true, averiado: true, luz: 'emerg' }, { id: 'G', nombre: 'Grúa', tipo: 'furgo', color: AMARILLO, u: -18, orilla: 0.4, parado: true, averiado: true, luz: 'emerg' }],
-        cola: 5, textos: { inicio: 'Un coche averiado y la furgoneta de asistencia ocupan el carril de A. No viene nadie de frente.', 'A:saleAdelantar': 'A ve sitio y no levanta el pie.', 'A:pasaCerca': 'Pasa a menos de un metro y a casi 90.', fin: 'Si el operario da un paso atrás, no hay tiempo de nada. Aquí el máximo era 70 y la separación, metro y medio.' } },
+      { n: 'Bien: espera a C y pasa separado', ok: true, gente: OPERARIO(-2.2),
+        actores: [A({ u: -140, vel: 70, hueco0: 12, plan: [{ cuando: { t: 1.4 }, haz: 'adelanta', a: ['V', 'G'], lateral: 1.8, vel: 50, avisa: 1.5, vuelve: 7 }] }), { id: 'V', nombre: 'Averiado', tipo: 'turismo', color: GRIS, u: -6, orilla: 0.5, parado: true, averiado: true, luz: 'emerg' }, { id: 'G', nombre: 'Asistencia', tipo: 'furgo', color: AMARILLO, u: 2, orilla: 0.4, parado: true, averiado: true, luz: 'emerg' }, C({ sentido: -1, u: 130, vel: 68 })],
+        dur: 26, cola: 5, textos: { inicio: 'De noche, un coche averiado y la furgoneta de auxilio ocupan el carril de A. Entre los dos trabaja un operario. De frente viene C.', 'A:esperaFrente': 'Viene C: A frena y se queda detrás, con sitio.', 'A:saleAdelantar': 'Libre. A sale despacio.', 'A:alLado': 'Metro y medio como mínimo, y sin quitar ojo al operario.', 'A:adelantado': 'De vuelta a su carril.', fin: 'Junto a una avería, una grúa o una ambulancia en el carril: al menos 1,5 metros y 20 km/h menos que el límite. Con línea continua también se puede: mira VI-06.' } },
+      { n: 'Mal: a 90 y rozando', ok: false, gente: OPERARIO(-22), espera: 'A:pasaCerca', dur: 9,
+        actores: [A({ u: -140, vel: 89, atento: false, plan: [{ cuando: { t: 0.8 }, haz: 'adelanta', a: ['V', 'G'], lateral: 0.6, vel: 89, mira: false, avisa: 0, vuelve: 7 }] }), { id: 'V', nombre: 'Averiado', tipo: 'turismo', color: GRIS, u: -26, orilla: 0.5, parado: true, averiado: true, luz: 'emerg' }, { id: 'G', nombre: 'Asistencia', tipo: 'furgo', color: AMARILLO, u: -18, orilla: 0.4, parado: true, averiado: true, luz: 'emerg' }],
+        cola: 5, textos: { inicio: 'La misma avería y el mismo operario. No viene nadie de frente.', 'A:saleAdelantar': 'A ve sitio y no levanta el pie.', 'A:pasaCerca': 'Pasa a menos de un metro y a casi 90.', fin: 'Si el operario da un paso atrás, no hay tiempo de nada. Aquí el máximo era 70 y la separación, metro y medio.' } },
     ],
   },
 ];

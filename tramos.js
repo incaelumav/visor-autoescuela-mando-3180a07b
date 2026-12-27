@@ -24,7 +24,7 @@
 //  · en poblado, con carriles delimitados, pasar por la derecha a otro no se apunta como «adelantaDerecha» (82.3);
 //  · pasos de peatones: se deja pasar al peatón (65.1).
 // Los números de física (frenada según el firme, empuje del viento) son ilustrativos, no un cálculo exacto.
-import { DT, TIPOS, pos, esquinas, solapan, wrap, preparaRemolque } from './sim.js?v=589dc9ce7e';   // (solo se usan dentro de funciones: sim.js importa este archivo)
+import { DT, TIPOS, AVISO, pos, esquinas, solapan, wrap, preparaRemolque } from './sim.js?v=7c0a01bee3';   // (solo se usan dentro de funciones: sim.js importa este archivo)
 
 const G = 9.81, hyp = Math.hypot, PI = Math.PI;
 const lim = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -82,7 +82,7 @@ export const FIRMES = { seco: 0.75, mojado: 0.45, nieve: 0.22, hielo: 0.12 };
 //   obra: { u0, u1, lado: 1 | -1, trans, prioridad, semaforo: { fases: [[seg, '+' | '-' | '0'], …], ambar: 2 } }   obra que corta el carril del sentido
 //             «lado» (vías de un carril por sentido): los de ese sentido pasan por el carril contrario y el tramo funciona como un paso de un
 //             solo carril. semaforo: semáforo de obra en cada extremo; las fases se repiten ('+' = verde para el sentido +, '0' = todos en rojo),
-//   pendiente: { sube: 1 | -1, pct }   tramo en cuesta (se dibuja llano, con sus señales P-16): con el 7 % o más, en un paso de un solo carril
+//   pendiente: { sube: 1 | -1, pct }   tramo en cuesta (con relieve y con sus señales P-16): con el 7 % o más, en un paso de un solo carril
 //             sin señal de prioridad pasa primero el que sube (art. 63.1),
 //   reservado: { carril: 1, tipo: 'bus', u0, u1, paso: [u0, u1] }   carril reservado (bus) del sentido +: línea continua gruesa, rótulo BUS y señal S-51;
 //             «paso» = trozo con línea discontinua por donde los demás pueden cruzarlo. Quien circula por él sin poder da el suceso «porReservado»,
@@ -348,7 +348,7 @@ export function geomTramo(c = {}) {
     Rout: lim(c.encuadre ?? vista * 0.5, 25, 140), R0: Math.max(3, Math.min(mitad, 12)), largo: 60, L0: 10, brazos: 0,
     eje, xy, der, bordeDer, bordeBase, bordeIzq, pavDer, enCalzada, finCarril, anchoExtra, derExtra, perdido, tE, tO,
     relieve, alto, uDe, ulDe: (x, y) => { const u = uDe(x, y); return [u, latDe]; }, alturaEn, relieveEn, cabeceoEn, altura: relieve ? alturaEn : null, obstaculos,
-    obra, paso, pendiente, luzObra, reservado, enPasoReservado, separa, sepContinua, central, arcenMotos,
+    obra, paso, pendiente, cuesta, luzObra, reservado, enPasoReservado, separa, sepContinua, central, arcenMotos,
     ...(PN ? { pasoNivel: PN } : {}), ...(tunel ? { tunel, enTunel } : {}), ...(sinPlantas ? { sinPlantas } : {}),
     extras, ramales, pierde, estrecho, bici, hayBici, curvas, rasante, zonas, pasos, senales, tramosLinea, linea, cruzable, puedeAdelantar, seVen, vision,
   };
@@ -537,7 +537,7 @@ export function simulaTramo(esc, variante, desf = {}) {
       r0: 0, q: 1, durLat: 3, dz: 0, vdz: 0, cmp: 0, om: d.firmeza ?? 1.4, maniobra: false,
       plan: d.plan || [], iPaso: 0, ps: null, tPlan: (d.plan && d.plan.length) || d.camino ? -1 : 0, luz: d.luz || null, int: null, atras: false, nCambios: 0, adel: null, cenido: false, peligro: false,
       orden: (d.ordenes || []).map(o => ({ ...o })), tOrd: d.ordenes && d.ordenes.length ? -1 : 0, vulnerable: VULNERABLES.includes(d0.tipo), inmovil: !!d.averiado, libre: !!d.camino, sc: 0, enMarcha: false,
-      choque: -1, fin: false, ev: {}, ocurrido: {}, visto: {}, sig: 0, rem: null, cedePaso: !!g.paso && d.cede !== false && d.atento !== false,
+      choque: -1, fin: false, ev: {}, ocurrido: {}, visto: {}, movs: [], sig: 0, rem: null, cedePaso: !!g.paso && d.cede !== false && d.atento !== false,
       S: new Float32Array(nT), V: new Float32Array(nT), AC: new Float32Array(nT), U: new Float32Array(nT), D: new Float32Array(nT), EMP: new Float32Array(nT), I: new Uint8Array(nT),
       PX: new Float64Array(nT), PY: new Float64Array(nT), PH: new Float64Array(nT), SG: new Float64Array(nT) };
     if (a.libre) { a.cam = d.camino.map(p => [p[0], p[1]]); a.u = a.cam[0][0]; a.der = a.cam[0][1]; a.dir = 1; a.derFijo = a.der; a.camL = [0]; for (let i = 1; i < a.cam.length; i++) a.camL.push(a.camL[i - 1] + hyp(a.cam[i][0] - a.cam[i - 1][0], a.cam[i][1] - a.cam[i - 1][1])); a.t0 = (d.t0 || 0) + (desf[d.id] || 0); }
@@ -548,6 +548,7 @@ export function simulaTramo(esc, variante, desf = {}) {
     return a;
   });
   const porId = id => A.find(a => a.d.id === id);
+  let kAhora = 0;
 
   // ---- condiciones de los pasos del plan ----
   const cumple = (a, c, t) => {
@@ -578,8 +579,11 @@ export function simulaTramo(esc, variante, desf = {}) {
   };
   // empieza un desplazamiento lateral (cambio de carril o de sitio dentro del carril)
   const mueve = (a, carril, orilla, dur, derFijo = null) => {
+    const suCarril = a.carril === carril && derFijo == null && a.derFijo == null && Math.abs(orilla) < 1.1;      // se arrima a un lado sin salirse de su carril
     a.carril = carril; a.orilla = orilla; a.derFijo = derFijo; a.obAnt = objetivo(a);
-    a.r0 = a.der - a.obAnt - a.dz; a.q = Math.abs(a.r0) < 0.02 ? 1 : 0; a.durLat = dur ?? lim(1.4 + 0.45 * Math.abs(a.r0), 1.8, 4.5); a.maniobra = a.q < 1;
+    if (a.movs.length && a.movs.at(-1).k1 == null) a.movs.at(-1).k1 = kAhora;
+    a.r0 = a.der - a.obAnt - a.dz; a.movs.push({ k0: kAhora, k1: null, lado: a.r0 < 0 ? 'der' : 'izq', m: Math.abs(a.r0), suCarril });
+    a.q = Math.abs(a.r0) < 0.02 ? 1 : 0; a.durLat = dur ?? lim(1.4 + 0.45 * Math.abs(a.r0), 1.8, 4.5); a.maniobra = a.q < 1; if (a.q >= 1) a.movs.at(-1).k1 = kAhora;
   };
   const vulnerableOInmovil = j => j.vulnerable || j.inmovil;
   // A quién se puede adelantar donde está prohibido adelantar (art. 88.2 del Reglamento General de Circulación, redacción en vigor desde el
@@ -610,7 +614,7 @@ export function simulaTramo(esc, variante, desf = {}) {
         if (ps.fase === 0) {
           const dest = paso.a ?? a.carril, orilla = paso.orilla ?? (paso.a != null ? 0 : a.orilla);
           const derD = (paso.der ?? g.der(dest, a.u, a.dir)) + orilla, lado = derD > a.der ? 'der' : 'izq', conInt = paso.int ?? (paso.a != null || paso.der != null);
-          if (conInt) a.int = lado;
+          if (conInt) { a.int = lado; a.apaga = false; if (a.luz === lado) a.luz = null; }      // el que llevaba puesto con un paso «luces» pasa a ser el de esta maniobra: se apaga al acabarla
           ps.tAviso ??= t;
           const estorba = paso.cede === false ? null : huecoEn(a, derD, paso.hueco);
           if (estorba) {
@@ -619,10 +623,10 @@ export function simulaTramo(esc, variante, desf = {}) {
             return;
           }
           ctl.sinFin = true;
-          if (t - ps.tAviso < (paso.avisa ?? (conInt ? 1.5 : 0))) return;
-          mueve(a, dest, orilla, paso.dur, paso.der ?? null); ps.fase = 1; ps.conInt = conInt; empieza();
+          if (t - ps.tAviso < (paso.avisa ?? (conInt ? AVISO : 0))) return;
+          mueve(a, dest, orilla, paso.dur, paso.der ?? null); if (paso.tarde) a.movs.at(-1).tarde = true; ps.fase = 1; ps.conInt = conInt; empieza();
           evento(t, 'cambia' + a.nCambios++, a, { lado });
-          if (paso.sigue) { hecho(); continue; }
+          if (paso.sigue) { a.apaga = conInt; hecho(); continue; }      // (el paso acaba ya; el intermitente se apaga al terminar de moverse)
           return;
         }
         if (a.q >= 1) { if (ps.conInt) a.int = null; hecho(); continue; }
@@ -695,21 +699,21 @@ export function simulaTramo(esc, variante, desf = {}) {
       if (!motivo && !ps.contra && mira.hueco && huecoEn(a, ps.derD)) motivo = 'Hueco';
       if (!motivo && mira.hueco && paso.vuelve !== false) for (const j of A) { if (j === a || j.fin || j.dir !== a.dir || obj.includes(j)) continue; const dj = p(j) - j.Lr - (p(ult) + ult.Lf); if (dj > -1 && dj < a.T.L + hueco * 1.6 && Math.abs(latDe(j) - latDe(ult)) < j.W2 + ult.W2 + 0.4) motivo = 'Hueco'; }
       if (motivo) { una(t, a, 'espera', true, { motivo }); una(t, a, 'espera' + motivo, true); if (motivo === 'Delante') { ps.tDel ??= t; if (t - ps.tDel > (paso.paciencia ?? 12)) ps.cansado = true; } ps.tOk = null; return false; }
-      ps.tOk ??= t; ctl.saliendo = obj; ctl.tSal = (paso.avisa ?? 1.5) + 0.4 - (t - ps.tOk) + 2; if (t - ps.tOk < 0.4) return false;       // lo ve claro durante un momento antes de decidirse
+      ps.tOk ??= t; ctl.saliendo = obj; ctl.tSal = (paso.avisa ?? AVISO - 0.4) + 0.4 - (t - ps.tOk) + 2; if (t - ps.tOk < 0.4) return false;       // lo ve claro durante un momento antes de decidirse
       ps.fase = 1; ps.tAviso = t; a.adel = { obj, fase: 1 }; if (a.luz === 'izq') a.luz = null; if (paso.int !== false) { a.int = 'izq'; evento(t, 'intermitente', a); }
     }
     a.adel.fase = ps.fase;
     const ganarQueda = (p(ult) + ult.Lf + hueco) - (p(a) - a.Lr);
     if (ps.fase === 1) {
-      if (t - ps.tAviso < (paso.avisa ?? 1.5)) { ctl.saliendo = obj; ctl.tSal = (paso.avisa ?? 1.5) - (t - ps.tAviso) + 2; return false; }
+      if (t - ps.tAviso < (paso.avisa ?? AVISO - 0.4)) { ctl.saliendo = obj; ctl.tSal = (paso.avisa ?? AVISO - 0.4) - (t - ps.tAviso) + 2; return false; }
       ps.fase = 2; a.adel.fase = 2; empieza(); evento(t, 'saleAdelantar', a); evento(t, 'cambia' + a.nCambios++, a, { lado: 'izq' });
-      if (paso.lateral != null) mueve(a, a.carril, 0, paso.dur, ps.derD); else mueve(a, ps.por, 0, paso.dur);
+      if (paso.lateral != null) mueve(a, a.carril, 0, paso.dur, ps.derD); else mueve(a, ps.por, 0, paso.dur); if (paso.tarde) a.movs.at(-1).tarde = true;
     }
     if (ps.fase === 2 || ps.fase === 3) {
       ctl.v0 = ps.vAd; ctl.pasando = obj;
       // mientras sale, y hasta que deja de tenerlo delante, no se le echa encima: gana velocidad según se abre el hueco
       for (const o of obj) { const h = p(o) - o.Lr - (p(a) + a.Lf); if (h > -1 && h < 12 && Math.abs(latDe(o) - latDe(a)) < a.W2 + o.W2 + 0.3) ctl.v0 = Math.min(ctl.v0, o.v + Math.max(0, h - 3) * 0.5); }
-      if (ps.fase === 2 && a.q >= 1) ps.fase = 3;
+      if (ps.fase === 2 && a.q >= 1) { ps.fase = 3; ps.tPor = t; if (paso.int !== false) a.int = null; }      // ya va por el otro carril: se apaga (art. 109.2.a)
       una(t, a, 'alLado', p(a) + a.Lf > p(pri) - pri.Lr);
       // ¿viene alguien de frente y no da tiempo? (85.2: desistir)
       a.peligro = false;
@@ -726,7 +730,7 @@ export function simulaTramo(esc, variante, desf = {}) {
       }
       // no le gana terreno (el otro ha acelerado): también es motivo para desistir
       if ((ps.fase === 2 || ps.fase === 3) && a.v - ult.v < 1.5 && a.v > ps.vAd - 0.6 && ganarQueda > 0) { ps.tSin ??= t; if (t - ps.tSin > 1.5 && paso.desiste !== false && ps.fase !== 5) { ps.fase = 5; a.adel.fase = 5; a.peligro = false; evento(t, 'desiste', a); if (paso.int !== false) a.int = 'der'; } } else ps.tSin = null;
-      if ((ps.fase === 2 || ps.fase === 3) && paso.vuelve !== false && ganarQueda <= 0) {
+      if ((ps.fase === 2 || ps.fase === 3) && paso.vuelve !== false && ganarQueda <= 0 && !(variante.ok && !a.peligro && paso.int !== false && !(t - (ps.tPor ?? t) >= 2))) {      // (dos segundos por el otro carril, como poco: para que dé tiempo a apagar uno y avisar con el otro)
         evento(t, 'pasa', a); ps.fase = 4; a.adel.fase = 4; a.peligro = false; if (paso.int !== false) a.int = 'der'; evento(t, 'vuelve', a); evento(t, 'cambia' + a.nCambios++, a, { lado: 'der' });
         mueve(a, paso.vuelveA ?? ps.carril0, ps.orilla0, paso.durVuelta); if (paso.despues != null) a.vel = paso.despues / 3.6;
       } else if (ps.fase === 3 && paso.vuelve === false && p(a) - a.Lr > p(ult) + ult.Lf) { evento(t, 'pasa', a); a.int = null; a.adel = null; hecho(); return true; }
@@ -757,7 +761,7 @@ export function simulaTramo(esc, variante, desf = {}) {
   let tChoque = -1;
   const OBS = g.obstaculos.flatMap(o => o.piezas.map(q => ({ o, x: q.x, y: q.y, c: esquinas(q.x, q.y, q.h, q.L, q.W) })));      // lo fijo contra lo que se choca
   for (let k = 0; k < nT; k++) {
-    const t = k * DT;
+    const t = k * DT; kAhora = k;
     // remolques (de por dónde ha pasado la tractora) y cuerpos
     for (const a of A) {
       a.PX[k] = a.px; a.PY[k] = a.py; a.PH[k] = a.ph; a.SG[k] = a.sig;
@@ -1005,7 +1009,7 @@ export function simulaTramo(esc, variante, desf = {}) {
         if (a.atras && a.a > 0 && a.v > -0.02) a.v = 0;
         a.u += a.dir * a.v * DT;
         // desplazamiento lateral previsto (cambio de carril) y desvío por el viento
-        if (a.q < 1) { a.q = Math.min(1, a.q + Math.min(DT / a.durLat, 0.5 * Math.abs(a.v) * DT / Math.max(1e-6, 1.5 * Math.abs(a.r0)))); if (a.q >= 1) a.maniobra = false; }
+        if (a.q < 1) { a.q = Math.min(1, a.q + Math.min(DT / a.durLat, 0.5 * Math.abs(a.v) * DT / Math.max(1e-6, 1.5 * Math.abs(a.r0)))); if (a.q >= 1) { a.maniobra = false; if (a.movs.length) a.movs.at(-1).k1 ??= k + 1; if (a.apaga) { a.int = null; a.apaga = false; } } }
         if (Math.abs(a.v) > 0.3) { a.vdz += (-a.om * a.om * a.dz - 2 * a.om * a.vdz + a.emp) * DT; a.dz += a.vdz * DT; } else a.vdz = 0;
         const ob = objetivo(a);
         if (a.obAnt != null && Math.abs(ob - a.obAnt) > 0.6) { a.r0 = der0 - a.dz - ob; a.q = 0; a.durLat = lim(1.4 + 0.45 * Math.abs(a.r0), 1.8, 4.5); }      // el sitio ha cambiado de golpe: va hacia él poco a poco
@@ -1041,6 +1045,7 @@ export function simulaTramo(esc, variante, desf = {}) {
 
   // ---- recorrido de cada actor, sacado de por dónde ha pasado ----
   for (const a of A) {
+    avisaAntes(a, eventos);
     a.ru = rutaDe(a, nT);
     if (a.T.rem) preparaRemolque(a.ru, a.T.rem);
     a.p = pos(a.ru, a.S[nT - 1]); a.s = a.S[nT - 1];
@@ -1051,6 +1056,19 @@ export function simulaTramo(esc, variante, desf = {}) {
   else if (A.some(a => a.plan.length || a.libre || a.orden.length) && A.every(a => a.tPlan >= 0 && a.tOrd >= 0)) dur = Math.min(dur, Math.max(Math.max(...A.map(a => Math.max(a.tPlan, a.tOrd))) + (variante.cola ?? esc.cola ?? 4), esc.durMin ?? 8));
   eventos.sort((x, y) => x.t - y.t);
   return { g, actores: A, eventos, dur, nT };
+}
+
+// El intermitente se enciende con «antelación suficiente» (RGC art. 109.1; la norma no da segundos: AVISO, en sim.js, es criterio nuestro). Quien lo puso más
+// tarde lo lleva ya encendido desde AVISO segundos antes de moverse, sin pisar otra señal ni el desplazamiento anterior. No cambia por dónde ni cuándo se mueve.
+// Un movimiento con «tarde: true» en su paso (el error de una versión «mal») se queda como está.
+function avisaAntes(a, eventos) {
+  a.movs.forEach((m, i) => {
+    const cod = m.lado === 'izq' ? 1 : 2, k0 = m.k0; if (m.tarde || a.I[k0] !== cod && a.I[k0 + 1] !== cod) return;
+    const antes = a.movs[i - 1], tope = Math.max(0, k0 - Math.round(AVISO / DT), antes ? (antes.k1 ?? antes.k0) + Math.round(0.4 / DT) : 0);
+    let k = k0; while (k > tope && (a.I[k - 1] === 0 || a.I[k - 1] === cod)) k--;
+    for (let j = k; j <= k0; j++) a.I[j] = cod;
+    const e = eventos.filter(e => e.id === a.d.id && e.tipo === 'intermitente' && e.t <= k0 * DT + 1e-6).at(-1); if (e && e.t > k * DT) e.t = k * DT;
+  });
 }
 
 // Recorrido (como creaRuta de sim.js) a partir de las posiciones de cada instante: puntos cada 0,25 m de camino andado.
@@ -1075,7 +1093,7 @@ function rutaDe(a, nT) {
     if (k < nT && a.I[k] === a.I[k0]) continue;
     if (a.I[k0]) {
       const s0 = a.S[k0], s1 = a.S[k - 1], quieto0 = k0 + 1 < k && a.S[k0 + 1] - s0 < 1e-4, quieto1 = k - 2 >= k0 && s1 - a.S[k - 2] < 1e-4;
-      ints.push({ a: quieto0 || s1 - s0 < 0.05 ? s0 - 0.012 : s0 + 0.02, b: quieto1 || s1 - s0 < 0.05 ? s1 + 0.012 : s1 - 0.02, lado: LADO[a.I[k0]] });
+      ints.push({ a: k0 === 0 || quieto0 || s1 - s0 < 0.05 ? s0 - 0.012 : s0 + 0.02, b: quieto1 || s1 - s0 < 0.05 ? s1 + 0.012 : s1 - 0.02, lado: LADO[a.I[k0]] });
     }
     k0 = k;
   }

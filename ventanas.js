@@ -1,7 +1,7 @@
 // ventanas.js — vistas pequeñas a la vez que la principal (hasta dos): la escena desde arriba o desde dentro de un vehículo.
 //   creaVentanas(c) → { abre(que), cierra(i), cierraTodas(), refresca(), coloca(), pinta(), hay, llena, vistas() }
 // c: { THREE, renderer, scene, E, veh, VISION, actores(), nombreDe(a), planta(aspecto) → { p, q } la cámara de «Desde arriba» en este instante,
-//      hueco() → [x, y, ancho] del sitio que queda encima de la barra de abajo, pocas() → true en un teléfono o con calidad baja, alCambiar() }
+//      hueco() → [x, y, ancho] del sitio que queda encima de la barra de abajo, tactil() → true si se maneja con el dedo (la barra de la vista, más alta), pocas() → true en un teléfono o con calidad baja, alCambiar() }
 // Cada vista se pinta en una imagen aparte, como los retrovisores, y se coloca en su sitio con setViewport y setScissor. Se turnan: no se repintan
 // las dos en el mismo fotograma, y con «pocas» solo hay una y va más despacio. Sin ninguna abierta, pinta() vuelve en el acto.
 export function creaVentanas(c) {
@@ -27,7 +27,7 @@ export function creaVentanas(c) {
   function cierra(i) { const [v] = V.splice(i, 1); if (!v) return; v.el.remove(); v.rt.dispose(); coloca(); if (c.alCambiar) c.alCambiar(); }
   function coloca() {
     if (!V.length) return; const [x0, y1, W] = c.hueco(), an = Math.round(Math.max(150, Math.min(400, (W - 10) / V.length, innerWidth * 0.3))), al = Math.round(an / P);
-    V.forEach((v, i) => { const x = Math.round(x0 + i * (an + 10)), y = Math.round(y1 - al - 40); v.caja = [x, y + 30, an, al]; Object.assign(v.el.style, { left: x + 'px', top: y + 'px', width: an + 'px', height: al + 30 + 'px' }); });
+    V.forEach((v, i) => { const B = c.tactil && c.tactil() ? 42 : 30, x = Math.round(x0 + i * (an + 10)), y = Math.round(y1 - al - B - 10); v.caja = [x, y + B, an, al]; Object.assign(v.el.style, { left: x + 'px', top: y + 'px', width: an + 'px', height: al + B + 'px' }); });
   }
   function apunta(v) {
     cam.up.set(0, 1, 0);

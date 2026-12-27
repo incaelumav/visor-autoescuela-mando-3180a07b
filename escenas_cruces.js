@@ -85,7 +85,7 @@ export const ESCENAS_CRUCES = [
     variantes: [
       { n: 'Bien: cede solo a su derecha', ok: true,
         actores: [A({ entra: SUR, gira: 'izq' }, { dLin: 58 }), B({ entra: ESTE }, { dLin: 62 }), C({ entra: OESTE }, { dLin: 74 })],
-        textos: { inicio: 'A sale de la calle que termina y va a girar a su izquierda. B le llega por la derecha y C por la izquierda.', 'A:cede': 'A cede a B, que viene por su derecha.', 'C:cede': 'C tiene a A a su derecha: C cede.', 'B:sale': 'Pasa B.', 'A:gira': 'Ahora gira A.', 'C:entra': 'Y por último, C.', fin: 'Sin señales, el que sale de la calle que termina solo cede al que le viene por la derecha.' } },
+        textos: { inicio: 'A sale de la calle que termina y va a girar a su izquierda. B le llega por la derecha y C por la izquierda.', 'A:cede': 'A cede a B, por su derecha.', 'C:cede': 'C tiene a A a su derecha: C cede.', 'B:sale': 'Pasa B.', 'A:gira': 'Ahora gira A.', 'C:entra': 'Y por último, C.', fin: 'Sin señales, el que sale de la calle que termina solo cede al que le viene por la derecha.' } },
       { n: 'Mal: mira solo a la izquierda', ok: false,
         actores: [A({ entra: SUR, gira: 'izq' }, { dLin: 58, soloMira: 'izq', atento: false }), B({ entra: ESTE }, { dLin: 55 }), C({ entra: OESTE }, { dLin: 74 })],
         textos: { inicio: 'A sale de la calle que termina y va a girar a su izquierda. B le llega por la derecha y C por la izquierda.', 'C:cede': 'C cede. A sale sin mirar a su derecha.', choque: 'Golpe. A tenía que ceder a B.', fin: 'Que te cedan por un lado no quita mirar al otro: manda quien viene por tu derecha.' } },

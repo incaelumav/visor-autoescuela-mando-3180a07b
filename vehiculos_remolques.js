@@ -7,7 +7,7 @@
 //   ponNocheRemolques(f) → 1 noche, 0 día: fuerza de los destellos (llamarla desde ponNoche).
 // Delante = +X, izquierda = −Z, arriba = +Y. Luces con las mismas claves que vehiculos.js: pos, freno, nieblaTras, atras, intIzq, intDer.
 import * as THREE from 'three';
-import { TIPOS_REMOLQUES, REMOLQUES } from './tipos_remolques.js?v=589dc9ce7e';
+import { TIPOS_REMOLQUES, REMOLQUES } from './tipos_remolques.js?v=7c0a01bee3';
 
 const DL = THREE.DoubleSide, V3 = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI;
 const _c = new THREE.Color();
@@ -493,6 +493,6 @@ export function creaConRemolque(tipo, color = 0x2f6fb5, op = {}, creaVehiculo) {
   if (!g.visible && base.visto) { rem.grupo.visible = false; base.visto.then(() => { rem.grupo.visible = true; }); }      // el remolque sale a la vez que el coche que tira de él
   // mientras quien llama no lo coloque, el remolque queda recto detrás
   rem.grupo.position.x = xb + T.rem.del - T.rem.L / 2;
-  return { ...base, remolque: rem.grupo, tipo, modelo: base.modelo + ' con ' + T.rem.nombre,
+  return { ...base, remolque: rem.grupo, tipo, modelo: base.modelo + T.nombre.slice(T.nombre.indexOf(' con ')),
     ponLuces(e = {}) { base.ponLuces(e); rem.ponLuces(e); }, ponRuedas(av = 0, dir = 0, vel) { base.ponRuedas(av, dir, vel); rem.ponRuedas(av); } };
 }

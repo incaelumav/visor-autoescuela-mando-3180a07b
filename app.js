@@ -2,24 +2,24 @@
 // Plano de la simulación: x al este, y al norte. En three: (x, altura, −y).
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import * as SIM from './sim.js?v=589dc9ce7e';
-import * as ESC from './escenas.js?v=589dc9ce7e';
-import * as VEH from './vehiculos.js?v=589dc9ce7e';
-import { creaSuelo } from './suelo.js?v=589dc9ce7e';
-import { esUrbana } from './ciudad.js?v=589dc9ce7e';      // el mismo ?v= que en suelo.js, o se carga dos veces
-import { creaSueloTramo } from './suelo_tramo.js?v=589dc9ce7e';
-import { montaCreador, escenasPropias, GRUPO_PROPIOS } from './propios.js?v=589dc9ce7e';
-import { creaCuentaMetros } from './cuenta_metros.js?v=589dc9ce7e';
-import { ventanaOcupante, cocheDe } from './ocupante.js?v=589dc9ce7e';
-import { creaVentanas } from './ventanas.js?v=589dc9ce7e';
-import { creaClase } from './clase.js?v=589dc9ce7e';
-import { guion, ladoLibre } from './encuadre.js?v=589dc9ce7e';
-import { creaExtras } from './extras_calle.js?v=589dc9ce7e';
-import { creaPiezas } from './piezas_temario.js?v=589dc9ce7e';
-import { analizaChoque } from './choque.js?v=589dc9ce7e';
-import { ponDanos, liberaAbolladura } from './deforma.js?v=589dc9ce7e';
-import { trasGolpe, estadoTras as estado, tumbado } from './tras_golpe.js?v=589dc9ce7e';      // lo que pasa después del golpe (en todas las escenas que acaban en golpe)
-import { creaAmbiente, AMBIENTES } from './ambiente.js?v=589dc9ce7e';
+import * as SIM from './sim.js?v=7c0a01bee3';
+import * as ESC from './escenas.js?v=7c0a01bee3';
+import * as VEH from './vehiculos.js?v=7c0a01bee3';
+import { creaSuelo } from './suelo.js?v=7c0a01bee3';
+import { esUrbana } from './ciudad.js?v=7c0a01bee3';      // el mismo ?v= que en suelo.js, o se carga dos veces
+import { creaSueloTramo } from './suelo_tramo.js?v=7c0a01bee3';
+import { montaCreador, escenasPropias, GRUPO_PROPIOS } from './propios.js?v=7c0a01bee3';
+import { creaCuentaMetros } from './cuenta_metros.js?v=7c0a01bee3';
+import { ventanaOcupante, cocheDe } from './ocupante.js?v=7c0a01bee3';
+import { creaVentanas } from './ventanas.js?v=7c0a01bee3';
+import { creaClase } from './clase.js?v=7c0a01bee3';
+import { guion, ladoLibre } from './encuadre.js?v=7c0a01bee3';
+import { creaExtras } from './extras_calle.js?v=7c0a01bee3';
+import { creaPiezas } from './piezas_temario.js?v=7c0a01bee3';
+import { analizaChoque } from './choque.js?v=7c0a01bee3';
+import { ponDanos, liberaAbolladura } from './deforma.js?v=7c0a01bee3';
+import { trasGolpe, estadoTras as estado, tumbado } from './tras_golpe.js?v=7c0a01bee3';      // lo que pasa después del golpe (en todas las escenas que acaban en golpe)
+import { creaAmbiente, AMBIENTES } from './ambiente.js?v=7c0a01bee3';
 const { TIPOS, VISION, simula, rects, queVe, geom, pos, wrap, DT } = SIM;
 const { creaVehiculo, ponNoche } = VEH;
 const ESCENAS = ESC.ESCENAS, GRUPOS = ESC.GRUPOS || [{ id: 'glorietas', nombre: 'Glorietas' }];
@@ -35,8 +35,10 @@ const lim = (x, a, b) => Math.max(a, Math.min(b, x));
 const coma = (x, n) => (+x).toFixed(n).replace('.', ',');
 
 // ---------- Estado ----------
-// En un teléfono la calidad automática empieza en media (va más holgado); en un ordenador, en alta.
-const TELEFONO = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820;
+// En un teléfono o una tableta la calidad automática empieza en media, o en la que se vio que aguanta la última vez; si el aparato es muy justo, en baja. En un ordenador, en alta.
+const TELEFONO = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 1030;
+const NIVEL0 = (() => { if (!TELEFONO) return 2; let g = null; try { g = localStorage.getItem('autoescuela-nivel'); } catch (e) { /* sin almacén */ } return g === '0' || (g == null && ((navigator.deviceMemory || 8) <= 2 || (navigator.hardwareConcurrency || 8) <= 4)) ? 0 : 1; })();
+const mqChico = matchMedia('(max-width: 760px), (max-width: 1023px) and (max-height: 480px)'), chico = () => mqChico.matches;      // pantalla de teléfono: la misma regla que en index.html
 const E = {
   esc: null, iVar: 0, sim: null, simN: 0, t: 0, play: false, vel: 1,
   modo: 'libre', sel: 'A',
@@ -49,7 +51,7 @@ const E = {
   marc: [], marcDe: {}, bucle: 'no', tramo: null,   // marcadores del usuario (segundos) y repetición
   fotos: [], frenos: [], reglas: [], midiendo: null,
   desf: {}, yaw: 0, pitch: -4, fovDentro: 72,
-  calidad: 'auto', nivel: TELEFONO ? 1 : 2, pr: Math.min(devicePixelRatio, TELEFONO ? 1.5 : 2),
+  calidad: 'auto', nivel: NIVEL0, pr: Math.min(devicePixelRatio, NIVEL0 >= 2 ? 2 : NIVEL0 ? 1.5 : 1),
 };
 E.opGolpe = { cinturon: true, carga: 0 };
 try { E.marcDe = JSON.parse(localStorage.getItem('autoescuela-marcas') || '{}') || {}; } catch (e) { E.marcDe = {}; }
@@ -117,8 +119,13 @@ const amb = creaAmbiente(renderer, scene, cam);   // cielo, sol, sombras, bruma,
 renderer.debug.checkShaderErrors = PAR.has('depura');      // mirar si un sombreador ha fallado obliga a esperarlo
 const fijaProgramas = () => { for (const p of renderer.info.programs) if (!p.fijo) { p.fijo = true; p.usedTimes++; } };
 { const L = THREE.TextureLoader.prototype, baja = L.load, ya = new Map();
+  // En un teléfono no se bajan los relieves de hierba, grava, adoquín, corteza y hormigón: son 4,5 MB que en esa pantalla no se notan. En su lugar va uno liso de 4 puntos.
+  // Con TEX_MOVIL, lo demás (texturas y cielos) se pide a mitad de tamaño: hacen falta los archivos …_512.jpg de texturas\ y …_512.hdr y …_2k.jpg de cielos\.
+  const TEX_MOVIL = false, menor = u => (TEX_MOVIL && TELEFONO ? u.replace(/(\/texturas\/(?!island)\w+_(?:diff|nor_gl|rough))_1k\.jpg$/, '$1_512.jpg').replace(/(\/cielos\/\w+)_1k\.hdr$/, '$1_512.hdr').replace(/(\/cielos\/\w+)_4k\.jpg$/, '$1_2k.jpg') : u);
+  const deMas = /\/texturas\/(grass_ground|gravelly_sand|rectangular_paving|bark_brown_02|concrete_floor_02)_nor_gl_1k\.jpg$/, liso = document.createElement('canvas'); liso.width = liso.height = 4; { const x = liso.getContext('2d'); x.fillStyle = 'rgb(128,128,255)'; x.fillRect(0, 0, 4, 4); }
+  if (TELEFONO) { const de = window.fetch; window.fetch = function (u, ...r) { const d = typeof u === 'string' ? u : u && u.url || ''; if (deMas.test(d)) return new Promise(ok => liso.toBlob(b => ok(new Response(b)), 'image/png')); const m = menor(d); return de.call(window, m === d ? u : m, ...r); }; }      // plantas.js y el cargador de cielos las piden así
   L.load = function (url, bien, va, mal) {
-    const k = (this.path || '') + url; if (!/\/texturas\/|^texturas\//.test(k)) return baja.call(this, url, bien, va, mal);
+    const k = (this.path || '') + url; if (TELEFONO && deMas.test(k)) { const t = new THREE.CanvasTexture(liso); if (bien) setTimeout(() => bien(t), 0); return t; } url = menor(url); if (!/\/texturas\/|^texturas\//.test(k)) return baja.call(this, url, bien, va, mal);
     const da = t => { const v = t.source.version, c = t.clone(); t.source.version = v; if (bien) bien(c); return c; };      // clonar no debe volver a subir la imagen
     if (ya.has(k)) { const t = ya.get(k); setTimeout(() => da(t), 0); return t; }      // una por turno: lo que hace el suelo con cada una no se junta en un solo parón
     return baja.call(this, url, t => { ya.set(k, t); da(t); }, va, mal);
@@ -152,6 +159,7 @@ async function compilaTodo(obj) {
   const rt = renderer.getRenderTarget(); try { renderer.setRenderTarget(E.nivel > 0 ? amb.comp.readBuffer : null); renderer.compile(obj, cam, scene); } finally { renderer.setRenderTarget(rt); }
   fijaProgramas(); while (!renderer.info.programs.every(p => p.isReady())) await new Promise(r => setTimeout(r, 15));
 }
+if (E.nivel < 2) amb.calidad(E.nivel);      // aquí, ya puesto el cargador de texturas: lo primero que hace es pedir el cielo
 const rellenoLuz = { foco: [], punto: [] }; let clvLuces = '';
 function cuentaLuces() {
   let f = 0, p = 0; for (const id in veh) { const o = veh[id]; if (!o.luces) { o.luces = []; for (const g of [o.v.grupo, o.v.remolque]) if (g) g.traverse(x => { if (x.isLight) o.luces.push(x); }); }
@@ -546,7 +554,7 @@ function montaEscena(id, iVar = 0, conserva = false) {
   if (!conserva) { E.sel = esc.yo || l[0]; const p = posActor(E.sel).v; salta = cambiaSuelo || otra || p.distanceTo(ctl.target) > 25; if (E.modo === 'seguir' || enCabina()) ponModo(E.modo, true, salta); }      // si está lejos, la cámara va de golpe: arrastrarla cien metros deja la escena vacía un rato
   if (!E.zonasAMano && !alguno('zonas') && PAR.get('zonas') !== '0') D(E.sel).zonas = true;      // de entrada, las zonas del protagonista
   if (E.para !== 'todos' && !l.includes(E.para)) E.para = 'todos';
-  montaUI();
+  montaUI(); mideZona();
   // La cámara de entrada. En una escena nueva se calcula siempre; entre «Bien» y «Mal», solo si no se ha movido a mano.
   if (cambiaSuelo) preparaDibujo();
   if (otra) E.tocada = false;
@@ -582,7 +590,7 @@ function calcula() {
   for (const a of E.sim.actores) {
     // cada actor lleva siempre el mismo modelo en la misma escena (se reparten por orden, empezando en uno distinto según la escena)
     const lista = (VEH.MODELOS && VEH.MODELOS[a.d.tipo]) || [], k = cuenta[a.d.tipo] = (cuenta[a.d.tipo] ?? -1) + 1;
-    const modelo = a.d.modelo || (lista.length ? lista[(k + iEsc) % lista.length].clave : undefined);
+    const modelo = a.d.modelo || (VEH.modeloPara ? VEH.modeloPara(E.esc, a.d) : lista.length ? lista[(k + iEsc) % lista.length].clave : undefined);      // la versión buena y la mala, con el mismo coche
     const id = a.d.id, clave = a.d.tipo + ':' + a.d.color + ':' + modelo; usados.add(id);
     if (veh[id] && veh[id].clave !== clave) quitaVeh(id);
     if (!veh[id]) {
@@ -647,7 +655,7 @@ function montaGolpe() {
     + `<p class="aviso">${G.aviso}</p>`;
   if (ocup && ocup.vivo()) { if (cocheDe(G)) { $('#gCaja').appendChild(ocup.el); ocup.pon(G); } else cierraOcup(); }
   if ($('#gDentro')) $('#gDentro').onclick = () => { if (ocup && ocup.vivo()) cierraOcup(); else { ocup = ventanaOcupante(THREE, $('#gCaja')); ocup.pon(G); } $('#gDentro').classList.toggle('on', !!ocup); };
-  $('#gCierra').onclick = () => { F.hidden = true; cierraOcup(); };
+  $('#gCierra').onclick = () => { F.hidden = true; cierraOcup(); reencuadra(); };
   F.querySelectorAll('[data-c]').forEach(x => x.onclick = () => { E.opGolpe.cinturon = x.dataset.c === '1'; E.golpe = analizaChoque(E.sim, E.choque, E.opGolpe); montaGolpe(); });
   F.querySelectorAll('[data-k]').forEach(x => x.onclick = () => { E.opGolpe.carga = +x.dataset.k; E.golpe = analizaChoque(E.sim, E.choque, E.opGolpe); montaGolpe(); });
   F.querySelectorAll('[data-s]').forEach(x => x.onclick = () => { E.opGolpe.sillita = x.dataset.s === 'si' ? true : x.dataset.s || undefined; E.golpe = analizaChoque(E.sim, E.choque, E.opGolpe); montaGolpe(); });
@@ -655,7 +663,7 @@ function montaGolpe() {
   $('#gAbolla').onclick = () => { E.verGolpe = E.verGolpe === false; montaGolpe(); };
   $('#gIr').onclick = () => { E.play = false; E.t = Math.min(E.sim.dur, G.t + 0.6); };
 }
-function abreGolpe(si) { const F = $('#fichaGolpe'); F.hidden = si == null ? !F.hidden : !si; if (!F.hidden) { const y0 = Math.round($('#arriba').getBoundingClientRect().bottom + 8); F.style.top = y0 + 'px'; F.style.maxHeight = innerWidth > 1023 ? Math.max(200, Math.round($('#abajo').getBoundingClientRect().top - y0 - 8)) + 'px' : ''; $('#vEscenas').hidden = true; montaGolpe(); } }
+function abreGolpe(si) { const F = $('#fichaGolpe'); F.hidden = si == null ? !F.hidden : !si; if (!F.hidden) { const y0 = Math.round($('#arriba').getBoundingClientRect().bottom + 8); F.style.top = y0 + 'px'; F.style.maxHeight = innerWidth > 1023 ? Math.max(200, Math.round($('#abajo').getBoundingClientRect().top - y0 - 8)) + 'px' : innerWidth > innerHeight ? Math.max(150, Math.round($('#abajo').getBoundingClientRect().top - y0 - 8)) + 'px' : ''; $('#vEscenas').hidden = true; montaGolpe(); } reencuadra(); }
 function quitaVeh(id) {
   const o = veh[id]; if (o.abo) { liberaAbolladura(o.abo.lista); o.abo = null; } scene.remove(o.v.grupo); if (o.v.remolque) scene.remove(o.v.remolque);
   for (const h of [o.halo, o.haloRem]) if (h) { scene.remove(h); h.userData.m.geometry.dispose(); h.userData.m.material.dispose(); }
@@ -678,8 +686,8 @@ function vuela(p, q, salto, dur) {
 // en giro, altura y distancia (relS: ahora; relO: adonde va) y adónde mira respecto a su centro (relT → relTO).
 const relS = new THREE.Spherical(), relO = new THREE.Spherical(), relT = new THREE.Vector3(), relTO = new THREE.Vector3();
 function ladoLocal(l, a) {
-  const L = a.T.L + (a.T.rem ? a.T.rem.L * 0.6 : 0), d = 8 + L * 1.1, h = 2.4 + L * 0.3;
-  return l === 'F' ? vA.set(d, h, 0) : l === 'D' ? vA.set(0, h, d) : l === 'I' ? vA.set(0, h, -d) : l === 'A' ? vA.set(-0.4, 16 + L * 1.6, 0) : vA.set(-d, h, 0);
+  const L = a.T.L + (a.T.rem ? a.T.rem.L * 0.6 : 0), k = !chico() ? 1 : innerWidth > innerHeight ? 0.78 : 1.3, d = (8 + L * 1.1) * k, h = (2.4 + L * 0.3) * k;      // en un teléfono tumbado, más cerca; de pie, más lejos, que a lo ancho cabe poco
+  return l === 'F' ? vA.set(d, h, 0) : l === 'D' ? vA.set(0, h, d) : l === 'I' ? vA.set(0, h, -d) : l === 'A' ? vA.set(-0.4, (16 + L * 1.6) * k, 0) : vA.set(-d, h, 0);
 }
 function ponLado(l, salto, mismo) {      // mismo: conserva la posición fijada (al cambiar de vehículo)
   if (!['F', 'T', 'D', 'I', 'A', 'fijo'].includes(l)) return;
@@ -740,7 +748,26 @@ function estorbosDe(s) {
   if (d.ciudad) for (const t of d.ciudad.tapa || []) { const c = t.caja; if (!t.arbol) cajas.push(c); else if (t.fino && !t.mueble) finos.push({ x: (c[0] + c[3]) / 2, z: (c[2] + c[5]) / 2, r: 0.1, y0: 0, y1: c[4], k: 1 }); }
   return { finos, copas, cajas, senales };
 }
+// En un teléfono los menús tapan mucho: la imagen se descentra (pinta) para que el centro de la vista caiga en el centro de lo que queda libre, y el encuadre cuenta solo con eso.
+let zona = null;
+function mideZona() {
+  if (!chico() && !TELEFONO) { zona = null; return; }
+  const W = innerWidth, H = innerHeight, c = s => $(s).getBoundingClientRect(), a = c('#arriba'), b = c('#abajo'), z = { x0: 0, y0: a.height ? a.bottom : 0, x1: W, y1: b.height ? b.top : H }, tumbado = W > H;
+  { const R = $('#rotulo'), txt = R.textContent, h0 = R.offsetHeight; let h = h0; if (E.rotulos) { for (const r of E.rotulos) { R.textContent = r.txt; h = Math.max(h, R.offsetHeight); } R.textContent = txt; } z.y1 -= h - h0; }      // la barra crece con los textos largos: se cuenta con el más largo de la escena
+  const quita = (s, si) => { const e = $(s); if (!e || !si(e)) return; const w = { l: e.offsetLeft, t: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight }; if (!tumbado && w.w > W * 0.5) z.y0 = Math.max(z.y0, w.t + w.h); else if (w.l > W * 0.4) z.x1 = Math.min(z.x1, w.l); else z.x0 = Math.max(z.x0, w.l + w.w); };
+  quita('#panel', e => !e.classList.contains('cerrado')); quita('#fichaGolpe', e => !e.hidden);
+  for (const e of document.querySelectorAll('.ventana')) { if (tumbado) z.x0 = Math.max(z.x0, e.offsetLeft + e.offsetWidth); else z.y1 = Math.min(z.y1, e.offsetTop); }
+  if (z.x1 - z.x0 < W * 0.3) { z.x0 = 0; z.x1 = W; } if (z.y1 - z.y0 < H * 0.18) { const m = (z.y0 + z.y1) / 2; z.y0 = m - H * 0.09; z.y1 = m + H * 0.09; }
+  zona = z;
+}
+// Al abrir o cerrar algo que tapa, o al girar el teléfono, la vista se vuelve a colocar (si no se ha movido a mano).
+let tReenc = 0;
+function reencuadra(siempre) {
+  if (!siempre && !chico() && !TELEFONO) return; clearTimeout(tReenc);
+  tReenc = setTimeout(() => { if (!E.sim) return; mideZona(); if (E.tocada) return; if (E.modo === 'libre' || E.modo === 'planta') ponEncuadre(E.modo, false); else if (E.modo === 'seguir' && E.lado && E.lado !== 'fijo') ponLado(E.lado); }, 60);
+}
 function hueco() {
+  mideZona(); if (zona) { const x = (1 - (zona.x1 - zona.x0) / innerWidth) / 2, y = (1 - (zona.y1 - zona.y0) / innerHeight) / 2; return { i: x, d: x, s: y, b: y }; }
   const W = innerWidth, H = innerHeight, c = s => $(s).getBoundingClientRect(), a = c('#arriba'), b = c('#abajo'), p = c('#panel');
   const abierto = p.width && !$('#panel').classList.contains('cerrado'), corr = abierto && W > 900 ? 168 / W : 0;      // con el panel abierto, pinta() ya descentra la imagen: se descuenta
   return { i: corr, s: a.height ? Math.min(0.3, a.bottom / H) : 0, b: b.height ? Math.min(0.36, (H - b.top) / H) : 0, d: abierto && p.width < W * 0.5 ? (W - p.left) / W - corr : 0 };
@@ -749,9 +776,9 @@ function datosEnc() {
   const g = E.sim.g, a = E.esc.variantes[E.iVar].agente || E.esc.agente, q = g.agente ? [g.agente.x, g.agente.y] : a && g.xy ? g.xy(a.u, -a.der) : null;      // el agente que regula, en el cruce o al borde de la carretera
   return { sim: E.sim, estado, rects, yo: E.sel, rotulos: E.rotulos, choque: E.choque, t: E.t, alto, agente: q && { x: q[0], y: q[1] } };
 }
-const pantalla = () => ({ aspecto: innerWidth / innerHeight, fov: 50, hueco: hueco() });
+const pantalla = () => ({ aspecto: innerWidth / innerHeight, fov: 50, hueco: hueco(), estrecho: TELEFONO || chico() });
 const guionDe = modo => guion({ ...datosEnc(), ...pantalla(), modo, est: suelo.estorbos || (suelo.estorbos = estorbosDe(suelo)), tapa: modo === 'libre' ? tapaDecorado : null });
-function ponEncuadre(modo, salto) { enc = { G: guionDe(modo), t: null, visto: null }; guionCam(salto); }
+function ponEncuadre(modo, salto) { if (salto) pinta.corr = null; enc = { G: guionDe(modo), t: null, visto: null }; guionCam(salto); }
 // La cámara va donde dice el guion para este instante, también hacia atrás; en cuanto se mueve la vista a mano, se queda donde la dejen.
 let enc = null;
 function guionCam(salto) {
@@ -808,7 +835,8 @@ function marca() {
 }
 function marcaIr(d) { const x = d > 0 ? marcas().find(m => m > E.t + 0.02) : marcas().reverse().find(m => m < E.t - 0.02); if (x != null) ir(x); }
 function marcasFuera() { E.marc = []; guardaMarcas(); E.tramo = null; montaResultado(); marcaBotones(); }
-const tramoDe = t => { let a = 0, b = E.sim.dur; for (const m of marcas()) { if (m <= t + 1e-6) a = m; else { b = m; break; } } return [a, b]; };   // el trozo entre los dos marcadores que rodean a t
+const tramoDe = t => { const M = marcas(), n = M.length; if (n > 1 && (t < M[0] - 1e-6 || t >= M[n - 1] - 1e-6)) return [M[n - 2], M[n - 1]];      // con el cursor fuera de las marcas (recién puesta la segunda, por ejemplo): el trozo entre las dos últimas
+  let a = 0, b = E.sim.dur; for (const m of marcas()) { if (m <= t + 1e-6) a = m; else { b = m; break; } } return [a, b]; };   // el trozo entre los dos marcadores que rodean a t
 function ponBucle(b) { if (!['no', 'todo', 'marc'].includes(b)) return; E.bucle = b; E.tramo = null; montaResultado(); marcaBotones(); }
 
 // ---------- Pintar un fotograma ----------
@@ -900,8 +928,12 @@ function pinta() {
   }
 
   // el panel tapa la derecha: se descentra la imagen para que lo importante quede en la parte libre
-  const corr = (!$('#panel').classList.contains('cerrado') && W > 900) ? 168 : 0;
-  if (corr !== pinta.corr) { pinta.corr = corr; if (corr) cam.setViewOffset(W, H, corr, 0, W, H); else cam.clearViewOffset(); }
+  const chi = chico(), corr = zona ? W / 2 - (zona.x0 + zona.x1) / 2 : (!$('#panel').classList.contains('cerrado') && W > 900) ? 168 : 0, corrY = zona ? H / 2 - (zona.y0 + zona.y1) / 2 : 0;
+  if (corr !== pinta.corr || corrY !== pinta.corrY) {
+    const k = zona && pinta.corr != null && Math.abs(corr - pinta.corr) + Math.abs(corrY - pinta.corrY) > 1 ? 1 - Math.exp(-(pinta.dt || 0.016) * 9) : 1;      // en el teléfono, de un sitio a otro sin salto
+    pinta.corr = k === 1 ? corr : pinta.corr + (corr - pinta.corr) * k; pinta.corrY = k === 1 ? corrY : pinta.corrY + (corrY - pinta.corrY) * k;
+    if (pinta.corr || pinta.corrY) cam.setViewOffset(W, H, pinta.corr, pinta.corrY, W, H); else cam.clearViewOffset();
+  }
   // dibujo principal
   if (sim.g.tipo === 'tramo') amb.centra(ctl.target.x, ctl.target.z);
   if (t !== pinta.tAnt) { pinta.tAnt = t; amb.sombras(2); }
@@ -919,7 +951,7 @@ function pinta() {
     const caja = {}, y1 = Math.round($('#arriba').getBoundingClientRect().bottom) + 12;      // retrovisor → [x, y, ancho] en pantalla; debajo de la barra de arriba
   if (!retro || !lista.length) { const pie = areaW < 520, an = pie ? (areaW - 42) / 2 : Math.max(150, Math.min(330, areaW * 0.21)); caja.izq = [14, y1, an]; caja.der = [areaW - an - 14, y1, an]; caja.int = [areaW / 2 - an / 2, pie ? y1 + an / 2 + 30 : y1, an]; }
     else {      // el elegido, en grande; los otros, pequeños: arriba si el grande es el del centro, y a su lado si es el derecho o el izquierdo
-      const g = E.espejo, otros = lista.filter(e => e.n !== g), ch = Math.max(110, Math.min(240, areaW * 0.17)), yb = H - (H < 520 ? 100 : 170);
+      const g = E.espejo, otros = lista.filter(e => e.n !== g), ch = Math.max(110, Math.min(240, areaW * 0.17)), yb = chi ? bordes.b - 34 : H - (H < 520 ? 100 : 170);
       if (g === 'int' || !otros.length) {
         const top = otros.length ? y1 + ch / 2 + 30 : y1, an = Math.max(160, Math.min(areaW - 28, (yb - top) * 2));
         caja[g] = [(areaW - an) / 2, top, an]; for (const e of otros) caja[e.n] = [e.n === 'izq' ? 14 : areaW - ch - 14, y1, ch];
@@ -977,7 +1009,7 @@ function pinta() {
 
 // ---------- Ventanas pequeñas y modo clase (ventanas.js y clase.js) ----------
 const ventanas = creaVentanas({ THREE, renderer, scene, E, veh, VISION, nombreDe, planta: plantaV, actores: () => E.sim.actores, pocas: () => TELEFONO || E.nivel === 0,
-  hueco: () => { const r = $('#abajo').getBoundingClientRect(); return [r.left, r.top, r.width]; }, alCambiar: () => { const b = $('#bVentana'); b.disabled = ventanas.llena; b.classList.toggle('on', ventanas.hay > 0); } });
+  hueco: () => { const r = $('#abajo').getBoundingClientRect(); return [r.left, r.top, r.width]; }, alCambiar: () => { const b = $('#bVentana'); b.disabled = ventanas.llena; b.classList.toggle('on', ventanas.hay > 0); reencuadra(); }, tactil: () => chico() || TELEFONO });
 const clase = creaClase({ E, ESCENAS, montaEscena, ordenVar, grupoDe, almacen: { getItem: k => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v) },
   alCambiar: () => { if (!$('#vEscenas').hidden) montaEscenas(); pintaClase(); } });
 let panelAntes = false;      // si el panel estaba abierto al entrar en el modo clase
@@ -985,7 +1017,7 @@ function pintaClase() { if (!E.esc) return; const s = clase.sitio(); $('#claseSi
 function ponClase(si) {
   if (si === !$('#clase').hidden) return; const cerrado = $('#panel').classList.contains('cerrado');
   if (si) { panelAntes = !cerrado; if (!cerrado) $('#pliega').onclick(); } else if (panelAntes && cerrado) $('#pliega').onclick();
-  document.body.classList.toggle('clase', si); $('#clase').hidden = !si; $('#bClase').classList.toggle('on', si); pintaClase(); ventanas.coloca();
+  document.body.classList.toggle('clase', si); $('#clase').hidden = !si; $('#bClase').classList.toggle('on', si); pintaClase(); ventanas.coloca(); reencuadra();
 }
 function ponLetra(si) { document.body.classList.toggle('grande', si); $('#bLetra').classList.toggle('on', si); try { localStorage.setItem('autoescuela-letra', si ? '1' : ''); } catch (e) { /* no se guarda */ } ventanas.coloca(); }
 
@@ -1157,13 +1189,14 @@ function ponNivel(n) {
   }
   E.pr = prMax(); ajusta();
 }
-function ponCalidad(q) { E.calidad = q; ponNivel(q === 'auto' ? (TELEFONO ? 1 : 2) : +q); fluidez.espera = 180; marcaBotones(); }
+function ponCalidad(q) { E.calidad = q; ponNivel(q === 'auto' ? NIVEL0 : +q); fluidez.espera = 180; marcaBotones(); }
 document.querySelectorAll('#calidad button').forEach(b => b.onclick = () => ponCalidad(b.dataset.q));
 document.querySelectorAll('#vehiculos [data-k]').forEach(b => b.onclick = () => pon(b.dataset.k));
 $('#bAlias').onclick = () => { const a = E.sim.actores.find(x => x.d.id === E.para); if (!a) return; const n = prompt('Nombre para ' + a.d.nombre + ' (vacío: el de siempre):', nombreDe(a)); if (n !== null) ponNombre(a.d.id, n === a.d.nombre ? '' : n); };
 $('#desfCero').onclick = () => { E.desf = {}; calcula(); montaDesfases(); montaResultado(); ultRot = null; };
-$('#pliega').onclick = () => { const c = $('#panel').classList.toggle('cerrado'); $('#pliega').textContent = c ? '‹' : '›'; };
-if (innerWidth <= 760 || innerHeight <= 480) $('#pliega').onclick();   // en un teléfono el panel taparía la escena: empieza plegado
+$('#pliega').onclick = () => { const c = $('#panel').classList.toggle('cerrado'); $('#pliega').textContent = c ? '‹' : '›'; reencuadra(); };
+$('#bMas').onclick = () => { $('#bMas').classList.toggle('on', document.body.classList.toggle('mas')); ventanas.coloca(); reencuadra(); };
+if (innerWidth <= 760 || innerHeight <= 480 || (TELEFONO && innerWidth < 1100)) $('#pliega').onclick();   // en un teléfono el panel taparía la escena: empieza plegado
 $('#bPlay').onclick = () => { if (!E.play && E.t >= E.sim.dur - 0.05) E.t = 0; E.play = !E.play; E.tramo = null; E.parada = null; };
 $('#bIni').onclick = () => ir(0);
 // los botones de paso repiten mientras se mantienen pulsados
@@ -1176,6 +1209,18 @@ function repite(sel, hace) {
 }
 repite('#bAtr', () => paso(-1)); repite('#bDel', () => paso(1)); repite('#bAtrF', () => paso(-1, true)); repite('#bDelF', () => paso(1, true));
 $('#barra').oninput = e => ir(+e.target.value / 1000 * E.sim.dur);
+// Con el dedo, la línea de tiempo se coge en cualquier punto (en un iPhone la del navegador solo responde si se acierta en la bolita).
+if (matchMedia('(pointer: coarse)').matches) {
+  const P = $('#pista'); let id = null; const va = e => { const r = P.getBoundingClientRect(); ir(lim((e.clientX - r.left - 8) / (r.width - 16), 0, 1) * E.sim.dur); };
+  P.addEventListener('pointerdown', e => { if (id != null) return; id = e.pointerId; try { P.setPointerCapture(id); } catch (x) { /* sin captura también vale */ } va(e); });
+  P.addEventListener('pointermove', e => { if (e.pointerId === id) va(e); }); for (const n of ['pointerup', 'pointercancel']) P.addEventListener(n, e => { if (e.pointerId === id) id = null; });
+  // el panel se cierra arrastrándolo hacia la derecha y se abre tirando de su pestaña hacia la izquierda
+  const A = $('#panel'); let g = null; A.addEventListener('pointerdown', e => { g = e.isPrimary && !e.target.closest('input') ? { x: e.clientX, y: e.clientY, pest: !!e.target.closest('#pliega') } : null; });
+  A.addEventListener('pointermove', e => { if (!g || !e.isPrimary) return; const dx = e.clientX - g.x, dy = Math.abs(e.clientY - g.y), c = A.classList.contains('cerrado'); if ((!c && dx > 56 && dx > dy * 2) || (c && g.pest && dx < -24)) { g = null; $('#pliega').onclick(); } });
+  for (const n of ['pointerup', 'pointercancel']) A.addEventListener(n, () => { g = null; });
+  // al escribir, que el teclado no tape la casilla
+  addEventListener('focusin', e => { if (e.target.matches('input[type=text], input[type=search], input:not([type]), textarea')) setTimeout(() => e.target.scrollIntoView({ block: 'center' }), 350); });
+}
 $('#velo').onchange = e => { E.vel = +e.target.value; };
 $('#bMarca').onclick = marca; $('#bMarcaA').onclick = () => marcaIr(-1); $('#bMarcaD').onclick = () => marcaIr(1);
 $('#bVentana').onclick = () => { ventanas.abre(ventanas.vistas().includes('planta') ? E.sel : 'planta'); };
@@ -1204,15 +1249,49 @@ const lienzo = renderer.domElement, rayo = new THREE.Raycaster(), planoSuelo = n
 const enSuelo = e => { rayo.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), cam); planoSuelo.constant = 0; let p = rayo.ray.intersectPlane(planoSuelo, new THREE.Vector3());
   if (E.sim.g.altura) for (let i = 0; i < 8 && p; i++) { planoSuelo.constant = -altoZ(p.x, p.z); p = rayo.ray.intersectPlane(planoSuelo, p); }      // en cuesta: se afina hasta dar con la calzada
   return p && p.length() < 3000 ? [p.x, p.z] : null; };
-lienzo.addEventListener('pointerdown', e => { vuelo = null; abajo = { x: e.clientX, y: e.clientY, yaw: E.yaw, pitch: E.pitch, movido: false }; });
+// Con los dedos: uno gira (desde arriba, desplaza), dos desplazan y acercan, un toque elige y dos seguidos siguen al vehículo.
+const dedos = new Map(); let pinza = null, toque = null;
+const centroDedos = () => { const [a, b] = [...dedos.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) }; };
+addEventListener('pointerdown', () => { ctl.touches.ONE = E.modo === 'planta' ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE; }, true);      // antes de que lo reciba OrbitControls
+// El vehículo que hay bajo el dedo. Con el dedo no hace falta acertar en la chapa: vale su nombre o un poco al lado.
+function vehEn(x, y) {
+  for (const m of [4, 16]) for (const a of E.sim.actores) {
+    const n = veh[a.d.id].nombre, r = n.style.display !== 'none' && n.getBoundingClientRect(); if (r && r.width && x > r.left - m && x < r.right + m && y > r.top - m && y < r.bottom + m) return a.d.id;
+    if (enCabina() && a.d.id === E.sel) continue; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, mal = false;
+    for (const q of rects(a.d.tipo, estado(E.sim, a, E.t))) for (const u of [-0.5, 0.5]) for (const w of [-0.5, 0.5]) for (const h of [0, a.T.alto ? 3 : 1.5]) { const c = Math.cos(q.h), s = Math.sin(q.h), X = q.x + q.L * u * c - q.W * w * s, Y = q.y + q.L * u * s + q.W * w * c; v3.set(X, alto(X, Y) + h, -Y).project(cam); if (v3.z > 1) { mal = true; continue; } const px = (v3.x + 1) / 2 * innerWidth, py = (1 - v3.y) / 2 * innerHeight; x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py); }
+    if (!mal && x > x0 - m && x < x1 + m && y > y0 - m && y < y1 + m) return a.d.id;
+  }
+  return null;
+}
+lienzo.addEventListener('pointerdown', e => {
+  vuelo = null; if (e.pointerType !== 'mouse') dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (dedos.size > 1) { if (abajo) abajo.movido = true; pinza = { ...centroDedos(), fov: E.fovDentro, r: relO.radius }; toque = null; return; }
+  abajo = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw: E.yaw, pitch: E.pitch, movido: false, tope: e.pointerType === 'mouse' ? 5 : 11 };
+});
 addEventListener('pointermove', e => {
+  if (dedos.has(e.pointerId)) dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinza) {
+    if (dedos.size < 2) return; const c = centroDedos(), va = Math.hypot(c.x - pinza.x, c.y - pinza.y); if (va + Math.abs(c.d - pinza.d) > 8) E.tocada = true;
+    if (enCabina()) { E.fovDentro = lim(pinza.fov * pinza.d / Math.max(30, c.d), 35, 95); cam.fov = E.fovDentro; cam.updateProjectionMatrix(); } else if (E.modo === 'seguir' && E.lado) { if (va > 26) sueltaLado(); else relO.radius = relS.radius = lim(pinza.r * pinza.d / Math.max(30, c.d), ctl.minDistance, ctl.maxDistance); }      // siguiendo: con dos dedos se acerca sin soltarlo; si se desplaza, se suelta
+    return;
+  }
+  if (abajo && e.pointerId !== abajo.id) return;
   if (E.midiendo && E.midiendo.a && e.target === lienzo && !(abajo && abajo.movido)) pintaPrevia(enSuelo(e));
   if (!abajo) return;
-  const dx = e.clientX - abajo.x, dy = e.clientY - abajo.y; if (Math.abs(dx) + Math.abs(dy) > 5) abajo.movido = E.tocada = true;
+  const dx = e.clientX - abajo.x, dy = e.clientY - abajo.y; if (Math.abs(dx) + Math.abs(dy) > abajo.tope) abajo.movido = E.tocada = true;
   if (enCabina() && abajo.movido) { E.yaw = Math.max(-175, Math.min(175, abajo.yaw + dx * 0.22)); E.pitch = Math.max(-45, Math.min(35, abajo.pitch + dy * 0.16)); if (E.mirar) { E.mirar = ''; marcaBotones(); } }
 });
+function sueltaDedo(e) {      // true si era uno de varios dedos: no cuenta como toque
+  const varios = !!pinza; dedos.delete(e.pointerId); if (!varios) return false;
+  if (dedos.size === 1) { const [id, p] = [...dedos][0]; abajo = { id, x: p.x, y: p.y, yaw: E.yaw, pitch: E.pitch, movido: true, tope: 11 }; pinza = null; } else if (!dedos.size) { pinza = null; abajo = null; } else pinza = { ...centroDedos(), fov: E.fovDentro, r: relO.radius };
+  return true;
+}
+addEventListener('pointercancel', e => { if (!sueltaDedo(e)) abajo = null; });
 addEventListener('pointerup', e => {
-  if (abajo && !abajo.movido && e.target === lienzo) {
+  if (sueltaDedo(e)) return; if (abajo && e.pointerId !== abajo.id) return;
+  const S = abajo && !abajo.movido && enCabina() && e.pointerType !== 'mouse' && ESPEJOS.find(s => { if (!s.n) return false; const r = s.marco.getBoundingClientRect(); return e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom + 24; });
+  if (S) ponEspejo(S.n);      // con el dedo, los retrovisores no recogen el toque (así se puede girar la cabeza empezando encima de uno): se mira aquí si era para ellos
+  else if (abajo && !abajo.movido && e.target === lienzo) {
     if (E.midiendo) {
       const p = enSuelo(e);
       if (p) { if (!E.midiendo.a) E.midiendo.a = p; else { const a = E.midiendo.a; mide(false); ponRegla(a[0], a[1], p[0], p[1]); } }
@@ -1221,15 +1300,18 @@ addEventListener('pointerup', e => {
       const cosas = [grupoFotos]; for (const o of Object.values(veh)) { cosas.push(o.v.grupo); if (o.v.remolque) cosas.push(o.v.remolque); }
       const h = rayo.intersectObjects(cosas, true).find(x => x.object.isMesh && (x.object.userData.actor || x.object.userData.foto != null));
       if (h && h.object.userData.foto != null) ir(h.object.userData.foto);      // tocar una captura lleva a ese momento
-      else if (h && !(enCabina() && h.object.userData.actor === E.sel)) elige(h.object.userData.actor);
+      else {
+        const dedo = e.pointerType !== 'mouse', id = h ? h.object.userData.actor : dedo ? vehEn(e.clientX, e.clientY) : null, suyo = enCabina() && id === E.sel, ya = performance.now(); if (id && !suyo) elige(id);
+        if (dedo && id && !suyo) { if (toque && toque.id === id && ya - toque.t < 400 && Math.hypot(e.clientX - toque.x, e.clientY - toque.y) < 40) { toque = null; if (E.modo === 'seguir') ponLado('T'); else ponModo('seguir', true); } else toque = { id, t: ya, x: e.clientX, y: e.clientY }; } else toque = null;      // doble toque: a seguirlo
+      }
     }
   }
   abajo = null;
 });
-lienzo.addEventListener('wheel', e => { vuelo = null; E.tocada = true; if (!enCabina()) return; e.preventDefault(); E.fovDentro = Math.max(35, Math.min(95, E.fovDentro + Math.sign(e.deltaY) * 4)); cam.fov = E.fovDentro; cam.updateProjectionMatrix(); }, { passive: false });
+lienzo.addEventListener('wheel', e => { vuelo = null; E.tocada = true; if (E.modo === 'seguir' && E.lado) relO.radius = lim(relO.radius * (e.deltaY > 0 ? 1.12 : 1 / 1.12), ctl.minDistance, ctl.maxDistance); if (!enCabina()) return; e.preventDefault(); E.fovDentro = Math.max(35, Math.min(95, E.fovDentro + Math.sign(e.deltaY) * 4)); cam.fov = E.fovDentro; cam.updateProjectionMatrix(); }, { passive: false });
 
-function ajusta() { renderer.setPixelRatio(E.pr); renderer.setSize(innerWidth, innerHeight); amb.tamano(innerWidth, innerHeight, E.pr); cam.aspect = innerWidth / innerHeight; pinta.corr = -1; cam.clearViewOffset(); cam.updateProjectionMatrix(); }
-addEventListener('resize', ajusta); ajusta();
+function ajusta() { renderer.setPixelRatio(E.pr); renderer.setSize(innerWidth, innerHeight); amb.tamano(innerWidth, innerHeight, E.pr); cam.aspect = innerWidth / innerHeight; pinta.corr = null; cam.clearViewOffset(); cam.updateProjectionMatrix(); }
+addEventListener('resize', () => { ajusta(); mideZona(); ventanas.coloca(); reencuadra(true); }); ajusta();
 
 // ---------- Arranque ----------
 if (VEH.precarga && !PAR.has('maqueta')) VEH.precarga();
@@ -1241,7 +1323,6 @@ if (!PAR.get('modo') && E.sim.g.tipo === 'tramo') { E.autoSeguir = true; ponModo
 if (PAR.get('lado')) ponLado(PAR.get('lado'), true);
 if (PAR.get('espejo')) ponEspejo(PAR.get('espejo'));
 if (PAR.get('cal')) ponCalidad(PAR.get('cal'));
-else if (TELEFONO) { amb.calidad(1); E.pr = prMax(); ajusta(); }
 if (PAR.get('t')) E.t = Math.min(E.sim.dur, +PAR.get('t'));
 if (PAR.get('yaw')) { E.yaw = +PAR.get('yaw'); E.mirar = ''; }
 if (PAR.has('rutas')) pon('ruta', 'todos', true);
@@ -1249,17 +1330,21 @@ montaChips(); marcaBotones(); pintaAjustes();
 
 // Fluidez: se mide el tiempo por fotograma y, en calidad automática, si va justo se baja primero la nitidez y luego el nivel.
 let antes = performance.now();
+function cargado() { const m = suelo && suelo.grupo.userData.info && suelo.grupo.userData.info.ms; if (m && m.texturas == null) return false; for (const id in veh) if (!veh[id].cargado) return false; return true; }
 function bucle(ahora) {
   requestAnimationFrame(bucle);      // lo primero: si algo falla al pintar, el visor sigue vivo
   const real = ahora - antes, dt = Math.min(0.1, real / 1000); antes = ahora; pinta.dt = dt;
   if (real < 250 && !document.hidden) fluidez.ms += (real - fluidez.ms) * 0.04;
   if (preparando) { fluidez.ms = 16; fluidez.espera = Math.max(fluidez.espera, 90); }      // mientras se prepara una escena los cuadros largos no cuentan: bajaban la calidad sin motivo
-  if (E.calidad === 'auto' && --fluidez.espera < 0 && fluidez.ms > 25 && !document.hidden) {
-    if (E.pr > 1) { E.pr = Math.max(1, E.pr - 0.25); ajusta(); } else if (E.nivel > 0) ponNivel(E.nivel - 1);
+  if (TELEFONO && !cargado()) { fluidez.ms = 16; fluidez.espera = Math.max(fluidez.espera, 150); }      // en el teléfono tampoco cuentan los tirones de cuando aún están llegando las texturas y los coches
+  if (E.calidad === 'auto' && --fluidez.espera < 0 && fluidez.ms > (TELEFONO ? 38 : 25) && !document.hidden) {
+    if (TELEFONO) {      // una sola bajada, no a trompicones: a poco que no llegue, la nitidez; si va muy justo, calidad baja de una vez, y se recuerda para la próxima
+      if (fluidez.ms > 55 || E.pr <= 1) { if (E.nivel > 0) { ponNivel(0); try { localStorage.setItem('autoescuela-nivel', '0'); } catch (e) { /* no se guarda */ } } } else { E.pr = 1; ajusta(); }
+    } else if (E.pr > 1) { E.pr = Math.max(1, E.pr - 0.25); ajusta(); } else if (E.nivel > 0) ponNivel(E.nivel - 1);
     fluidez.espera = 150; fluidez.bien = 0; fluidez.bajas = (fluidez.bajas || 0) + 1;
   }
   // Si va sobrado unos 15 s seguidos, sube un paso; tras varias bajadas se deja como está, para que no oscile.
-  if (E.calidad === 'auto' && !document.hidden && (fluidez.bajas || 0) < 6) {
+  if (E.calidad === 'auto' && !document.hidden && (fluidez.bajas || 0) < (TELEFONO ? 1 : 6)) {
     fluidez.bien = fluidez.ms < 18.5 ? (fluidez.bien || 0) + 1 : 0;
     if (fluidez.bien > 900) { fluidez.bien = 0; fluidez.espera = 240; if (E.pr < prMax()) { E.pr = Math.min(prMax(), E.pr + 0.25); ajusta(); } else if (E.nivel < (TELEFONO ? 1 : 2)) ponNivel(E.nivel + 1); }
   }
@@ -1340,5 +1425,5 @@ const manejo = {
 window.visor = { E, D, pinta, ponModo, ponLado, ponMirar, ponEspejo, elige, montaEscena, ponAmbiente, ponAjuste, ajustesCero, ponCalidad, pon, vale, alguno, ponNombre, nombreDe,
   paso, marca, marcaIr, marcasFuera, ponBucle, tramoDe, foto, quitaFoto, irFoto, ponRegla, quitaRegla, mide, avanza,
   veh, cam, ctl, scene, renderer, amb, ordenVar, fluidez, THREE, manejo, abreGolpe, get golpe() { return E.golpe; }, clase, ventanas, ponClase, ponLetra, get metros() { return metros; }, ponFav, esFav, get favs() { return FAVS.slice(); }, ESCENAS, GRUPOS, TIPOS, VISION, grupoDe, nDe, cortoDe, CLAVES, get suelo() { return suelo; } };
-import('./enlace_mando.js?v=589dc9ce7e').then(m => { window.__enlaceMando = m.iniciaMando(window.visor); }).catch(e => console.warn('Mando del móvil: no se pudo cargar', e));
-if (PAR.has('promo')) import('./promo.js?v=589dc9ce7e' + Date.now()).then(m => m.iniciaPromo(window.visor)).catch(e => console.warn('Vídeo: no se pudo cargar', e));      // el recorrido del vídeo explicativo (solo en este ordenador)
+import('./enlace_mando.js?v=7c0a01bee3').then(m => { window.__enlaceMando = m.iniciaMando(window.visor); }).catch(e => console.warn('Mando del móvil: no se pudo cargar', e));
+if (PAR.has('promo')) import('./promo.js?v=7c0a01bee3' + Date.now()).then(m => m.iniciaPromo(window.visor)).catch(e => console.warn('Vídeo: no se pudo cargar', e));      // el recorrido del vídeo explicativo (solo en este ordenador)

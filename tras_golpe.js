@@ -21,8 +21,8 @@
 //    mover un cuerpo rígido con su ancho de vía, su centro de gravedad y el agarre del suelo (seccion). En llano y sobre asfalto, un turismo patina
 //    y no vuelca; con las ruedas clavadas en la tierra, sí. prueba_choques.mjs lo comprueba.  pierde: 'recto' = se sale sin volantazo.
 // PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA.
-import { estado, pos, TIPOS, DT, wrap } from './sim.js?v=589dc9ce7e';
-import { MASAS, FIJOS, hundido } from './choque.js?v=589dc9ce7e';
+import { estado, pos, TIPOS, DT, wrap } from './sim.js?v=7c0a01bee3';
+import { MASAS, FIJOS, hundido } from './choque.js?v=7c0a01bee3';
 
 const G = 9.81, hyp = Math.hypot, lim = (x, a, b) => Math.max(a, Math.min(b, x)), suave = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
 const PASO = 0.005, GUARDA = 0.01;            // paso de la cuenta y cada cuánto se guarda (en segundos)
@@ -30,8 +30,15 @@ const DOS = ['moto', 'ciclista', 'patinete'], esPersona = t => t === 'peaton' ||
 // Rozamientos supuestos al resbalar tumbado. Una moto sobre asfalto: los ensayos publicados van de 0,3 a 0,6 (recopilación de segunda mano).
 export const ROCE = { motoTumbada: 0.4, motoTierra: 0.55, ropa: 0.6, ropaTierra: 0.7, chapa: 0.5, ruedaClavada: 2 };
 // Perfil que dibuja suelo_tramo.js fuera de lo pavimentado: metros desde el borde y altura (berma, cuneta y campo).
-const PD = [0, 1.2, 2.6, 4, 6.5, 11, 16, 22], PH = [0, -0.05, -0.22, -0.21, -0.24, -0.24, -0.24, -0.24];
-export const perfil = d => { if (d <= 0) return 0; if (d >= 22) return -0.24; let k = 1; while (PD[k] < d) k++; return PH[k - 1] + (PH[k] - PH[k - 1]) * (d - PD[k - 1]) / (PD[k] - PD[k - 1]); };
+const PD = [0, 1.2, 2.6, 4, 6.5, 11, 16, 22], PH = [0, -0.05, -0.22, -0.21, -0.32, -0.34, -0.35, -0.38];
+export const perfil = d => { if (d <= 0) return 0; if (d >= 22) return -0.38; let k = 1; while (PD[k] < d) k++; return PH[k - 1] + (PH[k] - PH[k - 1]) * (d - PD[k - 1]) / (PD[k] - PD[k - 1]); };
+// Cómo se apoya un vehículo que tiene ruedas fuera de lo pavimentado: cuánto baja y cuánto se ladea según el suelo que hay bajo cada una (null: en llano).
+export function apoyo(g, x, y, h, L, W) {
+  if (!g || !g.ulDe || !g.pavDer || g.acera > 0) return null;
+  const c = Math.cos(h), s = Math.sin(h), a = L * 0.31, b = W * 0.43, z = [[a, b], [a, -b], [-a, b], [-a, -b]].map(([u, l]) => { const [q, d] = g.ulDe(x + c * u - s * l, y + s * u + c * l); return perfil(Math.max(d - g.pavDer(q, 1), g.auto ? 0 : -d - g.pavDer(q, -1))); });
+  if (!z.some(v => v < -0.002)) return null;
+  return { sube: (z[0] + z[1] + z[2] + z[3]) / 4, alabeo: Math.atan((z[0] + z[2] - z[1] - z[3]) / (4 * b)), cabeceo: Math.atan((z[0] + z[1] - z[2] - z[3]) / (4 * a)) };      // izquierda: +
+}
 
 export function estadoTras(sim, a, t) {
   const T = sim.tras; if (T && (t >= T.t0 || (T.pre && t >= T.pre[a.d.id]))) { const e = T.estado(a, t); if (e) return e; }
@@ -305,7 +312,12 @@ function choca(sim, ev) {
     estado: (a, t) => { const c = porId[a.d.id]; if (!c) return null; const e = armado(sim, T, a, t, dato(c, t), c.tG != null && t >= Math.max(t0, c.tG)); if (t < t0) e.chocado = false; return e; },
     // quien va a pie o sobre dos ruedas cae al suelo; un coche solo se balancea un poco al recibir el golpe
     postura: (id, t) => {
-      const c = porId[id]; if (!c || c.tG == null || t < c.tG) return null; const d = t - c.tG;
+      const c = porId[id]; if (!c) return null; let e = null, A = null;      // fuera del asfalto, el suelo baja: el coche va con él, no por el aire
+      if (!c.ap) { e = t >= t0 ? dato(c, t) : (q => [q.x, q.y, q.h])(estado(sim, c.a, t)); A = apoyo(g, e[0], e[1], e[2], c.a.T.L, c.a.T.W); }
+      const p = T.meneo(c, t); if (!A) return p; if (p && p.cae != null) return { ...p, sube: A.sube }; return { ...p, sube: A.sube, alabeo: ((p && p.alabeo) || 0) + A.alabeo, cabeceo: ((p && p.cabeceo) || 0) + A.cabeceo };
+    },
+    meneo: (c, t) => {
+      if (c.tG == null || t < c.tG) return null; const d = t - c.tG;
       if (c.ap) return c.sinCaer ? {} : { cae: suave((d - 0.2) / 0.6), alabeo: c.caeA ?? c.lado };
       const k = golpes.find(q => q.P === c || q.Q === c); if (!k) return null; const u = k.P === c ? k.dP : k.dQ, del = u[0] * Math.cos(c.h) + u[1] * Math.sin(c.h), der = u[0] * Math.sin(c.h) - u[1] * Math.cos(c.h), F = lim(c.dv / 60, 0, 1);
       if (c.persona) { if (cae(c)) return { cae: Math.min(1, d / 0.55), alabeo: c.caeA ?? (der >= 0 ? 1 : -1) }; return DOS.includes(c.tipo) ? { alabeo: 0.16 * Math.exp(-d * 2.2) * Math.sin(d * 9) * (der >= 0 ? 1 : -1) } : {}; }      // un toque flojo: se tambalea y pone el pie
@@ -377,7 +389,7 @@ function pierde(sim, a, ep) {
     const U = T[N()], vueltas = sec ? Math.abs(U.th) / (2 * Math.PI) : 0; let tQ = N(); while (tQ > 1 && T[tQ - 1].v < 0.08 && Math.abs(T[tQ - 1].th - U.th) < 0.02) tQ--;
     tras = { t0, tCuneta: tC, fin: t0 + tQ * GUARDA, tipo: sec && sec.vuelca ? 'vuelco' : 'salida', v0: v0 * 3.6, vLado: Math.abs(lat) * 3.6, vNecesaria: vVuelco(a.d.tipo) * 3.6, vueltas, metros: { coche: U.d, rodando: sec ? U.d - T[i].d : 0 }, hg: S.hg,
       mellas: id => (id === a.d.id && sec ? sec.mellas : []), giro: t => en(t).th,
-      postura: (id, t) => { if (id !== a.d.id || t < t0) return null; const p = en(t), rueda = p.q > 0.5; return { alabeo: p.th, sube: rueda ? p.z - S.hg * Math.cos(p.th) + G / 2 / 130 * Math.max(0, Math.cos(p.th)) : p.sube, lado: rueda ? -S.hg * Math.sin(p.th) : 0 }; } };
+      postura: (id, t) => { if (id !== a.d.id || t < t0) return null; const p = en(t), rueda = p.q > 0.5, ap = rueda ? null : apoyo(g, p.x, p.y, p.h, a.T.L, a.T.W); return { alabeo: p.th + (ap ? ap.alabeo : 0), cabeceo: ap ? ap.cabeceo : 0, sube: ap ? ap.sube : rueda ? p.z - S.hg * Math.cos(p.th) + G / 2 / 130 * Math.max(0, Math.cos(p.th)) : p.sube, lado: rueda ? -S.hg * Math.sin(p.th) : 0 }; } };
   }
   tras.quien = a.d.id; tras.golpes = eventos.filter(e => e.tipo === 'choque').map(e => ({ t0: e.t, t1: e.t + 0.1, a: a.d.id, b: e.con, x: e.x, y: e.y, vr: 0, dv: [0, 0], ux: ux * 3, uy: uy * 3 }));
   tras.estado = (b, t) => { if (b !== a) return null; const p = en(t); return armado(sim, tras, a, t, [p.x, p.y, p.h, p.v, e0.s], true); };

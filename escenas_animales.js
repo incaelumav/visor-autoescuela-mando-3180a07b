@@ -102,6 +102,9 @@ export const ESCENAS_ANIMALES = [
       { n: 'Mal: sale con C encima', ok: false, espera: 'C:deFrente',
         actores: [A({ u: -80, v: 60, vel: 60, plan: [{ haz: 'adelanta', a: 'J', lateral: 2, vel: 60, mira: false, desiste: false, avisa: 0.4 }] }), jinete({ u: -20, vel: 8, orilla: 0.9 }), C({ sentido: -1, u: 78, vel: 65 })],
         textos: { inicio: 'El jinete va por la calzada, pegado a la derecha. De frente viene C.', 'A:saleAdelantar': 'A no quiere esperar y sale.', 'C:deFrente': 'C se lo encuentra de frente y frena.', choque: 'No cabían los tres.', fin: 'Está prohibido adelantar poniendo en peligro al que viene de frente. Eran unos segundos de espera.' } },
+      { n: 'Mal: deprisa y cerca, y el caballo se asusta', ok: false, espera: 'J:seAsusta', dur: 13,
+        actores: [A({ u: -125, vel: 88, atento: false, plan: [{ haz: 'adelanta', a: 'J', lateral: 1, vel: 88, mira: false, avisa: 1.5, vuelve: 10 }] }), jinete({ u: -20, vel: 7, orilla: 0.9, plan: [{ cuando: { tras: 'A:pasaCerca', mas: 0.6 }, haz: 'vel', v: 14, acel: 2.5, suceso: 'seAsusta' }] })],
+        cola: 6, textos: { inicio: 'Esta vez no viene nadie de frente. El jinete va por la calzada, pegado a la derecha.', 'A:saleAdelantar': 'A se aparta algo, pero sigue a casi 90.', 'J:seAsusta': 'El caballo se asusta y echa a correr.', fin: 'Esta vez no se ha cruzado. Un animal asustado puede ir hacia cualquier lado: más de metro y medio, como mucho a 70 y sin ruido.' } },
     ],
   },
   {
@@ -113,7 +116,7 @@ export const ESCENAS_ANIMALES = [
         cola: 5, textos: { inicio: 'Carretera sin farolas y sin nadie de frente: A lleva las largas.', 'A:alcanza': 'Las largas enseñan una oveja a lo lejos. A frena suave.', 'O1:llega': 'La oveja se aparta. A sigue atento.', fin: 'Fuera de poblado, sin iluminar y a más de 40, se llevan las largas mientras no deslumbren a nadie.' } },
       { n: 'Mal: con cortas y a 90', ok: false, espera: 'choque',
         actores: [A({ u: -130, vel: 90, alcance: 40 }), oveja(1, [[30, 2.2], [31, -9]], { vel: 4, cuando: { cerca: ['A', 18] } })],
-        textos: { inicio: 'La misma carretera. A va a 90 con las cortas.', choque: 'Cuando ve la oveja, ya no puede parar.', fin: 'Las cortas alumbran unos 40 o 50 metros (cifra orientativa) y a 90 hacen falta más para parar. No se puede ir más deprisa de lo que se ve.' } },
+        textos: { inicio: 'La misma carretera. A va a 90 con las cortas.', choque: 'Cuando ve la oveja, ya no puede parar.', fin: 'Las cortas alumbran unos 40 metros (cifra orientativa) y a 90 hacen falta más para parar. No se puede ir más deprisa de lo que se ve.' } },
     ],
   },
   {

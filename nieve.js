@@ -5,7 +5,7 @@
 // Dónde cae: en lo que mira hacia arriba (campo, arcenes, aceras, tejados, copas). La calzada lleva nieve pisada con las rodadas a medio
 // limpiar, que salen de la imagen de desgaste de cada suelo, y las marcas viales se siguen adivinando debajo.
 import * as THREE from 'three';
-import { U_TECHO, GLSL_TECHO } from './techo.js?v=589dc9ce7e';
+import { U_TECHO, GLSL_TECHO } from './techo.js?v=7c0a01bee3';
 
 const U = { uNieve: { value: 0 } };
 export function ponNieve(f) { U.uNieve.value = Math.max(0, Math.min(1, +f || 0)); }
@@ -58,8 +58,8 @@ function claseDe(m) {
   return m.alphaTest > 0 ? (m.metalness > 0.3 || m.roughness < 0.5 ? null : 'hojas') : m.transparent && !/borde/.test(s) ? null : 'todo';      // las señales no se tapan
 }
 function visteMaterial(m) {
-  if (PREPARADO.has(m)) return; PREPARADO.add(m);
-  const clase = claseDe(m); if (!clase) return;
+  if (PREPARADO.has(m)) return;
+  const clase = claseDe(m); if (!clase) return; PREPARADO.add(m);      // los que no llevan nieve se vuelven a mirar: puede que aún no les haya llegado la textura
   const antes = m.onBeforeCompile, clave = m.customProgramCacheKey();
   m.onBeforeCompile = function (sh, r) {
     antes.call(this, sh, r); sh.uniforms.uNieve = U.uNieve; Object.assign(sh.uniforms, U_TECHO);

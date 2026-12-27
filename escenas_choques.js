@@ -27,10 +27,10 @@ export const ESCENAS_CHOQUES = [
     variantes: [
       { n: 'Cómo se evita', ok: true,
         actores: [A({ ruta: { entra: SUR }, dLin: 70 }), B({ ruta: { entra: ESTE }, dLin: 66 })],
-        textos: { inicio: 'Un cruce en el que A tiene que ceder. B viene por la otra calle.', 'A:cede': 'A ve el ceda el paso, levanta el pie y mira a los dos lados.', 'B:entra': 'B tiene preferencia y pasa.', 'A:entra': 'Con el cruce libre, pasa A.', fin: 'Se llega despacio, mirando a los dos lados y dispuesto a parar. Es el choque más frecuente: 21.756 con víctimas en 2023 (DGT).' } },
+        textos: { inicio: 'Un cruce en el que A tiene que ceder. B viene por la otra calle.', 'A:cede': 'Ceda el paso: A afloja y mira.', 'B:entra': 'B tiene preferencia y pasa.', 'A:entra': 'Con el cruce libre, pasa A.', fin: 'Se llega despacio, mirando a los dos lados y dispuesto a parar. Es el choque más frecuente: 21.756 con víctimas en 2023 (DGT).' } },
       { n: 'El choque', ok: false, espera: 'choque',
         actores: [A({ ruta: { entra: SUR }, dLin: 70, cede: false, modera: false, atento: false }), B({ ruta: { entra: ESTE }, dLin: 70, atento: false })],
-        textos: { inicio: 'El mismo cruce. A llega sin aflojar y no ha visto el ceda el paso.', 'A:seCuela': 'A entra. B, que tiene preferencia, ya no puede hacer nada.', choque: 'Uno da de frente y el otro lo recibe de lado, donde hay mucha menos chapa que proteja.', fin: 'En 2023 hubo 21.756 accidentes de este tipo, con 196 fallecidos (DGT).' } },
+        textos: { inicio: 'El mismo cruce. A llega sin aflojar y no ha visto el ceda el paso.', 'A:seCuela': 'A entra. B ya no puede parar.', choque: 'Uno da de frente; al otro, de lado.', fin: 'De lado hay mucha menos chapa que proteja. En 2023 hubo 21.756 accidentes de este tipo, con 196 fallecidos (DGT).' } },
     ],
   },
   {
@@ -55,10 +55,10 @@ export const ESCENAS_CHOQUES = [
     variantes: [
       { n: 'Cómo se evita', ok: true,
         actores: [A({ u: -125, v: 80, vel: 80, plan: [{ cuando: { t: 0.8 }, haz: 'vel', v: 50, suceso: 'afloja' }, { cuando: { u: 95 }, haz: 'vel', v: 80, suceso: 'sigue' }] })],
-        textos: { inicio: 'Una curva a la izquierda en carretera. No interviene ningún otro vehículo.', 'A:afloja': 'A ve la curva y baja la velocidad antes de llegar, en la recta.', 'A:sigue': 'La curva queda atrás: ahora sí, acelera.', fin: 'A la curva se llega ya despacio: dentro, los neumáticos bastante tienen con girar. En 2023 hubo 15.665 salidas de la vía con víctimas (DGT).' } },
+        textos: { inicio: 'Una curva a la izquierda en carretera. No interviene ningún otro vehículo.', 'A:afloja': 'A ve la curva y baja la velocidad antes de llegar, en la recta.', 'A:sigue': 'Ya en la recta, acelera.', fin: 'A la curva se llega ya despacio: dentro, los neumáticos bastante tienen con girar. En 2023 hubo 15.665 salidas de la vía con víctimas (DGT).' } },
       { n: 'El choque', ok: false, espera: 'choque',
         actores: [A({ u: -125, v: 90, vel: 90, atento: false, saleVia: true })],
-        textos: { inicio: 'La misma curva, seca y sin nadie más. A llega a 90 km/h y no afloja.', 'A:saleVia': 'Los neumáticos no dan para tanto: el coche sigue casi recto y se sale por fuera de la curva.', choque: 'Fuera del asfalto hay un árbol. No se mueve: toda la energía se la queda el coche.', fin: 'En 2023 hubo 15.665 salidas de la vía y 642 fallecidos (DGT): el tipo de accidente que más muertes dejó.' } },
+        textos: { inicio: 'La misma curva, seca y sin nadie más. A llega a 90 km/h y no afloja.', 'A:saleVia': 'No hay agarre para tanto: sigue casi recto.', choque: 'El árbol no se mueve.', fin: 'Toda la energía se la queda el coche. En 2023 hubo 15.665 salidas de la vía y 642 fallecidos (DGT): el tipo de accidente que más muertes dejó.' } },
     ],
   },
   {
@@ -72,7 +72,7 @@ export const ESCENAS_CHOQUES = [
         textos: { inicio: 'Un paso de peatones sin semáforo. Una persona se acerca para cruzar.', 'A:cedePeaton': 'A ve a la persona acercarse y levanta el pie con tiempo.', 'P:entra': 'La persona cruza tranquila.', 'A:entra': 'Cuando ha pasado, A sigue.', fin: 'Al paso se llega mirando las aceras y pudiendo parar. En 2023 hubo 12.541 atropellos con víctimas (DGT), 11.846 en ciudad.' } },
       { n: 'El choque', ok: false, espera: 'choque',
         actores: [A({ ruta: { entra: SUR }, dLin: 62, cedePie: 'nunca', atento: false }), { id: 'P', nombre: 'Peatón', tipo: 'peaton', modelo: 'adulto2', color: NARANJA, ruta: { cruza: SUR, lado: 'der' }, dLin: 5, mira: false, atento: false }],
-        textos: { inicio: 'El mismo paso. A va pendiente de otra cosa y no afloja.', 'P:entra': 'La persona empieza a cruzar: tiene prioridad.', choque: 'A no ha frenado.', fin: 'En 2023 hubo 12.541 atropellos con víctimas y 334 fallecidos (DGT). La velocidad del coche lo cambia todo: mira la ficha del golpe.' } },
+        textos: { inicio: 'El mismo paso. A va pendiente de otra cosa y no afloja.', 'P:entra': 'Alguien empieza a cruzar.', choque: 'El paso era suyo y A no ha frenado.', fin: 'En 2023 hubo 12.541 atropellos con víctimas y 334 fallecidos (DGT). La velocidad del coche lo cambia todo: mira la ficha del golpe.' } },
     ],
   },
   {
@@ -85,8 +85,8 @@ export const ESCENAS_CHOQUES = [
         actores: [A({ u: -130, carril: 1, v: 90, vel: 90, plan: [{ cuando: { t: 1.5 }, haz: 'carril', a: 2, suceso: 'cambia' }] }), B({ u: -134, carril: 2, v: 105, vel: 105 })],
         textos: { inicio: 'En una autovía, A quiere pasar al carril izquierdo. B va por él, casi a su lado.', 'A:cedeCarril': 'A mira el espejo y gira la cabeza: ahí está B. Espera.', 'A:cambia': 'B ya ha pasado. Ahora A cambia de carril.', fin: 'Espejo, ángulo muerto e intermitente, en ese orden y antes de moverse. En 2023 hubo 8.976 choques laterales con víctimas (DGT), 6.227 en ciudad.' } },
       { n: 'El choque', ok: false, espera: 'choque',
-        actores: [A({ u: -130, carril: 1, v: 100, vel: 100, plan: [{ cuando: { t: 2.4 }, haz: 'carril', a: 2, cede: false, avisa: 0.3, dur: 2.2, suceso: 'cambia' }] }), B({ u: -131, carril: 2, v: 100, vel: 100, atento: false })],
-        textos: { inicio: 'La misma autovía. B va al lado de A, justo en el ángulo muerto.', 'A:cambia': 'A mira solo un instante el espejo, no ve a nadie y se mueve.', choque: 'Se dan de costado. El golpe es pequeño y los dos conservan el control: frenan en su carril. A esa velocidad no siempre sale tan bien.', fin: 'En 2023 hubo 8.976 choques laterales, con 52 fallecidos (DGT).' } },
+        actores: [A({ u: -130, carril: 1, v: 100, vel: 100, plan: [{ cuando: { t: 2.4 }, haz: 'carril', a: 2, cede: false, avisa: 0.3, tarde: true, dur: 2.2, suceso: 'cambia' }] }), B({ u: -131, carril: 2, v: 100, vel: 100, atento: false })],
+        textos: { inicio: 'La misma autovía. B va al lado de A, justo en el ángulo muerto.', 'A:cambia': 'A se mueve sin ver a B.', choque: 'Solo miró el espejo un instante. Golpe pequeño, de costado: los dos frenan en su carril. No siempre sale tan bien.', fin: 'En 2023 hubo 8.976 choques laterales, con 52 fallecidos (DGT).' } },
     ],
   },
   {
@@ -98,10 +98,10 @@ export const ESCENAS_CHOQUES = [
     variantes: [
       { n: 'Cómo se evita', ok: true,
         actores: [A({ tipo: 'moto', u: -100, v: 60, vel: 60, plan: [{ cuando: { t: 0.8 }, haz: 'vel', v: 38, suceso: 'afloja' }, { cuando: { u: 66 }, haz: 'vel', v: 60, suceso: 'sigue' }] })],
-        textos: { inicio: 'Llueve. A va en moto y llega a una curva a la derecha.', 'A:afloja': 'A baja la velocidad en la recta, con la moto derecha y sin brusquedades.', 'A:sigue': 'Ha pasado la curva sin inclinar apenas. Ahora acelera, poco a poco.', fin: 'En mojado, menos velocidad y menos inclinación. Y siempre casco abrochado y calzado cerrado. En 2023 hubo 8.458 caídas con víctimas (DGT), 7.037 en ciudad.' } },
+        textos: { inicio: 'Llueve. A va en moto y llega a una curva a la derecha.', 'A:afloja': 'A baja la velocidad en la recta, con la moto derecha y sin brusquedades.', 'A:sigue': 'Curva hecha: acelera poco a poco.', fin: 'En mojado, menos velocidad y menos inclinación. Y siempre casco abrochado y calzado cerrado; en carretera, también guantes. En 2023 hubo 8.458 caídas con víctimas (DGT), 7.037 en ciudad.' } },
       { n: 'La caída', ok: false, espera: 'choque',
         actores: [A({ tipo: 'moto', u: -100, v: 60, vel: 60, atento: false, saleVia: true, pierde: 'caida' })],
-        textos: { inicio: 'La misma curva mojada. A no afloja: entra a 60 km/h.', 'A:saleVia': 'La curva pide más agarre del que dan los neumáticos en mojado. La moto se va de lado.', choque: 'La moto y el motorista resbalan cada uno por su cuenta. Aquí es donde trabajan el casco, los guantes y la ropa.', fin: 'En 2023 hubo 8.458 caídas con víctimas y 49 fallecidos (DGT). Lo que protege al caer es lo que se llevaba puesto al salir.' } },
+        textos: { inicio: 'La misma curva mojada. A no afloja: a 60 km/h, los neumáticos en mojado no dan para tanto.', choque: 'La moto y el motorista resbalan cada uno por su lado.', fin: 'Aquí es donde trabajan el casco, los guantes y la ropa. En 2023 hubo 8.458 caídas con víctimas y 49 fallecidos (DGT).' } },
     ],
   },
   {
@@ -115,7 +115,7 @@ export const ESCENAS_CHOQUES = [
         textos: { inicio: 'Una curva cerrada a la izquierda. Por fuera hay una cuneta.', 'A:afloja': 'A baja la velocidad en la recta, antes de girar.', 'A:sigue': 'La curva queda atrás.', fin: 'Casi todos los vuelcos empiezan saliéndose. Si se llega despacio, no hay nada que corregir. En 2023 hubo 3.676 vuelcos con víctimas (DGT), 2.560 en ciudad.' } },
       { n: 'El vuelco', ok: false, espera: 'choque',
         actores: [A({ u: -115, v: 63, vel: 63, atento: false, saleVia: true, pierde: 'vuelco' })],
-        textos: { inicio: 'La misma curva. A llega a 63 km/h y no afloja.', 'A:saleVia': 'El coche se va hacia fuera. A da un volantazo para volver y se queda cruzado.', choque: 'De lado, las ruedas se clavan en la tierra de la cuneta y el coche vuelca. Mira en la ficha, con «Ver dentro», lo que hace el cinturón.', fin: 'En 2023 hubo 3.676 vuelcos con víctimas y 20 fallecidos (DGT). En llano y sobre el asfalto, un turismo así habría patinado sin volcar.' } },
+        textos: { inicio: 'La misma curva. A llega a 63 km/h y no afloja.', 'A:saleVia': 'Se va hacia fuera y da un volantazo.', choque: 'De lado, las ruedas se clavan en la cuneta y vuelca.', fin: 'En llano y sobre el asfalto habría patinado sin volcar. En 2023 hubo 3.676 vuelcos con víctimas y 20 fallecidos (DGT). Mira en la ficha, con «Ver dentro», lo que hace el cinturón.' } },
       { n: 'Se sale, pero no vuelca', ok: false, espera: 'saleVia',
         actores: [A({ u: -115, v: 63, vel: 63, atento: false, saleVia: true, pierde: 'recto' })],
         textos: { inicio: 'La misma curva, a los mismos 63 km/h.', 'A:saleVia': 'Se sale igual, pero no da un volantazo ni frena de golpe: sujeta el volante recto.', fin: 'El coche baja la cuneta de frente y se para en el campo, sin volcar. De los 3.676 vuelcos de 2023 (DGT), la tabla no dice cuántos empezaron con un volantazo.' } },
@@ -129,10 +129,10 @@ export const ESCENAS_CHOQUES = [
     variantes: [
       { n: 'Cómo se evita', ok: true,
         actores: [A({ u: -150, v: 50, vel: 90, plan: [{ cuando: { t: 1.6 }, haz: 'adelanta', a: 'B' }] }), B({ tipo: 'furgo', u: -125, vel: 50 }), C({ sentido: -1, u: -50, vel: 90 })],
-        textos: { inicio: 'A va detrás de una furgoneta y quiere adelantar. De frente viene C.', 'A:esperaFrente': 'A no sale: C viene de frente.', 'A:saleAdelantar': 'C ya ha pasado y no viene nadie más. Ahora sí.', 'A:adelantado': 'A vuelve a su carril con sitio de sobra.', fin: 'Si viene alguien, se espera: son unos segundos. En 2023 hubo 3.281 choques frontales con víctimas (DGT), con 263 fallecidos.' } },
+        textos: { inicio: 'A va detrás de una furgoneta y quiere adelantar. De frente viene C.', 'A:esperaFrente': 'A no sale: C viene de frente.', 'A:saleAdelantar': 'C ya ha pasado y no viene nadie más. Ahora sí.', 'A:adelantado': 'Y vuelve, con sitio de sobra.', fin: 'Si viene alguien, se espera: son unos segundos. En 2023 hubo 3.281 choques frontales con víctimas (DGT), con 263 fallecidos.' } },
       { n: 'El choque', ok: false, espera: 'choque',
         actores: [A({ u: -160, v: 50, vel: 90, atento: false, plan: [{ haz: 'adelanta', a: 'B', mira: false, desiste: false, avisa: 0.6 }] }), B({ tipo: 'furgo', u: -135, vel: 50 }), C({ sentido: -1, u: 57, vel: 90, atento: false })],
-        textos: { inicio: 'La misma carretera. A tiene prisa y no comprueba si viene alguien.', 'A:saleAdelantar': 'A sale al carril contrario. C viene de frente.', choque: 'Se acercan muy deprisa: ahí sí se suman las dos velocidades. Pero cada coche pierde la suya, como si diera contra un muro a la velocidad que llevaba.', fin: 'En 2023, 263 fallecidos en 3.281 choques frontales (DGT); 245 de ellos, en carretera. Con dos coches iguales es como un muro a la misma velocidad, no al doble; si uno pesa menos, sale peor parado.' } },
+        textos: { inicio: 'La misma carretera. A tiene prisa y no comprueba si viene alguien.', 'A:saleAdelantar': 'A sale al carril contrario. C viene de frente.', choque: 'Se acercaban a la suma de las dos velocidades.', fin: 'Pero cada uno pierde solo la suya: con dos coches iguales es como un muro a la misma velocidad, no al doble. Si uno pesa menos, sale peor parado. En 2023, 263 fallecidos en 3.281 choques frontales (DGT); 245 de ellos, en carretera.' } },
     ],
   },
   {
@@ -146,7 +146,7 @@ export const ESCENAS_CHOQUES = [
         textos: { inicio: 'Una calle en la que unos bolardos estrechan el carril.', 'A:afloja': 'A los ve de lejos y afloja.', 'A:aparta': 'Se separa un poco, sin salirse de su lado.', 'A:vuelve': 'Pasados los bolardos, vuelve a su sitio.', fin: 'Mirar lejos da tiempo a aflojar y dejar sitio. En 2023 hubo 2.482 choques con víctimas contra un obstáculo (DGT), 1.833 en ciudad.' } },
       { n: 'El choque', ok: false, espera: 'choque',
         actores: [A({ u: -56, v: 30, vel: 30, atento: false, plan: [{ cuando: { u: -36 }, haz: 'vel', v: 30, suceso: 'distraido' }] })],
-        textos: { inicio: 'La misma calle, a 30 km/h.', 'A:distraido': 'A aparta la vista de la calle un par de segundos.', choque: 'Da contra el bolardo con una esquina del coche: toda la energía va a una franja estrecha de chapa.', fin: 'En 2023 hubo 2.482 choques de este tipo, con 46 fallecidos (DGT).' } },
+        textos: { inicio: 'La misma calle, a 30 km/h.', 'A:distraido': 'A aparta la vista de la calle un par de segundos.', choque: 'Da con una esquina contra el bolardo.', fin: 'Toda la energía va a una franja estrecha de chapa. En 2023 hubo 2.482 choques de este tipo, con 46 fallecidos (DGT).' } },
     ],
   },
   {
@@ -157,10 +157,10 @@ export const ESCENAS_CHOQUES = [
     variantes: [
       { n: 'Cómo se evita', ok: true,
         actores: [B({ u: -40, carril: 1, v: 80, vel: 80, plan: [{ cuando: { t: 3 }, haz: 'para', ya: true, dec: 3.5, seg: 3, suceso: 'frena' }] }), A({ u: -110, carril: 1, v: 80, vel: 80, distancia: 2.6 }), C({ u: -180, carril: 1, v: 80, vel: 80, distancia: 2.6 })],
-        textos: { inicio: 'Van tres coches seguidos y todos dejan distancia.', 'B:frena': 'B se encuentra una retención y frena.', 'A:alcanza': 'A frena poco a poco: así también avisa a C.', 'C:alcanza': 'C hace lo mismo.', fin: 'La distancia de cada uno protege también a los de detrás. En 2023 hubo 2.107 choques múltiples con víctimas (DGT).' } },
+        textos: { inicio: 'Van tres coches seguidos y todos dejan distancia.', 'B:frena': 'B frena: hay retención.', 'A:alcanza': 'A frena poco a poco: así también avisa a C.', 'C:alcanza': 'C hace lo mismo.', fin: 'La distancia de cada uno protege también a los de detrás. En 2023 hubo 2.107 choques múltiples con víctimas (DGT).' } },
       { n: 'El choque', ok: false, espera: 'choque',
         actores: [B({ u: -40, carril: 1, v: 80, vel: 80, plan: [{ cuando: { t: 3 }, haz: 'para', ya: true, dec: 5, suceso: 'frena' }] }), A({ u: -62, carril: 1, v: 80, vel: 80, atento: false }), C({ u: -88, carril: 1, v: 80, vel: 80, atento: false })],
-        textos: { inicio: 'Los mismos tres coches, ahora muy pegados.', 'B:frena': 'B frena de golpe.', choque: 'A no puede parar y da a B. C, que va igual de cerca, da después a A.', fin: 'En 2023 hubo 2.107 choques de este tipo, con 20 fallecidos (DGT). La ficha del golpe explica solo el primero.' } },
+        textos: { inicio: 'Los mismos tres coches, ahora muy pegados.', 'B:frena': 'B frena de golpe.', choque: 'A da a B. Y C, igual de cerca, da a A.', fin: 'En 2023 hubo 2.107 choques de este tipo, con 20 fallecidos (DGT). La ficha del golpe explica solo el primero.' } },
     ],
   },
 ];

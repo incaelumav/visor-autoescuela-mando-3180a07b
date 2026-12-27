@@ -8,14 +8,14 @@
 // Cada versión es solo otra lista de triángulos sobre los mismos vértices: conserva medidas, colores, huesos, luces y ruedas, y gasta poca memoria.
 // Se cambia de una a otra cuando lo que se pierde ocupa menos de un punto de pantalla, así que en calidad alta el cambio no se ve.
 import * as THREE from 'three';
-import { simplifica } from './simplifica.js?v=589dc9ce7e';
+import { simplifica } from './simplifica.js?v=7c0a01bee3';
 
 const LEJOS = 3000;                    // triángulos de la versión de lejos (el vehículo entero)
 const turnoLibre = () => new Promise(ok => (typeof requestIdleCallback === 'function' ? requestIdleCallback(d => ok(d), { timeout: 400 }) : setTimeout(ok, 16)));
 
 // El cálculo va en segundo plano; si el navegador no deja, se hace aquí.
 let obrero = null, nId = 0; const espera = new Map();
-function pideSimple(g, metas) {
+export function pideSimple(g, metas) {
   if (obrero === null) {
     try {
       obrero = new Worker(new URL('./simplifica.js?v=1', import.meta.url), { type: 'module' });
@@ -26,9 +26,9 @@ function pideSimple(g, metas) {
   if (!obrero) return turnoLibre().then(() => simplifica(g, metas));
   return new Promise(ok => { const id = ++nId; espera.set(id, [ok, g, metas]); obrero.postMessage({ id, g, metas }); });
 }
-const numeros = (a, n) => { if (!a) return null; if (!a.isInterleavedBufferAttribute && !a.normalized && a.itemSize === n) return a.array.slice(0, a.count * n); const r = new Float32Array(a.count * n); for (let i = 0; i < a.count; i++) for (let k = 0; k < n; k++) r[i * n + k] = a.getComponent(i, k); return r; };
+export const numeros = (a, n) => { if (!a) return null; if (!a.isInterleavedBufferAttribute && !a.normalized && a.itemSize === n) return a.array.slice(0, a.count * n); const r = new Float32Array(a.count * n); for (let i = 0; i < a.count; i++) for (let k = 0; k < n; k++) r[i * n + k] = a.getComponent(i, k); return r; };
 // la versión de lejos lleva sus propios vértices (uno por esquina): son pocos y así las normales son las suyas
-function suelta(g, x) {
+export function suelta(g, x) {
   const q = new THREE.BufferGeometry(), n = x.indice.length;
   for (const k in g.attributes) { const a = g.attributes[k], s = a.itemSize, r = k === 'normal' ? x.normales : new (a.isInterleavedBufferAttribute ? Float32Array : a.array.constructor)(n * s); if (k !== 'normal') for (let i = 0; i < n; i++) for (let c = 0; c < s; c++) r[i * s + c] = a.isInterleavedBufferAttribute ? a.getComponent(x.indice[i], c) : a.array[x.indice[i] * s + c]; q.setAttribute(k, new THREE.BufferAttribute(r, s, k !== 'normal' && a.normalized)); }
   return q;

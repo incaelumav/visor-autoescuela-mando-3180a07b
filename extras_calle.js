@@ -14,7 +14,7 @@
 // llevaBici: true en su actor lleva una bici de la mano, a su izquierda.
 // Los colores y las formas de las marcas constan en Autoescuela\SENALES_catalogo_vigente.md; las MEDIDAS (anchos de línea, largo de los
 // trazos, tamaño de letras) y el dibujo de las placas NO constan ahí: son aproximados y hay que cotejarlos con el catálogo del BOE.
-import { estado } from './sim.js?v=589dc9ce7e';
+import { estadoTras as estado } from './tras_golpe.js?v=7c0a01bee3';      // el mismo que usa app.js: sabe también lo que pasa después de un golpe
 
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]], BORDE = 0.5, Y = 0.03, ACERA = 0.15;
 
@@ -178,6 +178,7 @@ export function creaExtras(sim, esc, THREE) {
     for (const q of puertas) {
       const f = Math.max(0, Math.min(1, (t - q.a.ptaT) / 0.55)), e = f * f * (3 - 2 * f);
       q.coche.visible = f > 0; q.hoja.rotation.y = q.s * ABRE * e;      // el canto trasero (hacia -x) sale hacia fuera
+      if (f > 0) { const w = estado(sim, q.a, t); q.coche.position.set(w.x, g.altura ? g.altura(w.x, w.y) || 0 : 0, -w.y); q.coche.rotation.y = w.h; }      // si al coche lo empujan, la puerta se va con él
     }
   };
   ponTiempo(0);

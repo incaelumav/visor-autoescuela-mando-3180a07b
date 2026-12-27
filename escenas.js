@@ -2,20 +2,20 @@
 // las de cruces están en escenas_cruces.js y se añaden al final. Cada escena lleva grupo (ver GRUPOS) y corto (nombre para los menús).
 // Brazos: 0 este, 1 norte, 2 oeste, 3 sur. Carril del anillo: 0 interior, 1 exterior.
 // PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA.
-import { ESCENAS_CRUCES, GRUPOS_CRUCES } from './escenas_cruces.js?v=589dc9ce7e';
-import { ESCENAS_PEATONES, GRUPOS_PEATONES } from './escenas_peatones.js?v=589dc9ce7e';
-import { ESCENAS_TRAMOS, GRUPOS_TRAMOS } from './escenas_tramos.js?v=589dc9ce7e';
-import { ESCENAS_CARRETERA2, GRUPOS_CARRETERA2 } from './escenas_carretera2.js?v=589dc9ce7e';
-import { ESCENAS_CHOQUES, GRUPOS_CHOQUES } from './escenas_choques.js?v=589dc9ce7e';
-import { ESCENAS_LENTOS, GRUPOS_LENTOS } from './escenas_lentos.js?v=589dc9ce7e';
-import { ESCENAS_FRENADA, GRUPOS_FRENADA } from './escenas_frenada.js?v=589dc9ce7e';
-import { ESCENAS_FISICA, GRUPOS_FISICA } from './escenas_fisica.js?v=589dc9ce7e';
-import { ESCENAS_ANIMALES, GRUPOS_ANIMALES } from './escenas_animales.js?v=589dc9ce7e';
-import { ESCENAS_VISIBILIDAD, GRUPOS_VISIBILIDAD } from './escenas_visibilidad.js?v=589dc9ce7e';
-import { ESCENAS_REMOLQUES, GRUPOS_REMOLQUES } from './escenas_remolques.js?v=589dc9ce7e';
-import { ESCENAS_ESTACIONAR, GRUPOS_ESTACIONAR } from './escenas_estacionar.js?v=589dc9ce7e';
-import { ESCENAS_CIUDAD2, GRUPOS_CIUDAD2 } from './escenas_ciudad2.js?v=589dc9ce7e';
-import { ESCENAS_TEMARIO, GRUPOS_TEMARIO } from './escenas_temario.js?v=589dc9ce7e';
+import { ESCENAS_CRUCES, GRUPOS_CRUCES } from './escenas_cruces.js?v=7c0a01bee3';
+import { ESCENAS_PEATONES, GRUPOS_PEATONES } from './escenas_peatones.js?v=7c0a01bee3';
+import { ESCENAS_TRAMOS, GRUPOS_TRAMOS } from './escenas_tramos.js?v=7c0a01bee3';
+import { ESCENAS_CARRETERA2, GRUPOS_CARRETERA2 } from './escenas_carretera2.js?v=7c0a01bee3';
+import { ESCENAS_CHOQUES, GRUPOS_CHOQUES } from './escenas_choques.js?v=7c0a01bee3';
+import { ESCENAS_LENTOS, GRUPOS_LENTOS } from './escenas_lentos.js?v=7c0a01bee3';
+import { ESCENAS_FRENADA, GRUPOS_FRENADA } from './escenas_frenada.js?v=7c0a01bee3';
+import { ESCENAS_FISICA, GRUPOS_FISICA } from './escenas_fisica.js?v=7c0a01bee3';
+import { ESCENAS_ANIMALES, GRUPOS_ANIMALES } from './escenas_animales.js?v=7c0a01bee3';
+import { ESCENAS_VISIBILIDAD, GRUPOS_VISIBILIDAD } from './escenas_visibilidad.js?v=7c0a01bee3';
+import { ESCENAS_REMOLQUES, GRUPOS_REMOLQUES } from './escenas_remolques.js?v=7c0a01bee3';
+import { ESCENAS_ESTACIONAR, GRUPOS_ESTACIONAR } from './escenas_estacionar.js?v=7c0a01bee3';
+import { ESCENAS_CIUDAD2, GRUPOS_CIUDAD2 } from './escenas_ciudad2.js?v=7c0a01bee3';
+import { ESCENAS_TEMARIO, GRUPOS_TEMARIO } from './escenas_temario.js?v=7c0a01bee3';
 const AZUL = 0x2f6fde, ROJO = 0xd6453a, VERDE = 0x3aa655, GRIS = 0x8a8f98, NARANJA = 0xe08a1e, BLANCO = 0xe9e9ee;
 const A = (ruta, x = {}) => ({ id: 'A', nombre: 'A (tú)', tipo: 'turismo', color: AZUL, ruta, ...x });
 const B = (ruta, x = {}) => ({ id: 'B', nombre: 'B', tipo: 'turismo', color: ROJO, ruta, ...x });
@@ -81,7 +81,7 @@ export const ESCENAS = [
     variantes: [
       { n: 'Bien: con el exterior libre', ok: true,
         actores: [A({ entra: 3, cEnt: 0, anillo: 0, salidas: 3, cambios: [{ en: 188, a: 1 }] })],
-        textos: { inicio: 'A va a la tercera salida. Entra por el carril izquierdo y usa el interior.', 'A:cambia0': 'Pasada la segunda salida, intermitente y al exterior.', 'A:sale': 'A sale desde el carril exterior.', fin: 'El interior sirve para circular; para salir hay que estar antes en el exterior.' } },
+        textos: { inicio: 'A va a la tercera salida. Entra por el carril izquierdo y usa el interior.', 'A:cambia0': 'Pasada la segunda salida, avisa y al exterior.', 'A:sale': 'A sale desde el carril exterior.', fin: 'El interior sirve para circular; para salir hay que estar antes en el exterior.' } },
       { n: 'Bien: con un coche en el exterior', ok: true,
         actores: [A({ entra: 3, cEnt: 0, anillo: 0, salidas: 3, cambios: [{ en: 188, a: 1 }] }), B({ entra: 3, cEnt: 1, anillo: 1, salidas: 3 }, { s0: 0, vel: { anillo: 28 } })],
         textos: { inicio: 'A va a la tercera salida por el interior. B entra a la vez por el carril derecho y va por el exterior.', 'B:entra': 'B circula por el exterior, un poco por detrás de A: justo donde A peor lo ve.', 'A:cedeCarril': 'A quiere pasar al exterior: mira y ve a B. Cede.', 'A:cambia0': 'A se coloca detrás de B.', 'A:sale': 'A sale desde el exterior.', fin: 'Al pasar al exterior, cede quien se cambia.' } },
@@ -151,7 +151,7 @@ export const ESCENAS = [
       { n: 'Mal: se mete por el interior', ok: false,
         actores: [A({ entra: 3, cEnt: 0, anillo: 0, salidas: 3, cambios: [{ en: 200, a: 1 }] }, { s0: -50, vel: { anillo: 24 }, atento: false }),
           { id: 'K', nombre: 'Camión', tipo: 'camion', color: BLANCO, ruta: { entra: 3, cEnt: 1, anillo: 0.6, salidas: 3, cSal: 1 }, vel: { llega: 30, anillo: 15, sale: 28 } }],
-        textos: { inicio: 'Un camión articulado entra en la glorieta. A viene detrás y ve libre el carril interior.', 'A:entra': 'A se mete por el interior para adelantarlo.', choque: 'El remolque corta la curva por dentro y atrapa a A.', fin: 'El camión debe respetar el otro carril, pero puede no verte. No te pongas donde barre el remolque.' } },
+        textos: { inicio: 'Un camión articulado entra en la glorieta. A viene detrás y ve libre el carril interior.', 'A:entra': 'A se mete por el interior para adelantarlo.', choque: 'El remolque corta la curva y lo atrapa.', fin: 'El camión debe respetar el otro carril, pero puede no verte. No te pongas donde barre el remolque.' } },
     ],
   },
 ];

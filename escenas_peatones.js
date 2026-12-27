@@ -82,7 +82,7 @@ export const ESCENAS_PEATONES = [
   {
     id: 'P-05', grupo: 'peatones', corto: 'Coche parado ante paso', titulo: 'Un vehículo parado ante el paso tapa al peatón', yo: 'A',
     cruce: { forma: 'cruz', carriles: { eo: 2, ns: 1 }, pasos: true, senal: CEDA_NS },
-    norma: 'RGC arts. 65.1.a y 46.1.a y b; marca M-4.3', fuente: 'Norma',
+    norma: 'RGC arts. 65.1.a, 87.1.b y 46.1.a y b; marca M-4.3', fuente: 'Norma',
     variantes: [
       { n: 'Bien: para a su altura', ok: true,
         actores: [A({ entra: ESTE, cEnt: 0 }, { dLin: 44, vel: { llega: 45 } }),

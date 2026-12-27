@@ -11,15 +11,14 @@
 //   amb.datos                       { noche, bruma, nombre } del ambiente puesto (para las luces de los vehículos)
 //   amb.sol                         la luz direccional (sol o luna)
 import * as THREE from 'three';
-import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { creaLluvia } from './lluvia.js?v=589dc9ce7e';
-import { ponTecho } from './techo.js?v=589dc9ce7e';
-import { visteNieve, ponNieve, creaNevada } from './nieve.js?v=589dc9ce7e';
+import { creaLluvia } from './lluvia.js?v=7c0a01bee3';
+import { ponTecho } from './techo.js?v=7c0a01bee3';
+import { visteNieve, ponNieve, creaNevada } from './nieve.js?v=7c0a01bee3';
 
 const RAD = Math.PI / 180;
 // az: de dónde viene el sol en el plano de three (grados; 0 = +X, 90 = +Z). El cielo se gira para que su sol caiga ahí.
@@ -27,8 +26,8 @@ const RAD = Math.PI / 180;
 // hemi/colCielo/colSuelo: relleno del cielo en las sombras. horizonte: cuánto toma la bruma el color real del horizonte de la foto (0-1).
 // bloom: [fuerza, radio, umbral]. rayos: fuerza de los rayos de sol. farola: luz de cada luminaria. cono: su cono volumétrico.
 export const AMBIENTES = {
-  dia: { nombre: 'Día', cielo: 'kloofendal_48d_partly_cloudy_puresky', az: 55, sol: 4.1, colSol: 0xffe8c8, env: 0.45, fondo: 1.0, niebla: 0.0006, colNiebla: 0xb0c6de, horizonte: 0.6,
-    expo: 0.95, bloom: [0.14, 0.5, 1.1], rayos: 0.2, farola: 0, cono: 0, noche: 0, bruma: 0.04, hemi: 1.15, colCielo: 0xffe2bd, colSuelo: 0x94806a },
+  dia: { nombre: 'Día', cielo: 'kloofendal_48d_partly_cloudy_puresky', az: 55, sol: 4.1, colSol: 0xffe8c8, env: 0.6, fondo: 1.0, niebla: 0.0006, colNiebla: 0xb0c6de, horizonte: 0.6,
+    expo: 0.95, bloom: [0.14, 0.5, 1.1], rayos: 0.2, farola: 0, cono: 0, noche: 0, bruma: 0.04, hemi: 0.95, colCielo: 0xfff0dc, colSuelo: 0x94867a },
   atardecer: { nombre: 'Atardecer', cielo: 'qwantani_sunset_puresky', az: 205, sol: 3.6, colSol: 0xffa868, env: 1.0, fondo: 0.95, niebla: 0.001, colNiebla: 0xc9ab94, horizonte: 0.4,
     expo: 1.0, bloom: [0.22, 0.7, 1.05], rayos: 0.3, farola: 14, cono: 0.25, noche: 0.5, bruma: 0.3, hemi: 0.2, colCielo: 0x9fb0e0, colSuelo: 0x5a4a3c },
   noche: { nombre: 'Noche', cielo: 'qwantani_night_puresky', az: 120, sol: 0.9, colSol: 0xb4c6ff, env: 0.35, fondo: 0.18, niebla: 0.0024, colNiebla: 0x0a101b,
@@ -90,6 +89,38 @@ function matCono() {
   });
 }
 
+// ---------- los cielos: lectura y medidas (corre en otro hilo; por eso estas funciones no usan nada de fuera) ----------
+// Lee un .hdr (RGBE) y devuelve la luz en media precisión, dónde está el sol o la luna (centro de lo más brillante) y le quita fuerza a ese punto
+// para que no alumbre dos veces (ya hay luz direccional).
+function midecielo(buf) {
+  const B = new Uint8Array(buf); let p = 0; const linea = () => { let s = ''; while (B[p] !== 10) s += String.fromCharCode(B[p++]); p++; return s; };
+  let l; do l = linea(); while (!/^-Y \d+ \+X \d+/.test(l) && p < 4096); const [, H, W] = l.match(/-Y (\d+) \+X (\d+)/).map(Number), R = new Uint8Array(W * H * 4), fila = new Uint8Array(W * 4);
+  for (let j = 0; j < H; j++) {
+    if (B[p] !== 2 || B[p + 1] !== 2 || B[p + 2] & 128) { R.set(B.subarray(p, p + W * 4 * (H - j)), j * W * 4); break; }      // sin comprimir
+    p += 4; let k = 0; while (k < W * 4) { let n = B[p++]; if (n > 128) { n -= 128; fila.fill(B[p++], k, k + n); } else { fila.set(B.subarray(p, p + n), k); p += n; } k += n; }
+    for (let i = 0, o = j * W * 4; i < W; i++) { R[o++] = fila[i]; R[o++] = fila[i + W]; R[o++] = fila[i + W * 2]; R[o++] = fila[i + W * 3]; }
+  }
+  const E = new Float64Array(256); for (let i = 1; i < 256; i++) E[i] = 2 ** (i - 136);
+  const lum = k => (0.2126 * R[k] + 0.7152 * R[k + 1] + 0.0722 * R[k + 2]) * E[R[k + 3]], F = Math.floor(H * 0.47); let max = 0, sx = 0, sy = 0, sz = 0;
+  for (let k = 0; k < F * W * 4; k += 4) { const v = lum(k); if (v > max) max = v; }
+  for (let j = 0; j < F; j++) for (let i = 0; i < W; i++) { const v = lum((j * W + i) * 4); if (v > max * 0.5) { const el = (0.5 - (j + 0.5) / H) * Math.PI, fi = ((i + 0.5) / W - 0.5) * 2 * Math.PI, w = v * Math.cos(el); sx += Math.cos(el) * Math.cos(fi) * w; sy += Math.sin(el) * w; sz += Math.cos(el) * Math.sin(fi) * w; } }
+  const L = Math.hypot(sx, sy, sz) || 1, tope = Math.max(4, Math.min(30, max * 0.02)), luz = new Uint16Array(W * H * 4), f32 = new Float32Array(1), u32 = new Uint32Array(f32.buffer);
+  const media = v => { f32[0] = v; const x = u32[0], e = (x >> 23 & 255) - 112; return e <= 0 ? (e < -10 ? 0 : (x & 0x7fffff | 0x800000) >> 14 - e) : e > 30 ? 0x7bff : e << 10 | x >> 13 & 1023; };
+  for (let k = 0; k < luz.length; k += 4) { const e = E[R[k + 3]], m = Math.max(R[k], R[k + 1], R[k + 2]) * e, f = m > tope ? e * tope / m : e; luz[k] = media(R[k] * f); luz[k + 1] = media(R[k + 1] * f); luz[k + 2] = media(R[k + 2] * f); luz[k + 3] = 0x3c00; }
+  return { W, H, luz, dir: [sx / L, sy / L, sz / L] };
+}
+// Color del horizonte de la foto del cielo (media de una franja justo encima), para que el campo lejano se funda con él. La foto llega ya del revés.
+function colorHorizonte(img, lienzo) {
+  const l = lienzo(); l.width = 32; l.height = 1; const x = l.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, img.height * 0.505, img.width, img.height * 0.03, 0, 0, 32, 1);
+  const p = x.getImageData(0, 0, 32, 1).data, s = [0, 0, 0]; for (let i = 0; i < 32; i++) for (let c = 0; c < 3; c++) { const v = p[i * 4 + c] / 255; s[c] += (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4) / 32; } return s;
+}
+const OBRERO = midecielo + '\n' + colorHorizonte + `
+const trae = async u => { const r = await fetch(u); if (!r.ok) throw new Error(r.status + ' ' + u); return r; };
+onmessage = async e => { const { id, jpg, hdr } = e.data; try {
+  const [img, buf] = await Promise.all([trae(jpg).then(r => r.blob()).then(b => createImageBitmap(b, { imageOrientation: 'flipY' })), trae(hdr).then(r => r.arrayBuffer())]);
+  const m = midecielo(buf), hor = colorHorizonte(img, () => new OffscreenCanvas(32, 1)); postMessage({ id, img, hor, ...m }, [img, m.luz.buffer]);
+} catch (x) { postMessage({ id, error: String(x && x.message || x) }); } };`;
+
 export function creaAmbiente(renderer, scene, cam) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -98,7 +129,7 @@ export function creaAmbiente(renderer, scene, cam) {
   const sol = new THREE.DirectionalLight(0xffffff, 0); sol.name = 'sol';
   sol.castShadow = true; sol.shadow.mapSize.set(4096, 4096);
   const sc = sol.shadow.camera; sc.left = -105; sc.right = 105; sc.top = 105; sc.bottom = -105; sc.near = 20; sc.far = 520;
-  scene.add(sol, sol.target);
+  scene.add(sol, sol.target); scene.userData.sol = sol; scene.userData.nivel = 2;      // plantas.js elige la versión de cada árbol según la calidad y según dónde caen las sombras
   const centro = new THREE.Vector3();                       // dónde caen las sombras (ver centra)
   // Sombras a la medida de la vista: el mapa cubre menos terreno cuando se mira de cerca, y así cada punto es más fino.
   const foco = new THREE.Vector3(), mira = new THREE.Vector3(); let medio = 105;
@@ -121,7 +152,7 @@ export function creaAmbiente(renderer, scene, cam) {
   scene.fog = new THREE.FogExp2(0xb7c9dc, 0.001);
   // campo lejano: un disco enorme bajo el terreno, para que nunca se vea el borde del mundo ni la mitad de abajo del cielo
   const lejos = new THREE.Mesh(new THREE.CircleGeometry(9000, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x56663a, roughness: 1, metalness: 0 }));
-  lejos.position.y = -0.4; lejos.name = 'campo lejano'; lejos.matrixAutoUpdate = false; lejos.updateMatrix(); scene.add(lejos);
+  lejos.position.y = -0.4; lejos.name = 'campo lejano'; lejos.matrixAutoUpdate = false; lejos.updateMatrix(); scene.add(lejos); visteNieve(lejos);
 
   // postproceso
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -137,39 +168,41 @@ export function creaAmbiente(renderer, scene, cam) {
 
   let cieloPuesto = null;      // de qué cielo sale ahora la luz del entorno
   const cielos = {};      // nombre → Promise { fondo, env, dir }
-  const cargaTex = new THREE.TextureLoader(), cargaHdr = new HDRLoader().setDataType(THREE.FloatType);
+  // La foto del cielo y la de su luz se bajan, se descodifican y se miden en otro hilo: hacerlo aquí paraba la página medio segundo la primera vez
+  // que se elegía cada ambiente. A la tarjeta se le mandan en fotogramas distintos.
+  const espera = () => !cieloPuesto ? null : new Promise(r => {      // el primero, sin esperas: que llegue antes de que se preparen los sombreadores
+    let ya = false; const f = () => { if (!ya) { ya = true; r(); } }; requestAnimationFrame(() => setTimeout(f, 0)); setTimeout(f, 120); });      // con la pestaña tapada no hay fotogramas
+  let obrero = null, pedidos = {}, nPedido = 0;
+  function enOtroHilo(jpg, hdr) {
+    if (!obrero) {
+      const u = URL.createObjectURL(new Blob([OBRERO], { type: 'text/javascript' })); obrero = new Worker(u); URL.revokeObjectURL(u);
+      obrero.onmessage = e => { const p = pedidos[e.data.id]; delete pedidos[e.data.id]; if (p) e.data.error ? p[1](new Error(e.data.error)) : p[0](e.data); };
+      obrero.onerror = e => { for (const k in pedidos) pedidos[k][1](new Error(e.message || 'obrero')); pedidos = {}; obrero = null; };
+    }
+    return new Promise((si, no) => { pedidos[++nPedido] = [si, no]; obrero.postMessage({ id: nPedido, jpg, hdr }); });
+  }
+  let pmListo = false; const bajados = {}, rutas = n => ['_4k.jpg', '_1k.hdr'].map(f => new URL('./cielos/' + n + f, import.meta.url).href), baja = n => bajados[n] || (bajados[n] = enOtroHilo(...rutas(n)));
   function cielo(nombre) {
     if (cielos[nombre]) return cielos[nombre];
-    const url = f => new URL('./cielos/' + nombre + f, import.meta.url).href;
-    return cielos[nombre] = Promise.all([cargaTex.loadAsync(url('_4k.jpg')), cargaHdr.loadAsync(url('_1k.hdr'))]).then(([fondo, hdr]) => {
-      fondo.mapping = THREE.EquirectangularReflectionMapping; fondo.colorSpace = THREE.SRGBColorSpace;
-      // dónde está el sol (o la luna): centro de lo más brillante; y se le quita fuerza para que no alumbre dos veces (ya hay luz direccional)
-      const d = hdr.image.data, W = hdr.image.width, H = hdr.image.height; let max = 0;
-      for (let i = 0; i < W * H; i++) { const l = 0.2126 * d[i * 4] + 0.7152 * d[i * 4 + 1] + 0.0722 * d[i * 4 + 2]; if (l > max && Math.floor(i / W) < H * 0.47) max = l; }
-      let sx = 0, sy = 0, sz = 0;
-      for (let j = 0; j < H * 0.47; j++) for (let i = 0; i < W; i++) {
-        const k = (j * W + i) * 4, l = 0.2126 * d[k] + 0.7152 * d[k + 1] + 0.0722 * d[k + 2];
-        if (l > max * 0.5) { const el = (0.5 - (j + 0.5) / H) * Math.PI, fi = ((i + 0.5) / W - 0.5) * 2 * Math.PI, w = l * Math.cos(el); sx += Math.cos(el) * Math.cos(fi) * w; sy += Math.sin(el) * w; sz += Math.cos(el) * Math.sin(fi) * w; }
-      }
-      const dir = new THREE.Vector3(sx, sy, sz).normalize();
-      const tope = Math.max(4, Math.min(30, max * 0.02));
-      for (let i = 0; i < d.length; i += 4) { const m = Math.max(d[i], d[i + 1], d[i + 2]); if (m > tope) { const f = tope / m; d[i] *= f; d[i + 1] *= f; d[i + 2] *= f; } }
-      hdr.mapping = THREE.EquirectangularReflectionMapping; hdr.needsUpdate = true;
-      const env = pmrem.fromEquirectangular(hdr).texture; hdr.dispose();
-      return { fondo, env, dir, hor: colorHorizonte(fondo.image) };
+    const [jpg, hd] = rutas(nombre), k = baja(nombre); delete bajados[nombre];
+    return cielos[nombre] = k.catch(async e => {      // navegador sin lo necesario: aquí mismo, como antes
+      console.info('ambiente: el cielo se prepara en el hilo de la página (' + e.message + ')'); const [img, buf] = await Promise.all([fetch(jpg).then(r => { if (!r.ok) throw new Error(jpg); return r.blob(); }).then(b => createImageBitmap(b, { imageOrientation: 'flipY' })), fetch(hd).then(r => { if (!r.ok) throw new Error(hd); return r.arrayBuffer(); })]);
+      return { img, ...midecielo(buf), hor: colorHorizonte(img, () => document.createElement('canvas')) };
+    }).then(async k => {
+      const fondo = new THREE.Texture(k.img); fondo.flipY = false; fondo.mapping = THREE.EquirectangularReflectionMapping; fondo.colorSpace = THREE.SRGBColorSpace; fondo.needsUpdate = true;
+      const hdr = new THREE.DataTexture(k.luz, k.W, k.H, THREE.RGBAFormat, THREE.HalfFloatType, THREE.EquirectangularReflectionMapping, undefined, undefined, THREE.LinearFilter, THREE.LinearFilter); hdr.flipY = true; hdr.needsUpdate = true;
+      if (!pmListo) { pmListo = true; pmrem.compileEquirectangularShader(); await espera(); }
+      renderer.initTexture(hdr); await espera(); const env = pmrem.fromEquirectangular(hdr).texture; await espera(); hdr.dispose();
+      return { fondo, env, dir: new THREE.Vector3(...k.dir), hor: k.hor && new THREE.Color(...k.hor), subido: false };
     });
   }
-
-  // Color del horizonte de la foto del cielo (media de una franja justo encima), para que el campo lejano se funda con él.
-  function colorHorizonte(img) {
-    try {
-      const l = document.createElement('canvas'); l.width = 32; l.height = 1; const x = l.getContext('2d', { willReadFrequently: true });
-      x.drawImage(img, 0, img.height * 0.465, img.width, img.height * 0.03, 0, 0, 32, 1);
-      const p = x.getImageData(0, 0, 32, 1).data, s = new THREE.Color(0, 0, 0), c = new THREE.Color();
-      for (let i = 0; i < 32; i++) s.add(c.setRGB(p[i * 4] / 255, p[i * 4 + 1] / 255, p[i * 4 + 2] / 255, THREE.SRGBColorSpace));
-      return s.multiplyScalar(1 / 32);
-    } catch (e) { return null; }
+  // En ratos libres se van bajando y descodificando los demás cielos, sin tocar la tarjeta: prepararlos del todo daba un tirón (en un ordenador con memoria de sobra; en el móvil, solo el que se pida).
+  function adelanta() {
+    if (matchMedia('(pointer: coarse)').matches || (navigator.deviceMemory || 8) < 8 || navigator.connection?.saveData) return;
+    const faltan = [...new Set(Object.values(AMBIENTES).map(a => a.cielo))].filter(n => !cielos[n] && !bajados[n]); if (!faltan.length) return;
+    (window.requestIdleCallback || (f => setTimeout(f, 200)))(() => { const n = faltan[0]; baja(n).then(() => setTimeout(adelanta, 1500)).catch(() => { delete bajados[n]; }); }, { timeout: 8000 });
   }
+  let adelantado = false;
 
   // farolas
   const focos = []; let conos = null; const mCono = matCono();
@@ -231,9 +264,11 @@ export function creaAmbiente(renderer, scene, cam) {
     if (nevada) { nevada.fuerza(f); nevada.cantidad([900, 2500, 5000][nivel]); }
     if (f > 0) gotas = nevada; else if (gotas === nevada) gotas = null;
   }
-  // Los suelos cambian materiales cuando les llegan las texturas: mientras nieva se repasa de vez en cuando qué falta por vestir.
-  let vezNieve = 0;
-  function vigilaNieve() { if (AMBIENTES[A.actual].nieve && vezNieve++ % 60 === 0) for (const o of scene.children) if (o.userData.actor == null && !o.isLight) visteNieve(o); }
+  // Todo suelo se viste para la nieve al entrar, aunque no nieve: hacerlo la primera vez que nevaba obligaba a preparar otra vez todos los sombreadores.
+  // Como cambian de materiales cuando les llegan las texturas, se repasan de vez en cuando: los primeros segundos y mientras nieva.
+  let vezNieve = 0, vigila = 0;
+  function vigilaNieve() { if (!AMBIENTES[A.actual].nieve && performance.now() > vigila) return; if (vezNieve++ % 60 === 0) for (const o of scene.children) if (o.userData.actor == null && !o.isLight) visteNieve(o); }
+  scene.addEventListener('childadded', e => { if (e.child.userData.actor == null && !e.child.isLight) { visteNieve(e.child); vigila = performance.now() + 12000; vezNieve = 1; } });
   const vSol = new THREE.Vector3(), eje = new THREE.Vector3(0, 1, 0);
   const A = {
     sol, actual: 'dia', datos: { noche: 0, bruma: 0, nombre: 'Día', mojado: 0 }, comp,
@@ -253,8 +288,10 @@ export function creaAmbiente(renderer, scene, cam) {
       sol.color.setHex(c.colSol);
       pBloom.strength = c.bloom[0]; pBloom.radius = c.bloom[1]; pBloom.threshold = c.bloom[2];
       aplicaAj(); sucias = 90;
-      return cielo(c.cielo).then(k => {
+      return cielo(c.cielo).then(async k => {
         if (miTurno !== turno) return;
+        if (!k.subido && !c.liso) { k.subido = true; renderer.initTexture(k.fondo); await espera(); if (miTurno !== turno) return; }
+        if (!adelantado) { adelantado = true; setTimeout(adelanta, 6000); }
         // se gira el cielo para que su sol venga del rumbo pedido
         const azCielo = Math.atan2(k.dir.z, k.dir.x), giro = c.az * RAD - azCielo;
         vSol.copy(k.dir).applyAxisAngle(eje, -giro); A.dirSol = vSol.clone();
@@ -272,7 +309,7 @@ export function creaAmbiente(renderer, scene, cam) {
     ajusta(o) { for (const k in aj) if (typeof o[k] === 'number' && isFinite(o[k])) aj[k] = Math.max(0, Math.min(2, o[k])); aplicaAj(); },
     tamano(w, h, pr) { comp.setPixelRatio(pr); comp.setSize(w, h); pRayos.uniforms.uAspecto.value = w / h; },
     calidad(n) {
-      nivel = n; const m = n >= 2 ? 4096 : 2048;
+      nivel = scene.userData.nivel = n; sombrasFaros(true); const m = n >= 2 ? 4096 : 2048;
       renderer.shadowMap.enabled = n > 0; sol.castShadow = n > 0;
       if (sol.shadow.mapSize.x !== m) { sol.shadow.mapSize.set(m, m); if (sol.shadow.map) { sol.shadow.map.dispose(); sol.shadow.map = null; } }
       scene.traverse(o => { if (o.material) for (const x of [].concat(o.material)) x.needsUpdate = true; });

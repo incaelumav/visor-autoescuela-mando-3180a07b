@@ -6,16 +6,18 @@
 //   gente:  [{ tras: 'A:para', mas: segundos, camino: [[u, der], …], vel, modelo, color, chaleco, entra }]             gente que baja y anda (en carretera)
 //   porticos: [{ u, s, luces: { 1: 'verde', 2: 'verde', 3: 'der' | 'izq' | 'aspa' } }]                               semáforos de carril (en carretera)
 //   y sim.g.flechaVerde (cruces.js: flecha verde de giro) y sim.g.cebra (sim.js: paso de peatones en un brazo de la glorieta), en piezas_luces.js
+//   y lo que dibuja efectos.js: viento, charco, cuesta y alcances
 //   placas: [{ u, s: 1 | -1 (para quién es), fuera: metros del borde, tipos: ['R-101', 'R-301:10', …] }]                           señales que no tiene suelo_tramo.js
-import { taller } from './piezas_util.js?v=589dc9ce7e';
-import { creaAgente, creaPersonaQueAnda } from './agente.js?v=589dc9ce7e';
-import { montaPasoNivel } from './paso_nivel.js?v=589dc9ce7e';
-import { montaTunel } from './tunel.js?v=589dc9ce7e';
-import { montaPortico, montaFlecha, montaCebra } from './piezas_luces.js?v=589dc9ce7e';
+import { taller } from './piezas_util.js?v=7c0a01bee3';
+import { creaAgente, creaPersonaQueAnda } from './agente.js?v=7c0a01bee3';
+import { montaPasoNivel } from './paso_nivel.js?v=7c0a01bee3';
+import { montaTunel } from './tunel.js?v=7c0a01bee3';
+import { montaPortico, montaFlecha, montaCebra } from './piezas_luces.js?v=7c0a01bee3';
+import { creaEfectos } from './efectos.js?v=7c0a01bee3';
 
 export function creaPiezas(sim, esc, variante, THREE, VEH) {
   const g = sim.g, v = variante || {}, agente = v.agente || esc.agente, gente = v.gente || esc.gente, placas = v.placas || esc.placas, porticos = v.porticos || esc.porticos;
-  if (!g.agente && !g.pasoNivel && !g.tunel && !agente && !gente && !placas && !porticos && !g.flechaVerde && !g.cebra) return null;
+  if (!g.agente && !g.pasoNivel && !g.tunel && !agente && !gente && !placas && !porticos && !g.flechaVerde && !g.cebra) return creaEfectos(sim, esc, v, THREE);
   const grupo = new THREE.Group(); grupo.name = 'piezas-temario'; const L = [], cuando = (clave, mas = 0) => { const e = sim.eventos.find(e => e.id + ':' + e.tipo === clave); return e ? e.t + mas : Infinity; };
   if (g.agente) {      // de pie en el cruce. De cara a quien llega por el brazo «mira»; con los brazos extendidos, perpendicular a ellos
     let ant = 3; const F = g.agente.fases.map(f => { const m = f.mira ?? (f.gesto === 'brazos' ? (f.eje === 'NS' ? (ant % 2 ? 0 : ant) : ant % 2 ? ant : 3) : ant); ant = m; return { ...f, mira: m * Math.PI / 2 }; });
@@ -29,5 +31,6 @@ export function creaPiezas(sim, esc, variante, THREE, VEH) {
   if (g.cebra) L.push(montaCebra(g, THREE, grupo));
   if (gente && g.tipo === 'tramo') for (const q of gente) { const t = q.tras ? cuando(q.tras, q.mas) : q.t ?? 0; if (t < 1e8) L.push(creaPersonaQueAnda(THREE, VEH, grupo, { ...q, t, camino: q.camino.map(([u, der]) => g.xy(u, -der).slice(0, 2)), alto: q.acera ? (s, fin) => 0.15 * Math.max(0, Math.min(1, (s - fin + q.acera) / 0.3)) : null })); }
   if (placas && g.tipo === 'tramo') { const T = taller(THREE, grupo), P = new THREE.Group(); P.name = 'senales-temario'; grupo.add(P); for (const q of placas) { const s = q.s === -1 ? -1 : 1, lado = q.lado === 'izq' ? -1 : 1, p = g.xy(q.u, -s * lado * (g.pavDer(q.u, s * lado) + (q.fuera ?? 1))); T.placa(P, { x: p[0], y: q.alto ?? 0, z: -p[1], giro: p[2] - s * Math.PI / 2, placas: q.tipos.map((t, i) => ({ tipo: t.split(':')[0], texto: t.split(':')[1], ...(i === 0 && q.bajo ? { bajo: q.bajo } : {}) })) }); } L.push({ ponTiempo() {}, libera: () => T.libera() }); }
+  { const e = creaEfectos(sim, esc, v, THREE); if (e) { grupo.add(e.grupo); L.push(e); } }      // viento, balsa de agua, cuesta y alcance de los faros
   return { grupo, ponTiempo(t) { for (const x of L) x.ponTiempo(t); }, libera() { for (const x of L) x.libera(); grupo.removeFromParent(); } };
 }

@@ -13,6 +13,7 @@ const B = x => ({ id: 'B', nombre: 'B', tipo: 'turismo', color: ROJO, ...x });
 const enLinea = (id, a, color = GRIS, tipo = 'turismo', sentido = 'llega') => ({ id, nombre: tipo === 'furgo' ? 'Furgoneta aparcada' : 'Coche aparcado', tipo, color, ruta: { fijo: { brazo: SUR, a, b: (sentido === 'sale' ? -1 : 1) * (tipo === 'furgo' ? 6.25 : 6.35), sentido } } });
 // aparcado en batería en la acera derecha de la calle sur (perpendicular): se coloca con el marco del brazo este
 const enBateria = (id, a, color = GRIS) => ({ id, nombre: 'Coche aparcado', tipo: 'turismo', color, ruta: { fijo: { brazo: ESTE, a: 5.3, b: -a, sentido: 'llega' } } });
+const persona = a => ({ id: 'P', nombre: 'Persona', tipo: 'peaton', modelo: 'adulto2', color: NARANJA, ruta: { libre: { brazo: SUR, a, b: 9.3, sentido: 'llega', quedaParado: true, pasos: [{ m: a - 32.5, v: 4.7 }, { m: 22, v: 4.7, suceso: 'pasa' }] } } });
 const CALLE = { forma: 'cruz', carriles: { eo: 1, ns: 2 }, flechas: false, senal: ['ceda', '', 'ceda', ''] };
 
 export const GRUPOS_ESTACIONAR = [{ id: 'estacionar', nombre: 'Parar y estacionar' }];
@@ -115,36 +116,36 @@ export const ESCENAS_ESTACIONAR = [
     variantes: [
       { n: 'Bien: mira y espera a la bici', ok: true,
         actores: [A({ ruta: { fijo: { brazo: SUR, a: 30, b: 2.3, sentido: 'llega' } }, puerta: { t: 2.5, lado: 'der' } }), { id: 'C', nombre: 'Ciclista', tipo: 'ciclista', color: NARANJA, dLin: 52, vel: { llega: 18, linea: 18, cruza: 18, sale: 18 }, ruta: { entra: SUR, cEnt: 'bici' } }],
-        textos: { inicio: 'A está parado y su acompañante quiere bajar. Entre el coche y la acera hay un carril bici, y por él viene alguien.', 'A:esperaPuerta': 'Antes de abrir miran atrás los dos. Viene una bici: esperan.', 'A:abrePuerta': 'Ya ha pasado. Ahora abre.', fin: 'Se baja por el lado de la acera y con el coche parado. Pero también por ese lado hay que mirar antes de abrir.' } },
+        textos: { inicio: 'A está parado y su acompañante quiere bajar. Entre el coche y la acera hay un carril bici, y por él viene alguien.', 'A:esperaPuerta': 'Antes de abrir miran atrás los dos. Viene una bici: esperan.', 'A:abrePuerta': 'Ya ha pasado. Ahora abre.', fin: 'Se baja por el lado de la acera y con el coche parado. Pero también por ese lado hay que mirar antes de abrir. Por el otro lado: B-07.' } },
       { n: 'Mal: «por la derecha no viene nadie»', ok: false,
         actores: [A({ ruta: { fijo: { brazo: SUR, a: 30, b: 2.3, sentido: 'llega' } }, puerta: { t: 4.8, lado: 'der', mira: false } }), { id: 'C', nombre: 'Ciclista', tipo: 'ciclista', color: NARANJA, dLin: 52, vel: { llega: 18, linea: 18, cruza: 18, sale: 18 }, ruta: { entra: SUR, cEnt: 'bici' } }],
         textos: { inicio: 'A está parado y su acompañante quiere bajar. Entre el coche y la acera hay un carril bici, y por él viene alguien.', choque: 'Abre sin mirar: la bici se da con la puerta.', fin: 'No se abre una puerta sin comprobar antes que no hay peligro para nadie, sobre todo para las bicis. Vale para todas las puertas.' } },
     ],
   },
   {
-    id: 'ES-09', grupo: 'estacionar', corto: 'Salir del aparcamiento', titulo: 'Salir de un aparcamiento en línea', yo: 'A', cruce: CALLE,
-    marcas: [{ tipo: 'linea', brazo: SUR, a0: 29, a1: 55 }],
-    norma: 'RGC arts. 72.1, 72.3 y 73.1', fuente: 'Norma',
+    id: 'ES-09', grupo: 'estacionar', corto: 'Salir del garaje', titulo: 'Salir de un garaje: primero la acera, después la calle', yo: 'A', cruce: CALLE,
+    marcas: [{ tipo: 'garaje', brazo: SUR, a: 30, boca: 3.4, fondo: 3.4, largo: 8 }, { tipo: 'vado', brazo: SUR, a: 30, ancho: 3.6 }],
+    norma: 'RGC arts. 65.1.a (en vigor desde el 1/10/2026), 72.1, 72.2 y 72.3', fuente: 'Norma',
     variantes: [
-      { n: 'Bien: avisa, mira y espera', ok: true,
-        actores: [A({ v0: 0, ruta: { libre: { brazo: SUR, a: 45, b: 6.35, sentido: 'llega', pasos: [{ m: 0.25, v: 2, int: 'izq' }, { m: 13, ab: 1.75, v: 14, int: 'izq', mira: true, finMira: true, suceso: 'arranca' }, { m: 12, v: 30 }] } } }), B({ dLin: 85, ruta: { entra: SUR, cEnt: 0 } }), enLinea('K1', 33.5), enLinea('K2', 51.5, VERDE)],
-        textos: { inicio: 'A quiere salir de su sitio. Pone el intermitente izquierdo y mira atrás. Por la calle viene B.', 'A:arranca': 'B ya ha pasado. Con la calle libre, A sale.', 'A:para': 'El intermitente avisa, pero no da paso. A espera.', fin: 'Quien está parado o estacionado y se incorpora cede el paso a los que circulan.' } },
-      { n: 'Mal: intermitente y fuera', ok: false,
-        actores: [A({ v0: 0, mira: false, atento: false, ruta: { libre: { brazo: SUR, a: 45, b: 6.35, sentido: 'llega', pasos: [{ m: 0.25, v: 2, int: 'izq' }, { m: 13, ab: 1.75, v: 14, int: 'izq', hasta: 3, suceso: 'arranca' }, { m: 12, v: 30 }] } } }), B({ dLin: 98, ruta: { entra: SUR, cEnt: 0 } }), enLinea('K1', 33.5), enLinea('K2', 51.5, VERDE)],
-        textos: { inicio: 'A quiere salir de su sitio. Pone el intermitente izquierdo. Por la calle viene B.', 'A:arranca': 'Sale a la vez que avisa, sin mirar atrás.', choque: 'B frena a fondo, pero no le da tiempo.', fin: 'Poner el intermitente no da preferencia. Primero se avisa, luego se mira y solo se sale si nadie tiene que frenar.' } },
+      { n: 'Bien: para antes de la acera y otra vez antes de la calle', ok: true,
+        actores: [A({ v0: 0, ruta: { libre: { brazo: ESTE, a: 16, b: -30, sentido: 'llega', pasos: [{ m: 3, v: 6, int: 'der' }, { m: 4, v: 5, int: 'der', mira: true, finMira: true, suceso: 'cruzaAcera' }, { m: 11.25, giro: -90, v: 12, int: 'der', mira: true, finMira: true, suceso: 'sale' }, { m: 14, v: 30 }] } } }), persona(39), B({ dLin: 152, ruta: { entra: SUR, cEnt: 0 } }), enLinea('K1', 17), enLinea('K2', 38.5, VERDE)],
+        textos: { inicio: 'A sale de un garaje. Por la acera llega una persona, que desde dentro casi no se ve.', 'P:pasa': 'A se para en la puerta: la acera es de quien va a pie.', 'A:cruzaAcera': 'La persona ya ha pasado. A cruza la acera muy despacio.', 'A:sale': 'También ha dejado pasar a B. Ahora sale.', fin: 'Son dos paradas: antes de la acera, por los peatones, y antes de la calzada, por los vehículos.' } },
+      { n: 'Mal: sale sin parar en la acera', ok: false,
+        actores: [A({ v0: 0, mira: false, ruta: { libre: { brazo: ESTE, a: 16, b: -30, sentido: 'llega', quedaParado: true, pasos: [{ m: 0.25, v: 1, int: 'der' }, { m: 2.75, v: 8, int: 'der', hasta: 2.7 }, { m: 4.5, v: 10, int: 'der', suceso: 'cruzaAcera' }] } } }), persona(37), B({ dLin: 104, ruta: { entra: SUR, cEnt: 0 } }), enLinea('K1', 17), enLinea('K2', 38.5, VERDE)],
+        textos: { inicio: 'A sale del mismo garaje mirando ya si vienen coches.', choque: 'Cruza la acera sin parar.', fin: 'Pasaba una persona, y en la acera tiene prioridad siempre. Desde un garaje se la ve tarde: hay que parar en la puerta.' } },
     ],
   },
   {
-    id: 'ES-10', grupo: 'estacionar', corto: 'Aparcar en cuesta', titulo: 'Dejar el coche en cuesta', yo: 'A', cruce: CALLE,
+    id: 'ES-10', grupo: 'estacionar', corto: 'Aparcar en cuesta', titulo: 'Dejar el coche en cuesta', yo: 'A', cruce: CALLE, cuesta: { brazo: SUR, a0: 15, a1: 41, pct: 10 },
     marcas: [{ tipo: 'linea', brazo: SUR, a0: 14, a1: 42 }],
     norma: 'RGC arts. 91.1 y 92.3.b y c', fuente: 'Norma',
     variantes: [
       { n: 'Bien: freno y primera', ok: true,
         actores: [A({ ruta: { fijo: { brazo: SUR, a: 28, b: 6.35, sentido: 'llega' } } }), enLinea('K1', 38, VERDE), enLinea('K2', 18), B({ dLin: 80, ruta: { entra: SUR, cEnt: 0 } })],
-        textos: { inicio: 'Imagina esta calle cuesta arriba. A ha aparcado con el freno puesto, el motor parado y la primera metida.', 'B:entra': 'Pasan otros coches y el de A no se mueve.', fin: 'Cuesta arriba, primera; cuesta abajo, marcha atrás; con cambio automático, la posición de estacionamiento. Y siempre el freno.' } },
+        textos: { inicio: 'Esta calle sube un 10 %, como marca la cuña. A ha aparcado con el freno puesto, el motor parado y la primera metida.', 'B:entra': 'Pasan otros y A no se mueve.', fin: 'Cuesta arriba, primera; cuesta abajo, marcha atrás; con cambio automático, la posición de estacionamiento. Y siempre el freno.' } },
       { n: 'Mal: se va sin poner el freno', ok: false,
         actores: [A({ v0: 0, mira: false, atento: false, sinConductor: true, ruta: { libre: { brazo: SUR, a: 28, b: 6.35, sentido: 'llega', quedaParado: true, pasos: [{ m: 0.25, v: 1 }, { m: 14, atras: true, v: 6, hasta: 3.5, suceso: 'rueda' }] } } }), enLinea('K1', 38, VERDE), enLinea('K2', 18)],
-        textos: { inicio: 'Imagina esta calle cuesta arriba. A se ha bajado con prisas, sin poner el freno ni dejar una marcha metida.', 'A:rueda': 'El coche empieza a irse solo hacia atrás.', choque: 'Acaba contra el coche aparcado detrás.', fin: 'El conductor tiene que dejar el coche de forma que no pueda moverse solo: freno de estacionamiento y, en cuesta, también la marcha.' } },
+        textos: { inicio: 'La misma cuesta arriba. A se ha bajado con prisas, sin poner el freno ni dejar una marcha metida.', 'A:rueda': 'El coche empieza a irse solo hacia atrás.', choque: 'Acaba contra el coche aparcado detrás.', fin: 'El conductor tiene que dejar el coche de forma que no pueda moverse solo: freno de estacionamiento y, en cuesta, también la marcha.' } },
     ],
   },
 ];

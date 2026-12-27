@@ -92,10 +92,10 @@ function* afina(g0, m, cerca, tope) {
 // parachoques, manchas en el capó). separa(x, y, z, nx, ny, nz) → cuánto hay que apartar ese punto a lo largo de su normal para que no pase: mira si
 // hay chapa muy cerca por un lado o por el otro. chapa: triángulos (9 números cada uno) en el marco del vehículo, repartidos en casillas.
 const CASILLA = 0.12;
-function* capas(piezas, inv, cercaDe) {
+function* capas(piezas, cercaDe) {
   const tri = new Fila(Float32Array, 30000), donde = new Map(), m = new THREE.Matrix4(), q = new THREE.Vector3(), t = new Float32Array(9), clave = (i, j, k) => (i + 128) * 65536 + (j + 128) * 256 + k + 128;
-  for (const { o, g } of piezas) {
-    if (o.name !== 'pintura') continue; m.multiplyMatrices(inv, o.matrixWorld); const p = g.attributes.position, ix = g.index, n = ix ? ix.count : p.count;
+  for (const { o, g, mo } of piezas) {
+    if (o.name !== 'pintura') continue; m.copy(mo); const p = g.attributes.position, ix = g.index, n = ix ? ix.count : p.count;
     for (let i = 0; i + 2 < n; i += 3) {
       if (i % (3 * TROZO) === 0) yield; for (let j = 0; j < 3; j++) { q.fromBufferAttribute(p, ix ? ix.getX(i + j) : i + j).applyMatrix4(m); t[j * 3] = q.x; t[j * 3 + 1] = q.y; t[j * 3 + 2] = q.z; }
       if (!cercaDe(t[0], t[1], t[2]) && !cercaDe(t[3], t[4], t[5]) && !cercaDe(t[6], t[7], t[8]) && !cercaDe((t[0] + t[3] + t[6]) / 3, (t[1] + t[4] + t[7]) / 3, (t[2] + t[5] + t[8]) / 3)) continue;
@@ -122,14 +122,33 @@ export function abolla(grupo, mellas) { const lista = [], g = aRatos(grupo, mell
 // Lo mismo, pieza a pieza (generador): ponDanos lo reparte en varias imágenes para que no se note un tirón.
 function* aRatos(grupo, mellas, lista) {
   grupo.updateMatrixWorld(true);
-  const inv = new THREE.Matrix4().copy(grupo.matrixWorld).invert(), m = new THREE.Matrix4(), n3 = new THREE.Matrix3(), mi = new THREE.Matrix4(), q = new THREE.Vector3(), c = new THREE.Vector3(), piezas = [], enRueda = new Set(); let alto = 1;
+  const inv = new THREE.Matrix4().copy(grupo.matrixWorld).invert(), m = new THREE.Matrix4(), n3 = new THREE.Matrix3(), mi = new THREE.Matrix4(), q = new THREE.Vector3(), c = new THREE.Vector3(), piezas = [], enRueda = new Set(), mallas = []; let alto = 1;
   grupo.traverse(o => {
     if (o.name === 'rueda') o.traverse(x => enRueda.add(x));
-    if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return; const g = o.userData.geoEntera || o.geometry; if (!g.boundingBox) g.computeBoundingBox();
-    if (o.isSkinnedMesh || o.isInstancedMesh || o.userData.sinAbollar || g.attributes.position.count < 3 || Object.keys(g.morphAttributes).length) return;
-    m.multiplyMatrices(inv, o.matrixWorld); const b = g.boundingBox.clone().applyMatrix4(m); if (!enRueda.has(o) && b.max.y < 5) alto = Math.max(alto, b.max.y); piezas.push({ o, g, b });
+    if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return; const g = o.userData.geoEntera || o.geometry;
+    if (o.isSkinnedMesh || o.isInstancedMesh || o.userData.sinAbollar || g.attributes.position.count < 3 || Object.keys(g.morphAttributes).length) return; mallas.push([o, g, m.multiplyMatrices(inv, o.matrixWorld).clone()]);
   });
-  lista.n = mellas.length; const zona = (x, y, z) => mellas.some(M => llegaA(M, x, y, z, alto)), separa = yield* capas(piezas.filter(p => !enRueda.has(p.o)), inv, zona);
+  for (const [o, g, mo] of mallas) {      // (la caja de cada pieza se mide una vez y queda guardada: de una en una, que las hay grandes)
+    if (!g.boundingBox) { yield; g.computeBoundingBox(); }
+    const b = g.boundingBox.clone().applyMatrix4(mo); if (!enRueda.has(o) && b.max.y < 5) alto = Math.max(alto, b.max.y); piezas.push({ o, g, b, mo });
+  }
+  // Las ruedas no se arrugan: se van un poco hacia dentro y la chapa que las rodea va con ellas; lo que venía detrás se amontona contra la goma, sin atravesarla.
+  inv.copy(grupo.matrixWorld).invert(); const ruedas = [];
+  for (const o of new Set([...enRueda].filter(x => x.name === 'rueda'))) {
+    const caja = new THREE.Box3(), aqui = new THREE.Matrix4().copy(o.matrixWorld).invert(); o.traverse(x => { if (x.isMesh && x.geometry && !(x.parent && x.parent.name.startsWith('luz'))) { const g = x.geometry; if (!g.boundingBox) g.computeBoundingBox(); let rel = m.copy(x.matrixWorld); for (let y = x.parent; y && y !== o && y !== grupo; y = y.parent) if (Math.abs(y.rotation.z) > 1e-6) { const z = y.rotation.z; y.rotation.z = 0; y.updateMatrixWorld(true); rel = m.copy(x.matrixWorld); y.rotation.z = z; y.updateMatrixWorld(true); } caja.union(g.boundingBox.clone().applyMatrix4(rel.premultiply(aqui))); } });
+    if (caja.isEmpty()) continue; const e = o.matrixWorld.getMaxScaleOnAxis() / grupo.matrixWorld.getMaxScaleOnAxis(), t = caja.getSize(new THREE.Vector3()).multiplyScalar(e); c.setFromMatrixPosition(o.matrixWorld).applyMatrix4(inv);
+    const w = { o, x: c.x, y: c.y, z: c.z + (caja.min.z + caja.max.z) / 2 * e, R: Math.max(t.x, t.y) / 2, an: t.z / 2, s: Math.sign(c.z) || 1, mov: [] }; if (!(w.R > 0.12 && w.R < 1.2)) continue;
+    let hay = false; for (const M of mellas) { campo(M, c.x - M.nx * 0.2, c.y, c.z, alto); const v = new THREE.Vector3(D[0], 0, D[2]); if (!M.nx) v.multiplyScalar(0.85); const tope = M.nx ? Math.max(0.13, M.hondo - (Math.abs(M.px - c.x) - w.R - 0.1)) : 0.2;      // en un golpe muy fuerte el morro no cabe delante de la rueda y se la lleva hacia la puerta
+      if (v.length() > tope) v.setLength(tope); if (M.techo || v.length() < 0.01) w.mov.push(null); else { w.mov.push(v); hay = true; } } w.hay = hay; ruedas.push(w);
+  }
+  // cuánto le toca a un punto la vecindad de la rueda (de 0 a 1), a lo ancho: por fuera, siempre; hacia el centro del coche se acaba enseguida
+  const aLoAncho = (r, z) => 1 - suave(((r.z - z) * r.s - r.an - 0.05) / 0.16);
+  const conRueda = (j, x, y, z) => { for (const r of ruedas) { const d = Math.hypot(x - r.x, y - r.y) / r.R; if (d > 6) continue; const v = r.mov[j], tras = v && d > 0.01 ? Math.max(0, (x - r.x) * v.x) / (d * r.R * v.length()) : 0, a = (1 - suave((d - 1.14) / (0.72 + (v ? 0.9 * Math.max(0, v.length() - 0.13) / r.R * tras : 0)))) * aLoAncho(r, z); if (a <= 0) continue; D[0] += ((v ? v.x : 0) - D[0]) * a; D[1] *= 1 - a; D[2] += ((v ? v.z : 0) - D[2]) * a; } };
+  const fueraDeRueda = (x, y, z, X, Y, Z, K) => {      // (x, y, z): donde estaba; (X, Y, Z): donde ha quedado. Deja en K lo que hay que apartarlo
+    K[0] = K[1] = 0; for (const r of ruedas) {
+      const r0 = Math.hypot(x - r.x, y - r.y); if (r0 < r.R * 1.0 || r0 > r.R + 1.6) continue; const a = aLoAncho(r, Math.abs(Z) < Math.abs(z) ? z : Z); if (a <= 0) continue; let cx = r.x, cz = 0; for (const v of r.mov) if (v) { cx += v.x; cz += v.z; }
+      let dx = X - cx, dy = Y - r.y; const l = Math.hypot(dx, dy), meta = r.R * 1.05 + Math.min(0.1, 0.16 * Math.max(0, r0 - r.R * 1.05)); if (l >= meta) continue; const ox = x - r.x, oy = y - r.y; if (dx * ox + dy * oy < 0.35 * l * r0 || l < 1e-4) { dx = ox; dy = oy; } const n = Math.hypot(dx, dy); K[0] += (cx + dx / n * meta - X) * a; K[1] += (r.y + dy / n * meta - Y) * a; } return K[0] || K[1]; };
+  lista.n = mellas.length; const zona = (x, y, z) => mellas.some(M => llegaA(M, x, y, z, alto)), separa = yield* capas(piezas.filter(p => !enRueda.has(p.o)), zona);
   for (const { o, g, b } of piezas) {
     if (enRueda.has(o)) continue;
     const cerca = mellas.filter(M => { const w = M.ancho / 2 + 0.5, R = largoDe(M); if (M.techo) return b.max.y > 0.6 * alto && b.min.x < M.px + w && b.max.x > M.px - w; const x0 = M.nx ? Math.min(M.px, M.px + M.nx * R) - 0.6 : M.px - w, x1 = M.nx ? Math.max(M.px, M.px + M.nx * R) + 0.6 : M.px + w, z0 = M.nz ? Math.min(M.pz, M.pz + M.nz * R) - 0.6 : M.pz - w, z1 = M.nz ? Math.max(M.pz, M.pz + M.nz * R) + 0.6 : M.pz + w; return b.max.x > x0 && b.min.x < x1 && b.max.z > z0 && b.min.z < z1; });
@@ -139,13 +158,17 @@ function* aRatos(grupo, mellas, lista) {
     for (const [j, M] of mellas.entries()) {
       if (!cerca.includes(M)) continue; const d = new Float32Array(n * 3); let hay = false;
       for (let i = 0; i < n; i++) {
-        if (i % TROZO === 0) yield; const w = campo(M, V[i * 4], V[i * 4 + 1], V[i * 4 + 2], alto); if (w <= 0) continue; hay = hay || w > 0.004; lleno[i] = Math.min(1, lleno[i] + w / 0.06);
+        if (i % TROZO === 0) yield; let w = campo(M, V[i * 4], V[i * 4 + 1], V[i * 4 + 2], alto); conRueda(j, V[i * 4], V[i * 4 + 1], V[i * 4 + 2]); if (w <= 0 && !D[0] && !D[2]) continue; w = Math.hypot(D[0], D[1], D[2]); hay = hay || w > 0.004; lleno[i] = Math.min(1, lleno[i] + w / 0.06);
         let x = D[0], y = D[1], z = D[2]; const e = n3.elements;
         if (nor) { q.fromBufferAttribute(nor, i).transformDirection(m); if (ap[i] === 9) ap[i] = separa(V[i * 4], V[i * 4 + 1], V[i * 4 + 2], q.x, q.y, q.z); const s = ap[i] * Math.min(1, w / 0.05); if (s) { x += q.x * s; y += q.y * s; z += q.z * s; } } d[i * 3] = e[0] * x + e[3] * y + e[6] * z; d[i * 3 + 1] = e[1] * x + e[4] * y + e[7] * z; d[i * 3 + 2] = e[2] * x + e[5] * y + e[8] * z;
       }
       if (hay) { dif[j] = d; toca = true; }
     }
     if (!toca) { g1.dispose(); continue; }
+    if (ruedas.length) { const T = m.elements, e = n3.elements, K = [0, 0]; for (let i = 0; i < n; i++) {      // con todas las mellas sumadas, nada queda metido en una rueda
+      if (i % TROZO === 0) yield; let x = 0, y = 0, z = 0, cual = null, mas = 0; for (const d of dif) if (d) { const a = d[i * 3], b = d[i * 3 + 1], c = d[i * 3 + 2], l = a * a + b * b + c * c; x += a; y += b; z += c; if (l > mas) { mas = l; cual = d; } } if (!cual || mas < 1e-10) continue;
+      const px = V[i * 4], py = V[i * 4 + 1], pz = V[i * 4 + 2]; if (!fueraDeRueda(px, py, pz, px + T[0] * x + T[4] * y + T[8] * z, py + T[1] * x + T[5] * y + T[9] * z, pz + T[2] * x + T[6] * y + T[10] * z, K)) continue;
+      cual[i * 3] += e[0] * K[0] + e[3] * K[1]; cual[i * 3 + 1] += e[1] * K[0] + e[4] * K[1]; cual[i * 3 + 2] += e[2] * K[0] + e[5] * K[1]; } }
     // sentido de la luz en la chapa arrugada: el de los triángulos ya hundidos, mezclado con el de antes donde apenas se ha movido
     let N0 = null, N1 = null;
     if (g1.attributes.normal && g1.attributes.normal.itemSize === 3) {
@@ -156,12 +179,7 @@ function* aRatos(grupo, mellas, lista) {
     yield; if (!g.boundingSphere) g.computeBoundingSphere(); g1.boundingSphere = g.boundingSphere.clone(); g1.boundingSphere.radius += 0.5; g1.boundingBox = g.boundingBox.clone().expandByScalar(0.3);
     o.userData.geoEntera = g; lista.push({ o, g0: g, g1, P0, N0, N1, dif, k: '' });
   }
-  // las ruedas no se arrugan: se van hacia dentro con la chapa que las rodea (la de delante de la rueda, que es la que la empuja: si no, asomaría)
-  inv.copy(grupo.matrixWorld).invert();
-  for (const o of new Set([...enRueda].filter(x => x.name === 'rueda'))) {
-    const p0 = o.position.clone(); q.setFromMatrixPosition(o.matrixWorld).applyMatrix4(inv); let hay = false;
-    const dif = mellas.map(M => { campo(M, q.x - M.nx * 0.2, q.y, q.z, alto); c.set(D[0], 0, D[2]).multiplyScalar(M.nx ? 1 : 0.85); if (M.techo || c.length() < 0.01) return null; hay = true; return c.clone(); }); if (hay) lista.push({ rueda: o, p0, dif, k: '' });
-  }
+  for (const r of ruedas) if (r.hay) lista.push({ rueda: r.o, p0: r.o.position.clone(), dif: r.mov, k: '' });
 }
 // k: lo hundida que está cada mella, de 0 a 1 (un número para todas o una lista). Devuelve true si cambia algo.
 export function ponAbolladura(lista, k) {
@@ -187,7 +205,7 @@ export function ponDanos(o, id, t, sim, G, op = {}) {
   const gr = o.v.grupo, T = sim && sim.tras, r = G && (G.a.id === id ? G.a : G.b.id === id ? G.b : null), p = T ? T.postura(id, t) : null; let cambia = false;
   // --- postura ---
   let x = 0;
-  if (p && p.cae != null) { x = p.alabeo * 1.45 * p.cae * p.cae; gr.position.y += 0.1 * p.cae; }
+  if (p && p.cae != null) { x = p.alabeo * 1.45 * p.cae * p.cae; gr.position.y += 0.1 * p.cae + (p.sube || 0); }
   else if (p) { x = p.caida ? p.th : p.alabeo || 0; gr.position.y += p.sube || 0; if (p.cabeceo) gr.rotation.z += p.cabeceo; if (p.lado) { gr.position.x += Math.sin(gr.rotation.y) * p.lado; gr.position.z += Math.cos(gr.rotation.y) * p.lado; } }
   else if (!T && r && (r.persona || r.animal) && t >= G.t) { const k = Math.min(1, (t - G.t) / 0.45); x = (r.ang > 0 ? 1 : -1) * 1.45 * k * k; gr.position.y += 0.1 * k; }
   if (x || gr.rotation.x) { gr.rotation.order = 'YXZ'; gr.rotation.x = x; }

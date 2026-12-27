@@ -1,11 +1,24 @@
 // sim.js — motor de escenas de la línea autoescuela. Sin three.js: sirve igual en el navegador y en Node.
 // Plano: x al este, y al norte, en metros. Ángulos en radianes, positivos en sentido contrario a las agujas del reloj.
 // Las escenas de glorieta (esc.glorieta) se resuelven aquí; las de cruce (esc.cruce), en cruces.js. geomDe() y simula() valen para las dos.
-import { geomCruce, simulaCruce, creaRutaTraza, ordenesDe, velOrden, paraOrden } from './cruces.js?v=589dc9ce7e';
-import { geomTramo, simulaTramo } from './tramos.js?v=589dc9ce7e';
-import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=589dc9ce7e';
-import { TIPOS_REMOLQUES, creaVisionRemolques } from './tipos_remolques.js?v=589dc9ce7e';
+import { geomCruce, simulaCruce, creaRutaTraza, ordenesDe, velOrden, paraOrden } from './cruces.js?v=7c0a01bee3';
+import { geomTramo, simulaTramo } from './tramos.js?v=7c0a01bee3';
+import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=7c0a01bee3';
+import { TIPOS_REMOLQUES, creaVisionRemolques } from './tipos_remolques.js?v=7c0a01bee3';
 export const DT = 0.05;
+// Segundos que el intermitente va encendido antes de empezar a moverse. El art. 109.1 del Reglamento General de Circulación pide «antelación suficiente»,
+// sin dar una cifra: tres segundos es criterio nuestro (PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA).
+export const AVISO = 3;
+// Adelanta el encendido de los intermitentes de un recorrido (ru.mans: maniobras, de sIni a sFin, hacia «lado») para que lleven puestos AVISO segundos cuando
+// empieza el movimiento. S: por dónde va en cada instante. No se pisa con la señal de la maniobra de antes.
+export function avisaConTiempo(ru, S) {
+  for (const m of ru.mans || []) {
+    const q = m.i; if (!q || m.fija) continue;
+    let k = S.findIndex(s => s >= m.a); if (k < 0) continue;
+    const s = S[Math.max(0, k - Math.round(AVISO / DT))] - 0.01, antes = ru.ints.filter(x => x !== q && x.lado !== q.lado && x.b <= q.a + 0.01).reduce((x, y) => Math.max(x, y.b), -1e9);
+    q.a = Math.max(Math.min(q.a, s), antes + 0.5, m.desde ?? -1e9);
+  }
+}
 const TAU = Math.PI * 2, RAD = Math.PI / 180;
 export const wrap = a => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };
 const sstep = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
@@ -115,19 +128,21 @@ export function creaRuta(g, d) {
     return sAn1;
   };
   // cambios de carril e intermitentes
-  const ints = [], cams = []; let kPrev = kIni;
+  const ints = [], cams = [], mans = []; let kPrev = kIni;
   for (const c of cambios) {
     const lado = c.a > kPrev ? 'der' : 'izq', sIni = sDeTau(c.en), sFin = sDeTau(c.en + c.dur);
     cams.push({ sIni, sFin, lado, cede: c.cede !== false, a: c.a });
     if (d.int !== false && d.intCambios !== false) ints.push({ a: sIni - 10, b: sFin + 1, lado });
+    mans.push({ a: sIni, b: sFin, lado, tipo: 'carril', i: d.int !== false && d.intCambios !== false ? ints.at(-1) : null });
     kPrev = c.a;
   }
   if (d.int !== false && d.intSalida !== false) {
     const tPrev = delta - Math.PI / 2;
     ints.push({ a: tPrev < aIn ? sCeda - 20 : sDeTau(tPrev + 0.12), b: sFuera + 6, lado: 'der' });
   }
+  mans.push({ a: sAn1, b: sFuera + 6, lado: 'der', tipo: 'salida', i: d.int !== false && d.intSalida !== false ? ints.at(-1) : null, fija: true });      // (fija: se avisa al dejar atrás la salida anterior, no antes)
   if (d.intFalso) ints.push({ a: sDeTau(d.intFalso[0] * RAD), b: sDeTau(d.intFalso[1] * RAD), lado: 'der' });
-  const ruta = { X, Y, H, ds, len, nS, sCeda, sAn0, sAn1, sFuera, ints, cams, angJoin: th0, fi, def: d, sDeTau, HR: null };
+  const ruta = { X, Y, H, ds, len, nS, sCeda, sAn0, sAn1, sFuera, ints, mans, cams, angJoin: th0, fi, def: d, sDeTau, HR: null };
   return ruta;
 }
 
@@ -377,6 +392,7 @@ export function simula(esc, variante, desf = {}) {
       if (a.s > r.len + 15) a.fin = true;
     }
   }
+  for (const a of A) avisaConTiempo(a.ru, a.S);
   // duración útil
   let dur = 0;
   for (const a of A) {

@@ -20,11 +20,12 @@
 //  · Los árboles cercanos son mallas con hojas en tarjetas; los lejanos, carteles con la foto de esos mismos árboles
 //    sacada al arrancar (render a textura).
 import * as THREE from 'three';
-import { creaRuta } from './sim.js?v=589dc9ce7e';
-import { calculaCruce, pintaCruce, pintaDesgasteCruce, ACERA } from './suelo_cruce.js?v=589dc9ce7e';
-import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=589dc9ce7e';
-import { planCiudad, montaCiudad } from './ciudad.js?v=589dc9ce7e';
-import { atlasPlantas, textura, comun, creaArbol, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=589dc9ce7e';
+import { creaRuta } from './sim.js?v=7c0a01bee3';
+import { calculaCruce, pintaCruce, pintaDesgasteCruce, ACERA } from './suelo_cruce.js?v=7c0a01bee3';
+import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=7c0a01bee3';
+import { planCiudad, montaCiudad } from './ciudad.js?v=7c0a01bee3';
+import { atlasPlantas, textura, comun, bosque, modeloArbol, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=7c0a01bee3';
+import { visteNieve } from './nieve.js?v=7c0a01bee3';
 
 const TAU = Math.PI * 2, RAD = Math.PI / 180;
 const LIENZO = 2048;        // lado del lienzo «plano» de depuración (userData.lienzo)
@@ -467,6 +468,8 @@ function atlasHierba(rng) {
   const datos = new Uint8Array(D.buffer.slice(0)); c.width = c.height = 0;
   return { datos, W, H };
 }
+// La textura de los hierbajos: se pinta una vez y vale para todas las escenas.
+const hazHierba = anis => { const h = atlasHierba(azar(23)), t = new THREE.DataTexture(h.datos, h.W, h.H, THREE.RGBAFormat); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = anis; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
 // Fachada de casa: módulo de 8 × 6 m (dos plantas, dos ventanas por planta). Devuelve el color y la luz de noche.
 function lienzosFachada(imgYeso, rng) {
   const W = 1024, H = 768, c = lienzoNuevo(W, H), x = c.getContext('2d'), l = lienzoNuevo(W / 4, H / 4), xl = l.getContext('2d');
@@ -504,7 +507,7 @@ function sombreaAsfalto(mat, U, ligero) {
       .replace('#include <common>', '#include <common>\nattribute vec2 uvM;\nvarying vec2 vUvM;\nvarying vec2 vUvW;')
       .replace('#include <uv_vertex>', '#include <uv_vertex>\nvUvM = uvM;\nvUvW = uv;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D tMarcas;\nuniform sampler2D tDesgaste;\nuniform sampler2D tDetalle;\nuniform vec3 uPintura;\nuniform float uHumedo;\nvarying vec2 vUvM;\nvarying vec2 vUvW;\n' + (ligero ? '#define DETALLE_LIGERO\n' : '') + GLSL_DETALLE)
+      .replace('#include <common>', '#include <common>\nuniform sampler2D tMarcas;\nuniform sampler2D tDesgaste;\nuniform sampler2D tDetalle;\nuniform vec3 uPintura;\nuniform float uFrio;\nuniform float uHumedo;\nvarying vec2 vUvM;\nvarying vec2 vUvW;\n' + (ligero ? '#define DETALLE_LIGERO\n' : '') + GLSL_DETALLE)
       .replace('#include <map_fragment>', `#include <map_fragment>
 vec4 dg = texture2D( tDesgaste, vUvM );
 float grano = 1.0;
@@ -516,9 +519,9 @@ float grano = 1.0;
   float med = dot( texture2D( map, vUvW * 0.0619 + 0.67, 2.0 ).rgb, vec3( 0.3333 ) ) / lm;
   diffuseColor.rgb *= clamp( 1.0 + 0.6 * ( gran - 1.0 ) + 0.3 * ( med - 1.0 ), 0.86, 1.14 );
 #endif
-diffuseColor.rgb *= dg.r * 2.0;
+diffuseColor.rgb *= 1.0 + ( dg.r * 2.0 - 1.0 ) * 0.75;
 float granoD, grietaD; detalleAsfalto( diffuseColor.rgb, vUvW, granoD, grietaD );
-diffuseColor.rgb = mix( diffuseColor.rgb, dot( diffuseColor.rgb, vec3( 0.3333 ) ) * vec3( 0.97, 1.0, 1.05 ), 0.65 );      // el mismo gris neutro que en las carreteras (suelo_tramo.js)
+diffuseColor.rgb = mix( diffuseColor.rgb, dot( diffuseColor.rgb, vec3( 0.3333 ) ) * mix( vec3( 0.97, 1.0, 1.04 ), vec3( 0.82, 0.94, 1.13 ), uFrio ), 0.85 );      // el mismo gris neutro que en las carreteras (suelo_tramo.js)
 // marcas viales: la máscara se afila al acercarse (el borde queda limpio aunque la imagen se amplíe)
 float mk = texture2D( tMarcas, vUvM ).r;
 float fw = clamp( fwidth( mk ) * 0.75, 0.0, 0.5 );
@@ -532,7 +535,7 @@ diffuseColor.rgb *= 1.0 - 0.3 * uHumedo;`)
 roughnessFactor = mix( roughnessFactor, 0.6, mk * 0.75 );
 roughnessFactor = clamp( roughnessFactor + ( dg.g - 0.5 ) * 0.9 + granoD * 0.2 - uHumedo * 0.55, 0.07, 1.0 );`);
   };
-  mat.customProgramCacheKey = () => 'suelo-asfalto-3' + (ligero ? 'l' : '');
+  mat.customProgramCacheKey = () => 'suelo-asfalto-3b' + (ligero ? 'l' : '');
 }
 // Terreno: de lejos la hierba repetida se funde con su color medio, y un mapa de parcelas le cambia el tono.
 function sombreaTerreno(mat, U, ligero) {
@@ -628,7 +631,7 @@ export function creaSuelo(g, renderer, op = {}) {
   // --- materiales (con colores lisos hasta que llegan las texturas) ---
   const U = {
     tMarcas: { value: null }, tDesgaste: { value: texDatos(new Uint8Array([128, 128, 255, 255]), 1, 1, THREE.RGBAFormat) },
-    uPintura: { value: new THREE.Color(0xdcdbd2) }, uHumedo: { value: 0 },
+    uPintura: { value: new THREE.Color(0xdcdbd2) }, uHumedo: { value: 0 }, uFrio: { value: 1 },
   };
   const tDetalle = { value: comun('detalle' + alta + anis, () => texturaDetalle(alta ? 1024 : 512, anis)) }; U.tDetalle = tDetalle;
   const UT = { tDetalle, tCampo: { value: texDatos(new Uint8Array([128, 128, 128, 255]), 1, 1, THREE.RGBAFormat) } };
@@ -645,7 +648,7 @@ export function creaSuelo(g, renderer, op = {}) {
     placa: std({ roughness: 0.42, alphaTest: 0.5 }),
     dorso: std({ roughness: 0.5, metalness: 0.6, alphaTest: 0.5 }),
     corteza: std({ color: 0x5c4a38 }),
-    hojas: std({ color: 0xffffff, vertexColors: true, roughness: 0.82, side: THREE.DoubleSide, alphaTest: 0.4 }),   // sin alphaToCoverage: deja huecos de transparencia en el lienzo
+    hojas: std({ color: 0xffffff, vertexColors: true, roughness: 0.72, side: THREE.DoubleSide, alphaTest: 0.4 }),   // sin alphaToCoverage: deja huecos de transparencia en el lienzo
     cartel: std({ color: 0xffffff, alphaTest: 0.5, vertexColors: true }),
     hierbajo: std({ color: 0xffffff, alphaTest: 0.4 }),
     pared: std({ color: 0xe6e0d2, roughness: 0.92, emissive: 0xffffff, emissiveIntensity: 0 }),
@@ -1032,22 +1035,10 @@ export function creaSuelo(g, renderer, op = {}) {
   const especies = {}, vegetales = new THREE.Group(); vegetales.name = 'vegetacion'; vegetales.visible = false; grupo.add(vegetales);
   {
     const mt = new THREE.Matrix4(), qt = new THREE.Quaternion(), col = new THREE.Color(), rA = azar(31);
-    // Dos niveles de detalle fijos (sin cálculo por fotograma): copa tupida cerca de la acción, copa de pocas tarjetas
-    // más lejos; y a más de 135 m del centro, sin sombra (el mapa de sombras no llega).
+    // cada árbol, en la versión que pide su distancia a la cámara (plantas.js); a más de 135 m del centro, sin sombra (el mapa de sombras no llega)
     for (const t of ['redondo', 'chopo', 'pino']) {
-      const e = especies[t] = creaArbol(t, rA, alta), dist = a => Math.hypot(a.x, a.y), rF = alta ? Rout + 62 : 0;
-      const ligero = alta ? creaArbol(t, azar(63), false) : e;
-      const grupos = [['', e, a => dist(a) < rF], ['-medio', ligero, a => dist(a) >= rF && dist(a) < 135], ['-lejos', ligero, a => dist(a) >= rF && dist(a) >= 135]];
-      for (const [suf, ge, vale] of grupos) {
-        const L = arboles[t].filter(vale); if (!L.length) continue;
-        const tr = new THREE.InstancedMesh(ge.tronco, M.corteza, L.length), co = new THREE.InstancedMesh(ge.copa, M.hojas, L.length);
-        L.forEach((a, i) => {
-          mt.compose(V3(a.x, a.suelo || 0, -a.y), qt.setFromAxisAngle(ARRIBA, a.giro), V3(a.s, a.s * (0.92 + (i % 5) * 0.04), a.s));
-          tr.setMatrixAt(i, mt); co.setMatrixAt(i, mt); co.setColorAt(i, col.setRGB(a.c[0], a.c[1], a.c[2]));
-        });
-        tr.name = 'troncos-' + t + suf; co.name = 'copas-' + t + suf; tr.castShadow = co.castShadow = suf !== '-lejos'; co.customDepthMaterial = M.sombraCopas; tr.receiveShadow = co.receiveShadow = true;
-        vegetales.add(tr, co);
-      }
+      especies[t] = modeloArbol(t); const L = arboles[t]; if (!L.length) continue;
+      vegetales.add(bosque(t, L.map((a, i) => ({ m: mt.compose(V3(a.x, a.suelo || 0, -a.y), qt.setFromAxisAngle(ARRIBA, a.giro), V3(a.s, a.s * (0.92 + (i % 5) * 0.04), a.s)).clone(), c: a.c, sombra: Math.hypot(a.x, a.y) < 135 })), M).grupo);
     }
     // setos de linde: recortados, por módulos de 5 m
     if (setos.length) {
@@ -1118,6 +1109,7 @@ export function creaSuelo(g, renderer, op = {}) {
     M.lente.emissiveIntensity = noche ? (CI ? 2.6 : 6) : ambiente === 'niebla' ? 1.2 : 0;
     M.pared.emissiveIntensity = noche ? 1.6 : 0;
     if (ciudad) ciudad.ponAmbiente(amb);
+    U.uFrio.value = amb === 'dia' ? 1 : 0;      // el sol de día es cálido: sin compensarlo el asfalto salía marrón
     U.uHumedo.value = amb === 'lluvia' ? 1 : ambiente === 'niebla' ? 0.5 : 0;
   }
 
@@ -1158,8 +1150,7 @@ export function creaSuelo(g, renderer, op = {}) {
     }));
     if (!CI) tareas.push(pide('white_plaster_02.jpg', true).then(t => {
       if (liberado) return;
-      const f = lienzosFachada(t ? t.image : null, azar(9));
-      const c = texLienzo(f.color, true), l = texLienzo(f.luz, true); c.repeat.set(1, 1); l.repeat.set(1, 1);
+      const [c, l] = comun('casa' + anis, () => { const f = lienzosFachada(t ? t.image : null, azar(9)); return [f.color, f.luz].map(z => { const q = new THREE.CanvasTexture(z); q.colorSpace = THREE.SRGBColorSpace; q.anisotropy = anis; q.wrapS = q.wrapT = THREE.RepeatWrapping; return q; }); });      // se pinta una vez para todas las escenas
       M.pared.map = c; M.pared.color.set(0xffffff); M.pared.emissiveMap = l; M.pared.needsUpdate = true;
     }));
     if (!CI) tareas.push(pide('clay_roof_tiles.jpg', true).then(t => { if (t && !liberado) { M.tejado.map = t; M.tejado.color.set(0xffffff); M.tejado.needsUpdate = true; } }));
@@ -1167,7 +1158,7 @@ export function creaSuelo(g, renderer, op = {}) {
     tareas.push(atlasPlantas(anis).then(async h => {
       if (liberado || !h) return;
       M.hojas.map = h.tex; M.hojas.needsUpdate = true;
-      { const hb = atlasHierba(azar(23)); M.hierbajo.map = texDatos(hb.datos, hb.W, hb.H, THREE.RGBAFormat, true); M.hierbajo.needsUpdate = true; }
+      M.hierbajo.map = comun('hierba', () => hazHierba(anis)); M.hierbajo.needsUpdate = true;
       vegetales.visible = true;
       await pausa(); if (liberado) return;
       if (renderer) carteles();
@@ -1185,7 +1176,7 @@ export function creaSuelo(g, renderer, op = {}) {
     // máscara fina de las marcas
     if (PXM > PX0) {
       await pausa();
-      const datos = await mascara(PXM, Math.min(PXM, 4096), true);
+      const datos = await mascara(PXM, Math.min(PXM, 2048), true);
       if (datos && !liberado) { ponMascara(datos, PXM); ud.info.pxMarcas = PXM; }
     }
     lzTesela.width = lzTesela.height = 0;
@@ -1200,6 +1191,7 @@ export function creaSuelo(g, renderer, op = {}) {
     cam.position.set(0, 0, 80);
     const antes = { rt: renderer.getRenderTarget(), color: renderer.getClearColor(new THREE.Color()), alfa: renderer.getClearAlpha(), auto: renderer.autoClear };
     const orden = ['redondo', 'chopo', 'pino', 'redondo'], celdas = {};
+    const mezcla = M.hojas.blending; M.hojas.blending = THREE.NoBlending;      // aquí sí hace falta que la hoja escriba su transparencia (plantas.js la deja fuera)
     renderer.autoClear = false; renderer.setClearColor(0x33441f, 0);
     rt.scissorTest = false; rt.viewport.set(0, 0, S * 2, S * 2); renderer.setRenderTarget(rt); renderer.clear();
     rt.scissorTest = true;
@@ -1211,7 +1203,7 @@ export function creaSuelo(g, renderer, op = {}) {
       renderer.setRenderTarget(rt); renderer.render(esc, cam); esc.remove(a, b);
       (celdas[t] = celdas[t] || []).push([(i % 2) * 0.5, (i >> 1) * 0.5]);
     });
-    renderer.setRenderTarget(antes.rt); renderer.setClearColor(antes.color, antes.alfa); renderer.autoClear = antes.auto;
+    renderer.setRenderTarget(antes.rt); renderer.setClearColor(antes.color, antes.alfa); renderer.autoClear = antes.auto; M.hojas.blending = mezcla;
     sol.dispose();
     // una sola malla con todos los carteles: dos rectángulos cruzados por árbol, visibles por las dos caras
     const A = new Acu(true);
@@ -1242,11 +1234,11 @@ export function creaSuelo(g, renderer, op = {}) {
       if (o.material) for (const m of (Array.isArray(o.material) ? o.material : [o.material])) mts.add(m);
       if (o.isInstancedMesh) o.dispose();
     });
-    for (const e of Object.values(especies)) { geos.add(e.tronco); geos.add(e.copa); }
     geos.forEach(x => x.dispose()); mts.forEach(x => x.dispose()); texturas.forEach(t => t.dispose()); blancos.forEach(t => t.dispose());
     for (const c of lienzos) c.width = c.height = 0; // suelta la memoria de los lienzos
     lzTesela.width = lzTesela.height = 0;
     grupo.removeFromParent(); grupo.clear(); grupo.userData = {};
   }
+  visteNieve(grupo);      // antes de que se preparen los sombreadores: si se hace al nevar, hay que prepararlos todos otra vez
   return { grupo, libera, ponAmbiente, ponTiempo, listo };
 }

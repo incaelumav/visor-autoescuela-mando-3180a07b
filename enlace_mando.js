@@ -164,9 +164,9 @@ export function iniciaMando(v) {
   // Sale del dibujo de colores lisos del suelo (norte arriba), con lo demás pintado encima en metros: edificios como bloques suaves, aparcamientos, vía del
   // tren, túnel y obstáculos. Va todo en una imagen: el móvil solo la enseña. Lo que se mueve (tren, barrera, gente que baja) va con las posiciones.
   const TAU = Math.PI * 2, gira = ([a, b], k) => (k = ((k % 4) + 4) % 4, k === 0 ? [a, b] : k === 1 ? [-b, a] : k === 2 ? [-a, -b] : [b, -a]);
-  let planC = null, cocheDe = null, estadoDe = null;      // planCiudad (ciudad.js) y cocheDe (ocupante.js): se cogen del mismo archivo que ya ha cargado el visor, sea cual sea su número
+  let planC = null, cocheDe = null, estadoDe = null;      // planCiudad (ciudad.js), cocheDe (ocupante.js) y estadoTras (tras_golpe.js, que sabe lo que pasa después del golpe): se cogen del mismo archivo que ya ha cargado el visor, sea cual sea su número
   const cargado = f => { const l = performance.getEntriesByType('resource').map(e => e.name).filter(n => n.split('?')[0].endsWith('/' + f)); return l.length ? l[l.length - 1] : './' + f; };
-  Promise.all([import(cargado('ciudad.js')).then(m => { planC = m.planCiudad; }, () => {}), import(cargado('sim.js')).then(m => { estadoDe = m.estado; }, () => {}), import(cargado('ocupante.js')).then(m => { cocheDe = m.cocheDe; }, () => {})]).then(() => { planC = planC || (() => null); });
+  Promise.all([import(cargado('ciudad.js')).then(m => { planC = m.planCiudad; }, () => {}), import(cargado('tras_golpe.js')).then(m => { estadoDe = m.estadoTras; }, () => {}), import(cargado('ocupante.js')).then(m => { cocheDe = m.cocheDe; }, () => {})]).then(() => { planC = planC || (() => null); });
   const variante = () => E.esc.variantes[E.iVar] || {}, tramo = () => E.sim.g.tipo === 'tramo';
   // Hasta dónde llega el plano: los recorridos de esta versión y lo de alrededor, en metros [x0, z0, x1, z1].
   function zona() {

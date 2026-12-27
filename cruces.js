@@ -20,7 +20,7 @@
 //    tengan verde o preferencia (art. 69); ellos pueden pasar en rojo o sin prioridad, pero muy despacio y solo cuando
 //    los demás se han parado o les dejan (art. 67.2). Sin señales (urgencia: false) son un vehículo más. Quien va a pie
 //    no baja a la calzada mientras se acerca uno (art. 122.5).
-import { DT, TIPOS, pos, rects, preparaRemolque, remolque, esquinas, solapan } from './sim.js?v=589dc9ce7e';
+import { DT, TIPOS, avisaConTiempo, pos, rects, preparaRemolque, remolque, esquinas, solapan } from './sim.js?v=7c0a01bee3';
 
 const hyp = Math.hypot;
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
@@ -175,7 +175,7 @@ export function creaRutaCruce(g, d, adelantada) {
   const iLin = primero(i => aE(i) <= aL), iC0 = primero(i => aE(i) <= g.caja[q]), iC1 = primero(i => aS(i) >= g.caja[qs], iC0), iF = primero(i => aS(i) >= g.Rout + 0.3, iC1);
   const sLin = iLin * ds, sCaja0 = iC0 * ds, sCaja1 = iC1 * ds, sFuera = iF * ds;
   const sGiro0 = giro === 'recto' ? sCaja0 : cum[1], sGiro1 = giro === 'recto' ? sCaja1 : cum[iG1];
-  const ints = [], extra = {};
+  const ints = [], mans = [], extra = {};
   // desplazamientos a un lado: cada punto se corre a la derecha de su rumbo lo que toque a esa altura del recorrido
   if (Array.isArray(d.lat) && d.lat.length) {
     const K = d.lat.map(p => [sLin - p[0], p[1]]).sort((a, b) => a[0] - b[0]), m = K.length - 1;
@@ -190,11 +190,15 @@ export function creaRutaCruce(g, d, adelantada) {
     for (let j = 0; j < m; j++) {
       const dm = K[j + 1][1] - K[j][1]; if (Math.abs(dm) < 0.05) continue;
       if (extra.sLat0 == null) { extra.sLat0 = K[j][0]; extra.sLat1 = K[j + 1][0]; extra.latM = dm; }
-      if (Math.abs(dm) >= 1 && d.int !== false && d.intLat !== false) ints.push({ a: K[j][0] - 10, b: K[j + 1][0] + 1, lado: dm > 0 ? 'der' : 'izq' });
+      if (Math.abs(dm) >= 1) {
+        const lado = dm > 0 ? 'der' : 'izq', i = d.int !== false && d.intLat !== false ? { a: K[j][0] - 10, b: K[j + 1][0] + 1, lado } : null; if (i) ints.push(i);
+        mans.push({ a: K[j][0], b: K[j + 1][0], lado, tipo: 'lado', m: Math.abs(dm), i });      // avisaConTiempo (sim.js) lo enciende antes si con diez metros no llega a tres segundos
+      }
     }
   }
   if (giro !== 'recto' && d.int !== false) ints.push({ a: sLin - (d.intDesde ?? 30), b: sGiro1 + 3, lado: giro });
-  return { X, Y, H, ds, len, nS, ints, HR: null, def: d, entra: q, sale: qs, giro, cEnt: cE, cSal: cS, bEnt: dE, bSal: dS,
+  if (giro !== 'recto') mans.push({ a: sGiro0, b: sGiro1, lado: giro, tipo: 'giro', i: d.int !== false ? ints.at(-1) : null });
+  return { X, Y, H, ds, len, nS, ints, mans, HR: null, def: d, entra: q, sale: qs, giro, cEnt: cE, cSal: cS, bEnt: dE, bSal: dS,
     sLin, sCeda: sLin, sCaja0, sCaja1, sAn0: sCaja0, sAn1: sCaja1, sGiro0, sGiro1, sFuera, ...extra };
 }
 
@@ -237,8 +241,10 @@ export function creaRutaLibre(g, f) {
   const len = largo + cola, ds = 0.25, nS = Math.floor(len / ds) + 1;
   const X = new Float32Array(nS), Y = new Float32Array(nS), H = new Float32Array(nS);
   for (let i = 0; i < nS; i++) { const j = Math.min(pts.length - 1, i * 2); X[i] = pts[j][0]; Y[i] = pts[j][1]; H[i] = pts[j][2]; }
-  const ints = []; f.pasos.forEach((p, i) => { if (p.int) ints.push({ a: sP[i] - 0.01, b: sP[i + 1] + 0.01, lado: p.int }); });
-  return { X, Y, H, ds, len, nS, ints, HR: null, def: f, libre: true, pasos: f.pasos, sP, entra: -3, sale: -3, giro: 'recto',
+  const ints = []; f.pasos.forEach((p, i) => { if (p.int) ints.push({ a: sP[i] - 0.01, b: f.quedaParado && i === f.pasos.length - 1 ? sP[i + 1] - 0.05 : sP[i + 1] + 0.01, lado: p.int }); });
+  // cada señal nueva se adelanta como las demás (avisaConTiempo, sim.js); las de los pasos siguientes, si son al mismo lado, son la misma maniobra
+  const mans = ints.map(i => ({ a: i.a + 0.03, b: i.b, lado: i.lado, i, tipo: 'libre' }));
+  return { X, Y, H, ds, len, nS, ints, mans, HR: null, def: f, libre: true, pasos: f.pasos, sP, entra: -3, sale: -3, giro: 'recto',
     sLin: 0, sCeda: 0, sCaja0: 0, sCaja1: largo, sAn0: 0, sAn1: largo, sGiro0: 0, sGiro1: largo, sFuera: largo - (f.quedaParado ? 0.3 : 0) };
 }
 
@@ -969,6 +975,7 @@ export function simulaCruce(esc, variante, desf = {}) {
       if (a.s > r.len + 15) a.fin = true;
     }
   }
+  for (const a of A) avisaConTiempo(a.ru, a.S);
   // duración útil
   let dur = 0;
   for (const a of A) {
