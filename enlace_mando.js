@@ -19,9 +19,9 @@
 // La pantalla comprueba cada orden; lo que no está en esta lista no hace nada. Las órdenes de botones se hacen pulsando
 // el mismo botón de la pantalla, así el mando y el ratón hacen siempre lo mismo.
 import { abreCanal, nuevaSala, limpiaSala, salaBonita, cargaGuion } from './canal.js';
-import { U, grabadora, conLienzoDeMentira, prepara, pinta as pintaLineas } from './plano_lineas.js?v=d97e989bdd';
+import { U, grabadora, conLienzoDeMentira, prepara, pinta as pintaLineas } from './plano_lineas.js?v=06314a088c';
 
-const VERSION_MANDO = 10;   // súbelo al cambiar mando.html o mando_movil.js: va en el QR para que el móvil no use el programa guardado
+const VERSION_MANDO = 13;   // súbelo al cambiar mando.html o mando_movil.js: va en el QR para que el móvil no use el programa guardado
 // Dónde está publicada la página del mando. Vacío: la de al lado de esta página (vale si el visor está en una web; en «localhost» el móvil no llega).
 const WEB_MANDO = 'https://incaelumav.github.io/visor-autoescuela-mando-3180a07b/';   // repositorio aparte, solo con el mando (copia en Visor3D_trabajo\\github_autoescuela_mando)
 const QR_URL = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
@@ -129,7 +129,7 @@ export function iniciaMando(v) {
     try {
       const op = E.opGolpe || {}, uno = (r, o) => ({ id: r.id, txt: r.txt, fijo: r.fijo ? { nombre: r.nombre, txt: G.fijo ? `${G.fijo.txt} Son unos ${Math.round(G.fijo.kJm)} kJ por metro de ancho.` : '' } : undefined, blando: r.persona ? 1 : r.animal ? 2 : 0, deBlando: o.persona ? 1 : 0, conFijo: o.fijo ? 1 : undefined, vDa: r2(G.debil === r ? G.vAtropello : o.v), v: r2(r.v), atras: r.atras ? 1 : 0, lado: r.lado, dv: r2(r.dv), caida: r2(r.caida), gCon: r2(r.gCon), gSin: r2(r.gSin) });
       return { nombre: G.nombre, cab: G.cabecera, x: +(G.t / E.sim.dur).toFixed(4), vRel: r2(G.vRel), kJ: r2(G.kJ), a: uno(G.a, G.b), b: uno(G.b, G.a), opc: G.debil ? 0 : G.vuelco ? 2 : 1, cint: op.cinturon !== false ? 1 : 0, carga: +op.carga || 0,
-        bulto: G.carga && !G.a.persona ? { kg: G.carga.kg, v: r2(G.carga.v), caida: r2(G.carga.caida) } : null, abolla: E.verGolpe !== false ? 1 : 0, ficha: $('#fichaGolpe') && !$('#fichaGolpe').hidden ? 1 : 0,
+        bulto: G.carga && !G.a.persona ? { kg: G.carga.kg, v: r2(G.carga.v), caida: r2(G.carga.caida), txt: G.carga.txt } : null, abolla: E.verGolpe !== false ? 1 : 0, ficha: $('#fichaGolpe') && !$('#fichaGolpe').hidden ? 1 : 0,
         nino: op.sillita === true ? 'si' : op.sillita || '', sobre: +op.sobrecarga || 0,
         dNino: G.nino ? { txt: G.nino.txt, aviso: G.nino.aviso, sillita: G.nino.sillita ? 1 : 0, v: r2(G.nino.v), kg: G.nino.kg, brazos: r2(G.nino.kgEnBrazos) } : null,
         dSobre: G.sobrecarga && !G.debil ? { kg: G.sobrecarga.kg, v: r2(G.sobrecarga.vMarcha), d0: r2(G.sobrecarga.frenadaNormal), d: r2(G.sobrecarga.frenada), aviso: G.sobrecarga.aviso } : null,
@@ -144,7 +144,7 @@ export function iniciaMando(v) {
     const paraOtro = otroMando ? { mando: base().href, obj: { nombre: 'Mando equivocado: lee el QR con la cámara', largo: 4.3, ancho: 1.8, coche: 1 }, ver: { texto: avisoOtro, ok: 0 } } : {};
     const de = {}; for (const a of s.actores) { const d = v.D(a.d.id), o = de[a.d.id] = {}; for (const k of v.CLAVES) o[k] = d[k] ? 1 : 0; }
     const tr = E.bucle === 'marc' ? (E.tramo || v.tramoDe(E.t)).map(x => +(x / s.dur).toFixed(4)) : null;
-    return { ...paraOtro, t: 'estado', esc: E.esc.id, iVar: E.iVar, dur: +s.dur.toFixed(2), vel: E.vel, modo: E.modo, lado: E.lado, mirar: E.mirar, espejo: E.espejo, sel: E.sel, amb: E.amb, cal: String(E.calidad),
+    return { ...paraOtro, t: 'estado', esc: E.esc.id, iVar: E.iVar, dur: +s.dur.toFixed(2), vel: E.vel, modo: E.modo, lado: E.lado, mirar: E.mirar, espejo: E.espejo, regula: v.reguladoDe ? v.reguladoDe(E.espejo) || [0, 0] : undefined, espPan: v.ponEspPan ? (E.espPan ? 1 : 0) : undefined, tocada: E.tocada ? 1 : 0, sel: E.sel, amb: E.amb, cal: String(E.calidad),
       espejos: (v.VISION[(s.actores.find(a => a.d.id === E.sel) || s.actores[0]).d.tipo].espejos || []).map(e => e.n),
       actores: s.actores.map(a => { const T = v.TIPOS[a.d.tipo], o = v.veh[a.d.id]; return { id: a.d.id, nombre: v.nombreDe(a), nombre0: a.d.nombre, tipo: T.nombre, color: hex(a.d.color), modelo: (o && o.v.modelo) || '', L: T.L, W: T.W, rem: T.rem ? [T.rem.L, T.rem.W] : 0, cl: T.clase || '', z: (a.d.id !== E.sel && o && o.ve && o.ve.z) || '' }; }),
       R: s.g.Rout, R0: s.g.R0, suelo: s.g.tipo || 'glorieta', fijos: fijos(), lim: { polMin: 0.02, polMax: +v.ctl.maxPolarAngle.toFixed(3), rMin: v.ctl.minDistance, rMax: v.ctl.maxDistance },
@@ -326,20 +326,21 @@ export function iniciaMando(v) {
       case 'escena': if (esId(m.id) && v.ESCENAS.some(e => e.id === m.id)) { const e = v.ESCENAS.find(q => q.id === m.id); v.montaEscena(m.id, num(m.v) && e.variantes[m.v | 0] ? m.v | 0 : v.ordenVar(e)[0]); } break;      // sin decir la variante: la bien hecha
       case 'play': pulsa('#bPlay'); break;
       case 'ini': pulsa('#bIni'); break;
-      case 'paso': { const d = m.d < 0 ? -1 : 1; if (m.f === 5) v.manejo.ir(Math.max(0, Math.min(E.sim.dur, (Math.round(E.t * 30) + d * 5) / 30))); else if (m.f) v.paso(d, true); else v.manejo.ir(Math.max(0, Math.min(E.sim.dur, E.t + d * 0.5))); break; }      // f: 1 o 5 fotogramas; sin f (mandos anteriores al 10), medio segundo
+      case 'paso': v.paso(m.d < 0 ? -1 : 1, m.f === true || m.f === 1 ? 1 : m.n === 5 || m.f === 5 ? 5 : 0); break;      // de uno (f) o de cinco fotogramas (n: 5; el mando 10 decía f: 5); sin nada, medio segundo (mandos anteriores)
       case 'ir': if (num(m.x)) v.manejo.ir(Math.max(0, Math.min(1, m.x)) * E.sim.dur); break;
       case 'vel': if ([0.1, 0.25, 0.5, 1, 2].includes(m.v)) { $('#velo').value = String(m.v); $('#velo').dispatchEvent(new Event('change')); } break;
       case 'modo': if (['libre', 'planta', 'seguir', 'dentro', 'retro'].includes(m.m)) v.ponModo(m.m, true); break;
       case 'lado': if (['F', 'T', 'D', 'I', 'A', 'fijo'].includes(m.l)) v.ponLado(m.l); break;
       case 'mirar': if (['F', 'T', 'D', 'I'].includes(m.l)) v.ponMirar(m.l); break;
+      case 'espPan': if (typeof m.v === 'boolean' && v.ponEspPan) { v.ponEspPan(m.v); if (m.v && E.modo !== 'dentro' && E.modo !== 'retro') v.ponEspejo(['izq', 'int', 'der'].includes(E.espejo) ? E.espejo : 'izq'); } break;      // desde fuera del coche, además entra en él      // «Espejos en pantalla»: el reflejo va siempre en el cristal; esto lo saca además en recuadros
+      case 'regula': if (['izq', 'int', 'der'].includes(m.n) && v.regula) v.regula(m.n, num(m.h) ? Math.max(-5, Math.min(5, m.h)) : 0, num(m.v) ? Math.max(-5, Math.min(5, m.v)) : 0, m.cero === true); break;      // regular un retrovisor: grados a la izquierda y hacia arriba
       case 'espejo': if (['izq', 'int', 'der'].includes(m.n)) v.ponEspejo(m.n); break;
       case 'sel': if (esId(m.id) && E.sim.actores.some(a => a.d.id === m.id)) v.elige(m.id); break;
       case 'amb': if (AMBS.includes(m.a)) v.ponAmbiente(m.a); break;
       case 'aj': if (['brillo', 'niebla', 'farolas', 'sol'].includes(m.k) && num(m.v)) v.ponAjuste(m.k, Math.max(0, Math.min(2, m.v))); break;
       case 'ajCero': v.ajustesCero(); break;
       case 'cal': if (['auto', '2', '1', '0'].includes(m.q)) v.ponCalidad(m.q); break;
-      case 'pon': if (v.CLAVES.includes(m.k) && (m.id === 'todos' || (esId(m.id) && E.sim.actores.some(a => a.d.id === m.id)))) v.pon(m.k, m.id); break;
-      case 'sinLuces': if (m.id === 'todos' || (esId(m.id) && E.sim.actores.some(a => a.d.id === m.id))) for (const k of ['pos', 'cruce', 'carretera', 'nieblaDel', 'nieblaTras', 'intIzq', 'intDer', 'emerg', 'freno', 'atras']) v.pon(k, m.id, false); break;      // todo apagado, también las automáticas (al tocar una luz se sale de ellas)
+      case 'pon': if (v.CLAVES.includes(m.k) && (m.id === 'todos' || (esId(m.id) && E.sim.actores.some(a => a.d.id === m.id)))) v.pon(m.k, m.id, typeof m.v === 'boolean' ? m.v : undefined); break;      // v: cómo tiene que quedar; sin ella (mandos anteriores), lo cambia
       case 'nombre': if (esId(m.id) && typeof m.txt === 'string') v.ponNombre(m.id, m.txt.slice(0, 24)); break;
       case 'ver': { const k = { zonas: 'zonas', rutas: 'ruta', nombres: 'nombre' }[m.k]; if (k) v.pon(k, 'todos', !!m.si); break; }      // interruptor general (todos los vehículos)
       case 'marca': v.marca(); break;

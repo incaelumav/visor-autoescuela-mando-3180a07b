@@ -39,11 +39,11 @@
 // con las geometrías compartidas entre todos los vehículos del mismo tipo.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { TIPOS, VISION } from './sim.js?v=d97e989bdd';
-import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=d97e989bdd';
-import { conNiveles, pideSimple, numeros, suelta } from './niveles.js?v=d97e989bdd';
-import { TIPOS_REMOLQUES } from './tipos_remolques.js?v=d97e989bdd';
-import { creaConRemolque, esConRemolque, ponNocheRemolques } from './vehiculos_remolques.js?v=d97e989bdd';
+import { TIPOS, VISION } from './sim.js?v=06314a088c';
+import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=06314a088c';
+import { conNiveles, pideSimple, numeros, suelta } from './niveles.js?v=06314a088c';
+import { TIPOS_REMOLQUES } from './tipos_remolques.js?v=06314a088c';
+import { creaConRemolque, esConRemolque, ponNocheRemolques } from './vehiculos_remolques.js?v=06314a088c';
 
 const RAD = Math.PI / 180, DL = THREE.DoubleSide;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -1991,7 +1991,7 @@ function hazAzules(padre, base, mods, alto, encendidas) {
   }
   const charco = sinRayo(new THREE.Mesh(U.suelo, matCharco('Azul', 0x2f6bff, 0.5)));
   charco.position.set(0, 0.045, 0); charco.scale.set(17, 1, 17); charco.visible = false; charco.renderOrder = 1; charco.name = 'haz:emergenciaAzul'; base.add(quieta(charco));
-  const luz = new THREE.PointLight(0x3f74ff, 0, 30, 1.3); luz.position.set(0, alto + 0.5, 0); luz.name = 'luz:azul'; base.add(luz);
+  const luz = new THREE.PointLight(0x3f74ff, 0, 30, 1.3); luz.position.set(0, alto + 0.5, 0); luz.name = 'luz:azul'; luz.visible = NOCHE > 0.05; base.add(luz);      // de día no se nota, y una luz más obliga a rehacer todos los sombreadores de la escena
   let on = !!encendidas;
   const est = [false, false];
   function anima() {
@@ -2003,7 +2003,7 @@ function hazAzules(padre, base, mods, alto, encendidas) {
       for (const o of lados[k]) o.material = v ? matLuzOn() : matLuzOff();
       for (const h of halos[k]) h.visible = v;
     });
-    charco.visible = iz || de; luz.intensity = iz || de ? 45 * (0.02 + 0.98 * NOCHE) : 0;
+    charco.visible = iz || de; luz.visible = NOCHE > 0.05; luz.intensity = iz || de ? 45 * (0.02 + 0.98 * NOCHE) : 0;
   }
   lados[0][0].onBeforeRender = anima;      // aunque nadie llame a ponLuces, destellan mientras se vean
   return { pon(v) { on = !!v; anima(); }, anima, luz, sube(y) { luz.position.y = y + 0.5; } };

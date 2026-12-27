@@ -225,7 +225,7 @@ body.sinEnlace #bInfo, body.sinSala #bInfo { display: none; }
 #hojaCuerpo p b.bien { color: #4fd08a; } #hojaCuerpo p b.mal { color: #ff8a80; }
 /* Bandejas: las casillas de «para quién» (Todos, A, B…) son redondeadas, para no confundirlas con lo que se enciende y se apaga */
 #abanico .b.quien { border-radius: 999px; } #abanico .b.quien:not(.on) { background: #1d2226; } #abanico .b.quien.puesto:not(.on) { background: rgba(255, 178, 36, 0.16); }
-/* «Fijar posición» respira cuando, siguiendo a un vehículo, se ha movido la vista a mano: invita a pulsarla */
+/* «Fijar posición» respira cuando se ha movido la vista a mano: invita a pulsarla */
 @keyframes respira { 0%, 100% { border-color: var(--linea); color: var(--texto); box-shadow: 0 0 0 0 rgba(255, 178, 36, 0); transform: scale(1); } 50% { border-color: var(--acento); color: var(--acento); box-shadow: 0 0 0 4px rgba(255, 178, 36, 0.22); transform: scale(1.045); } }
 #abanico .b.respira:not(.on):not(.puesto) { animation: respira 1.8s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { #abanico .b.respira:not(.on):not(.puesto) { animation: none; border-color: var(--acento); } #bInfo.late { animation: none; } }
@@ -337,6 +337,6 @@ body.planoGrande #tostada { top: calc(var(--cabT) + 104px); }
   <button type="button" id="bApp" hidden>Pantalla completa y aplicación</button>
 </div></div>
 <div id="escaner" hidden><video playsinline muted></video><div class="marco"></div><p>Apunta al QR de la pantalla del ordenador</p><button type="button" id="bEscCierra">Cancelar</button></div>
-<script type="module" src="mando_movil.js?v=10"></script>
+<script type="module" src="mando_movil.js?v=13"></script>
 </body>
 </html>

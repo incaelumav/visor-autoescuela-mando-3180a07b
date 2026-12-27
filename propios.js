@@ -8,8 +8,8 @@
 //          atrás, y así. En la carretera, [ [[u, carril], …] ]: por qué carril va desde cada punto de la vía ('der', 'izq', 'contra', 'arcen').
 //   ordenes: [{ en: metros, vel: km/h } | { en, para: segundos }]: desde ahí va a esa velocidad, o se para ahí. «en» se cuenta desde la línea
 //          del cruce o de la glorieta (negativo, antes de llegar), desde donde empieza el dibujo o, en la carretera, desde el centro.
-import { simula, geomDe, creaRuta, pos, rects, esquinas, solapan, wrap, remolque, estado, TIPOS } from './sim.js?v=d97e989bdd';
-import { creaRutaCruce, creaRutaPie, creaRutaTraza } from './cruces.js?v=d97e989bdd';
+import { simula, geomDe, creaRuta, pos, rects, esquinas, solapan, wrap, remolque, estado, TIPOS } from './sim.js?v=06314a088c';
+import { creaRutaCruce, creaRutaPie, creaRutaTraza } from './cruces.js?v=06314a088c';
 
 export const CLAVE_PROPIOS = 'autoescuela-propios', SIN_REVISAR = 'Caso propio, sin revisar';
 export const GRUPO_PROPIOS = { id: 'propios', nombre: 'Propios' };
@@ -48,7 +48,7 @@ export function limpiaNombre(s) {
 export function nuevoVehiculo(i = 0, tipoCaso = 'glorieta1') {
   if (tipoCaso === 'carretera') return { tipo: i === 1 ? 'camion' : 'turismo', color: COLORES[i] || COLORES[0], sentido: i === 2 ? -1 : 1, carril: 'der', sitio: [-150, -100, 150, -20, 40, 100][i] ?? 0, retraso: 0, vel: i === 1 ? 60 : 90, hace: i ? 'sigue' : 'adelanta', cede: true };
   const cr = tipoCaso === 'cruce', entra = [3, cr ? 0 : 2, 2, 1, 0, 3][i] ?? 3;
-  return { tipo: 'turismo', color: COLORES[i] || COLORES[0], entra, sale: (entra + 2) % 4, carril: 'ext', retraso: i === 5 ? 5 : i === 0 && !cr ? 3 : 0, vel: 40, cede: true };
+  return { tipo: 'turismo', color: COLORES[i] || COLORES[0], entra, sale: (entra + 2) % 4, carril: 'ext', retraso: i === 5 ? 5 : i === 0 && !cr ? 3 : 0, vel: tipoCaso === 'glorieta2' ? 40 : 30, cede: true };      // calles de un carril por sentido: 30 (RGC 50.1); con dos, el límite es 50
 }
 export function nuevoCaso(tipo = 'glorieta1') {
   if (!Object.hasOwn(TIPOS_CASO, tipo)) tipo = 'glorieta1';

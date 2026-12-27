@@ -7,7 +7,7 @@
 //                  Sigue valiendo aunque los baje, mientras no cambie de posición ni haga otra señal (fase con «baja»).
 //   'despacio'  d) brazo extendido moviéndolo alternativamente de arriba abajo: hay que disminuir la velocidad.
 // Prendas de colores llamativos y retrorreflectantes (art. 141). Uniforme genérico: sin escudos, nombres ni siglas.
-import { taller } from './piezas_util.js?v=d97e989bdd';
+import { taller } from './piezas_util.js?v=06314a088c';
 
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), suave = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
 

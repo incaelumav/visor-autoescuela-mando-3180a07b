@@ -14,7 +14,7 @@
 // llevaBici: true en su actor lleva una bici de la mano, a su izquierda.
 // Los colores y las formas de las marcas constan en Autoescuela\SENALES_catalogo_vigente.md; las MEDIDAS (anchos de línea, largo de los
 // trazos, tamaño de letras) y el dibujo de las placas NO constan ahí: son aproximados y hay que cotejarlos con el catálogo del BOE.
-import { estadoTras as estado } from './tras_golpe.js?v=d97e989bdd';      // el mismo que usa app.js: sabe también lo que pasa después de un golpe
+import { estadoTras as estado } from './tras_golpe.js?v=06314a088c';      // el mismo que usa app.js: sabe también lo que pasa después de un golpe
 
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]], BORDE = 0.5, Y = 0.03, ACERA = 0.15;
 

@@ -2,7 +2,8 @@
 //   guion({ sim, estado, rects, yo, rotulos, choque, modo, aspecto, hueco, fov, alto, est, tapa }) → { en(t) → { p: [x, y, z], q: [x, y, z] }, az, el, nota, claves }
 //     La cámara mira toda la escena en la misma dirección y se va moviendo con la acción: en cada instante encierra al protagonista, lo que tiene delante, los que
 //     van a cruzarse con él y su señal, semáforo, agente o barrera, siempre que él no salga demasiado pequeño. en(t) solo depende de t: vale igual hacia atrás.
-//   ladoLibre({ sim, estado, rects, yo, rotulos, choque, alto, lados }) → el lado desde el que seguir a «yo» sin que otro vehículo tape la acción
+//   seguimiento(o) → { en(t) → { p, q, lado } }: lo mismo, pero yendo con el vehículo por una carretera (por detrás mientras se vea lo que pasa; si no, se va moviendo)
+//   En los dos, a quien nombra el texto, a quien va a chocar y al tren se les mete en cuadro a su hora (aQuien).
 // modo: 'libre' (se elige el giro y la altura) o 'planta' (desde arriba, con el norte arriba). hueco: { i, d, s, b }, la fracción de la pantalla que tapan los
 // paneles por cada lado. estrecho: true en un teléfono o una tableta: queda poca pantalla libre, así que el protagonista manda más (nunca por debajo del 7 % del ancho) y se huye más de los edificios. est: lo que estorba o hay que ver del decorado, { finos: [{ x, z, r, y0, y1, k }], copas: [{ x, y, z, r }], cajas: [[x0, y0, z0, x1, y1, z1]],
 // senales: [{ x, y, z, fx, fz }] } en metros de three (fx, fz: hacia dónde mira la señal; k: cuánto molesta, de 0 a 1). agente: { x, y } del que regula, si hay. tapa(p, q): opcional, si alguna pieza
@@ -52,6 +53,33 @@ function golpeado(o) {
 }
 const noSeVe = (G, C, q, o) => Math.max(0, ...G.map(g => g.l.filter(p => (o && !enCuadro(C, q, p, o)) || g.otras.some(c => corta(C, p, c.r, c.y0, c.h))).length / g.l.length));
 
+// ---------- A quién hay que ver en cada momento ----------
+// A quién nombra un texto: por su letra («B»), por su nombre («ciervo») o por lo que es («la furgoneta», si solo hay una).
+const PALABRA = { turismo: 'coche', furgo: 'furgoneta|furgón', camion: 'camión', bus: 'autobús|bus', moto: 'moto|motorista|motociclista', ciclista: 'bici|bicicleta|ciclista', patinete: 'patinete', peaton: 'peatón|peatona', nino: 'niño|niña', ciervo: 'ciervo', jinete: 'jinete|caballo', tractor: 'tractor', ambulancia: 'ambulancia', policia: 'policía', oveja: 'oveja|ovejas|rebaño' };
+export function nombrados(txt, A, prot) {
+  if (!txt) return []; const bajo = txt.toLowerCase(), hay = p => new RegExp('(^|[^a-záéíóúüñ])(' + p + ')(?![a-záéíóúüñ])').test(bajo);
+  return A.filter(a => { if (a === prot) return false; const n = (a.d.nombre || a.d.id).replace(/ *\(.*\)/, ''), id = a.d.id;
+    if (n.length > 2 ? hay(n.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '')) : new RegExp('(^|[^\\wáéíóú])' + n + '(?![\\wáéíóú])').test(txt)) return true;
+    if (id !== n && /^[A-Z]\d?$/.test(id) && !/^[AEOUY]$/.test(id) && new RegExp('(^|[^\\wáéíóú])' + id + '(?![\\wáéíóú])').test(txt)) return true;
+    const p = PALABRA[a.d.tipo]; return !!p && p !== 'coche' && A.filter(b => b.d.tipo === a.d.tipo).length === 1 && hay(p); });
+}
+// aQuien(o, prot) → (t) → { a: Map(actor → razón: 'golpe' | 'texto' | 'entrada'), golpe: true si hay que ver el sitio del golpe, tren: true si pasa el tren }
+export function aQuien(o, prot) {
+  const { sim, estado, rotulos, choque } = o, A = sim.actores;
+  const unico = (l, t) => { const p = estado(sim, prot, t), d = a => { const e = estado(sim, a, t); return hyp(e.x - p.x, e.y - p.y); }; return l.filter(a => !l.some(b => b !== a && (b.d.nombre || '') === a.d.nombre && d(b) < d(a))); };      // «la cola», «los aparcados»: con el más cercano basta
+  const L = rotulos.map((r, i) => ({ t0: r.t, t1: Math.min(rotulos[i + 1] ? rotulos[i + 1].t : sim.dur, r.t + 3.5), l: r.fin ? [] : unico(nombrados(r.txt, A, prot), r.t) }));
+  const d0 = a => { const e = estado(sim, a, 0), p = estado(sim, prot, 0); return hyp(e.x - p.x, e.y - p.y); }, tope = sim.g.tipo === 'tramo' ? 115 : o.estrecho ? 62 : 112, quieto = a => { const e = estado(sim, a, 0), f = estado(sim, a, sim.dur); return hyp(e.x - f.x, e.y - f.y) < 0.5; };
+  // en la primera imagen, él y otro que cuente: el del golpe, los que nombra algún texto o, si no, el más cercano que se mueva
+  const cuentan = [...new Set([...(choque ? A.filter(a => a !== prot && (a.d.id === choque.id || a.d.id === choque.con)) : []), ...rotulos.flatMap(r => nombrados(r.txt, A, prot))])].filter(a => d0(a) < tope), otros = A.filter(a => a !== prot && !quieto(a) && d0(a) < tope), ini = (cuentan.length ? cuentan : otros).sort((a, b) => d0(a) - d0(b))[0];
+  const llega = sim.eventos.find(e => e.tipo === 'llega' && e.id === 'tren'), pasa = sim.eventos.find(e => e.tipo === 'pasado' && e.id === 'tren');
+  const f = t => {
+    const m = new Map(); if (ini && t <= (d0(ini) > 62 ? (sim.g.tipo === 'tramo' ? 2.5 : 0.5) : 1.2)) m.set(ini, 'entrada');
+    for (const r of L) if (t >= r.t0 - 0.4 && t <= r.t1) for (const a of r.l) if (!m.has(a)) m.set(a, 'texto');
+    const g = !!choque && t >= choque.t - 2.4 && t <= choque.t + 2.5; if (g) for (const a of A) if (a !== prot && (a.d.id === choque.id || a.d.id === choque.con)) m.set(a, 'golpe');
+    return { a: m, golpe: g, tren: !!llega && t >= llega.t - 1 && t <= (pasa ? pasa.t : llega.t + 3) };
+  }; f.ini = ini; return f;
+}
+
 // ---------- El guion de la cámara ----------
 const PASO = 0.25, MINIMO = 0.088;      // cada cuánto se calcula; y lo que debe ocupar el protagonista, como poco, en fracción del ancho (algo más del 7 % pedido: luego se suaviza)
 const pe = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -65,17 +93,18 @@ const bloque = (p, d, c, tope) => { let k0 = 0, k1 = tope; for (let i = 0; i < 3
 function temas(o) {
   const { sim, estado, rects, yo, choque, alto, est } = o, A = sim.actores, prot = A.find(a => a.d.id === yo) || A[0], planta = o.modo === 'planta', N = Math.max(1, Math.ceil(sim.dur / PASO)), g = sim.g;
   const E = A.map(a => { const l = []; for (let i = 0; i <= N; i++) l.push(estado(sim, a, Math.min(sim.dur, i * PASO))); return l; }), ip = A.indexOf(prot), P = E[ip], fijo = A.map((a, k) => hyp(E[k][N].x - E[k][0].x, E[k][N].y - E[k][0].y) < 0.5 && hyp(E[k][N >> 1].x - E[k][0].x, E[k][N >> 1].y - E[k][0].y) < 0.5);
-  const cajas = (a, e, m) => { const l = [], y = alto(e.x, e.y); rects(a.d.tipo, e).forEach((r, i) => caja8(l, r, y, altura(a, i), m)); return l; }, en = k => lim(k, 0, N), ic = choque ? Math.round(choque.t / PASO) : 1e9, L = [];
+  const cajas = (a, e, m) => { const l = [], y = alto(e.x, e.y); rects(a.d.tipo, e).forEach((r, i) => caja8(l, r, y, altura(a, i), m)); return l; }, en = k => lim(k, 0, N), ic = choque ? Math.round(choque.t / PASO) : 1e9, L = [], quien = aQuien(o, prot), ADEL = 0.9;
   for (let i = 0; i <= N; i++) {
-    const e = P[i], c = Math.cos(e.h), s = Math.sin(e.h), ajeno = choque && i > ic - 7 && prot.d.id !== choque.id && prot.d.id !== choque.con && hyp(choque.x - e.x, choque.y - e.y) > 26;      // el golpe es de otros dos y le pilla lejos: mandan ellos
+    const e = P[i], c = Math.cos(e.h), s = Math.sin(e.h), T = i * PASO, Q = quien(T), Q2 = quien(T + ADEL), ven = new Map([...[...Q2.a].filter(q => q[1] !== 'entrada'), ...Q.a]), pn = (Q.tren || Q2.tren) && g.pasoNivel && g.xy ? g.xy(g.pasoNivel.u, 0) : null;      // se mira un poco por delante: el recorrido se suaviza y llegaba tarde
+    const ajeno = (choque && i > ic - 11 && prot.d.id !== choque.id && prot.d.id !== choque.con && hyp(choque.x - e.x, choque.y - e.y) > 26) || (pn && hyp(pn[0] - e.x, pn[1] - e.y) > 45);      // el golpe es de otros dos (o pasa el tren) y le pilla lejos: mandan ellos
     const l = [{ pts: cajas(prot, e, 1), ya: !ajeno, n: 0, falta: 0.3, a: prot }]; l[0].suyo = l[0].pts.length;
     { const hasta = (j, m) => { while (j && hyp(P[en(i + j)].x - e.x, P[en(i + j)].y - e.y) > m) j -= Math.sign(j); return P[en(i + j)]; }, f = hasta(4, 13), b = hasta(-2, 5); l[0].pts.push(...cajas(prot, f, 0.3), ...cajas(prot, b, 0)); const u = prot.T.L / 2 + (prot.T.L > 3 ? 8 : 2.5), x = e.x + c * u, y = e.y + s * u; if (!e.chocado) l[0].pts.push([x, alto(x, y), -y]); }
     A.forEach((a, k) => {
-      if (k === ip) return; const x = E[k], d = hyp(x[i].x - e.x, x[i].y - e.y), pareja = choque && i > ic - 12 && ((a.d.id === choque.con && prot.d.id === choque.id) || (a.d.id === choque.id && prot.d.id === choque.con)), otro = choque && i > ic - 12 && (a.d.id === choque.id || a.d.id === choque.con);
+      if (k === ip) return; const nom = ven.get(a), x = E[k], d = hyp(x[i].x - e.x, x[i].y - e.y), pareja = choque && i > ic - 12 && ((a.d.id === choque.con && prot.d.id === choque.id) || (a.d.id === choque.id && prot.d.id === choque.con)), otro = choque && i > ic - 12 && (a.d.id === choque.id || a.d.id === choque.con);
       let cerca = d; for (let j = 1; j <= 16; j += 3) cerca = Math.min(cerca, hyp(x[en(i + j)].x - P[en(i + j)].x, x[en(i + j)].y - P[en(i + j)].y)); for (let j = 2; j <= 8; j += 3) cerca = Math.min(cerca, hyp(x[en(i - j)].x - P[en(i - j)].x, x[en(i - j)].y - P[en(i - j)].y) + 3);
       const lado = Math.abs(-(x[i].x - e.x) * s + (x[i].y - e.y) * c);
-      if (!pareja && !otro && (cerca > (planta ? 45 : 24) || (fijo[k] && (cerca > 14 || lado > 9)))) return;
-      l.push({ pts: cajas(a, x[i], 0.8), a, ya: (pareja || otro) && i > ic - 7, n: (pareja ? -20 : otro ? -15 : 0) + cerca + d * 0.35 + (fijo[k] ? 8 : 0), falta: pareja || otro ? 1.2 : cerca < 12 ? 0.5 : 0.2 });
+      if (!pareja && !otro && !nom && (cerca > (planta ? 45 : 24) || (fijo[k] && (cerca > 14 || lado > 9)))) return;
+      l.push({ pts: cajas(a, x[i], 0.8), a, nom, ya: ((pareja || otro) && i > ic - 11) || (!!nom && !ajeno && (nom === 'entrada' || nom === 'golpe' || d < (o.sigue ? 70 : 62))), n: (pareja ? -20 : otro ? -15 : nom ? -10 : 0) + cerca + d * 0.35 + (fijo[k] ? 8 : 0), falta: pareja || otro ? 1.2 : cerca < 12 ? 0.5 : 0.2 });
       if (!fijo[k]) l[l.length - 1].pts.push(...cajas(a, x[en(i + 3)], 0));
     });
     const mas = (x, y, z, n, falta, fx, fz, m = 0.5) => l.push({ pts: [[x - m, y - 0.6, z - m], [x + m, y + 0.6, z + m], [x - m, y - 0.6, z + m], [x + m, y + 0.6, z - m]], n, falta, cara: fx == null ? null : [fx, fz], p: [x, y, z] });
@@ -83,16 +112,17 @@ function temas(o) {
       const dx = q.x - e.x, dy = -q.z - e.y, u = dx * c + dy * s, w = -dx * s + dy * c; if (u < -3 || u > 30 || Math.abs(w) > 12 || q.fx * c - q.fz * s > -0.6) continue; mas(q.x, q.y, q.z, 3 + u * 0.3, 0.45, q.fx, q.fz);
     }
     { const q = o.agente || g.agente; if (q && hyp(q.x - e.x, q.y - e.y) < 45) mas(q.x, alto(q.x, q.y) + 1.2, -q.y, -8, 1, null, null, 0.7); }
+    if (pn) { mas(pn[0], alto(pn[0], pn[1]) + 1.6, -pn[1], -30, 1.5, null, null, 4); l[l.length - 1].ya = true; }
     if (g.pasoNivel && g.xy) { const q = g.xy(g.pasoNivel.u, 0), d = hyp(q[0] - e.x, q[1] - e.y); if (d < 50) for (const w of [-5, 5]) { const x = q[0] - Math.sin(q[2]) * w, y = q[1] + Math.cos(q[2]) * w; mas(x, alto(x, y) + 1.4, -y, -6 + d * 0.1, 0.6); } }
     L.push(l.sort((a, b) => (b.ya ? 1 : 0) - (a.ya ? 1 : 0) || a.n - b.n));
   }
-  return { L, E, P, prot, N, A };
+  return { L, E, P, prot, N, A, quien };
 }
 export function guion(o) {
   const { sim, rects, alto, modo } = o, planta = modo === 'planta', fov = (o.fov || 50) * RAD, tv = Math.tan(fov / 2), th = tv * o.aspecto, H = o.hueco || { i: 0, d: 0, s: 0, b: 0 }, M = temas(o), { P, N, prot } = M;
   // Lo que se puede usar de la pantalla, en tangentes desde el centro, con un respiro por cada lado (arriba, más: ahí van los nombres).
   const estr = !!o.estrecho, lx = 1 - H.i - H.d, ly = 1 - H.s - H.b, mx = estr ? 0.07 * lx : 0.08, mb = estr ? Math.min(0.08, 0.09 * ly) : 0.08, ms = estr ? Math.min(0.16, 0.26 * ly) : 0.16;
-  const a = (-1 + 2 * H.i + mx) * th, b = (1 - 2 * H.d - mx) * th, c = (-1 + 2 * H.b + mb) * tv, d = (1 - 2 * H.s - ms) * tv, cerca = planta ? 26 : 15, largo = Math.max(3, prot.T.L + (prot.T.rem ? prot.T.rem.L : 0)), ancho = Math.max(1.8, prot.T.W);
+  const a = (-1 + 2 * H.i + mx) * th, b = (1 - 2 * H.d - mx) * th, c = (-1 + 2 * H.b + mb) * tv, d = (1 - 2 * H.s - ms) * tv, cerca = planta ? 26 : o.sigue ? 13 : 15, largo = Math.max(3, prot.T.L + (prot.T.rem ? prot.T.rem.L : 0)), ancho = Math.max(1.8, prot.T.W);
   // La cámara a la distancia cz, lo más centrada posible en C pero con lo primero de la lista siempre dentro; lo demás, mientras quepa.
   const centra = (C, cz, l, { r, u, f }) => {
     let I = [-1e9, 1e9, -1e9, 1e9]; const mete = pts => { const Y = I.slice(); for (const p of pts) { const z = pe(p, f) - cz, x = pe(p, r), y = pe(p, u); if (z < 1) return false; Y[0] = Math.max(Y[0], x - b * z); Y[1] = Math.min(Y[1], x - a * z); Y[2] = Math.max(Y[2], y - d * z); Y[3] = Math.min(Y[3], y - c * z); } if (Y[0] > Y[1] || Y[2] > Y[3]) return false; I = Y; return true; };
@@ -110,11 +140,12 @@ export function guion(o) {
       if (!q.ya && zp - cz > tope) { falta += q.falta; continue; }      // con esto dentro, él saldría demasiado pequeño
       X = Y; C = [(Y[0] + a * cz + Y[1] + b * cz) / 2, (Y[2] + c * cz + Y[3] + d * cz) / 2, cz]; dentro.push(q); if (q.cara && q.cara[0] * f[0] + q.cara[1] * f[2] > -0.15) falta += q.falta * 0.5;      // se ve la señal, pero por detrás
     }
-    if (estr) { const m = w / (2 * th * 0.092); if (zp - C[2] > m) { falta += 0.5 * lim((zp - C[2]) / m - 1, 0, 1); C = centra(C, zp - m, dentro, D); } }      // lo obligatorio no cabe con él a buen tamaño: se acerca y se deja fuera lo menos importante
+    if (estr) { const m = w / (2 * th * (M.L[i].some(q => q.ya && q.a && q.a !== prot) ? 0.045 : 0.092)); if (zp - C[2] > m) { falta += 0.5 * lim((zp - C[2]) / m - 1, 0, 1); C = centra(C, zp - m, dentro, D); } }      // lo obligatorio no cabe con él a buen tamaño: se acerca y se deja fuera lo menos importante
     return { C, falta, dentro, tam: w / (2 * (estr ? th : Math.max(th, tv)) * (zp - C[2])) };      // C en los ejes de la cámara
   };
   const mundo = (C, D) => [0, 1, 2].map(i => C[0] * D.r[i] + C[1] * D.u[i] + C[2] * D.f[i]);
   const claves = sucesos(o), ks = claves.map(t => lim(Math.round(t / PASO), 0, N)), eje = (az, el) => { const ce = Math.cos(el), se = Math.sin(el); return { az, el, f: [Math.cos(az) * ce, -se, -Math.sin(az) * ce], r: [Math.sin(az), 0, Math.cos(az)], u: [Math.cos(az) * se, ce, -Math.sin(az) * se] }; };
+  if (o.sigue) return sigueA({ o, M, camara, mundo, eje, estr, th, tv });
   let D, nota = 0;
   if (planta) D = { az: Math.PI / 2, el: Math.PI / 2, r: [1, 0, 0], u: [0, 0, -1], f: [0, -1, 0] };
   else {
@@ -157,7 +188,7 @@ export function guion(o) {
   const media = (l, m) => l.map((_, i) => { const n = Math.min(m, i, N - i); let s = 0, w = 0; for (let j = -n; j <= n; j++) { const k = n + 1 - Math.abs(j); s += l[i + j] * k; w += k; } return s / w; });      // en los extremos se estrecha: al abrir, él está en su sitio
   const X = media(R.map(q => q[0]), 5), Y = media(R.map(q => q[1]), 5), Zm = R.map((_, i) => Math.min(...R.slice(Math.max(0, i - 2), i + 3).map(q => q[2] - zDe(i, D)))), Z = media(Zm, 5).map((z, i) => z + zDe(i, D)), pc = [], qc = [];
   if (estr) {      // el suavizado no puede ni alejarla de más ni sacarle del cuadro
-    const Q = Z.map((z, i) => { const e = P[i], g = D.az - e.h, w = planta ? largo : Math.abs(Math.sin(g)) * largo + Math.abs(Math.cos(g)) * ancho, zp = pe([e.x, alto(e.x, e.y) + 0.8, -e.y], D.f); return centra([X[i], Y[i], z], Math.max(z, M.L[i][0].a === prot && M.L[i][0].ya ? zp - w / (2 * th * 0.083) : z), M.L[i].filter(q => (q.a === prot && M.L[i][0].ya) || q.ya), D); });
+    const Q = Z.map((z, i) => { const e = P[i], g = D.az - e.h, w = planta ? largo : Math.abs(Math.sin(g)) * largo + Math.abs(Math.cos(g)) * ancho, zp = pe([e.x, alto(e.x, e.y) + 0.8, -e.y], D.f); return centra([X[i], Y[i], z], Math.max(z, M.L[i][0].a === prot && M.L[i][0].ya ? zp - w / (2 * th * (M.L[i].some(q => q.ya && q.a && q.a !== prot) ? 0.042 : 0.083)) : z), M.L[i].filter(q => (q.a === prot && M.L[i][0].ya) || q.ya), D); });
     [X, Y, Z].forEach((l, j) => media(Q.map(q => q[j]), 1).forEach((v, i) => { l[i] = v; }));
   }
   function zDe(i, D) { const e = P[i]; return pe([e.x, alto(e.x, e.y), -e.y], D.f); }
@@ -173,17 +204,47 @@ export function enCuadro(p, q, P, o) {
   const tv = Math.tan((o.fov || 50) * RAD / 2), x = pe(d, r) / z / (tv * o.aspecto), y = pe(d, u) / z / tv, H = o.hueco || { i: 0, d: 0, s: 0, b: 0 };
   return x > -1 + 2 * H.i + 0.03 && x < 1 - 2 * H.d - 0.03 && y > -1 + 2 * H.b + 0.03 && y < 1 - 2 * H.s - 0.05;
 }
-// Siguiendo a «yo»: lados = { T: [x, y, z], D: …, I: …, A: …, F: … }, dónde va la cámara respecto a él (x hacia delante, y arriba, z a su derecha).
-// Por detrás mientras se vea lo que pasa; si no, por un lado, desde arriba o de frente, por ese orden de gusto.
-const GUSTO = { T: 0, D: 0.22, I: 0.22, A: 0.4, F: 0.5 };
-export function ladoLibre(o) {
-  const { sim, estado, alto, choque } = o; if (!choque) return 'T';
-  const prot = sim.actores.find(a => a.d.id === o.yo) || sim.actores[0], T = sucesos(o), t0 = choque ? Math.max(0, choque.t - 1.2) : Math.max(0, T[0] - 0.5);
-  const S = vistas(o, { prot, T: choque ? [t0, choque.t] : T, t0, t1: T[T.length - 1], P: sim.actores.map(a => ({ a })) }), G = golpeado(o); let mejor = 'T', nota = 1e9;
-  for (const [l, v] of Object.entries(o.lados)) {
-    let m = 0, n = 0; const pon = t => { const e = estado(sim, prot, t), c = Math.cos(e.h), q = Math.sin(e.h), y = alto(e.x, e.y) + 0.8; return [[e.x + v[0] * c + v[2] * q, y + v[1], -(e.y + v[0] * q - v[2] * c)], [e.x, y, -e.y]]; };
-    for (const s of S) { m += tapado([s], pon(s.t)[0]) * s.peso; n += s.peso; }
-    const x = m / n + (GUSTO[l] || 0) + (G ? 3 * Math.max(0, noSeVe(G, ...pon(choque.t), o.aspecto ? o : null) - 0.45) : 0); if (x < nota - 1e-6) { nota = x; mejor = l; }
+
+// ---------- Siguiéndole por una carretera ----------
+// En cada instante se prueban varias maneras de mirar respecto a su marcha (por detrás, de lado, de frente; más baja o más alta), cada una a la distancia justa para que quepa lo que
+// hay que ver, y se elige el recorrido entero que mejor lo enseña moviéndose lo menos posible. De gusto: por detrás. en(t) solo depende de t: vale igual hacia atrás.
+export const seguimiento = o => guion({ ...o, modo: 'libre', sigue: true });
+function sigueA({ o, M, camara, mundo, eje, estr }) {
+  const { sim, estado, rects, choque, alto } = o, { P, N, E, A, prot, quien } = M, est = o.est || {}, finos = est.finos || [], copas = est.copas || [], cajas = est.cajas || [], tun = sim.g.tunel, ul = sim.g.ulDe;
+  // hacia dónde va él, sin los bandazos; desde el golpe, como iba
+  const media = (l, m) => l.map((_, i) => { const n = Math.min(m, i, l.length - 1 - i); let s = 0, w = 0; for (let j = -n; j <= n; j++) { const k = n + 1 - Math.abs(j); s += l[i + j] * k; w += k; } return s / w; });
+  const suyo = choque && (choque.id === prot.d.id || choque.con === prot.d.id), kc = suyo ? Math.max(0, Math.floor(choque.t / PASO) - 1) : 1e9; let h = P[0].h; const cru = P.map((e, i) => { if (i <= kc) h += Math.atan2(Math.sin(e.h - h), Math.cos(e.h - h)); return h; }), Hd = media(cru, 5);
+  const AZ = Array.from({ length: 12 }, (_, k) => (k > 6 ? k - 12 : k) * 30), EL = estr ? [18, 32, 46] : [16, 28, 42], est2 = []; for (const a of AZ) for (const e of EL) est2.push([a, e]);
+  const cerca = (q, e, d) => Math.abs(q.x - e.x) < d && Math.abs(q.z + e.y) < d, coste = [];
+  for (let i = 0; i <= N; i++) {
+    const e = P[i], t = i * PASO, Q = quien(t), B = [], fs = finos.filter(q => q.k > 0.5 && cerca(q, e, 60)), cs = copas.filter(q => cerca(q, e, 60)), bs = cajas.filter(q => q[0] < e.x + 60 && q[3] > e.x - 60 && q[2] < -e.y + 60 && q[5] > -e.y - 60), fila = [];
+    A.forEach((a, k) => { const x = E[k][i]; if (hyp(x.x - e.x, x.y - e.y) < 160) rects(a.d.tipo, x).forEach((r, j) => B.push({ a, r, y0: alto(x.x, x.y), h: altura(a, j) })); });
+    const ajeno = !!M.L[i][0].ya && M.L[i][0].a !== prot && !M.L[i].some(q => q.a === prot && q.ya), ver = [];
+    for (const [a, peso] of [...(ajeno ? [] : [[prot, 1.1]]), ...[...Q.a].map(([a, q]) => [a, q === 'golpe' ? 1.6 : 1])]) { const x = E[A.indexOf(a)][i], y = alto(x.x, x.y) + altura(a, 0) * 0.65, L = a.T.L > 3 ? a.T.L * 0.36 : 0; ver.push({ a, peso, l: (L ? [L, -L] : [0]).map(u => [x.x + Math.cos(x.h) * u, y, -(x.y + Math.sin(x.h) * u)]) }); }
+    if (Q.golpe) ver.push({ a: null, peso: 0.8, l: [[choque.x, alto(choque.x, choque.y) + 1, -choque.y]] });
+    for (const [az, el] of est2) {
+      const D = eje(Hd[i] + az * RAD, el * RAD), m = camara(i, D), C = mundo(m.C, D); let x = m.falta * 0.35 + Math.abs(az) / 300 + (el === EL[2] ? 0.16 : el === EL[1] ? 0.05 : 0);
+      if (!ajeno) x += 2.2 * Math.max(0, 0.062 - m.tam) / 0.062;
+      for (const v of ver) { let tp = 0; for (const p of v.l) { if (B.some(b => b.a !== v.a && (v.a || (b.a.d.id !== choque.id && b.a.d.id !== choque.con)) && corta(C, p, b.r, b.y0, b.h))) tp += 1; else { let k = 0; if (cs.some(q => q.k >= 0.6 && copa(C, p, q))) k = 1; else if (fs.some(q => poste(C, p, q, 0.4))) k = 0.3; if (k < 1 && bs.length) { const d = [p[0] - C[0], p[1] - C[1], p[2] - C[2]]; if (bs.some(q => bloque(C, d, q, 0.98))) k = 1; } tp += k; } } x += v.peso * tp / v.l.length; }
+      for (const b of B) { const dx = C[0] - b.r.x, dz = -C[2] - b.r.y, d = hyp(dx, dz) - b.r.L / 2; if (d < 9 && C[1] < b.y0 + b.h + 3 && b.a !== prot && (d < 1.5 || -(dx * D.f[0] - dz * D.f[2]) > 0)) x += 0.9 * (1 - Math.max(0, d) / 10); }      // pegada a otro vehículo: llenaría la imagen
+      if (cs.some(q => hyp(q.x - C[0], q.y - C[1], q.z - C[2]) < q.r + 1.5) || bs.some(q => C[0] > q[0] - 1 && C[0] < q[3] + 1 && C[2] > q[2] - 1 && C[2] < q[5] + 1 && C[1] < q[4] + 1)) x += 2;
+      const suelo = alto(C[0], -C[2]); if (C[1] < suelo + 1.2) x += 1.5;
+      if (tun && ul) { const [u, w] = ul(C[0], -C[2]); if (u > (tun.a ?? tun.u0 ?? -1e9) - 6 && u < (tun.b ?? tun.u1 ?? 1e9) + 6 && ((Math.abs(w) > 5.5 && C[1] < suelo + tun.alto + 0.5) || Math.abs(C[1] - suelo - tun.alto) < 1)) x += 2; }
+      fila.push(x * (i < 5 ? 1.6 : 1) * 0.5);
+    }
+    coste.push(fila);
   }
-  return mejor;
+  // el recorrido más barato de principio a fin: cada cambio de sitio cuesta
+  const n = est2.length, de = []; let V = coste[0].slice();
+  for (let i = 1; i <= N; i++) { const W = [], d = []; for (let s = 0; s < n; s++) { const ka = Math.floor(s / 3), ke = s % 3; let m = 1e9, q = s; for (let g = -2; g <= 2; g++) for (let f = 0; f < 3; f++) { const r = ((ka + g + 12) % 12) * 3 + f, v = V[r] + Math.abs(g) * 0.6 + Math.abs(f - ke) * 0.35; if (v < m - 1e-9) { m = v; q = r; } } W.push(m + coste[i][s]); d.push(q); } de.push(d); V = W; }
+  let s = V.indexOf(Math.min(...V)); const ruta = [s]; for (let i = N - 1; i >= 0; i--) { s = de[i][s]; ruta.unshift(s); }
+  let g0 = est2[ruta[0]][0]; const az = ruta.map(r => { let d = est2[r][0] - g0; d = ((d + 540) % 360) - 180; g0 += d; return g0; }), Az = media(az, 5), El = media(ruta.map(r => est2[r][1]), 5);
+  const D = i => eje(Hd[i] + Az[i] * RAD, El[i] * RAD), rel = P.map((e, i) => { const d = D(i), C = camara(i, d).C, p = [e.x, alto(e.x, e.y), -e.y]; return [C[0] - pe(p, d.r), C[1] - pe(p, d.u), C[2] - pe(p, d.f)]; });
+  const X = media(rel.map(q => q[0]), 5), Y = media(rel.map(q => q[1]), 5), Z = media(rel.map((_, i) => Math.min(...rel.slice(Math.max(0, i - 2), i + 3).map(q => q[2]))), 4);
+  const en = t => {
+    const x = lim(t / PASO, 0, N), i = Math.min(N - 1, Math.floor(x)), k = x - i, m = l => l[i] + (l[i + 1] - l[i]) * k, a = m(Az), d = eje(m(Hd) + a * RAD, m(El) * RAD), e = estado(sim, prot, Math.min(t, sim.dur)), y0 = alto(e.x, e.y), p = [e.x, y0, -e.y], q = [m(X), m(Y), m(Z)];
+    const C = [0, 1, 2].map(j => p[j] + d.r[j] * q[0] + d.u[j] * q[1] + d.f[j] * q[2]); C[1] = Math.max(C[1], alto(C[0], -C[2]) + 1.2); const l = lim((y0 + 0.8 - C[1]) / d.f[1], 6, 200), g = Math.abs(((a + 540) % 360 + 360) % 360 - 180);
+    return { p: C, q: [0, 1, 2].map(j => C[j] + d.f[j] * l), lado: g <= 46 ? 'T' : g >= 134 ? 'F' : ((a % 360) + 360) % 360 < 180 ? 'D' : 'I' };
+  };
+  return { en, prot, nota: Math.min(...V) / (N + 1), az, el: El };
 }

@@ -2,20 +2,20 @@
 // las de cruces están en escenas_cruces.js y se añaden al final. Cada escena lleva grupo (ver GRUPOS) y corto (nombre para los menús).
 // Brazos: 0 este, 1 norte, 2 oeste, 3 sur. Carril del anillo: 0 interior, 1 exterior.
 // PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA.
-import { ESCENAS_CRUCES, GRUPOS_CRUCES } from './escenas_cruces.js?v=d97e989bdd';
-import { ESCENAS_PEATONES, GRUPOS_PEATONES } from './escenas_peatones.js?v=d97e989bdd';
-import { ESCENAS_TRAMOS, GRUPOS_TRAMOS } from './escenas_tramos.js?v=d97e989bdd';
-import { ESCENAS_CARRETERA2, GRUPOS_CARRETERA2 } from './escenas_carretera2.js?v=d97e989bdd';
-import { ESCENAS_CHOQUES, GRUPOS_CHOQUES } from './escenas_choques.js?v=d97e989bdd';
-import { ESCENAS_LENTOS, GRUPOS_LENTOS } from './escenas_lentos.js?v=d97e989bdd';
-import { ESCENAS_FRENADA, GRUPOS_FRENADA } from './escenas_frenada.js?v=d97e989bdd';
-import { ESCENAS_FISICA, GRUPOS_FISICA } from './escenas_fisica.js?v=d97e989bdd';
-import { ESCENAS_ANIMALES, GRUPOS_ANIMALES } from './escenas_animales.js?v=d97e989bdd';
-import { ESCENAS_VISIBILIDAD, GRUPOS_VISIBILIDAD } from './escenas_visibilidad.js?v=d97e989bdd';
-import { ESCENAS_REMOLQUES, GRUPOS_REMOLQUES } from './escenas_remolques.js?v=d97e989bdd';
-import { ESCENAS_ESTACIONAR, GRUPOS_ESTACIONAR } from './escenas_estacionar.js?v=d97e989bdd';
-import { ESCENAS_CIUDAD2, GRUPOS_CIUDAD2 } from './escenas_ciudad2.js?v=d97e989bdd';
-import { ESCENAS_TEMARIO, GRUPOS_TEMARIO } from './escenas_temario.js?v=d97e989bdd';
+import { ESCENAS_CRUCES, GRUPOS_CRUCES } from './escenas_cruces.js?v=06314a088c';
+import { ESCENAS_PEATONES, GRUPOS_PEATONES } from './escenas_peatones.js?v=06314a088c';
+import { ESCENAS_TRAMOS, GRUPOS_TRAMOS } from './escenas_tramos.js?v=06314a088c';
+import { ESCENAS_CARRETERA2, GRUPOS_CARRETERA2 } from './escenas_carretera2.js?v=06314a088c';
+import { ESCENAS_CHOQUES, GRUPOS_CHOQUES } from './escenas_choques.js?v=06314a088c';
+import { ESCENAS_LENTOS, GRUPOS_LENTOS } from './escenas_lentos.js?v=06314a088c';
+import { ESCENAS_FRENADA, GRUPOS_FRENADA } from './escenas_frenada.js?v=06314a088c';
+import { ESCENAS_FISICA, GRUPOS_FISICA } from './escenas_fisica.js?v=06314a088c';
+import { ESCENAS_ANIMALES, GRUPOS_ANIMALES } from './escenas_animales.js?v=06314a088c';
+import { ESCENAS_VISIBILIDAD, GRUPOS_VISIBILIDAD } from './escenas_visibilidad.js?v=06314a088c';
+import { ESCENAS_REMOLQUES, GRUPOS_REMOLQUES } from './escenas_remolques.js?v=06314a088c';
+import { ESCENAS_ESTACIONAR, GRUPOS_ESTACIONAR } from './escenas_estacionar.js?v=06314a088c';
+import { ESCENAS_CIUDAD2, GRUPOS_CIUDAD2 } from './escenas_ciudad2.js?v=06314a088c';
+import { ESCENAS_TEMARIO, GRUPOS_TEMARIO } from './escenas_temario.js?v=06314a088c';
 const AZUL = 0x2f6fde, ROJO = 0xd6453a, VERDE = 0x3aa655, GRIS = 0x8a8f98, NARANJA = 0xe08a1e, BLANCO = 0xe9e9ee;
 const A = (ruta, x = {}) => ({ id: 'A', nombre: 'A (tú)', tipo: 'turismo', color: AZUL, ruta, ...x });
 const B = (ruta, x = {}) => ({ id: 'B', nombre: 'B', tipo: 'turismo', color: ROJO, ruta, ...x });

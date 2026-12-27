@@ -1,7 +1,7 @@
 // suelo_tramo.js — el suelo de los tramos de carretera (escenas con esc.via): calzada, arcenes, líneas, mediana, ramales,
 // cunetas, señales, hitos, barreras, terreno y árboles. Hermano de suelo.js (glorietas y cruces): devuelve lo mismo.
 //
-//   import { creaSueloTramo } from './suelo_tramo.js?v=d97e989bdd';
+//   import { creaSueloTramo } from './suelo_tramo.js?v=06314a088c';
 //   const s = creaSueloTramo(geomTramo(esc.via), renderer, { calidad: 'alta' });     // g = geomTramo() de ./tramos.js
 //   escena.add(s.grupo);  await s.listo;  s.ponAmbiente('noche');  s.libera();
 //
@@ -19,12 +19,12 @@
 //
 // Las utilidades marcadas como «copia de suelo.js» son las mismas funciones de ese archivo, que no las exporta.
 import * as THREE from 'three';
-import { bandasTramo, marcasTramo } from './tramos.js?v=d97e989bdd';
-import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=d97e989bdd';
-import { U_TECHO, GLSL_TECHO, techoDe } from './techo.js?v=d97e989bdd';
-import { planCiudad, montaCiudad } from './ciudad.js?v=d97e989bdd';
-import { atlasPlantas, textura, comun, bosque, siembra, modeloArbol, geoMata, sombreaHojas, materialSombraCopas } from './plantas.js?v=d97e989bdd';
-import { visteNieve } from './nieve.js?v=d97e989bdd';
+import { bandasTramo, marcasTramo } from './tramos.js?v=06314a088c';
+import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=06314a088c';
+import { U_TECHO, GLSL_TECHO, techoDe } from './techo.js?v=06314a088c';
+import { planCiudad, montaCiudad } from './ciudad.js?v=06314a088c';
+import { atlasPlantas, textura, comun, bosque, siembra, modeloArbol, geoMata, sombreaHojas, materialSombraCopas } from './plantas.js?v=06314a088c';
+import { visteNieve } from './nieve.js?v=06314a088c';
 
 const TAU = Math.PI * 2;
 const LIENZO = 2048;        // lado del lienzo «plano» (userData.lienzo), el que usa el mando del móvil

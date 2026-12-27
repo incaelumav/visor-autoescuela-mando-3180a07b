@@ -18,6 +18,11 @@ const CRISTAL = {
   qashqai: { fuera: { x: [0.45, 0.56], y: [1.05, 1.215], z: [0.78, 1.04], n: [-0.91, 0.02, 0.42] }, int: { x: [0.32, 0.35], y: [1.315, 1.40], z: [-0.19, 0.065], n: [-0.98, -0.17, 0] } },
   bus_urbano: { fuera: { x: [5.60, 5.67], y: [2.03, 2.38], z: [1.30, 1.49], n: [-0.97, 0, 0.25] } },
 };
+// Regulado hacia arriba o hacia abajo, un espejo deja de ver a partir de cierta distancia: muy bajo, solo el suelo de cerca; muy alto, solo el cielo. e.vert: grados que abarca por encima y por debajo del horizonte.
+export function limitaEspejo(e) {
+  const v = (e.reg && e.reg[1]) || 0; if (!e.vert) { const m = Math.atan(Math.tan(e.semi * 1.12 * RAD) / (e.n === 'int' ? 3.4 : 1.6)) / RAD, b = e.n === 'int' ? 0.1 : 0.28; e.vert = [m * (1 - b), m * (1 + b)]; }
+  const sube = e.vert[0] + v, baja = v - e.vert[1]; e.max = sube < -0.05 ? e.alto / Math.tan(-sube * RAD) : baja > 0.05 ? Math.max(0.15, 1.45 - e.alto) / Math.tan(baja * RAD) : Infinity;
+}
 const plano = new THREE.PlaneGeometry(1, 1); { const uv = plano.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i)); }      // volteado
 const sacados = new Map();      // clave del modelo + espejo → { geo, asp, c }
 
@@ -50,7 +55,7 @@ function saca(grupo, real, B, lado, id) {
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.computeBoundingSphere();
     R = { geo, asp: (u1 - u0) / (v1 - v0), c: geo.boundingSphere.center.clone() };
   }
-  sacados.set(id, R); return R;
+  if (R) sacados.set(id, R); return R;
 }
 // Cuánto hay que girar hacia dentro para empezar a ver el costado propio (grados): por ahí se alarga la imagen
 function costado(grupo, c, id) {
@@ -75,8 +80,10 @@ export function creaRetrovisores({ renderer, scene, alTocar, contenedor, nombres
   let puestos = null;      // { o, k, l: [{ n, e, reflejo, asp, c, a0, a1 }] }
   function quita() { if (!puestos) return; for (const q of puestos.l) { if (q.reflejo) q.reflejo.removeFromParent(); if (q.extra) { q.extra.removeFromParent(); q.extra.geometry.dispose(); q.extra.material.dispose(); } } puestos = null; }
   function prepara(o, tipo, V) {
-    const k = tipo + '|' + o.v.clave + '|' + !!o.cargado; if (puestos && puestos.o === o && puestos.k === k) return puestos.l;
-    quita(); const v = o.v, g = v.grupo; g.updateMatrixWorld(true); let real = null; g.traverse(x => { if (!real && /^modelo:/.test(x.name)) real = x; });
+    const k = tipo + '|' + o.v.clave + '|' + !!o.cargado;
+    // si falta un cristal que el modelo sí trae, es que aún estaba puesta la versión sencilla, la de lejos: se busca otra vez al poco
+    const igual = puestos && puestos.o === o && puestos.k === k; if (igual && !(puestos.otra && performance.now() > puestos.otra)) return puestos.l;
+    const vez = igual ? puestos.vez + 1 : 0; let falta = false; quita(); const v = o.v, g = v.grupo; g.updateMatrixWorld(true); let real = null; g.traverse(x => { if (!real && /^modelo:/.test(x.name)) real = x; });
     const clave = real ? real.name.slice(7) : '', C = CRISTAL[clave], l = [];
     if (v.ponInterior) v.ponInterior(false); const lados = {};
     for (const e of V.espejos) if (e.n !== 'int') lados[e.n] = costado(g, V3(e.pos[0], e.alto, -e.pos[1]), tipo + ':' + clave + ':' + e.n);
@@ -84,33 +91,35 @@ export function creaRetrovisores({ renderer, scene, alTocar, contenedor, nombres
     for (const e of V.espejos) {
       const q = { n: e.n, e, reflejo: null, asp: e.n === 'int' ? 3.4 : 1.6, c: V3(e.pos[0], e.alto, -e.pos[1]) }, base = v.espejos && v.espejos[e.n];
       if (base && seVe(base)) { q.reflejo = new THREE.Mesh(plano, null); q.reflejo.position.z = 0.003; base.add(q.reflejo); q.asp = Math.abs(base.scale.x / base.scale.y); base.getWorldPosition(q.c); g.worldToLocal(q.c); }
-      else if (C && real) { const B = e.n === 'int' ? C.int : C.fuera, r = B && saca(g, real, B, e.n === 'int' ? 0 : e.n === 'izq' ? -1 : 1, clave + ':' + e.n); if (r) { q.reflejo = new THREE.Mesh(r.geo, null); g.add(q.reflejo); q.asp = r.asp; q.c.copy(r.c); } }
+      else if (C && real) { const B = e.n === 'int' ? C.int : C.fuera, r = B && saca(g, real, B, e.n === 'int' ? 0 : e.n === 'izq' ? -1 : 1, clave + ':' + e.n); if (r) { q.reflejo = new THREE.Mesh(r.geo, null); g.add(q.reflejo); q.asp = r.asp; q.c.copy(r.c); } else if (B) falta = true; }
       if (!q.reflejo) {      // el modelo no trae ese espejo (el izquierdo del autobús): se le cuelga uno sencillo
-        const otroB = C && C.fuera, s = e.n === 'izq' ? -1 : 1, an = 0.17, al = an / (otroB ? 0.55 : q.asp); if (otroB && e.n !== 'int') q.c.set((otroB.x[0] + otroB.x[1]) / 2, (otroB.y[0] + otroB.y[1]) / 2, s * (otroB.z[0] + otroB.z[1]) / 2);
+        const otroB = C && C.fuera, s = e.n === 'izq' ? -1 : 1, an = e.n === 'int' ? 0.2 : 0.17, al = an / (otroB && e.n !== 'int' ? 0.55 : q.asp); if (otroB && e.n !== 'int') q.c.set((otroB.x[0] + otroB.x[1]) / 2, (otroB.y[0] + otroB.y[1]) / 2, s * (otroB.z[0] + otroB.z[1]) / 2);
         const caja = new THREE.Mesh(new THREE.BoxGeometry(an + 0.03, al + 0.03, 0.05), new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.7 })); caja.position.copy(q.c); caja.rotation.y = -Math.PI / 2 - s * 0.25; caja.name = 'espejo:' + e.n;
         q.reflejo = new THREE.Mesh(plano, null); q.reflejo.scale.set(an, al, 1); q.reflejo.position.z = 0.028; caja.add(q.reflejo); g.add(caja); q.extra = caja; q.asp = an / al;
       }
       if (q.reflejo) { q.reflejo.name = 'reflejo:' + e.n; q.reflejo.raycast = () => {}; q.reflejo.castShadow = q.reflejo.receiveShadow = false; }
       q.asp = Math.min(3.8, Math.max(0.5, q.asp));
-      if (e.n === 'int') { q.a0 = e.dir - e.semi; q.a1 = e.dir + e.semi; }
+      const dir0 = e.dir0 ?? e.dir;      // el encuadre, con el espejo como viene de serie; lo que se haya regulado se suma al pintar
+      if (e.n === 'int') { q.a0 = dir0 - e.semi; q.a1 = dir0 + e.semi; }
       else {      // de fuera adentro: desde el borde de su zona hasta el costado propio, que ocupa más o menos una octava parte
-        const s = e.n === 'izq' ? 1 : -1, d = s * e.dir, ini = d - e.semi, t0 = Math.max(d + e.semi, 180 + (v.remolque ? Math.min(0.8, lados[e.n]) : lados[e.n])), fin = t0 + (t0 - ini) * 0.14; q.a0 = s * ini; q.a1 = s * fin;
+        const s = e.n === 'izq' ? 1 : -1, d = s * dir0, ini = d - e.semi, t0 = Math.max(d + e.semi, 180 + (v.remolque ? Math.min(0.8, lados[e.n]) : lados[e.n])), fin = t0 + (t0 - ini) * 0.14; q.a0 = s * ini; q.a1 = s * fin;
       }
+      { const m = Math.atan(Math.tan(Math.abs(q.a1 - q.a0) / 2 * RAD) / q.asp) / RAD, b = e.n === 'int' ? 0.1 : 0.28; e.vert = [m * (1 - b), m * (1 + b)]; limitaEspejo(e); }
       l.push(q);
     }
-    puestos = { o, k, l }; return l;
+    puestos = { o, k, l, vez, otra: falta && vez < 6 ? performance.now() + 250 * (vez + 1) : 0 }; return l;
   }
   // Pinta lo que se ve en cada espejo. h: rumbo del vehículo; sube(rumbo): pendiente del suelo hacia ese lado; grande: el que se mira
   function pinta(o, tipo, V, h, sube, grande) {
     const l = prepara(o, tipo, V), g = o.v.grupo; g.updateMatrixWorld(); for (const q of l) { if (q.reflejo) q.reflejo.visible = false; if (q.extra) q.extra.visible = false; }
     l.forEach((q, i) => {
-      const s = S[i], e = q.e, mitad = Math.abs(q.a1 - q.a0) / 2 * RAD, dir = h + (q.a0 + q.a1) / 2 * RAD, alto = Math.tan(mitad) / q.asp, area = q.n === grande ? 1.0e6 : 3.0e5, H = Math.round(Math.sqrt(area / q.asp) / 8) * 8, W = Math.round(H * q.asp / 8) * 8;
+      const s = S[i], e = q.e, reg = e.reg || [0, 0], mira = (q.a0 + q.a1) / 2 - reg[0], mitad = Math.abs(q.a1 - q.a0) / 2 * RAD, dir = h + mira * RAD, alto = Math.tan(mitad) / q.asp, area = q.n === grande ? 1.0e6 : 3.0e5, H = Math.round(Math.sqrt(area / q.asp) / 8) * 8, W = Math.round(H * q.asp / 8) * 8;
       if (s.rt.width !== W || s.rt.height !== H) s.rt.setSize(W, H);
       if (o.v.ponInterior) o.v.ponInterior(q.n === 'int');      // los de fuera ven el costado del modelo real; el de dentro, la cabina
       g.updateMatrixWorld(); const int = q.n === 'int';
       cam.position.copy(g.localToWorld(V3(q.c.x + (int ? 0.5 : 0), q.c.y, q.c.z)));
       const baja = Math.atan(alto) * (int ? 0.1 : 0.28);      // el horizonte, algo por encima del centro
-      cam.up.set(0, 1, 0); cam.lookAt(cam.position.x + Math.cos(dir), cam.position.y + Math.tan(sube(q.a0 + (q.a1 - q.a0) / 2) - baja), cam.position.z - Math.sin(dir));
+      cam.up.set(0, 1, 0); cam.lookAt(cam.position.x + Math.cos(dir), cam.position.y + Math.tan(sube(mira) - baja + reg[1] * RAD), cam.position.z - Math.sin(dir));
       cam.aspect = q.asp; cam.fov = 2 * Math.atan(alto) / RAD; cam.near = int ? 0.72 : 0.5; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
       s.vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
       renderer.setRenderTarget(s.rt); renderer.clear(); renderer.render(scene, cam); s.n = q.n; s.asp = q.asp;

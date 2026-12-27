@@ -11,7 +11,7 @@
 // y, lo que cambió desde la versión 6 (luces por vehículo, marcadores, capturas, medidas, grupos de escenas, «Mi clase», plano con tren y túnel…), en PROTOCOLO_mando_v6.md.
 import { abreCanal, limpiaSala, salaBonita, VERSION } from "./canal.js?v=10";      // con número, para que no se mezcle un canal.js viejo guardado con un mando nuevo
 import { prepara as preparaLineas, pinta as pintaLineas } from "./plano_lineas.js?v=10";      // el plano llega en líneas y se dibuja aquí, a la escala que se mira
-const VERSION_MANDO = 10;                                            // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
+const VERSION_MANDO = 13;                                            // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
 { const q = document.getElementById("ver"); if (q) q.textContent = "v" + VERSION_MANDO; }      // a la vista en la cabecera: así se sabe qué programa tiene cargado el móvil
 // Un QR o un enlace del mando de OTRO visor (el del BMW): en vez de quedarse en esta página con su código (enlazaría, pero con las opciones cambiadas),
 // se abre la página de ese mando. Solo dentro de esta misma web.
@@ -157,9 +157,7 @@ function inicia() {
   const actor = (id) => S.actores.find((a) => a.id === id);
   // Lo que tiene puesto cada vehículo (luces, señales, zonas, trayectoria, nombre). Con "todos": puesto si lo tienen todos.
   let quien = "todos";                                               // para quién son las casillas de «Luces» y de «Zonas de visión»: "todos" o un vehículo
-  const tiene = (k, id) => (id === "todos" ? S.actores.length > 0 && S.actores.every((a) => !!cosa(S.de[a.id])[k]) : !!cosa(S.de[id])[k]);
-
-  const LUCES = ["auto", "pos", "cruce", "carretera", "nieblaDel", "nieblaTras", "intIzq", "intDer", "emerg", "freno", "atras"], sinLuces = (id) => S.actores.some((a) => id === "todos" || a.id === id) && S.actores.every((a) => (id !== "todos" && a.id !== id) || LUCES.every((k) => !cosa(S.de[a.id])[k]));      // «Sin luces»: ni luces ni señales, ni las automáticas
+  const tiene = (k, id) => (id === "todos" ? S.actores.length > 0 && S.actores[k === "zonas" ? "some" : "every"]((a) => !!cosa(S.de[a.id])[k]) : !!cosa(S.de[id])[k]);
 
   // ---------- Enlace ----------
   let canal = null;                                                  // se abre al final, cuando todo lo demás está listo
@@ -217,7 +215,7 @@ function inicia() {
     if (m.t === "pos") { mueve(m); if (typeof m.fr === "number") S.frente = m.fr; pinta(); return; }
     if (m.t === "cam") { if (!arB && performance.now() > miaCam) { cam.az = +m.az || 0; cam.pol = +m.pol || 0; cam.r = +m.r || 1; } cam.tx = +m.tx || 0; cam.tz = +m.tz || 0; pinta(); return; }
     if (m.t === "mapa") {
-      const pon = (q, L) => { const l = +m.lado || 0; mapa = q; mapaL = L; losa = null; mapaZ = m.an > 0 && m.al > 0 ? [+m.x0, +m.z0, +m.an, +m.al] : [-l / 2, -l / 2, l, l]; mapaFondo = /^(rgb\([\d,]+\)|#[0-9a-f]{6})$/.test(m.fondo) ? m.fondo : ""; ajusta = true; pinta(); };
+      const pon = (q, L) => { const l = +m.lado || 0; if (!mapa) ajusta = true; mapa = q; mapaL = L; losa = null; mapaZ = m.an > 0 && m.al > 0 ? [+m.x0, +m.z0, +m.an, +m.al] : [-l / 2, -l / 2, l, l]; mapaFondo = /^(rgb\([\d,]+\)|#[0-9a-f]{6})$/.test(m.fondo) ? m.fondo : ""; pinta(); };      // entre «Bien» y «Mal» el plano se queda como estaba
       if (m.lin && m.an > 0 && m.al > 0) { try { const L = preparaLineas(m.lin); if (L) pon(nivelesDe(mapaEntero(L, m)), L); } catch (err) { console.warn("Mando: el plano no se ha podido dibujar", err); } }      // en líneas (visor de la versión 10 en adelante)
       else if (typeof m.url === "string" && m.url.startsWith("data:image/")) { const im = new Image(); im.onload = () => pon(nivelesDe(im), null); im.src = m.url; }      // en foto
       return;
@@ -225,7 +223,7 @@ function inicia() {
     if (m.t === "estado") {
       const antes = S.esc, frente = S.frente;
       Object.assign(S, m, { frente, actores: lista(m.actores).filter((a) => a && typeof a === "object"), marcas: lista(m.marcas), de: cosa(m.de), des: cosa(m.des), lim: m.lim && typeof m.lim === "object" ? m.lim : S.lim,
-        lado: texto(m.lado), mirar: texto(m.mirar), espejo: texto(m.espejo), espejos: lista(m.espejos), marc: lista(m.marc), bucle: texto(m.bucle) || "no", tramo: Array.isArray(m.tramo) && m.tramo.length >= 2 ? m.tramo : null,
+        lado: texto(m.lado), mirar: texto(m.mirar), espejo: texto(m.espejo), espejos: lista(m.espejos), regula: Array.isArray(m.regula) ? m.regula : null, marc: lista(m.marc), bucle: texto(m.bucle) || "no", tramo: Array.isArray(m.tramo) && m.tramo.length >= 2 ? m.tramo : null,
         fotos: lista(m.fotos), aj: { ...AJ0, ...cosa(m.aj) }, reglas: lista(m.reglas), frenos: lista(m.frenos).filter((f) => f && typeof f === "object"), rotulo: texto(m.rotulo), res: texto(m.res),
         clase: m.clase && typeof m.clase === "object" ? m.clase : null, favs: Array.isArray(m.favs) ? m.favs : null, golpe: m.golpe && typeof m.golpe === "object" && m.golpe.a && m.golpe.b ? m.golpe : null,
         mia: Array.isArray(m.mia) ? m.mia : null, vent: Array.isArray(m.vent) ? m.vent : null, metros: texto(m.metros), fijos: lista(m.fijos), suelo: texto(m.suelo) });      // un visor antiguo no los manda: null, y no se enseñan
@@ -534,7 +532,7 @@ function inicia() {
   $("tIni").addEventListener("click", () => canal.manda({ t: "ini" })); $("tPlay").addEventListener("click", () => canal.manda({ t: "play" }));
   // ‹ › pasan un fotograma y ◂◂ ▸▸, cinco (lo mismo que en la pantalla grande); con el dedo puesto, siguen solos.
   for (const [id, d, f] of [["tAtr5", -1, 5], ["tAtr", -1, 1], ["tDel", 1, 1], ["tDel5", 1, 5]]) {
-    const b = $(id), da = () => { if (enlazado) canal.manda({ t: "paso", d, f }); }; let t1 = 0, t2 = 0; const para = () => { clearTimeout(t1); clearInterval(t2); t1 = t2 = 0; };
+    const b = $(id), da = () => { if (enlazado) canal.manda(f === 5 ? { t: "paso", d, n: 5 } : { t: "paso", d, f: 1 }); }; let t1 = 0, t2 = 0; const para = () => { clearTimeout(t1); clearInterval(t2); t1 = t2 = 0; };
     b.addEventListener("pointerdown", (e) => { e.preventDefault(); para(); if (!enlazado) return; try { b.setPointerCapture(e.pointerId); } catch (err) { /* puntero de prueba */ } da(); t1 = setTimeout(() => { t2 = setInterval(da, f === 5 ? 110 : 50); }, 380); });
     for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(n, para);
     b.addEventListener("click", (e) => { if (e.detail === 0) da(); });      // con teclado (con el dedo ya lo ha hecho "pointerdown")
@@ -728,7 +726,7 @@ function inicia() {
       if (G.opc === 1 && typeof G.nino === "string") cuerpo.append(el("h3", { textContent: "Niño" }), tres([["", "No"], ["si", "Con sillita"], ["sin", "Sin sillita"]].map(([k, t]) => [t, G.nino === k, { nino: k }])));      // un visor antiguo no manda estas dos
       if (G.opc === 1 && typeof G.sobre === "number") cuerpo.append(el("h3", { textContent: "Sobrecarga" }), tres([0, 300].map((k) => [k ? k + " kg" : "No", G.sobre === k, { sobre: k }])));
     }
-    if (G.bulto) cuerpo.append(el("p", {}, "Un bulto suelto de " + G.bulto.kg + " kg sigue hacia delante a ", n(kmh(G.bulto.v)), ": llega a quien tenga delante como si le cayera desde ", n(coma(G.bulto.caida, 1) + " m"), "."));
+    if (G.bulto && texto(G.bulto.txt)) cuerpo.append(el("p", { textContent: texto(G.bulto.txt) })); else if (G.bulto) cuerpo.append(el("p", {}, "Un bulto suelto de " + G.bulto.kg + " kg sigue hacia delante a ", n(kmh(G.bulto.v)), ": llega a quien tenga delante como si le cayera desde ", n(coma(G.bulto.caida, 1) + " m"), "."));
     const N = G.dNino, X = G.dSobre;
     if (N) cuerpo.append(el("p", {}, texto(N.txt) + (!N.sillita && N.v >= 8 ? " Para sujetar en brazos a un niño de " + N.kg + " kg habría que aguantar unos " + coma(N.brazos, 0) + " kg." : "") + " ", el("small", { textContent: texto(N.aviso) })));
     if (X) cuerpo.append(el("p", {}, "Con " + X.kg + " kg de más, frenar a fondo desde " + kmh(X.v) + " pasa de " + coma(X.d0, 1) + " a ", n(coma(X.d, 1) + " m"), ". ", el("small", { textContent: texto(X.aviso) })));
@@ -812,13 +810,13 @@ function inicia() {
   asa.addEventListener("pointermove", (e) => { if (!asaA || e.pointerId !== asaA.id) return; bolaEn = [(e.clientX - asaA.dx) / innerWidth, (e.clientY - asaA.dy) / innerHeight]; ponBola(); pinta(); });
   const asaFin = (e) => { if (!asaA || e.pointerId !== asaA.id) return; asaA = null; if (bolaEn) { try { localStorage.setItem("mandovial.bola", JSON.stringify(bolaEn)); } catch (err) { /* no se guarda */ } } };
   asa.addEventListener("pointerup", asaFin); asa.addEventListener("pointercancel", asaFin); window.addEventListener("resize", ponBola);
-  // La bola no tapa nada que haya que leer o tocar: si donde está pisa un botón o un letrero, se corre al hueco libre más cercano. El sitio que se eligió se
+  // La bola no tapa los botones ni los letreros del plano (sobre lo demás se respeta dónde se deje): si donde está pisa alguno, se corre al hueco libre más cercano. El sitio que se eligió se
   // recuerda igual: en cuanto deja de estorbar (al encoger el plano, por ejemplo), vuelve a él.
   let tAparta = 0; const pideAparta = () => { clearTimeout(tAparta); tAparta = setTimeout(aparta, 230); };      // cuando el plano ha acabado de crecer o encoger
   function aparta() {
     if (asaA) return; if (bolaEn) ponBola(); else bc.style.left = bc.style.top = bc.style.right = "";
     const r = bc.getBoundingClientRect(), w = r.width, h = r.height, cab = document.querySelector("header").offsetHeight, est = [];
-    for (const q of document.querySelectorAll(grande() ? "#planoBot button, #elegida, #pista, #barras button, .esq" : "#plano, #barras button, .esq, #rueda, #zzI, #toque .mitad span, #toque .mitad small")) { const b = q.getBoundingClientRect(); if (b.width && b.height && getComputedStyle(q).visibility !== "hidden") est.push([b.left - w - 5, b.top - h - 5, b.right + 13, b.bottom + 13]); }      // 13: el asa sobresale por arriba y por la izquierda
+    for (const q of document.querySelectorAll(grande() ? "#planoBot button, #elegida, #pista, #barras button, .esq" : "#plano, #barras button, .esq")) { const b = q.getBoundingClientRect(); if (b.width && b.height && getComputedStyle(q).visibility !== "hidden") est.push([b.left - w - 5, b.top - h - 5, b.right + 13, b.bottom + 13]); }      // 13: el asa sobresale por arriba y por la izquierda
     const libre = (x, y) => !est.some((q) => x > q[0] && x < q[2] && y > q[1] && y < q[3]); if (libre(r.left, r.top)) return;
     let m = null, dm = 1e9; for (let y = cab + 12; y <= innerHeight - h - 8; y += 6) for (let x = 14; x <= innerWidth - w - 8; x += 6) { const d = Math.hypot(x - r.left, y - r.top); if (d < dm && libre(x, y)) { dm = d; m = [x, y]; } }
     if (m) { bc.style.left = m[0] + "px"; bc.style.top = m[1] + "px"; bc.style.right = "auto"; }
@@ -897,7 +895,7 @@ function inicia() {
     intIzq: '<path d="M11 5l-7 7 7 7v-4h9V9h-9z"/>', intDer: '<path d="M13 5l7 7-7 7v-4H4V9h9z"/>', emerg: '<path d="M12 3L2 20h20z"/><path d="M12 9.5L7.2 17h9.6z"/>', freno: '<circle cx="12" cy="12" r="6"/><path d="M4.5 6a9 9 0 0 0 0 12M19.5 6a9 9 0 0 1 0 12M12 9v3.5M12 15h.01"/>',
     atrasR: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9.5 16V8h3a2.3 2.3 0 0 1 0 4.6h-3M12.5 12.6l2.5 3.4"/>', arriba: '<rect x="8" y="3" width="8" height="18" rx="3"/><path d="M8 9h8M8 16h8"/>', seguir: '<circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',
     // versión 6: vistas, retrovisores, fijar, ajustes, marcadores, medir, «¿y si…?», para quién, sectores de las zonas de visión y los grupos de escenas
-    espejo: '<path d="M6 8h10a3 3 0 0 1 3 3v2a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z"/><path d="M6 11H3M10 13l2.5-2.5M13 14l3-3"/>', fijar: '<path d="M12 21s-6-5.6-6-10.2a6 6 0 0 1 12 0C18 15.4 12 21 12 21z"/><circle cx="12" cy="10.8" r="2.2"/>',
+    espPan: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><rect x="6" y="7" width="5.5" height="4" rx="1.2"/><rect x="13.5" y="7" width="4.500" height="4" rx="1.2"/>', espejo: '<path d="M6 8h10a3 3 0 0 1 3 3v2a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z"/><path d="M6 11H3M10 13l2.5-2.5M13 14l3-3"/>', fijar: '<path d="M12 21s-6-5.6-6-10.2a6 6 0 0 1 12 0C18 15.4 12 21 12 21z"/><circle cx="12" cy="10.8" r="2.2"/>',
     ajustes: '<path d="M4 7h8M16 7h4M4 12h2M10 12h10M4 17h10M18 17h2"/><circle cx="14" cy="7" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="17" r="2"/>',
     marca: '<path d="M6 21V4"/><path d="M6 5h12l-2.6 3.5L18 12H6"/>', marcaAnt: '<path d="M12 21V5"/><path d="M12 6h8.5l-2 3 2 3H12"/><path d="M7 9.5L3.5 13 7 16.5"/>', marcaSig: '<path d="M4 21V5"/><path d="M4 6h8.5l-2 3 2 3H4"/><path d="M17 9.5l3.5 3.5-3.5 3.5"/>',
     ysi: '<circle cx="12" cy="12" r="9"/><path d="M9 9.5a3 3 0 1 1 4.6 2.5c-1 .7-1.6 1.3-1.6 2.5"/><path d="M12 17.5h.01"/>', lapiz: '<path d="M4 20l1-4.5L16.5 4 20 7.5 8.5 19z"/><path d="M14 6.5l3.5 3.5"/>',
@@ -1019,22 +1017,23 @@ function inicia() {
     const seg = () => S.modo === "seguir", den = () => S.modo === "dentro", ret = () => S.modo === "retro", Q = () => (quien === "todos" || actor(quien) ? quien : "todos");      // se miran al abrir cada submenú
     // Para quién: «Todos» y una casilla por vehículo (redondeadas, para que no se confundan con lo que se enciende). Solo cambian a quién se aplican las de al lado.
     const paraQuien = () => (S.actores.length < 2 ? [] : [{ t: "Todos", i: "todos", cl: "quien", puesto: Q() === "todos", h: () => { quien = "todos"; rehaceFan(); } }, ...S.actores.map((a) => ({ t: a.nombre || a.id, rot: "●", col: a.color, cl: "quien", puesto: Q() === a.id, h: () => { quien = a.id; rehaceFan(); } }))]);
-    const pon = (k, t, i) => { const q = Q(); return { t, i, puesto: tiene(k, q), h: orden({ t: "pon", k, id: q }) }; };
+    const ponlo = (k, id) => () => canal.manda({ t: "pon", k, id, v: !tiene(k, id) });      // se manda cómo tiene que quedar, no «cámbialo»: lo contrario de lo que enseña la casilla
+    const pon = (k, t, i) => { const q = Q(); return { t, i, puesto: tiene(k, q), h: ponlo(k, q) }; };
     // Lo mismo, pero una casilla por vehículo (trayectorias y nombres): «Todos» y cada uno, que se encienden y se apagan.
-    const cadaUno = (k) => [{ t: "Todos", i: "todos", puesto: tiene(k, "todos"), h: orden({ t: "pon", k, id: "todos" }) }, ...S.actores.map((a) => ({ t: a.nombre || a.id, rot: "●", col: a.color, puesto: tiene(k, a.id), h: orden({ t: "pon", k, id: a.id }) }))];
+    const cadaUno = (k) => [{ t: "Todos", i: "todos", puesto: tiene(k, "todos"), h: ponlo(k, "todos") }, ...S.actores.map((a) => ({ t: a.nombre || a.id, rot: "●", col: a.color, puesto: tiene(k, a.id), h: ponlo(k, a.id) }))];
     // Modo clase: los mismos tres pasos que la barra de la pantalla. La bandeja no se cierra, para poder ir tocando.
     if (S.clase) l.push({ t: "Clase", i: "pizarra", sub: () => [{ t: "Anterior", i: "retro", h: fija({ t: "clase", q: "ant" }) }, { t: "Siguiente momento", i: "sigue", h: fija({ t: "clase", q: "mom" }) }, { t: "Siguiente escena", i: "avanza", h: fija({ t: "clase", q: "esc" }) }, { t: "Letra grande", i: "nombres", puesto: !!S.letra, h: () => canal.manda({ t: "letra", si: !S.letra }) },
       ...(S.enClase === undefined ? [] : [{ t: "Pantalla de clase", i: "plano", puesto: !!S.enClase, h: () => canal.manda({ t: "modoClase", si: !S.enClase }) }]), ...(S.mia && escena() ? [{ t: "En mi clase", i: "pizarra", puesto: enMia(S.esc), h: () => ponMia(S.esc) }] : [])] });
-    // Vista: una sola cosa marcada a la vez. «Fijar posición» sigue al vehículo desde donde se está mirando; "respira" cuando, siguiéndolo, se ha movido la vista a mano.
+    // Vista: una sola cosa marcada a la vez. «Fijar posición» sigue al vehículo desde donde se está mirando; "respira" cuando se ha movido la vista a mano.
     l.push({ t: "Vista", i: "vista", sub: () => [uno("modo", "Libre", "girar", { t: "modo", m: "libre" }, "libre"), uno("modo", "Desde arriba", "arriba", { t: "modo", m: "planta" }, "planta"),
       { t: "Seguir", i: "seguir", puesto: seg() && S.lado !== "fijo", sub: () => [["F", "De frente", "#ffb224"], ["T", "Por detrás", "#b48cff"], ["D", "Lado derecho", "#ff6b6b"], ["I", "Lado izquierdo", "#3fd6d0"], ["A", "Desde arriba", "#e8edf2"]].map(([e, t, col]) => ({ t, rot: e, col, puesto: seg() && S.lado === e, h: fija({ t: "lado", l: e }) })) },      // las letras y los colores de la bola
       { t: "Desde dentro", i: "conducir", puesto: den(), sub: () => [["F", "De frente", "flArr"], ["T", "Hacia atrás", "flAba"], ["D", "Lado derecho", "flDer"], ["I", "Lado izquierdo", "flIzq"]].map(([e, t, i]) => ({ t, i, puesto: den() && (S.mirar || "F") === e, h: () => { if (!den()) canal.manda({ t: "modo", m: "dentro" }); canal.manda({ t: "mirar", l: e }); rehaceFan(); } })) },
-      { t: "Retrovisores", i: "espejo", puesto: ret(), apagado: !S.espejos.length, sub: () => S.espejos.filter((n) => NOM_ESPEJO[n]).map((n) => ({ t: NOM_ESPEJO[n], i: "espejo", puesto: ret() && S.espejo === n, h: fija({ t: "espejo", n }) })) },
-      { t: "Fijar posición", i: "fijar", puesto: seg() && S.lado === "fijo", cl: seg() && S.lado === "" ? "respira" : "", h: fija({ t: "lado", l: "fijo" }) },
+      { t: "Retrovisores", i: "espejo", puesto: ret(), apagado: !S.espejos.length, sub: () => S.espejos.filter((n) => NOM_ESPEJO[n]).map((n) => ({ t: NOM_ESPEJO[n], i: "espejo", puesto: ret() && S.espejo === n, h: fija({ t: "espejo", n }) })).concat(S.espPan === undefined ? [] : [{ t: "Traer a pantalla", i: "espPan", puesto: !!S.espPan && dentro(), h: () => { canal.manda({ t: "espPan", v: !(S.espPan && dentro()) }); rehaceFan(); } }]).concat(!S.regula ? [] : [{ t: "Regular", i: "ajustes", puesto: ret() && !!(+S.regula[0] || +S.regula[1]), apagado: !ret(), sub: () => [["Izquierda", "flIzq", 1, 0], ["Derecha", "flDer", -1, 0], ["Arriba", "flArr", 0, 1], ["Abajo", "flAba", 0, -1]].map(([t, i, h, v]) => ({ t, i, h: orden({ t: "regula", n: S.espejo, h: 2 * h, v }) })).concat([{ t: "Como de serie", i: "atrasR", apagado: !(+S.regula[0] || +S.regula[1]), h: fija({ t: "regula", n: S.espejo, cero: true }) }]) }]) },      // en su cristal reflejan siempre; esto los saca además en recuadros (como en la pantalla grande, solo desde dentro)
+      { t: "Fijar posición", i: "fijar", puesto: seg() && S.lado === "fijo", cl: S.modo === "libre" && S.tocada ? "respira" : "", h: fija({ t: "lado", l: "fijo" }) },
       ...(S.vent ? [{ t: "Vista pequeña", i: "ventana", puesto: S.vent.length > 0, sub: () => [{ t: "Desde arriba", i: "arriba", puesto: S.vent.includes("planta"), h: orden({ t: "ventana", q: "planta" }) }, ...S.actores.map((a) => ({ t: "Dentro: " + (a.nombre || a.id), rot: "●", col: a.color, puesto: S.vent.includes(a.id), h: orden({ t: "ventana", q: a.id }) })), { t: "Quitar todas", i: "borrar", apagado: !S.vent.length, h: fija({ t: "ventana", q: "" }) }] }] : [])] });      // hasta dos a la vez que la principal; con dos puestas, la nueva quita la más antigua
     l.push({ t: "Vehículo", i: "vehiculos", sub: () => S.actores.map((a) => ({ t: a.nombre || a.id, rot: "●", col: a.color, puesto: a.id === S.sel, h: fija({ t: "sel", id: a.id }) })) });
     // Luces: primero para quién y, en el mismo sitio, las luces y las señales (intermitentes, emergencia, freno y marcha atrás).
-    l.push({ t: "Luces", i: "faro", sub: () => [...paraQuien(), { t: "Sin luces", i: "sinLuz", puesto: sinLuces(Q()), h: fija({ t: "sinLuces", id: Q() }) }, pon("auto", "Automáticas", "luzAuto"), pon("pos", "Posición", "luzPos"), pon("cruce", "Cortas", "luzCorta"), pon("carretera", "Largas", "faro"), pon("nieblaDel", "Antiniebla del.", "luzNieD"), pon("nieblaTras", "Antiniebla tras.", "luzNieT"),
+    l.push({ t: "Luces", i: "faro", sub: () => [...paraQuien(), pon("sin", "Sin luces", "sinLuz"), pon("auto", "Automáticas", "luzAuto"), pon("pos", "Posición", "luzPos"), pon("cruce", "Cortas", "luzCorta"), pon("carretera", "Largas", "faro"), pon("nieblaDel", "Antiniebla del.", "luzNieD"), pon("nieblaTras", "Antiniebla tras.", "luzNieT"),
       pon("intIzq", "Interm. izq.", "intIzq"), pon("intDer", "Interm. der.", "intDer"), pon("emerg", "Emergencia", "emerg"), pon("freno", "Freno", "freno"), pon("atras", "Marcha atrás", "atrasR")] });
     l.push({ t: "Ambiente", i: "sol", sub: () => [...(lista(S.ambs).length ? S.ambs : ["dia", "atardecer", "noche", "niebla"]).map((a) => { const [n, i] = NOM_AMB[a] || [String(a)[0].toUpperCase() + String(a).slice(1), "sol"]; return uno("amb", n, i, { t: "amb", a }, a); }),
       { t: "Ajustes", i: "ajustes", cierra: true, h: abreAjustes }] });

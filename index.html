@@ -101,6 +101,7 @@
   #tiempo2 button { padding: 3px 8px; }
   #tiempo2 .sep { width: 1px; height: 18px; background: var(--borde); margin: 0 3px; }
   #fotos { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+  #reglaOps, #reglaMarcas { display: inline-flex; gap: 4px; } #reglaOps[hidden] { display: none; } .medida.regla.elegida { border-color: #fff; color: #fff; }
   .foto { display: inline-flex; } .foto button:first-child { border-radius: 7px 0 0 7px; } .foto button:last-child { border-radius: 0 7px 7px 0; border-left: 0; padding: 3px 6px; }
   #tiempo button { min-width: 34px; } #bMas { display: none; }
   #pista { position: relative; flex: 1; height: 26px; }
@@ -277,7 +278,6 @@ body.grande.parada #rotulo { font-size: clamp(22px, 3.1vw, 58px); line-height: 1
 <div id="panel" class="caja">
   <button id="pliega" title="Plegar o abrir el panel">›</button>
   <div id="panelIn">
-    <div class="nota" style="margin:6px 0 2px">Prototipo. Contenido pendiente de revisar por un profesor de autoescuela.</div>
     <details open>
       <summary>Vista</summary>
       <div class="fila" id="modos">
@@ -286,20 +286,23 @@ body.grande.parada #rotulo { font-size: clamp(22px, 3.1vw, 58px); line-height: 1
       <div class="fila sub" id="lados" hidden><button data-l="F">De frente</button><button data-l="T">Por detrás</button><button data-l="D">Lado derecho</button><button data-l="I">Lado izquierdo</button><button data-l="A">Desde arriba</button></div>
       <div class="fila sub" id="miras" hidden><button data-k="F">De frente</button><button data-k="T">Hacia atrás</button><button data-k="D">Lado derecho</button><button data-k="I">Lado izquierdo</button></div>
       <div class="fila sub" id="espejos" hidden><button data-n="izq">Izquierdo</button><button data-n="int">Interior</button><button data-n="der">Derecho</button></div>
-      <div class="fila"><button id="bEspPan" hidden title="Los retrovisores del coche reflejan siempre. Con esto, además, salen en grande en la pantalla">Espejos en pantalla</button><button id="bFijar" title="Sigue al vehículo desde donde estás mirando ahora">Fijar posición</button><button id="bVentana" title="Abre una vista pequeña a la vez que la principal (dos como mucho)">+ Vista pequeña</button></div>
-      <div class="nota">Vehículo elegido (también se elige pinchándolo):</div>
+      <div class="fila sub"><button id="bEspPan" hidden title="Los retrovisores del coche reflejan siempre. Con esto, además, salen en grande en la pantalla">Traer a pantalla</button></div>
+      <div class="fila sub" id="regula" hidden><span class="nota" style="width:100%">Regular este espejo. <span id="regTxt"></span></span><button data-h="1" data-v="0" title="Girarlo hacia la izquierda (mantén pulsado para seguir)">◀ Izquierda</button><button data-h="-1" data-v="0" title="Girarlo hacia la derecha (mantén pulsado para seguir)">Derecha ▶</button><button data-h="0" data-v="1" title="Subirlo">▲ Arriba</button><button data-h="0" data-v="-1" title="Bajarlo">▼ Abajo</button><button id="regCero" title="Este espejo vuelve a su sitio">Como de serie</button></div>
+      <div class="fila"><button id="bFijar" title="Sigue al vehículo con el ángulo que tienes ahora. Late cuando has movido la vista a mano y la cámara se ha quedado quieta">Fijar posición</button><button id="bVentana" title="Abre una vista pequeña a la vez que la principal (dos como mucho)">+ Vista pequeña</button></div>
+      <div class="nota">A quién sigue la cámara (también se elige pinchándolo):</div>
       <div class="fila" id="chips"></div>
       <div class="nota">Calidad de imagen (en automático se ajusta sola para que vaya fluido):</div>
       <div class="fila" id="calidad"><button data-q="auto">Automática</button><button data-q="2">Alta</button><button data-q="1">Media</button><button data-q="0">Baja</button></div>
     </details>
     <details open id="vehiculos">
       <summary>Vehículos: zonas, luces y señales</summary>
-      <div class="nota">Lo de abajo se aplica a:</div>
+      <div class="nota">Zonas, luces y señales, ¿de quién?</div>
       <div class="fila" id="para"></div>
       <div class="fila"><button data-k="zonas">Zonas de visión</button><button data-k="zDel">delante</button><button data-k="zLat">lados</button><button data-k="zTras">detrás</button></div>
+      <div class="nota">En el suelo: <b style="color:#3cc864">verde</b>, lo ve mirando; <b style="color:#6fa8ff">azul</b>, por los espejos; <b style="color:#ff7a7a">rojo</b>, no lo ve.</div>
       <div class="fila"><button data-k="ruta">Trayectoria</button><button data-k="nombre">Nombre</button><button id="bAlias" title="Elige antes un vehículo arriba">Cambiar nombre</button></div>
       <div class="nota">Luces:</div>
-      <div class="fila"><button data-k="auto">Automáticas</button><button data-k="pos">Posición</button><button data-k="cruce">Cortas</button><button data-k="carretera">Largas</button><button data-k="nieblaDel">Antiniebla del.</button><button data-k="nieblaTras">Antiniebla tras.</button></div>
+      <div class="fila"><button data-k="auto">Automáticas</button><button data-k="sin" title="Apaga todas las luces. Al volver a pulsarlo, quedan las automáticas">Sin luces</button><button data-k="pos">Posición</button><button data-k="cruce">Cortas</button><button data-k="carretera">Largas</button><button data-k="nieblaDel">Antiniebla del.</button><button data-k="nieblaTras">Antiniebla tras.</button></div>
       <div class="nota">Señales (los intermitentes y el freno de la escena van solos):</div>
       <div class="fila"><button data-k="intIzq">Interm. izq.</button><button data-k="intDer">Interm. der.</button><button data-k="emerg">Emergencia</button><button data-k="freno">Freno</button><button data-k="atras">Marcha atrás</button></div>
     </details>
@@ -336,6 +339,7 @@ body.grande.parada #rotulo { font-size: clamp(22px, 3.1vw, 58px); line-height: 1
       <summary>Norma y fuente</summary>
       <div id="norma" class="nota"></div>
     </details>
+    <div class="nota" style="margin:6px 0 2px">Prototipo. Contenido pendiente de revisar por un profesor de autoescuela.</div>
     <details>
       <summary>Créditos</summary>
       <div class="nota">Vehículos: modelos 3D de varios autores de Sketchfab, con licencia CC BY 4.0 (<a href="modelos/CREDITOS.txt" target="_blank" style="color:#8fc1ff">lista de autores</a>).<br>
@@ -351,11 +355,11 @@ body.grande.parada #rotulo { font-size: clamp(22px, 3.1vw, 58px); line-height: 1
   <div id="rotulo"></div>
   <div id="tiempo">
     <button id="bIni" title="Al principio">⏮</button>
-    <button id="bAtr" title="Medio segundo atrás (mayúsculas + flecha izquierda)">«</button>
+    <button id="bAtr" title="5 fotogramas atrás. Con Mayúsculas, medio segundo (también Mayúsculas + flecha izquierda)">«</button>
     <button id="bAtrF" title="Un fotograma atrás (flecha izquierda)">‹</button>
     <button id="bPlay" title="Reproducir o parar (barra espaciadora)">▶</button>
     <button id="bDelF" title="Un fotograma adelante (flecha derecha)">›</button>
-    <button id="bDel" title="Medio segundo adelante (mayúsculas + flecha derecha)">»</button>
+    <button id="bDel" title="5 fotogramas adelante. Con Mayúsculas, medio segundo (también Mayúsculas + flecha derecha)">»</button>
     <div id="pista"><input type="range" id="barra" min="0" max="1000" value="0" step="1"><div id="marcas"></div></div>
     <select id="velo" title="Velocidad"><option value="0.1">×0,1</option><option value="0.25">×0,25</option><option value="0.5">×0,5</option><option value="1" selected>×1</option><option value="2">×2</option></select>
     <span id="reloj"></span>
@@ -371,11 +375,12 @@ body.grande.parada #rotulo { font-size: clamp(22px, 3.1vw, 58px); line-height: 1
     <span id="fotos"></span>
     <i class="sep"></i>
     <button id="bMetros" hidden title="Los metros de reacción y de frenado, pintados en la calzada; «comparar» pone al lado, en gris, los de la otra versión">Metros de frenada</button>
-    <button id="bRegla" title="Medir entre dos puntos del suelo: pincha el primero y luego el segundo">📏 Regla</button>
-    <button id="bReglaQ" hidden>Quitar reglas</button>
+    <button id="bRegla" title="Medir en la calzada: pincha un punto y luego otro. Después se estira de los extremos y se mueve entera arrastrándola">📏 Regla</button>
+    <span id="reglaOps" hidden><span id="reglaMarcas"></span><button id="bRegla1" title="Quita solo la regla elegida (tecla Supr)">Quitar esta</button></span>
+    <button id="bReglaQ" hidden>Quitar todas las reglas</button>
   </div>
 </div>
 <div id="error"></div>
-<script type="module" src="app.js?v=d97e989bdd"></script>
+<script type="module" src="app.js?v=06314a088c"></script>
 </body>
 </html>
