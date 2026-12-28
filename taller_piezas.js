@@ -1,8 +1,8 @@
 // taller_piezas.js — herramientas y recambios del taller, hechos por código: ruedas (buena, pinchada, de repuesto, galleta), gato de tijera, llave, calzo, V-16, compresor,
 // cables de arranque, freno de disco… Cada una devuelve { g: Group, … } y, si se mueve, una función que la pone en su sitio según un número (vale hacia delante y hacia atrás).
 import * as THREE from 'three';
-import { Obra, V3, TAU, lim, mez, suave, tubo, caja, cil, cono, aro, torno, tornoV, tornillo, plancha, rect, hueco, forma, poli, esfera, toro, dentada, letrero, grupo, mat, conGrano, muelle, curva } from './taller_base.js?v=d799836d9d';
-import { rotula } from './taller_vano.js?v=d799836d9d';
+import { Obra, V3, TAU, lim, mez, suave, tubo, caja, cil, cono, aro, torno, tornoV, tornillo, plancha, rect, hueco, forma, poli, esfera, toro, dentada, letrero, grupo, mat, conGrano, muelle, curva } from './taller_base.js?v=fead3ab5d6';
+import { rotula } from './taller_vano.js?v=fead3ab5d6';
 // ---------- Ruedas ----------
 const lienzoT = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; };
 let _tx = null;

@@ -386,6 +386,8 @@ body.planoGrande #tostada { top: calc(var(--cabT) + 104px); }
 #papel .o.si { opacity: 1; border-color: #2ed3c0; background: #17433f; transition-delay: 0s; } #papel.limpia .mA { transform: translateY(-16px); } #papel.limpia .mB { transform: translateY(16px); }
 /* Paso 3: enlazando. Y si es pantalla, crece hasta llenarlo todo */
 #papel[data-paso="crece"] [data-p=mando], #papel[data-paso="crece"] .f b, #papel[data-paso="crece"] .f span { opacity: 0; } #papel[data-paso="crece"] [data-p=pantalla] { --x: 0px !important; --y: 0px; --s: 6; transition: transform .7s cubic-bezier(.6, 0, .8, .4), opacity .4s .35s; opacity: 0; }
+/* Paso 4: me han cambiado el papel desde otro aparato */
+#papel.solo h2, #papel.solo .o, #papel.solo .atras, #papel.solo .onda, #papel.solo .f span { opacity: 0 !important; pointer-events: none !important; } #papel.solo .f { --x: 0px !important; --y: 0px !important; --s: 1.35 !important; } #papel[data-paso="4m"] [data-p=pantalla], #papel[data-paso="4p"] [data-p=mando] { opacity: 0; --s: .3 !important; }
 #papel.fuera { opacity: 0; pointer-events: none; }
 @media (orientation: landscape) { #papel [data-p=pantalla] { --x: -25vw; --y: 6vh; } #papel [data-p=mando] { --x: 25vw; --y: 6vh; }
   #papel[data-paso="2"] [data-p=pantalla], #papel[data-paso="3"] [data-p=pantalla] { --x: 0px; --y: -4vh; } #papel[data-paso="2"] [data-p=mando], #papel[data-paso="3"] [data-p=mando] { --x: 0px; --y: 40vh; --s: .72; }
@@ -394,20 +396,32 @@ body.planoGrande #tostada { top: calc(var(--cabT) + 104px); }
 @media (min-width: 900px) and (min-height: 600px) { #papel .f svg { width: 260px; } #papel .f { width: 300px; } #papel .o { padding: 24px 14px; } }
 @keyframes pSube { to { stroke-dashoffset: -10; } } @keyframes pRaya { to { stroke-dashoffset: -16; } } @keyframes pDedo { 0%, 100% { transform: translate(0, 0); } 30% { transform: translate(12px, -8px); } 65% { transform: translate(-9px, 9px); } }
 @media (prefers-reduced-motion: reduce) { #papel, #papel * { animation: none !important; transition-duration: .01s !important; transition-delay: 0s !important; } }
+/* El mando dentro de la pantalla de un ordenador (marco.js): solo los botones de esquina y lo que abren, sin velo */
+body.marcoMenu, html:has(body.marcoMenu) { background: transparent !important; } body.marcoMenu > *:not(.esq):not(#bolaCaja):not(#abanico):not(#hoja):not(#tostada):not(#aparatos):not(script):not(style) { display: none !important; }
+body.marcoMenu .esq { opacity: 1 !important; bottom: 16px; width: 62px; height: 62px; } body.marcoMenu #bMenu { left: 14px; background: #23282d; } body.marcoMenu #bMas { right: 14px; } body.marcoMenu .esq:hover { filter: brightness(1.18); }
+body.marcoMenu #bolaCaja { left: auto !important; bottom: auto !important; top: 12px !important; right: 42px !important; width: 124px !important; height: 124px !important; } body.marcoMenu.conPanel #bolaCaja { right: 382px !important; } body.marcoMenu.sinBola #bolaCaja, body.marcoMenu #bolaAsa { display: none; } body.marcoMenu.conPanel #bMas { right: 344px; }
+body.marcoMenu #abanico { background: none; } body.marcoMenu #abanico .b { font-size: 12.5px; pointer-events: auto; cursor: pointer; } body.marcoMenu #abanico .b svg { width: 26px; height: 26px; } body.marcoMenu #abanico .b:not(.on):hover { background: #3a424a; }
+body.marcoMenu #hoja { background: none; } body.marcoMenu #hojaDentro { position: fixed; left: 14px; bottom: var(--pie, 92px); width: min(620px, calc(100vw - 28px)); max-height: calc(100vh - var(--pie, 92px) - 84px); border-radius: 16px; border: 1px solid var(--linea); box-shadow: 0 6px 22px rgba(0, 0, 0, .55); padding: 4px 16px 14px; } body.marcoMenu #tostada { top: auto; bottom: calc(var(--pie, 92px) + 6px); }
 </style>
 <script>
 /* El mismo QR vale para todos: quien lo lee elige. «Mando» carga el mando; «Pantalla» abre aquí dentro el visor copiando al principal (así no se pierde la pantalla completa). */
 (function () {
   var P = new URLSearchParams(location.search), sala = P.get('sala') || '', k = 'mandovial.papel.' + sala, D = document.documentElement, dicho = P.get('papel'), c = document.getElementById('papel');
-  function mando() { try { sessionStorage.setItem(k, 'mando'); } catch (e) { } var s = document.createElement('script'); s.type = 'module'; s.src = 'mando_movil.js?v=33'; document.body.appendChild(s); }
+  function mando() { try { sessionStorage.setItem(k, 'mando'); } catch (e) { } var s = document.createElement('script'); s.type = 'module'; s.src = 'mando_movil.js?v=34'; document.body.appendChild(s); }
   function llena() { var f = D.requestFullscreen || D.webkitRequestFullscreen; try { var r = f && f.call(D, { navigationUI: 'hide' }); if (r && r.then) r.then(function () { try { screen.orientation.lock('landscape').catch(function () { }); } catch (e) { } }, function () { }); } catch (e) { } }
   function pantalla() {
     var f = document.createElement('iframe'); f.title = 'Pantalla'; f.allow = 'fullscreen; screen-wake-lock'; f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147482000;background:#0b0e14';
     f.src = './?copia=' + encodeURIComponent(sala) + (P.get('via') === 'bc' ? '&via=bc' : ''); document.body.appendChild(f); document.title = 'Pantalla · Educación vial';
   }
   function quita() { c.classList.add('fuera'); setTimeout(function () { c.hidden = true; }, 480); }
+  // Cambio de papel desde el panel «Aparatos» de cualquiera de ellos, sin volver a leer el QR
+  window.papelAutoescuela = function (p) {
+    try { sessionStorage.removeItem('mandovial.limpia'); sessionStorage.setItem(k, p); history.replaceState(null, '', 'mando.html?papel=' + p + '&sala=' + encodeURIComponent(sala) + (P.get('via') === 'bc' ? '&via=bc' : '')); } catch (e) { } c.hidden = false; c.className = 'solo'; c.dataset.paso = p === 'mando' ? '4m' : '4p'; setTimeout(quita, 1300);
+    if (p === 'pantalla') { if (window.__mando) window.__mando.canal.cierra(); if (!document.querySelector('iframe')) pantalla(); }
+    else { var f = document.querySelector('iframe'); if (f) f.remove(); if (window.__mando) setTimeout(function () { location.replace('mando.html?papel=mando&sala=' + encodeURIComponent(sala) + (P.get('via') === 'bc' ? '&via=bc' : '')); }, 700); else mando(); }
+  };
   var ya = ''; try { ya = sessionStorage.getItem(k); } catch (e) { }
-  if (dicho === 'pantalla') return pantalla(); if (!sala || dicho === 'mando' || ya === 'mando' || window.top !== window) return mando();
+  if (dicho === 'pantalla' || (!dicho && ya === 'pantalla' && sala)) return pantalla(); if (!sala || dicho === 'mando' || ya === 'mando' || window.top !== window) return mando();
   c.hidden = false; var hecho = false;
   c.onclick = function (e) {
     var b = e.target.closest('button'); if (!b || hecho) return;

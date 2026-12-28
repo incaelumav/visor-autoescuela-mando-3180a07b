@@ -2,7 +2,8 @@
 // mismo que el principal. No viaja vídeo, sino lo que está puesto (escena, momento, cámara, luces, tiempo…): cada pantalla lo dibuja con toda su nitidez.
 //   repartePantallas(v, { sala, via, alCambiar(cuantas) })  en el principal → { reenvia(orden), cierra() }
 //   copiaPantalla(v, { sala, via, orden(m), estado(texto, dentro) })  en la copia
-import { abreSala, entraEnSala } from './canal_sala.js?v=d799836d9d';
+import { abreSala, entraEnSala } from './canal_sala.js?v=fead3ab5d6';
+import { yoSoy, vale } from './aparatos.js?v=fead3ab5d6';
 const r3 = x => +(+x).toFixed(3), num = x => typeof x === 'number' && isFinite(x), CAB = m => m === 'dentro' || m === 'retro', cod = s => 'pan' + s;
 const REENVIA = new Set(['golpe', 'testigo', 'tesVolver', 'regla', 'reglaQuita']);      // lo que no cabe en la foto se repite como orden
 const taller = v => (v.taller && v.taller.activo ? v.taller : null);
@@ -18,15 +19,17 @@ function ritmo(v) {      // lo que cambia sin parar: el momento y la cámara
   return { t: 'r', e: E.esc.id, v: E.iVar, s: r3(E.t), p: !!E.play, a: r3(innerWidth / innerHeight), c: v.manejo.pose().map(r3) };
 }
 
-export function repartePantallas(v, { sala, via, alCambiar }) {
-  let S = null, aF = '', aR = '', tR = 0; const lista = () => S && S.cuantos() > 0 && v.E.sim;
-  S = abreSala({ sala: cod(sala), via, recibe: () => {}, entra: q => { alCambiar(S.cuantos()); if (v.E.sim) { S.manda(q, foto(v)); S.manda(q, ritmo(v)); } }, sale: () => alCambiar(S.cuantos()), estado: x => { v.salaPantallas = x; } });
+export function repartePantallas(v, { sala, via, alCambiar, alRol, aps }) {
+  const quien = new Map();      // conexión → qué aparato es
+  let S = null, aA = '', aF = '', aR = '', tR = 0; const lista = () => S && S.cuantos() > 0 && v.E.sim;
+  S = abreSala({ sala: cod(sala), via, recibe: (q, m) => { if (m.t === 'hola' && vale(m.ap)) { quien.set(q, m.ap); aA = ''; alCambiar(S.cuantos()); } else if (m.t === 'rol') alRol(m.id, m.p); else if (m.t === 'qr') alRol('qr'); }, entra: q => { alCambiar(S.cuantos()); if (v.E.sim) { S.manda(q, foto(v)); S.manda(q, ritmo(v)); } }, sale: q => { quien.delete(q); alCambiar(S.cuantos()); }, estado: x => { v.salaPantallas = x; } });
   const a = setInterval(() => { if (!lista()) return; const f = foto(v), j = JSON.stringify(f); if (j !== aF) { aF = j; S.todos(f); } }, 200);
   const b = setInterval(() => { if (!lista()) return; const r = ritmo(v), j = JSON.stringify(r), ya = performance.now(); if (j !== aR || ya - tR > 1000) { aR = j; tR = ya; S.todos(r); } }, 70);
-  return { reenvia: m => { if (lista() && REENVIA.has(m.t)) S.todos({ t: 'o', m }); }, cierra: () => { clearInterval(a); clearInterval(b); S.cierra(); alCambiar(0); } };
+  const c = setInterval(() => { if (!lista()) return; const l = aps(), j = JSON.stringify(l); if (j !== aA) { aA = j; S.todos({ t: 'aps', l }); } }, 300);
+  return { quienes: () => [...new Map([...quien.values()].map(a => [a.id, a])).values()], di: (id, m) => { for (const [q, a] of quien) if (a.id === id) S.manda(q, m); }, reenvia: m => { if (lista() && REENVIA.has(m.t)) S.todos({ t: 'o', m }); }, cierra: () => { clearInterval(a); clearInterval(b); clearInterval(c); S.cierra(); alCambiar(0); } };
 }
 
-export function copiaPantalla(v, { sala, via, orden, estado }) {
+export function copiaPantalla(v, { sala, via, orden, estado, aps, papel }) {
   const E = v.E; let F = null, R = null, tR = 0, veces = 0, salto = true, ta = '', abriendo = false;
   const modoDe = m => (m === 'seguir' ? 'libre' : m);      // la cámara viene hecha: siguiendo a un coche, se coloca a la misma distancia de él
   function aplica() {      // solo toca lo que es distinto: se puede repetir las veces que haga falta
@@ -52,7 +55,9 @@ export function copiaPantalla(v, { sala, via, orden, estado }) {
     if (R.p) { if (!E.play) { E.play = true; E.parada = null; } if (Math.abs(E.t - x) > 0.3) E.t = x; else E.t += (x - E.t) * Math.min(1, dt * 3); } else if (E.play || Math.abs(E.t - x) > 0.004) v.manejo.ir(x);
     v.manejo.ponPose(R.c, salto ? 1 : 1 - Math.exp(-dt * 13), F && F.modo === 'seguir', R.a); salto = false;
   })();
-  entraEnSala({ sala: cod(sala), via, estado, recibe: m => {
+  const C = entraEnSala({ sala: cod(sala), via, estado: (t, si) => { if (si) setTimeout(() => C.manda({ t: 'hola', ap: yoSoy() }), 0); estado(t, si); }, recibe: m => {
+    if (m.t === 'aps' && Array.isArray(m.l)) { aps(m.l); return; } if (m.t === 'papel') { papel(m.p); return; }
     if (m.t === 'foto' && typeof m.esc === 'string' && m.D && m.tiempo && m.aj && m.de && m.al) { F = m; veces = 5; aplica(); } else if (m.t === 'r' && num(m.s) && Array.isArray(m.c) && m.c.every(num)) { R = m; tR = performance.now(); } else if (m.t === 'o' && m.m && REENVIA.has(m.m.t)) orden(m.m);
   } });
+  return { manda: m => C.manda(m), cierra: () => C.cierra() };
 }

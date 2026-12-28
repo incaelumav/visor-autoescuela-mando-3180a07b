@@ -9,11 +9,12 @@
 // una bandeja de casillas con submenús. En el centro, la franja de acercar y alejar. A los lados del plano, los botones del tiempo.
 // El mando no guarda nada suyo: pide cosas al visor y dibuja lo que el visor le cuenta. Los mensajes están descritos en enlace_mando.js
 // y, lo que cambió desde la versión 6 (luces por vehículo, marcadores, capturas, medidas, grupos de escenas, «Mi clase», plano con tren y túnel…), en PROTOCOLO_mando_v6.md.
-import { abreCanal, limpiaSala, salaBonita, VERSION } from "./canal.js?v=12";      // con número, para que no se mezcle un canal.js viejo guardado con un mando nuevo
+import { abreCanal, limpiaSala, salaBonita, VERSION } from "./canal.js?v=12";
+import { yoSoy, creaPanel } from "./aparatos.js?v=1";      // con número, para que no se mezcle un canal.js viejo guardado con un mando nuevo
 import { prepara as preparaLineas, pinta as pintaLineas } from "./plano_lineas.js?v=10";      // el plano llega en líneas y se dibuja aquí, a la escala que se mira
 import { creaHojaModos } from "./mando_modos.js?v=4";      // los modos de clase
 import { creaHojaTaller } from "./mando_taller.js?v=2";      // el Taller
-const VERSION_MANDO = 33;                                            // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
+const VERSION_MANDO = 34;                                            // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
 { const q = document.getElementById("ver"); if (q) q.textContent = "v" + VERSION_MANDO; }      // a la vista en la cabecera: así se sabe qué programa tiene cargado el móvil
 // Un QR o un enlace del mando de OTRO visor (el del BMW): en vez de quedarse en esta página con su código (enlazaría, pero con las opciones cambiadas),
 // se abre la página de ese mando. Solo dentro de esta misma web.
@@ -165,10 +166,13 @@ function inicia() {
   // «Solo pantalla» o normal: lo elegido al leer el QR (mando.html) se pide al enlazar, y también si la pantalla se recarga.
   let tLimpia = 0; const ponLimpia = (si) => { try { sessionStorage.setItem("mandovial.limpia", si ? "1" : "0"); } catch (err) { /* sin almacén: vale para ahora */ } tLimpia = performance.now(); canal.manda({ t: "limpia", v: si }); };
   const limpiaPide = () => { let q = null; try { q = sessionStorage.getItem("mandovial.limpia"); } catch (err) { /* sin almacén */ } tLimpia = performance.now(); if (q !== null) canal.manda({ t: "limpia", v: q === "1" }); };
+  // marco: este mando va dentro de la propia pantalla (marco.js). «menu», en un ordenador: solo los botones de esquina y lo que abren.
+  const MARCO = new URLSearchParams(location.search).get("marco") || ""; if (MARCO === "menu") document.body.classList.add("marcoMenu");
+  const aparatos = creaPanel({ lista: () => S.aps, pon: (id, p) => canal.manda({ t: "rol", id, p }), masUno: () => canal.manda({ t: "qr" }) });
   let canal = null;                                                  // se abre al final, cuando todo lo demás está listo
   function alEstado(texto, si, f) {
     enlazado = si; fase = f; textoEstado = texto; document.body.classList.toggle("sinEnlace", !si);
-    if (si) { canal.manda({ t: "hola", v: VERSION, d: 1, app: "vial", vm: VERSION_MANDO }); luz(); guardaSala(); limpiaPide(); } else ida = 0;
+    if (si) { canal.manda({ t: "hola", v: VERSION, d: 1, app: "vial", vm: VERSION_MANDO, ap: yoSoy() }); if (!MARCO) { luz(); guardaSala(); limpiaPide(); } } else ida = 0;
     pintaEstado(); botones(); pinta();
   }
   function pintaEstado() {
@@ -207,8 +211,9 @@ function inicia() {
     if (!m || typeof m.t !== "string") return;
     if (m.t === "estado" && m.esc === undefined && (m.puede || m.obj)) { abreOtroMando(); return; }      // es el visor del BMW o el del flycase
     if (m.t === "pong") { const t0 = ecos.get(m.n); if (t0) { ida = performance.now() - t0; ecos.delete(m.n); pintaEstado(); } return; }
+    if (m.t === "papel") { if (window.papelAutoescuela) window.papelAutoescuela(m.p); return; }      // desde otro aparato me han cambiado el papel
     if (m.t === "cat") {
-      limpiaPide();      // la pantalla acaba de llegar o se ha recargado: que vuelva a estar como se eligió
+      if (!MARCO) limpiaPide();      // la pantalla acaba de llegar o se ha recargado: que vuelva a estar como se eligió
       cat = lista(m.escenas).filter((e) => e && typeof e === "object" && Array.isArray(e.variantes)); grupos = lista(m.grupos).filter((q) => q && typeof q === "object"); senF = lista(m.senales).filter(Array.isArray); permisos = lista(m.permisos).filter((q) => q && typeof q === "object" && typeof q.id === "string"); versionVisor = m.v; nCat++; pintaNombre();
       if (m.v > VERSION_MANDO && window.top === window) {      // la pantalla es más nueva: este programa se vuelve a cargar solo, una vez por versión, sin perder el enlace
         let ya = true; try { ya = sessionStorage.getItem("mandovial.sube") === String(m.v); sessionStorage.setItem("mandovial.sube", String(m.v)); } catch (err) { /* sin almacén: no se intenta */ }
@@ -231,7 +236,7 @@ function inicia() {
       return;
     }
     if (m.t === "estado") {
-      if ((m.limpia === 0 || m.limpia === 1) && performance.now() - tLimpia > 3000) try { sessionStorage.setItem("mandovial.limpia", String(m.limpia)); } catch (err) { /* sin almacén */ }      // cambiado en la propia pantalla: se respeta
+      if (!MARCO && (m.limpia === 0 || m.limpia === 1) && performance.now() - tLimpia > 3000) try { sessionStorage.setItem("mandovial.limpia", String(m.limpia)); } catch (err) { /* sin almacén */ }      // cambiado en la propia pantalla: se respeta
       const antes = S.esc, frente = S.frente;
       S.modos = null; Object.assign(S, m, { frente, actores: lista(m.actores).filter((a) => a && typeof a === "object"), marcas: lista(m.marcas), de: cosa(m.de), des: cosa(m.des), lim: m.lim && typeof m.lim === "object" ? m.lim : S.lim,
         lado: texto(m.lado), mirar: texto(m.mirar), espejo: texto(m.espejo), espejos: lista(m.espejos), regula: Array.isArray(m.regula) ? m.regula : null, marc: lista(m.marc), bucle: texto(m.bucle) || "no", tramo: Array.isArray(m.tramo) && m.tramo.length >= 2 ? m.tramo : null,
@@ -1097,7 +1102,7 @@ function inicia() {
     p_AM: '<circle cx="6" cy="16.4" r="2.6"/><circle cx="18.5" cy="16.4" r="2.6"/><path d="M8.600 16.200h5.900l2.500-8.700h-2.500M6 13.800c0-2 1.500-3 3.500-3h2.500M5.500 10.800h5"/>', p_A: '<circle cx="5" cy="15.8" r="3.2"/><circle cx="19" cy="15.8" r="3.2"/><path d="M5 15.800l4.500-5h6l3.500 5M9.500 10.800l2.500 5H8.200M15.500 10.800L14 6.500h3M6.500 9.300h4"/>', p_B: '<circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M5 17H2.500v-4l2-1 2.500-4.500h7.500L18 12l3.500 1v4H19M9 17h6M5 12h12.500M11 7.500V12"/>', p_BR: '<circle cx="4.5" cy="17.3" r="1.7"/><circle cx="11" cy="17.3" r="1.7"/><circle cx="19" cy="17.3" r="1.7"/><path d="M6.200 17.300h3.100M2.800 17.300H1.500v-3.300L3 13l1.500-3h5l2.500 3.200 1.500.8v3.300h-.8M13.500 16.500h2v-5h7v5.800h-1.800M17.300 17.300h-1.800v-.8"/>', p_C: '<circle cx="6" cy="17" r="2"/><circle cx="18" cy="17" r="2"/><path d="M4 17H1.500V5.500h13V17M8 17h8M14.500 8.500h4l3.500 4V17h-2M17 8.500v4h5"/>', p_CR: '<circle cx="3.5" cy="17.5" r="1.5"/><circle cx="7" cy="17.5" r="1.5"/><circle cx="15" cy="17.5" r="1.5"/><circle cx="21" cy="17.5" r="1.5"/><path d="M2 17.500H.8V6h13v9.500H5M8.500 17.500h5M13.800 9.500h.1M15.500 15.500v-7h4l3.300 3.800v5.200h-.3M16.500 17.500h3M19 8.500v3.800h3.800"/>', p_D: '<circle cx="6" cy="17" r="2"/><circle cx="17.5" cy="17" r="2"/><path d="M4 17H2V6a1.500 1.500 0 0 1 1.500-1.500h17A1.500 1.500 0 0 1 22 6v11h-2.500M8 17h7.500M2 11h20M7 4.500V11M12 4.500V11M17 4.500V11"/>',
     semaforo: '<rect x="8" y="2.5" width="8" height="19" rx="3"/><circle cx="12" cy="7" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="17" r="1.6"/>', escena: '<path d="M8 3L4 21M16 3l4 18M12 4v3M12 10.5v3M12 17v3"/>' });
   const icoDe = (k) => (ICO[k] ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ICO[k] + "</svg>" : "");
-  const ab = $("abanico"); let fan = null;
+  const ab = $("abanico"), PC = MARCO === "menu", topePC = () => { const q = parent.document.querySelector("#abajo").getBoundingClientRect(); return q.height ? q.top - 8 : innerHeight - 90; }, anchoPC = (n) => (n > 24 ? 8 : n > 12 ? 7 : n > 6 ? 6 : Math.max(n, 2)) * 110 + 10; let fan = null;
   function pintaFan() {
     ab.textContent = ""; for (const q of [$("bMas"), $("bMenu")]) q.classList.toggle("abierto", !!fan && fan.boton === q);
     if (!fan) { ab.hidden = true; return; } ab.hidden = false;
@@ -1108,9 +1113,9 @@ function inicia() {
     // Se prueba primero el que toca y con casillas anchas; si las filas no caben a lo alto, se estrechan las casillas (caben más por fila) o se cambia de sitio.
     const cabe = (x0, x1, pie, wMin) => {
       const gW = x1 - x0 - 2 * p - aW, cMax = Math.max(1, Math.floor((gW + hu) / (wMin + hu))), filas = Math.ceil(n / cMax), cols = Math.ceil(n / filas);
-      return { x0, x1, pie, filas, cols, w: Math.min(88, Math.floor((gW - (cols - 1) * hu) / cols)), h: Math.min(60, Math.floor((pie - mg - 2 * p - tH - (filas - 1) * hu) / filas)) };
+      return { x0, x1, pie, filas, cols, w: Math.min(PC ? 104 : 88, Math.floor((gW - (cols - 1) * hu) / cols)), h: Math.min(PC ? 72 : 60, Math.floor((pie - mg - 2 * p - tH - (filas - 1) * hu) / filas)) };
     };
-    const sitios = [(wMin) => cabe(mI + r.width + mg, W - mD - r.width - mg, r.bottom, wMin), (wMin) => cabe(mI, W - mD, r.top - mg, wMin)]; if (W < innerHeight) sitios.reverse();
+    const sitios = [(wMin) => cabe(mI + r.width + mg, W - mD - r.width - mg, r.bottom, wMin), (wMin) => cabe(mI, W - mD, r.top - mg, wMin)]; if (W < innerHeight) sitios.reverse(); if (PC && W >= innerHeight) { const t = Math.min(W - mI - mD, anchoPC(n) + aW); sitios.splice(0, 2, (wMin) => cabe(izq ? mI : W - mD - t, izq ? mI + t : W - mD, Math.min(r.top - mg, topePC()), wMin)); }
     let geo = null; for (const wMin of [76, 66, 56]) { for (const s of sitios) { const q = s(wMin); if (q.w >= 48 && (!geo || q.h > geo.h)) geo = q; if (geo && geo.h >= 46) break; } if (geo && geo.h >= 46) break; }
     if (!geo) geo = sitios[0](56); geo.h = Math.max(30, geo.h); geo.w = Math.max(40, geo.w);
     const { filas, cols, w, h } = geo, ancho = 2 * p + aW + cols * w + (cols - 1) * hu, alto = 2 * p + tH + filas * h + (filas - 1) * hu, y = geo.pie - alto; let x = izq ? geo.x0 : geo.x1 - ancho;
@@ -1167,6 +1172,13 @@ function inicia() {
   window.addEventListener("pointerup", finFan, true); window.addEventListener("pointercancel", finFan, true);
   ab.addEventListener("pointerdown", (e) => { if (!fan || fan.gesto) return; e.preventDefault(); const i = enFan(e); if (i >= 0) eligeFan(fan.pos[i].it); else if (!enCaja(e)) { sinClic = performance.now() + 500; cierraFan(); } });      // tocar fuera de la bandeja la cierra
   window.addEventListener("resize", () => { if (fan) { fan.sobre = -1; pintaFan(); } });
+  // En el ordenador el marco se recorta a lo que hay a la vista: se le dice a la pantalla cada vez que cambia. Y las teclas que no son para escribir van a la pantalla.
+  if (PC) {
+    const caja = (n, m) => { const r = n.getBoundingClientRect(); return r.width ? [Math.floor(r.left - m), Math.floor(r.top - m), Math.ceil(r.width + 2 * m), Math.ceil(r.height + 2 * m)] : null; };
+    const informa = () => { const pie = innerHeight - topePC(); if (pie !== informa.pie) document.body.style.setProperty("--pie", (informa.pie = pie) + "px"); const ap = $("aparatos"); if (ap && !ap.hidden) { parent.__marco([[0, 0, innerWidth, innerHeight]]); return; } const pl = parent.document.querySelector("#panel"); document.body.classList.toggle("conPanel", !!pl && !pl.classList.contains("cerrado")); document.body.classList.toggle("sinBola", !!S.ta || !enlazado); parent.__marco([$("bMenu"), $("bMas"), $("bolaCaja"), ab.hidden ? null : ab.querySelector(".caja"), $("hoja").hidden ? null : $("hojaDentro"), $("tostada").hidden ? null : $("tostada")].map((n, i) => n && caja(n, i < 3 ? 6 : 10)).filter(Boolean)); };
+    setInterval(informa, 70); setTimeout(() => { window.__mando.cierraTodo = () => { if (fan) cierraFan(); if (!$("hoja").hidden) cierraHoja(); }; }, 0); window.addEventListener("pointerdown", () => requestAnimationFrame(informa), true);
+    for (const n of ["keydown", "keyup"]) window.addEventListener(n, (e) => { if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== "range") return; if (e.key === "Escape") { if (n === "keydown") { if (fan) cierraFan(); else if (!$("hoja").hidden) cierraHoja(); } return; } e.preventDefault(); parent.dispatchEvent(new parent.KeyboardEvent(n, { key: e.key, code: e.code, shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, altKey: e.altKey, bubbles: true })); });
+  }
 
   function abreMenuEn(t) { fan = { boton: $("bMenu"), izq: true, lista: itemsMenu, ruta: [t], items: itemsMenu(), pila: [], gesto: false, sobre: -1, mov: 0 }; sinClic = performance.now() + 700; rehaceFan(); }
 
@@ -1204,11 +1216,10 @@ function inicia() {
       ...(S.actores.filter((a) => !a.quieto || a.id === S.sel).length < 2 ? [] : [{ t: "Con los ojos de", i: "zonas", puesto: den(), sub: () => S.actores.filter((a) => !a.quieto || a.id === S.sel).map((a) => ({ t: a.nombre || a.id, rot: "●", col: a.color, puesto: den() && a.id === S.sel, h: fija({ t: "ojos", id: a.id }) })) }]),
       { t: "Retrovisores", i: "espejo", puesto: ret(), apagado: !S.espejos.length, sub: () => S.espejos.filter((n) => NOM_ESPEJO[n]).map((n) => ({ t: NOM_ESPEJO[n], i: "espejo", puesto: ret() && S.espejo === n, h: fija({ t: "espejo", n }) })).concat(S.espPan === undefined ? [] : [{ t: "Traer a pantalla", i: "espPan", puesto: !!S.espPan && dentro(), h: () => { canal.manda({ t: "espPan", v: !(S.espPan && dentro()) }); rehaceFan(); } }]).concat(S.pestana === undefined ? [] : [{ t: "Pestaña de noche", i: "luna", puesto: !!S.pestana, h: () => { canal.manda({ t: "pestana", v: !S.pestana }); rehaceFan(); } }]).concat(!S.regula ? [] : [{ t: "Regular", i: "ajustes", puesto: ret() && !!(+S.regula[0] || +S.regula[1]), apagado: !ret(), sub: () => [["Izquierda", "flIzq", 1, 0], ["Derecha", "flDer", -1, 0], ["Arriba", "flArr", 0, 1], ["Abajo", "flAba", 0, -1]].map(([t, i, h, v]) => ({ t, i, h: orden({ t: "regula", n: S.espejo, h: 2 * h, v }) })).concat([{ t: "Como de serie", i: "atrasR", apagado: !(+S.regula[0] || +S.regula[1]), h: fija({ t: "regula", n: S.espejo, cero: true }) }]) }]) },      // en su cristal reflejan siempre; esto los saca además en recuadros (como en la pantalla grande, solo desde dentro)
       ...(S.cuadro === undefined ? [] : [{ t: "Cuadro en pantalla", i: "cuadroM", puesto: !!S.cuadro, h: () => { canal.manda({ t: "cuadro", v: !S.cuadro }); rehaceFan(); } }]),      // velocímetro, vueltas y testigos del vehículo elegido
-      { t: "Bola grande", i: "girar", puesto: document.body.classList.contains("bolaGrande"), h: () => { const si = document.body.classList.toggle("bolaGrande"); try { localStorage.setItem("mandovial.bola", si ? "1" : ""); } catch (err) { /* vale mientras no se cierre */ } window.dispatchEvent(new Event("resize")); pinta(); rehaceFan(); } },      // para girar la vista con más tino
+      ...(MARCO === "menu" ? [] : [{ t: "Bola grande", i: "girar", puesto: document.body.classList.contains("bolaGrande"), h: () => { const si = document.body.classList.toggle("bolaGrande"); try { localStorage.setItem("mandovial.bola", si ? "1" : ""); } catch (err) { /* vale mientras no se cierre */ } window.dispatchEvent(new Event("resize")); pinta(); rehaceFan(); } }]),      // para girar la vista con más tino
       { t: "Fijar posición", i: "fijar", puesto: seg() && S.lado === "fijo", cl: S.modo === "libre" && S.tocada ? "respira" : "", h: fija({ t: "lado", l: "fijo" }) },
       ...(S.vent ? [{ t: "Vista pequeña", i: "ventana", puesto: S.vent.length > 0, sub: () => [{ t: "Desde arriba", i: "arriba", puesto: S.vent.includes("planta"), h: orden({ t: "ventana", q: "planta" }) }, ...S.actores.map((a) => ({ t: "Dentro: " + (a.nombre || a.id), rot: "●", col: a.color, puesto: S.vent.includes(a.id), h: orden({ t: "ventana", q: a.id }) })), { t: "Quitar todas", i: "borrar", apagado: !S.vent.length, h: fija({ t: "ventana", q: "" }) }] }] : [])] });      // hasta dos a la vez que la principal; con dos puestas, la nueva quita la más antigua
-    l.push({ t: "Pantalla", i: "ventana", puesto: !!S.limpia, sub: () => [...(S.limpia === undefined ? [] : [{ t: "Un usuario más", i: "todos", puesto: !S.limpia, h: () => { ponLimpia(false); rehaceFan(); } }, { t: "Solo pantalla", i: "plano", puesto: !!S.limpia, h: () => { ponLimpia(true); rehaceFan(); } }]),
-      { t: "Usar este móvil como pantalla", i: "ventana", cierra: true, h: () => { try { sessionStorage.removeItem("mandovial.papel." + sala); } catch (err) { /* sin almacén */ } location.href = location.pathname + "?papel=pantalla&sala=" + sala + (via === "bc" ? "&via=bc" : ""); } }] });
+    if (S.aps) l.push({ t: "Aparatos", i: "ventana", puesto: S.aps.length > 1, cierra: true, h: () => aparatos.abre() });      // qué hace cada aparato conectado: pantalla, mando… y cambiarlo
     if (S.comp && S.comp.hay) l.push({ t: "Comparar", i: "g_tresfrenadas", puesto: !!S.comp.si, h: fija({ t: "compara" }) });      // las versiones a la vez, en la pantalla partida
     if (S.tes !== null) l.push({ t: "Testigos", i: "g_averias", puesto: !!S.tes, cierra: true, h: () => abreTestigos() });      // las luces del cuadro
     l.push({ t: "Vehículo", i: "vehiculos", sub: () => S.actores.map((a) => ({ t: a.nombre || a.id, rot: "●", col: a.color, puesto: a.id === S.sel, h: fija({ t: "sel", id: a.id }) })) });
@@ -1234,15 +1245,15 @@ function inicia() {
         { t: "Entre marcas", i: "marca", puesto: S.bucle === "marc", h: () => { canal.manda({ t: "bucle", b: "marc" }); if (S.marc.length < 2) tostada("Para repetir un trozo, pon antes dos marcas: Tiempo › Marcadores › Marcar aquí.", "", 5000); rehaceFan(); } }] },
       { t: "Capturas", i: "fotos", puesto: S.fotos.length > 0, sub: () => [{ t: "Capturar momento", i: "fotos", h: fija({ t: "foto" }) }, ...S.fotos.slice(0, 20).map((s, k) => ({ t: coma(s, 2) + " s", rot: String(k + 1), h: fija({ t: "fotoIr", i: k }) })), { t: "Quitar capturas", i: "borrar", apagado: !S.fotos.length, h: fija({ t: "fotoQuita", i: -1 }) }] }] });
     l.push({ t: "¿Y si…?", i: "ysi", cierra: true, h: abreDesf });      // adelantar o retrasar la llegada de cada vehículo
-    l.push({ t: "Medir", i: "medida", puesto: S.reglas.length > 0, sub: () => [{ t: "Entre dos puntos", i: "medida", cierra: true, h: empiezaMedir }, { t: "Quitar medidas", i: "borrar", apagado: !S.reglas.length, h: fija({ t: "reglaQuita", i: -1 }) }] });
+    l.push({ t: "Medir", i: "medida", puesto: S.reglas.length > 0, sub: () => [{ t: "Entre dos puntos", i: "medida", cierra: true, h: MARCO === "menu" ? () => canal.manda({ t: "mide" }) : empiezaMedir }, { t: "Quitar medidas", i: "borrar", apagado: !S.reglas.length, h: fija({ t: "reglaQuita", i: -1 }) }] });
     l.push({ t: "Calidad", i: "calidad", sub: () => [["auto", "Automática"], ["2", "Alta"], ["1", "Media"], ["0", "Baja"]].map(([c, t]) => uno("cal", t, "calidad", { t: "cal", q: c }, c)).concat(S.ocl === undefined ? [] : [{ t: "Sombra en rincones", i: "zonas", puesto: !!S.ocl, h: () => { canal.manda({ t: "ocl", v: S.ocl ? 0 : 1 }); rehaceFan(); } }]) });
-    l.push({ t: "Plano", i: "plano", puesto: grande(), h: () => planoGrande(!grande()) });
+    l.push(MARCO === "menu" ? { t: "Plano", i: "plano", puesto: !!S.vent && S.vent.includes("planta"), h: orden({ t: "ventana", q: "planta" }) } : { t: "Plano", i: "plano", puesto: grande(), h: () => planoGrande(!grande()) });
     if (S.golpe) l.push({ t: "El golpe", i: "golpe", cierra: true, h: abreGolpe });      // solo si la escena acaba en golpe
     l.push({ t: "Norma", i: "norma", cierra: true, h: abreNorma });
-    l.push({ t: "Refrescar", i: "girar", sub: [      // volver a cargar la página (para coger la última versión) sin perder el enlace
+    if (!MARCO) l.push({ t: "Refrescar", i: "girar", sub: [      // volver a cargar la página (para coger la última versión) sin perder el enlace
       { t: "Pantalla grande", i: "plano", cierra: true, h: orden({ t: "recarga" }) },
       { t: "Este mando", i: "enlace", cierra: true, h: () => { location.replace(location.pathname + "?sala=" + sala + (via === "bc" ? "&via=bc" : "") + "&v=" + Date.now()); } }] });
-    l.push({ t: "Enlace", i: "enlace", cierra: true, h: abreEnlace }); return l;
+    if (!MARCO) l.push({ t: "Enlace", i: "enlace", cierra: true, h: abreEnlace }); return l;
   }
   const NOM_AMB = { dia: ["Día", "sol"], amanecer: ["Amanecer", "amanecer"], atardecer: ["Atardecer", "atardecer"], noche: ["Noche", "luna"], niebla: ["Niebla", "niebla"], lluvia: ["Lluvia", "lluvia"], granizo: ["Granizo", "granizo"], nieve: ["Nieve", "nieve"] };
   const NOM_ESPEJO = { izq: "Izquierdo", int: "Interior", der: "Derecho" };

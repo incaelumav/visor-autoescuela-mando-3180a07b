@@ -2,15 +2,15 @@
 // (modo_vistas.js), «Fallos encadenados» (modo_cadena.js) y «Primera mirada» (modo_mirada.js). Los abre sala.js, desde la pestaña «Jugar» y desde el mando del profesor.
 // La lista de fallos es solo del profesor: sale en su mando (mando_modos.js) o en la chuleta (otra ventana de este navegador). Nunca pasa por el canal de los alumnos,
 // ni se escribe en la pantalla antes de tiempo.
-import { FALLOS, buscaFallos, escenaDe, segundo } from './datos_fallos.js?v=d799836d9d';
-import { REVISIONES, vueltaEn, segundoDesde, dura } from './datos_revision.js?v=d799836d9d';      // «Antes de un viaje»: el mismo juego, dando la vuelta a un coche parado
-import { creaCamara } from './camara_modos.js?v=d799836d9d';
-import { creaAtrezo } from './atrezo_fallos.js?v=d799836d9d';
-import { creaError } from './modo_error.js?v=d799836d9d';
-import { creaVistas } from './modo_vistas.js?v=d799836d9d';
-import { creaCadena } from './modo_cadena.js?v=d799836d9d';
-import { creaMirada } from './modo_mirada.js?v=d799836d9d';
-import { creaTarjetas } from './modo_tarjetas.js?v=d799836d9d';
+import { FALLOS, buscaFallos, escenaDe, segundo } from './datos_fallos.js?v=fead3ab5d6';
+import { REVISIONES, vueltaEn, segundoDesde, dura } from './datos_revision.js?v=fead3ab5d6';      // «Antes de un viaje»: el mismo juego, dando la vuelta a un coche parado
+import { creaCamara } from './camara_modos.js?v=fead3ab5d6';
+import { creaAtrezo } from './atrezo_fallos.js?v=fead3ab5d6';
+import { creaError } from './modo_error.js?v=fead3ab5d6';
+import { creaVistas } from './modo_vistas.js?v=fead3ab5d6';
+import { creaCadena } from './modo_cadena.js?v=fead3ab5d6';
+import { creaMirada } from './modo_mirada.js?v=fead3ab5d6';
+import { creaTarjetas } from './modo_tarjetas.js?v=fead3ab5d6';
 const ESTILO = `
 #mBarra { position: absolute; left: 50%; bottom: 2.4vh; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-radius: 16px; background: rgba(12,16,21,.82); pointer-events: auto; max-width: 96vw; }
 #mBarra button, .mBot { font: 600 clamp(15px, 1.15vw, 21px) "Segoe UI", system-ui, sans-serif; padding: .55em .9em; border-radius: 10px; border: 1px solid #4a5560; background: #26303a; color: #fff; white-space: nowrap; pointer-events: auto; cursor: pointer; } #mBarra button.on { background: #6fb0ff; color: #0c1420; border-color: #6fb0ff; } .mBot.ya, #mBarra button.ya { background: #2e9d57; border-color: #2e9d57; }
