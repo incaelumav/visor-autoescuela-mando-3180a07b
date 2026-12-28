@@ -350,27 +350,73 @@ body.planoGrande #tostada { top: calc(var(--cabT) + 104px); }
   <button type="button" id="bApp" hidden>Pantalla completa y aplicación</button>
 </div></div>
 <div id="escaner" hidden><video playsinline muted></video><div class="marco"></div><p>Apunta al QR de la pantalla del ordenador</p><button type="button" id="bEscCierra">Cancelar</button></div>
-<div id="papel" hidden><div><h2>¿Qué va a ser este aparato?</h2>
-  <button type="button" data-p="mando"><b>Mando</b><span>Manejas la escena desde aquí</span></button>
-  <button type="button" data-p="pantalla"><b>Pantalla</b><span>Se ve lo mismo que en la principal</span></button></div>
-  <div hidden><h2>¿Cómo quieres la pantalla principal?</h2>
-  <button type="button" data-l="0"><b>Normal</b><span>Con sus menús, para tocarla también</span></button>
-  <button type="button" data-l="1"><b>Solo pantalla</b><span>Sin menús: solo se ve la calle</span></button><p>Se puede cambiar luego en el menú del mando: «Pantalla».</p></div></div>
-<style>#papel { position: fixed; inset: 0; z-index: 2147483000; background: #14171a; color: #eef1f4; display: grid; place-items: center; padding: 16px; overflow: auto; } #papel[hidden] { display: none; }
-#papel > div { width: min(680px, 100%); display: flex; flex-wrap: wrap; gap: 14px; } #papel > div[hidden] { display: none; } #papel p { flex: 1 0 100%; margin: 0; text-align: center; font-size: 15px; opacity: .8; } #papel h2 { flex: 1 0 100%; margin: 0 0 4px; font-size: 23px; text-align: center; } #papel button { flex: 1 1 240px; padding: 24px 16px; border-radius: 16px; border: 2px solid #ffb224; background: #23282d; color: inherit; font: inherit; cursor: pointer; } #papel button[data-p=pantalla] { border-color: #2ed3c0; } #papel b { display: block; font-size: 25px; margin-bottom: 4px; } #papel span { font-size: 15.5px; opacity: .85; }</style>
+<div id="papel" hidden data-paso="1">
+  <h2 class="t1">¿Qué va a ser este aparato?</h2>
+  <svg class="onda" viewBox="0 0 60 100" preserveAspectRatio="none" aria-hidden="true"><path d="M30 100V0" /></svg>
+  <button type="button" class="f" data-p="pantalla"><svg viewBox="0 0 160 112" aria-hidden="true">
+    <defs><clipPath id="pc"><rect x="8" y="8" width="144" height="84" rx="7"/></clipPath></defs><rect x="3" y="3" width="154" height="94" rx="11" class="marco"/>
+    <g clip-path="url(#pc)"><rect x="8" y="8" width="144" height="84" fill="#7fb3dc"/><rect x="8" y="44" width="144" height="48" fill="#5d8a55"/><path d="M66 44h28l42 48H24z" fill="#4a5058"/><path class="raya" d="M80 46v46" stroke="#fff" stroke-width="3" stroke-dasharray="8 8"/><rect x="14" y="20" width="26" height="28" fill="#c79a6b"/><rect x="120" y="14" width="26" height="34" fill="#b0664d"/>
+      <g class="coche"><rect x="84" y="58" width="26" height="15" rx="4" fill="#2f7de0"/><rect x="88" y="52" width="18" height="10" rx="4" fill="#1c4f96"/><rect x="85" y="71" width="6" height="5" rx="1.5" fill="#15181b"/><rect x="103" y="71" width="6" height="5" rx="1.5" fill="#15181b"/></g>
+      <g class="mA"><rect x="8" y="8" width="144" height="14" fill="#14171ae8"/><rect x="13" y="12" width="30" height="6" rx="3" fill="#9aa6b8"/><rect x="48" y="12" width="18" height="6" rx="3" fill="#2e9d57"/><rect x="71" y="12" width="18" height="6" rx="3" fill="#9aa6b8"/></g><g class="mB"><rect x="8" y="78" width="144" height="14" fill="#14171ae8"/><path d="M15 81l7 4-7 4z" fill="#fff"/><rect x="28" y="84" width="112" height="2.5" rx="1" fill="#4f9cff"/></g></g>
+    <path d="M58 107h44" class="marco" stroke-linecap="round"/></svg><b>Pantalla</b><span>Se ve lo mismo que en la principal</span></button>
+  <button type="button" class="f" data-p="mando"><svg viewBox="0 0 160 112" aria-hidden="true"><rect x="14" y="16" width="132" height="74" rx="14" class="marco"/><g fill="none" stroke="#ffb224" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M48 34v36M30 52h36M42 40l6-6 6 6M42 64l6 6 6-6M36 46l-6 6 6 6M60 46l6 6-6 6"/><circle cx="112" cy="52" r="17"/><path d="M95 52c8 7 26 7 34 0"/></g><circle class="dedo" cx="48" cy="52" r="7" fill="#fff"/></svg><b>Mando</b><span>Lo manejas todo desde aquí</span></button>
+  <h2 class="t2">¿Y la pantalla principal?</h2>
+  <button type="button" class="o" data-l="1"><b>Solo pantalla</b><span>Sin menús: solo la calle</span></button>
+  <button type="button" class="o" data-l="0"><b>Un usuario más</b><span>Con sus menús: también se toca</span></button>
+  <button type="button" class="atras" aria-label="Volver">‹</button></div>
+<style>
+#papel { position: fixed; inset: 0; z-index: 2147483000; background: radial-gradient(120% 90% at 50% 40%, #242b33, #101316); color: #eef1f4; overflow: hidden; --m: .62s cubic-bezier(.3, 1.25, .45, 1); transition: opacity .45s; -webkit-tap-highlight-color: transparent; }
+#papel[hidden] { display: none; } #papel button { position: absolute; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; padding: 0; text-align: center; }
+#papel h2 { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top) + 5%); margin: 0; padding: 0 56px; text-align: center; font-size: clamp(20px, 5.2vmin, 30px); transition: opacity .3s, transform .5s; }
+#papel .f { left: 50%; top: 50%; width: 230px; transform: translate(-50%, -50%) translate(var(--x), var(--y)) scale(var(--s, 1)); transition: transform var(--m), opacity .4s; } #papel .f svg { display: block; width: 180px; margin: 0 auto 8px; overflow: visible; filter: drop-shadow(0 8px 18px #0008); }
+#papel .f b { display: block; font-size: 25px; } #papel .f span, #papel .o span { display: block; font-size: 15px; line-height: 1.25; opacity: .82; } #papel .f b, #papel .f span { transition: opacity .25s; } #papel .f:active { opacity: .8; }
+#papel .marco { fill: #1a1f24; stroke: #2ed3c0; stroke-width: 5; } #papel [data-p=mando] .marco { stroke: #ffb224; }
+#papel [data-p=pantalla] { --x: 0px; --y: -15vh; } #papel [data-p=mando] { --x: 0px; --y: 20vh; }
+#papel .t2, #papel .o, #papel .atras, #papel .onda { opacity: 0; pointer-events: none; } #papel .t2 { transform: translateY(12px); }
+#papel .o { left: 50%; top: 53%; width: min(43vw, 250px); padding: 16px 10px; border-radius: 18px; border: 2px solid #4a545e; background: #20262c; transition: opacity .35s, transform var(--m), border-color .2s, background .2s; } #papel .o b { display: block; font-size: 20px; margin-bottom: 3px; }
+#papel .o[data-l="1"] { transform: translate(-103%, -50%) scale(.7); } #papel .o[data-l="0"] { transform: translate(3%, -50%) scale(.7); }
+#papel .atras { left: calc(env(safe-area-inset-left) + 8px); top: calc(env(safe-area-inset-top) + 8px); width: 46px; height: 46px; font-size: 34px; line-height: 40px; border-radius: 50%; background: #ffffff14; transition: opacity .3s; }
+#papel .onda { position: absolute; left: 50%; top: 27%; width: 60px; height: 50%; transform: translateX(-50%); transition: opacity .5s .3s; } #papel .onda path { stroke: #ffb224; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1 9; fill: none; vector-effect: non-scaling-stroke; animation: pSube .7s linear infinite; }
+#papel .mA, #papel .mB { transition: transform .55s cubic-bezier(.5, 0, .3, 1); } #papel .dedo { animation: pDedo 2.6s ease-in-out infinite; } #papel .raya { animation: pRaya .9s linear infinite; }
+/* Paso 2: el mando baja al centro, la pantalla pierde el texto y sube, y se pregunta por ella */
+#papel[data-paso="2"] .f, #papel[data-paso="3"] .f { pointer-events: none; } #papel[data-paso="2"] .f span, #papel[data-paso="3"] .f span, #papel[data-paso="2"] .f b, #papel[data-paso="3"] .f b { opacity: 0; } #papel:not([data-paso="1"]) .t1 { opacity: 0; transform: translateY(-20px); }
+#papel[data-paso="2"] [data-p=pantalla], #papel[data-paso="3"] [data-p=pantalla] { --y: -20vh; --s: 1.08; } #papel[data-paso="2"] [data-p=mando], #papel[data-paso="3"] [data-p=mando] { --y: 38vh; --s: .92; }
+#papel[data-paso="2"] .onda, #papel[data-paso="3"] .onda { opacity: .9; } #papel[data-paso="2"] .t2 { opacity: 1; transform: none; transition-delay: .3s; } #papel[data-paso="2"] .atras { opacity: 1; pointer-events: auto; }
+#papel[data-paso="2"] .o { opacity: 1; pointer-events: auto; transition-delay: .32s; } #papel[data-paso="2"] .o[data-l="1"], #papel .o.si[data-l="1"] { transform: translate(-103%, -50%); } #papel[data-paso="2"] .o[data-l="0"], #papel .o.si[data-l="0"] { transform: translate(3%, -50%); }
+#papel .o.si { opacity: 1; border-color: #2ed3c0; background: #17433f; transition-delay: 0s; } #papel.limpia .mA { transform: translateY(-16px); } #papel.limpia .mB { transform: translateY(16px); }
+/* Paso 3: enlazando. Y si es pantalla, crece hasta llenarlo todo */
+#papel[data-paso="crece"] [data-p=mando], #papel[data-paso="crece"] .f b, #papel[data-paso="crece"] .f span { opacity: 0; } #papel[data-paso="crece"] [data-p=pantalla] { --x: 0px !important; --y: 0px; --s: 6; transition: transform .7s cubic-bezier(.6, 0, .8, .4), opacity .4s .35s; opacity: 0; }
+#papel.fuera { opacity: 0; pointer-events: none; }
+@media (orientation: landscape) { #papel [data-p=pantalla] { --x: -25vw; --y: 6vh; } #papel [data-p=mando] { --x: 25vw; --y: 6vh; }
+  #papel[data-paso="2"] [data-p=pantalla], #papel[data-paso="3"] [data-p=pantalla] { --x: 0px; --y: -4vh; } #papel[data-paso="2"] [data-p=mando], #papel[data-paso="3"] [data-p=mando] { --x: 0px; --y: 40vh; --s: .72; }
+  #papel .o { top: 50%; width: min(27vw, 250px); } #papel .o[data-l="1"], #papel[data-paso="2"] .o[data-l="1"], #papel .o.si[data-l="1"] { transform: translate(calc(-50% - 31vw), -50%); } #papel .o[data-l="0"], #papel[data-paso="2"] .o[data-l="0"], #papel .o.si[data-l="0"] { transform: translate(calc(-50% + 31vw), -50%); } #papel .onda { top: 55%; height: 22%; } }
+@media (max-height: 430px) { #papel .f svg { width: 140px; } #papel .f b { font-size: 21px; } #papel h2 { top: 4%; } }
+@media (min-width: 900px) and (min-height: 600px) { #papel .f svg { width: 260px; } #papel .f { width: 300px; } #papel .o { padding: 24px 14px; } }
+@keyframes pSube { to { stroke-dashoffset: -10; } } @keyframes pRaya { to { stroke-dashoffset: -16; } } @keyframes pDedo { 0%, 100% { transform: translate(0, 0); } 30% { transform: translate(12px, -8px); } 65% { transform: translate(-9px, 9px); } }
+@media (prefers-reduced-motion: reduce) { #papel, #papel * { animation: none !important; transition-duration: .01s !important; transition-delay: 0s !important; } }
+</style>
 <script>
 /* El mismo QR vale para todos: quien lo lee elige. «Mando» carga el mando; «Pantalla» abre aquí dentro el visor copiando al principal (así no se pierde la pantalla completa). */
 (function () {
-  var P = new URLSearchParams(location.search), sala = P.get('sala') || '', k = 'mandovial.papel.' + sala, D = document.documentElement, dicho = P.get('papel');
+  var P = new URLSearchParams(location.search), sala = P.get('sala') || '', k = 'mandovial.papel.' + sala, D = document.documentElement, dicho = P.get('papel'), c = document.getElementById('papel');
   function mando() { try { sessionStorage.setItem(k, 'mando'); } catch (e) { } var s = document.createElement('script'); s.type = 'module'; s.src = 'mando_movil.js?v=33'; document.body.appendChild(s); }
   function llena() { var f = D.requestFullscreen || D.webkitRequestFullscreen; try { var r = f && f.call(D, { navigationUI: 'hide' }); if (r && r.then) r.then(function () { try { screen.orientation.lock('landscape').catch(function () { }); } catch (e) { } }, function () { }); } catch (e) { } }
   function pantalla() {
-    var f = document.createElement('iframe'); f.title = 'Pantalla'; f.allow = 'fullscreen; screen-wake-lock'; f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483600;background:#0b0e14';
+    var f = document.createElement('iframe'); f.title = 'Pantalla'; f.allow = 'fullscreen; screen-wake-lock'; f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147482000;background:#0b0e14';
     f.src = './?copia=' + encodeURIComponent(sala) + (P.get('via') === 'bc' ? '&via=bc' : ''); document.body.appendChild(f); document.title = 'Pantalla · Educación vial';
   }
+  function quita() { c.classList.add('fuera'); setTimeout(function () { c.hidden = true; }, 480); }
   var ya = ''; try { ya = sessionStorage.getItem(k); } catch (e) { }
   if (dicho === 'pantalla') return pantalla(); if (!sala || dicho === 'mando' || ya === 'mando' || window.top !== window) return mando();
-  var c = document.getElementById('papel'); c.hidden = false; c.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; llena(); if (b.dataset.p === 'mando') { c.children[0].hidden = true; c.children[1].hidden = false; return; } c.hidden = true; if (b.dataset.p === 'pantalla') return pantalla(); try { sessionStorage.setItem('mandovial.limpia', b.dataset.l); } catch (x) { } mando(); };
+  c.hidden = false; var hecho = false;
+  c.onclick = function (e) {
+    var b = e.target.closest('button'); if (!b || hecho) return;
+    if (b.classList.contains('atras')) { c.dataset.paso = '1'; return; }
+    if (b.dataset.p === 'mando') { if (c.dataset.paso === '1') { llena(); c.dataset.paso = '2'; } return; }
+    hecho = true; if (b.dataset.p === 'pantalla') { llena(); c.dataset.paso = 'crece'; pantalla(); setTimeout(quita, 650); return; }
+    b.classList.add('si'); c.classList.toggle('limpia', b.dataset.l === '1'); c.dataset.paso = '3'; try { sessionStorage.setItem('mandovial.limpia', b.dataset.l); } catch (x) { } mando();
+    var t0 = Date.now(), r = setInterval(function () { var s = Date.now() - t0; if (s > 3500 || (s > 900 && !document.body.classList.contains('sinEnlace'))) { clearInterval(r); quita(); } }, 100);      // se quita al enlazar; si tarda, deja ver los avisos del mando
+  };
 })();
 </script>
 </body>
