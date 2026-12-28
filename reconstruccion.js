@@ -4,7 +4,7 @@
 //   creaReconstruccion(c) → { empieza(), frena(), golpe(), otro(), cierra(), variante(esc, i), alCalcular(), suelta(), tic(), rotula(cuelga), estado(), fase }
 //   fases: '' (nada) · 'cuenta' · 'atras' (rebobinando) · 'ahi' (parado en el último instante) · 'frena' (se ve frenando ahí)
 // La cámara no se toca: se queda donde está o sigue a quien seguía. Solo la mueve «Desde el otro», y al volver queda como estaba.
-import { reconstruye, otroCon } from './reconstruccion_cuentas.js?v=33785af5b4';
+import { reconstruye, otroCon } from './reconstruccion_cuentas.js?v=73e5cbaac9';
 const CSS = `#recon{position:absolute;left:50%;transform:translateX(-50%);z-index:5;display:flex;gap:6px;padding:6px;align-items:center;width:max-content;max-width:calc(100% - 20px)}#recon[hidden]{display:none}
 #recon button{font-weight:650;white-space:nowrap}#recon .ya{background:#ffb224;border-color:#ffb224;color:#14100a}#recon button:disabled{opacity:.6}
 body.enJuego #recon,body.comparando #recon{display:none}@media(max-width:760px){#recon{gap:4px;padding:4px}#recon button{padding:7px 9px;font-size:13px}}`;

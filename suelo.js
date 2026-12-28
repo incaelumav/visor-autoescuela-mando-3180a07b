@@ -20,18 +20,18 @@
 //  · Los árboles cercanos son mallas con hojas en tarjetas; los lejanos, carteles con la foto de esos mismos árboles
 //    sacada al arrancar (render a textura).
 import * as THREE from 'three';
-import { creaRuta } from './sim.js?v=33785af5b4';
-import { calculaCruce, pintaCruce, pintaDesgasteCruce, ACERA } from './suelo_cruce.js?v=33785af5b4';
-import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=33785af5b4';
-import { planCiudad, montaCiudad } from './ciudad.js?v=33785af5b4';
-import { conViento, conNubes, latido } from './vida.js?v=33785af5b4';
-import { montaGente } from './gente_calle.js?v=33785af5b4';      // la gente de las aceras
-import { montaPaisaje, uniformesCampo, queCampo, semillaDe, GLSL_CAMPO, CAMPO_VIVO } from './paisaje.js?v=33785af5b4';      // el campo con vida
-import { cortaPlan, cortaSuelo } from './corte_suelo.js?v=33785af5b4';
-import { atlasPlantas, textura, comun, bosque, modeloArbol, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=33785af5b4';
-import { visteNieve } from './nieve.js?v=33785af5b4';
-import { creaSenales, placasDe, esSenal } from './senales.js?v=33785af5b4';
-import { guardaAcera, pintaEspecial, creaIsletasEspeciales, cadenaRamal, senalesRamal } from './glorietas_especiales.js?v=33785af5b4';      // glorieta partida y turboglorieta
+import { creaRuta } from './sim.js?v=73e5cbaac9';
+import { calculaCruce, pintaCruce, pintaDesgasteCruce, ACERA } from './suelo_cruce.js?v=73e5cbaac9';
+import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=73e5cbaac9';
+import { planCiudad, montaCiudad } from './ciudad.js?v=73e5cbaac9';
+import { conViento, conNubes, latido } from './vida.js?v=73e5cbaac9';
+import { montaGente } from './gente_calle.js?v=73e5cbaac9';      // la gente de las aceras
+import { montaPaisaje, uniformesCampo, queCampo, semillaDe, GLSL_CAMPO, CAMPO_VIVO } from './paisaje.js?v=73e5cbaac9';      // el campo con vida
+import { cortaPlan, cortaSuelo } from './corte_suelo.js?v=73e5cbaac9';
+import { atlasPlantas, textura, comun, bosque, modeloArbol, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=73e5cbaac9';
+import { visteNieve } from './nieve.js?v=73e5cbaac9';
+import { creaSenales, placasDe, esSenal } from './senales.js?v=73e5cbaac9';
+import { guardaAcera, pintaEspecial, creaIsletasEspeciales, cadenaRamal, senalesRamal } from './glorietas_especiales.js?v=73e5cbaac9';      // glorieta partida y turboglorieta
 
 const TAU = Math.PI * 2, RAD = Math.PI / 180;
 const LIENZO = 2048;        // lado del lienzo «plano» de depuración (userData.lienzo)
@@ -830,7 +830,7 @@ export function creaSuelo(g, renderer, op = {}) {
     const SE = creaSenales(THREE, { clase: CI ? 'calle' : 'convencional', px: alta ? 512 : 256, aniso: anis }), oficial = (p, hacia, placas, y) => SE.pon({ x: p[0], z: -p[1], y, hacia, placas });      // las del catálogo oficial (senales.js)
     // cruce: ceda el paso (R-1) o stop (R-2) en la acera, a la derecha de quien llega, a la altura de la línea
     if (X) for (let q = 0; q < 4; q++) {
-      if (!B.hay(q) || !g.senal[q]) continue;
+      if (!B.hay(q) || !g.senal[q] || g.lugar) continue;      // en un lugar real, las señales verticales las pone lugares.js
       const p = B.poste(q, g.sem ? 1.7 : 0.3);
       oficial(p, gira([1, 0], q), [{ tipo: g.senal[q] === 'stop' ? 'R-2' : 'R-1' }, ...((op.esc && op.esc.senales) || []).filter(sn => sn.junto && sn.q === q).flatMap(placasDe)], BORD_AL);      // junto: true = la señal va en el poste del ceda o del stop de ese brazo
     }
@@ -899,7 +899,7 @@ export function creaSuelo(g, renderer, op = {}) {
 
   // --- 5. farolas: fuste galvanizado, brazo y luminaria con lente (se enciende con ponAmbiente('noche')) ---
   const farolas = [];
-  if (!(X && g.tierra && g.tierra.every(Boolean))) {      // en un cruce de caminos de tierra no hay farolas
+  if (!g.lugar && !(X && g.tierra && g.tierra.every(Boolean))) {      // en un cruce de caminos de tierra no hay farolas
     const A = new Acu(true), L = new Acu(), GALV = [0.56, 0.58, 0.6], GRIS = [0.16, 0.17, 0.18];
     for (let q = 0; q < 4; q++) {
       const pf = X ? B.farola(q) : null, h0 = X || CI ? BORD_AL : 0;         // en el cruce, en la acera de cada esquina

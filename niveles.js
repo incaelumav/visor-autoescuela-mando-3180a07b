@@ -8,7 +8,7 @@
 // Cada versión es solo otra lista de triángulos sobre los mismos vértices: conserva medidas, colores, huesos, luces y ruedas, y gasta poca memoria.
 // Se cambia de una a otra cuando lo que se pierde ocupa menos de un punto de pantalla, así que en calidad alta el cambio no se ve.
 import * as THREE from 'three';
-import { simplifica } from './simplifica.js?v=33785af5b4';
+import { simplifica } from './simplifica.js?v=73e5cbaac9';
 
 const LEJOS = 3000;                    // triángulos de la versión de lejos (el vehículo entero)
 const turnoLibre = () => new Promise(ok => (typeof requestIdleCallback === 'function' ? requestIdleCallback(d => ok(d), { timeout: 400 }) : setTimeout(ok, 16)));

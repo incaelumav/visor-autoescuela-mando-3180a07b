@@ -11,8 +11,8 @@
 // PENDIENTE DE REVISAR POR UN ÓPTICO O UN OFTALMÓLOGO Y POR UN PROFESOR DE AUTOESCUELA.
 import * as THREE from 'three';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { SANO, tiene, quedan } from './datos_vista.js?v=33785af5b4';
-export * from './datos_vista.js?v=33785af5b4';
+import { SANO, tiene, quedan } from './datos_vista.js?v=73e5cbaac9';
+export * from './datos_vista.js?v=73e5cbaac9';
 
 const lim = (x, a, b) => Math.max(a, Math.min(b, x));
 const GANA = 1.6;

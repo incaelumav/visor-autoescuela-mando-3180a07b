@@ -20,8 +20,8 @@
 //    tengan verde o preferencia (art. 69); ellos pueden pasar en rojo o sin prioridad, pero muy despacio y solo cuando
 //    los demás se han parado o les dejan (art. 67.2). Sin señales (urgencia: false) son un vehículo más. Quien va a pie
 //    no baja a la calzada mientras se acerca uno (art. 122.5).
-import { conCorte } from './corte_suelo.js?v=33785af5b4';
-import { DT, TIPOS, velCalle, avisaConTiempo, pos, rects, preparaRemolque, remolque, largoRem, medDe, esquinas, solapan } from './sim.js?v=33785af5b4';
+import { conCorte } from './corte_suelo.js?v=73e5cbaac9';
+import { DT, TIPOS, velCalle, avisaConTiempo, pos, rects, preparaRemolque, remolque, largoRem, medDe, esquinas, solapan } from './sim.js?v=73e5cbaac9';
 
 const hyp = Math.hypot;
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
@@ -407,11 +407,11 @@ export function creaRutaCamina(g, d) {
 
 // ---------- Vehículo que no se mueve (aparcado, averiado…) ----------
 // f: { brazo, a: metros del centro del cruce, carril: en cuál está (0 = junto al eje; por defecto, el de la derecha),
-//      sentido: 'llega' | 'sale' (en qué mitad de la calle, mirando hacia donde se circula), b: (en vez de carril) metros a la izquierda del eje }
+//      sentido: 'llega' | 'sale' (en qué mitad de la calle, mirando hacia donde se circula), b: (en vez de carril) metros a la izquierda del eje, giro: grados que está girado (aparcado en batería) }
 export function creaRutaFija(g, f) {
   const q = f.brazo; if (!g.hay(q)) throw new Error(`cruces.js: no se puede dejar un vehículo en el brazo ${q}: no existe`);
   const u = DIRS[q], n = [-u[1], u[0]], sale = f.sentido === 'sale', b = f.b ?? (sale ? -1 : 1) * g.w * ((f.carril ?? g.n[q] - 1) + 0.5);
-  const h = Math.atan2(sale ? u[1] : -u[1], sale ? u[0] : -u[0]), c = [u[0] * f.a + n[0] * b, u[1] * f.a + n[1] * b];
+  const h = Math.atan2(sale ? u[1] : -u[1], sale ? u[0] : -u[0]) + (f.giro || 0) * Math.PI / 180, c = [u[0] * f.a + n[0] * b, u[1] * f.a + n[1] * b];
   const ds = 0.25, nS = 9, len = (nS - 1) * ds, X = new Float32Array(nS), Y = new Float32Array(nS), H = new Float32Array(nS).fill(h);
   for (let i = 0; i < nS; i++) { X[i] = c[0] + Math.cos(h) * (i - 4) * ds; Y[i] = c[1] + Math.sin(h) * (i - 4) * ds; }
   return { X, Y, H, ds, len, nS, ints: [], HR: null, def: f, fijo: true, entra: -2, sale: -2, giro: 'recto',

@@ -16,10 +16,10 @@
 // vehículo no se hunde nada. Las zonas de visión no salen de aquí (sim.js): por eso las fachadas van a 7 m del bordillo y las esquinas en
 // chaflán, y desde la línea de detención no tapan nada que las zonas den por visto.
 import * as THREE from 'three';
-import { ESCENAS } from './escenas.js?v=33785af5b4';
-import { geomDe } from './sim.js?v=33785af5b4';
-import { LUGARES, visteLugar, adornosDe } from './lugares.js?v=33785af5b4';
-import { atlasPlantas, textura, comun, bosque, siembra, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=33785af5b4';
+import { ESCENAS } from './escenas.js?v=73e5cbaac9';
+import { geomDe } from './sim.js?v=73e5cbaac9';
+import { LUGARES, visteLugar, adornosDe, decoradoDe } from './lugares.js?v=73e5cbaac9';
+import { atlasPlantas, textura, comun, bosque, siembra, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=73e5cbaac9';
 
 const TAU = Math.PI * 2;
 const ARCEN = 0.5, BORD = 0.25;                    // las de suelo.js
@@ -463,17 +463,17 @@ function construye(e, nivel, Y0 = ALTO_ACERA, lejos = false) {
     const tipo = e.calle[i];
     const baja = (t, o = 0) => { const z = uv('metal'); A.t = e.semilla & 2 ? [0.95, 0.88, 0.78] : [1.25, 1.25, 1.22]; cj(t, t + 0.1, o, o + 0.1, 0.15, H + (tejado ? -0.1 : 0.2), z); };      // bajante
     if (!tipo) {      // medianera: revoco viejo o ladrillo tosco, alguna ventana de patio y su bajante
-      const T = ['medianera', 'medLad', 'medRev'][e.semilla % 3], V = U[T + 'V'] || uv(T + 'V'), base = uv(T); A.t = e.estilo === 'yeso' && T !== 'medLad' ? tinte.map(v => 0.45 + v * 0.55) : blanco; const gr = nivel > 1 ? 1 : 2, K = Math.max(1, Math.round((H + pretil) / 3 / gr)), J = Math.max(1, Math.round(L / 4 / gr)), y1 = (H + pretil) / K, col = rng() * J | 0, vent = rng() < 0.8, otra = rng() < 0.4 ? (col + 2) % J : -1;
+      const T = e.real ? e.estilo : ['medianera', 'medLad', 'medRev'][e.semilla % 3], V = e.real ? uv(T) : U[T + 'V'] || uv(T + 'V'), base = uv(T); A.t = e.real ? tinte : e.estilo === 'yeso' && T !== 'medLad' ? tinte.map(v => 0.45 + v * 0.55) : blanco; const gr = nivel > 1 ? 1 : 2, K = Math.max(1, Math.round((H + pretil) / 3 / gr)), J = Math.max(1, Math.round(L / 4 / gr)), y1 = (H + pretil) / K, col = rng() * J | 0, vent = rng() < 0.8, otra = rng() < 0.4 ? (col + 2) % J : -1;
       for (let k = 0; k < K; k++) for (let j = 0; j < J; j++) { const v = vent && k && k < K - (tejado ? 0 : 1) && (j === col || (j === otra && (k + e.semilla) % 3)), u = v ? V : base, f = (j + k * 3 + e.semilla) % 2; A.f = k ? null : [0.62, 1]; pl(L * j / J, L * (j + 1) / J, y1 * k, y1 * (k + 1), f && !v ? [u[2], u[1], u[0], u[3]] : u); }
       A.f = null; if (nivel > 1) { baja(L * (0.12 + rng() * 0.2)); if (rng() < 0.5 && !e.casa) { A.t = [0.86, 0.86, 0.84]; const a = L * (0.55 + rng() * 0.3), y = PB + PISO * (rng() * Math.max(1, e.plantas - 2) | 0) + 0.7; cj(a, a + 0.85, 0.05, 0.36, y, y + 0.6, uv('aire')); } } return;
     }
     const nB = Math.max(1, Math.round(L / 3.3)), bw = L / nB, fino = tipo === 2 && nivel > 1;
     if (e.bajo) { A.t = claro; A.f = [0.7, 1]; for (let j = 0; j < nB; j++) pl(j * bw, (j + 1) * bw, 0, 4.9, uv(j % 3 ? 'yeso' : 'mod' + e.estilo + '0')); A.f = null; return; }
     // planta baja
-    const MU = uv(e.estilo), liso = trozo(uv('liso'), 0, 0, 0.1, 0.5);
+    const tBajo = e.tonoPB ? lin(e.tonoPB) : tinte, MU = uv(e.estilo), liso = trozo(uv('liso'), 0, 0, 0.1, 0.5);
     // un hueco con su grueso de muro (jambas, dintel y alféizar), del piso que empieza en y y mide alto; clase: 'ventana' | 'balcon' | 'puerta'
     const hueco = (t0, y, alto, w, h, sy, celda, clase, sombra, M = MU) => {
-      const a = (bw - w) / 2, b = a + w, k = t => t / bw, v = z => Math.min(1, z / alto), d = -0.2, y0 = y + sy, y1 = y0 + h, pie = y < 0.1 ? 0.66 : 1; A.t = tinte;
+      const a = (bw - w) / 2, b = a + w, k = t => t / bw, v = z => Math.min(1, z / alto), d = -0.2, y0 = y + sy, y1 = y0 + h, pie = y < 0.1 ? 0.66 : 1; A.t = y < 0.1 ? tBajo : tinte;
       A.f = [pie, sombra]; pl(t0, t0 + a, y, y + alto, trozo(M, 0, 0, k(a), 1)); pl(t0 + b, t0 + bw, y, y + alto, trozo(M, k(b), 0, 1, 1)); const luz = z => pie + (sombra - pie) * v(z); if (sy > 0.02) { A.f = [pie, luz(sy)]; pl(t0 + a, t0 + b, y, y0, trozo(M, k(a), 0, k(b), v(sy))); } A.f = [luz(sy + h), sombra]; pl(t0 + a, t0 + b, y1, y + alto, trozo(M, k(a), v(sy + h), k(b), 1));
       A.t = claro; A.f = [0.8, 0.62]; A.cuad(P(t0 + a, 0, y0), P(t0 + a, d, y0), P(t0 + a, d, y1), P(t0 + a, 0, y1), liso); A.cuad(P(t0 + b, d, y0), P(t0 + b, 0, y0), P(t0 + b, 0, y1), P(t0 + b, d, y1), liso); A.f = [0.55, 0.6]; A.cuad(P(t0 + a, d, y1), P(t0 + b, d, y1), P(t0 + b, 0, y1), P(t0 + a, 0, y1), liso);
       A.t = blanco; A.f = [1, 0.7]; pl(t0 + a, t0 + b, y0, y1, celda, d); A.f = null; A.t = claro; if (lejos) { if (clase === 'ventana') pl(t0 + a - 0.08, t0 + b + 0.08, y0 - 0.07, y0, liso, 0.07); } else if (clase === 'ventana') cj(t0 + a - 0.08, t0 + b + 0.08, d, 0.07, y0 - 0.07, y0, liso); else if (clase === 'puerta') cj(t0 + a - 0.05, t0 + b + 0.05, d, 0.12, 0, 0.1, liso);
@@ -487,10 +487,10 @@ function construye(e, nivel, Y0 = ALTO_ACERA, lejos = false) {
       A.t = lin(DADO[e.dado || 0]); A.f = [0.6, 1]; const dado = (x0, x1) => { pl(x0, x1, 0, 0.82, liso, 0.025); A.cuad(P(x0, 0.025, 0.82), P(x1, 0.025, 0.82), P(x1, 0, 0.82), P(x0, 0, 0.82), liso); }; dado(t0, a - (puerta || cochera ? 0.02 : 0)); dado(b + (puerta || cochera ? 0.02 : 0), t0 + bw); if (!puerta && !cochera) dado(a, b); A.f = null;
     } else if (e.casa) { A.t = tinte; for (let j = 0; j < nB; j++) { A.f = [0.66, 1]; pl(j * bw, (j + 1) * bw, 0, PB, uv(j === portal ? 'portal' + (e.semilla & 1) : 'mod' + e.estilo + (rng() * 3 | 0))); } A.f = null; }
     else for (let j = 0; j < nB; j++) {
-      const t = rng(), n = tipo === 1 ? (t < 0.5 ? 'muroPB' : t < 0.8 ? 'persiana' : 'cochera') : j === portal ? 'portal' + (e.semilla & 1) : t < 0.72 ? 'local' + (rng() * 10 | 0) : t < 0.84 ? 'persiana' : t < 0.94 ? 'oficina' : 'muroPB';
+      const t = rng(), n = e.pb ? (tipo === 1 ? 'muroPB' : e.pb[j % e.pb.length]) : tipo === 1 ? (t < 0.5 ? 'muroPB' : t < 0.8 ? 'persiana' : 'cochera') : j === portal ? 'portal' + (e.semilla & 1) : t < 0.72 ? 'local' + (rng() * 10 | 0) : t < 0.84 ? 'persiana' : t < 0.94 ? 'oficina' : 'muroPB';
       A.t = blanco; A.f = [0.68, 1];
       if (!fino) pl(j * bw, (j + 1) * bw, 0, PB, uv(n));
-      else if (n === 'muroPB') { const [a, b, y0, y1] = hueco(j * bw, 0, PB, Math.min(1.5, bw - 0.9), 1.5, 1.05, uv('vent' + ((e.semilla + j) & 7)), 'ventana', 0.9, uv('piedra')); A.t = [0.5, 0.5, 0.5]; pl(a - 0.03, b + 0.03, y0 - 0.02, y1 + 0.04, uv('reja'), 0.05); }
+      else if (n === 'muroPB') { const [a, b, y0, y1] = hueco(j * bw, 0, PB, Math.min(1.5, bw - 0.9), 1.5, 1.05, uv('vent' + ((e.semilla + j) & 7)), 'ventana', 0.9, uv(e.real ? 'yeso' : 'piedra')); A.t = [0.5, 0.5, 0.5]; pl(a - 0.03, b + 0.03, y0 - 0.02, y1 + 0.04, uv('reja'), 0.05); }
       else {
         const f = 0.28, a = j * bw + f, b = (j + 1) * bw - f, S = PB - 0.35, z = uv('piedra'), sem = 0.1 + 0.8 * ((e.semilla * 13 + j * 29) % 97) / 97;
         // piezas: cristal (con su cuarto detrás), listón de pie y listón tumbado (solo las caras que se ven)
@@ -556,6 +556,7 @@ function construye(e, nivel, Y0 = ALTO_ACERA, lejos = false) {
   } else {
     const u = uv(e.bajo ? 'grava' : (e.semilla >> 5) % 5 < 2 ? 'rasilla' : 'grava'), yT = T + (e.bajo ? 0.4 : 0.05), inset = 0.22; A.t = blanco;
     if (e.pts.length === 4) { const [a, b, c, d] = e.pts, nx = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4)), ny = Math.max(1, Math.round(Math.hypot(d[0] - a[0], d[1] - a[1]) / 4)), Q = (i, j) => { const s = i / nx, t = j / ny, f = z => (a[z] * (1 - s) + b[z] * s) * (1 - t) + (d[z] * (1 - s) + c[z] * s) * t; return [f(0), yT, -f(1)]; }; for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) A.cuad(Q(i, j), Q(i + 1, j), Q(i + 1, j + 1), Q(i, j + 1), u); }
+    else if (e.real) for (const f of THREE.ShapeUtils.triangulateShape(e.pts.map(p => new THREE.Vector2(p[0], p[1])), [])) { const [a, b, c] = f.map(i => [e.pts[i][0], yT, -e.pts[i][1]]), giro = (b[0] - a[0]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[0] - a[0]) > 0; A.cuad(a, ...(giro ? [c, b, b] : [b, c, c]), u); }
     else for (let i = 1; i + 1 < e.pts.length; i++) { const [a, b, c] = [e.pts[0], e.pts[i], e.pts[i + 1]].map(p => [p[0], yT, -p[1]]); A.cuad(a, b, c, c, u); }
     // la cara de dentro del pretil y su albardilla
     if (!e.bajo) e.pts.forEach((p, i) => { const q = e.pts[(i + 1) % e.pts.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]), n = [(q[1] - p[1]) / L, -(q[0] - p[0]) / L], P = (r, o, y) => [r[0] - n[0] * o, T + y, -(r[1] - n[1] * o)]; A.t = [0.78, 0.76, 0.72]; A.cuad(P(q, inset, 0), P(p, inset, 0), P(p, inset, 1.05), P(q, inset, 1.05), uv('yeso')); A.t = [0.86, 0.85, 0.82]; A.cuad(P(p, -0.05, 1.07), P(q, -0.05, 1.07), P(q, inset, 1.07), P(p, inset, 1.07), uv('liso')); });
@@ -667,7 +668,7 @@ export function montaCiudad(pl, c) {
 
   // --- edificios cercanos: cada uno por separado dentro de la misma malla, para poder hundirlo ---
   const ojo = [0, 0];      // la última cámara que ha pintado (también a ras de suelo y desde dentro de un vehículo)
-  const adornos = new Map(); if (pl.g && pl.g.lugar) for (const e of pl.edif) { const a = adornosDe(e, { THREE, mat, tex, geos, PB, PISO, Z0 }); if (a) { adornos.set(e, a); grupo.add(a); } }
+  const adornos = new Map(); if (pl.g && pl.g.lugar) { const d = decoradoDe(pl, { THREE, mat, tex, geos, Z0 }); if (d) grupo.add(d); } if (pl.g && pl.g.lugar) for (const e of pl.edif) { const a = adornosDe(e, { THREE, mat, tex, geos, PB, PISO, Z0 }); if (a) { adornos.set(e, a); grupo.add(a); } }
   const tapa = [];      // lo que se puede hundir: { caja, alto, k (0 fuera, 1 hundido), meta, aplica(k) }
   const m4 = new THREE.Matrix4();
   const hazCasa = (e, n) => ({ e, ...construye(e, n, Z0), geoL: n > 1 ? construye(e, n, Z0, true).geo : null }), casas = pl.edif.map(e => hazCasa(e, alta && !e.fondo ? 2 : 1));
@@ -869,6 +870,7 @@ export function montaCiudad(pl, c) {
       const ojos = corre ? [v.p, v.p.map((p, i) => p + Math.max(-12, Math.min(12, w[i] * 0.33)))] : [v.p];
       tapa.forEach((o, i) => {
         if (nec[i]) return; const abajo = o.meta === 1, c = abajo ? engorda(o.caja, o.arbol ? 1 : 2.5) : o.caja, mas = abajo ? 3 : 0;
+        if (o.jardin && o.jardin.real) { const [x, y, z] = ojos[0], P = o.jardin.pts; if (y < c[4] && P.reduce((s, p, k) => { const q = P[(k + 1) % P.length]; return (p[1] > -z) !== (q[1] > -z) && x < (q[0] - p[0]) * (-z - p[1]) / (q[1] - p[1]) + p[0] ? !s : s; }, false)) nec[i] = 1; return; }      // en un lugar real los edificios no se quitan, salvo con la cámara metida dentro
         for (const [px, py, pz] of ojos) {
           if (px > c[0] - 1 && px < c[3] + 1 && pz > c[2] - 1 && pz < c[5] + 1 && py < c[4] + 2) { nec[i] = 1; return; }      // la cámara está metida en él
           if (o.arbol && py > 4 && Math.hypot(px - (c[0] + c[3]) / 2, pz - (c[2] + c[5]) / 2, py - 5) < (o.fino ? 13 : 15) + mas) { nec[i] = 1; return; }      // un árbol pegado a la cámara llena la pantalla

@@ -5,7 +5,7 @@
 // escena. Los que andan dependen del segundo de la escena: al parar se paran y al volver atrás vuelven atrás. Los gestos de quien está quieto van con el reloj.
 // Todos salen de dos figuras sencillas repetidas (InstancedMesh); brazos y piernas los dobla el sombreador con ocho ángulos por persona.
 import * as THREE from 'three';
-import { hayVida, alCambiarVida, reloj, encadena } from './vida.js?v=33785af5b4';
+import { hayVida, alCambiarVida, reloj, encadena } from './vida.js?v=73e5cbaac9';
 const TAU = Math.PI * 2, LEJOS_PASO = 14, AR = 0.5, BO = 0.25;
 const azar = s => () => { s = s + 0x6D2B79F5 | 0; let r = Math.imul(s ^ s >>> 15, 1 | s); r = r + Math.imul(r ^ r >>> 7, 61 | r) ^ r; return ((r ^ r >>> 14) >>> 0) / 4294967296; };
 const gira = (p, q) => { q = ((q % 4) + 4) % 4; return q === 0 ? [p[0], p[1]] : q === 1 ? [-p[1], p[0]] : q === 2 ? [-p[0], -p[1]] : [p[1], -p[0]]; };
@@ -134,7 +134,7 @@ export function montaGente(pl, c) {
           else { const i = 1 + Math.floor(r() * (R.length - 2)), n = f < 0.86 ? 2 + (r() < 0.4 ? 1 : 0) : 1, [cx, cy] = R[i].d(dm + 0.9 * (C.AC > 5 ? 1 : 0.4)), g0 = r() * TAU; if (!sinMueble(cx, cy, 0.4)) continue; for (let j = 0; j < n; j++) { const an = g0 + j * TAU / n, d = n > 1 ? 0.52 : 0; quietos.push(persona({ x: cx + d * Math.cos(an), y: cy + d * Math.sin(an), h: an + Math.PI, fa: r() * TAU, que: n > 1 ? 'habla' : r() < 0.6 ? 'movil' : 'espera' })); } }
         }
         // junto al bordillo, donde no hay árbol ni banco: bicis y motos; junto a la fachada, un quiosco
-        if (!baja) for (let i = 2; i < R.length - 2; i++) { const q = r(); if (q > 0.16) continue; const [x, y] = R[i].d(0.85), [x2, y2] = R[i].d(2); if (!sinMueble(x, y, q < 0.03 ? 1.9 : 1.3) || !vale(x, y, 0.2)) continue; const h = Math.atan2(y2 - y, x2 - x);
+        if (!baja && !(pl.g && pl.g.lugar)) for (let i = 2; i < R.length - 2; i++) { const q = r(); if (q > 0.16) continue; const [x, y] = R[i].d(0.85), [x2, y2] = R[i].d(2); if (!sinMueble(x, y, q < 0.03 ? 1.9 : 1.3) || !vale(x, y, 0.2)) continue; const h = Math.atan2(y2 - y, x2 - x);
           if (q < 0.03 && C.AC > 5 && deco.quiosco.length < 1) { const [a, b] = R[i].d(C.AC - 1); if (sinMueble(a, b, 1.6) && vale(a, b)) { deco.quiosco.push({ x: a, y: b, h: h - Math.PI / 2, s: 1, iArr: ROPA[r() * 12 | 0] }); muebles.push([a, b, 2, 1]); } }
           else { const t = q < 0.09 ? 'bici' : 'moto', n = 2 + (r() * 2 | 0); for (let j = 0; j < n; j++) { const o = (j - (n - 1) / 2) * (t === 'bici' ? 0.55 : 0.85); deco[t].push({ x: x - Math.sin(h) * o, y: y + Math.cos(h) * o, h: h + Math.PI + (r() - 0.5) * 0.14, s: 1, iArr: ROPA[r() * 12 | 0] }); } muebles.push([x, y, 1.6, 1]); } }
         if (!baja && palomas.length < 24 && largo > 24 && r() < 0.4) { const [x, y] = R[R.length >> 1].d(C.AC - 1.6); if (sinMueble(x, y, 1)) for (let j = 0; j < 9; j++) palomas.push({ x: x + (r() - 0.5) * 2.4, y: y + (r() - 0.5) * 1.6, h: r() * TAU, fa: r() * 40, s: 0.95 + r() * 0.3 }); }
