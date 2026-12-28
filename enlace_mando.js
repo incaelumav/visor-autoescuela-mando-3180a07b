@@ -19,16 +19,16 @@
 // La pantalla comprueba cada orden; lo que no está en esta lista no hace nada. Las órdenes de botones se hacen pulsando
 // el mismo botón de la pantalla, así el mando y el ratón hacen siempre lo mismo.
 import { abreCanal, nuevaSala, limpiaSala, salaBonita, cargaGuion } from './canal.js';
-import { U, grabadora, conLienzoDeMentira, prepara, pinta as pintaLineas } from './plano_lineas.js?v=9b09d381bc';
+import { U, grabadora, conLienzoDeMentira, prepara, pinta as pintaLineas } from './plano_lineas.js?v=dfa8ecfbdb';
 
-const VERSION_MANDO = 32;   // súbelo al cambiar mando.html o mando_movil.js: va en el QR para que el móvil no use el programa guardado
+const VERSION_MANDO = 33;   // súbelo al cambiar mando.html o mando_movil.js: va en el QR para que el móvil no use el programa guardado
 // Dónde está publicada la página del mando. Vacío: la de al lado de esta página (vale si el visor está en una web; en «localhost» el móvil no llega).
 const WEB_MANDO = 'https://incaelumav.github.io/visor-autoescuela-mando-3180a07b/';   // repositorio aparte, solo con el mando (copia en Visor3D_trabajo\\github_autoescuela_mando)
 const QR_URL = 'motor/qrcode.js';
 const QR_SRI = 'sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k';
 const GUARDA = 'autoescuela-mando-sala', GUARDA_WEB = 'autoescuela-mando-web';
 const PAR = new URLSearchParams(location.search);
-const VISOR = PAR.has('visor'), PROY = PAR.has('proyeccion') || VISOR;           // solo el 3D y el QR: para el proyector del aula
+const COPIA = limpiaSala(PAR.get('copia') || ''), VISOR = PAR.has('visor') || !!COPIA, PROY = PAR.has('proyeccion') || VISOR;      // copia: esta es una segunda pantalla (copia.js)           // solo el 3D y el QR: para el proyector del aula
 const VIA = PAR.get('via') === 'bc' ? 'bc' : 'peer';
 const LOCAL = PAR.has('mandolocal');     // usa la página del mando de al lado en vez de la publicada: para probar en dos pestañas
 const EN_CASA = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
@@ -57,7 +57,9 @@ body.vis #vMovil { width: auto; height: auto; max-width: none; max-height: none;
 body.vis #vMovil canvas { width: min(74vw, 52vh); flex: none; } body.vis #vMovil .lado { max-width: 420px; text-align: center; }
 body.vis #vMovil .lado p { margin: 0 0 8px; font-size: 17px; line-height: 1.35; } body.vis #vMovil .lado button { font-size: 17px; padding: 11px 18px; margin-top: 10px; background: var(--marca); border-color: var(--marca); color: #fff; }
 @media (orientation: landscape) { body.vis #vMovil { flex-direction: row; gap: 26px; } body.vis #vMovil canvas { width: min(82vh, 42vw); } }
-#bLlena { position: fixed; right: 12px; bottom: 12px; z-index: 9; font-size: 16px; padding: 10px 14px; background: rgba(18,22,30,.86); display: none; } body.vis.enlazado #bLlena.si { display: block; }
+#bLlena { position: fixed; right: 12px; bottom: 12px; z-index: 9; font-size: 16px; padding: 10px 14px; background: rgba(18,22,30,.86); display: none; } body.vis.enlazado #bLlena.si { display: flex; gap: 8px; }
+#bLlena { padding: 0; background: none; } #bLlena button { font-size: 16px; padding: 10px 14px; background: rgba(18,22,30,.86); }
+#copiaEst { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 9; padding: 14px 20px; font-size: 17px; text-align: center; max-width: 80vw; } body.copia #lienzo { pointer-events: none; } body.vis #tallerUI button, body.vis #tallerUI .guiasL { display: none !important; } body.copia #tallerUI { pointer-events: none; }
 `;
 
 export function iniciaMando(v) {
@@ -71,22 +73,24 @@ export function iniciaMando(v) {
   const b = document.createElement('button'); b.id = 'bMovil'; b.textContent = 'Móvil'; b.title = 'Manejar el visor desde el móvil';
   $('#arriba').appendChild(b);
   const w = document.createElement('div'); w.id = 'vMovil'; w.className = 'caja';
-  w.innerHTML = `<h4>Manejarlo desde el móvil</h4><canvas width="10" height="10"></canvas><div class="cod"></div><div class="est">Preparando…</div>
-    <div class="nota" id="vMovilNota"></div>
+  w.innerHTML = `<h4>Mando y más pantallas</h4><canvas width="10" height="10"></canvas><div class="cod"></div><div class="est">Preparando…</div>
+    <div class="nota" id="vMovilNota"></div><div class="nota" id="vMovilPant" hidden></div>
     <div class="fila"><button id="vMovilCopia">Copiar enlace</button><button id="vMovilNuevo" title="Cambia el código: el móvil enlazado deja de mandar">Código nuevo</button><button id="vMovilCierra">Cerrar</button></div>`;
   document.body.appendChild(w);
   const cv = w.querySelector('canvas'), est = w.querySelector('.est');
-  if (VISOR) pantallaMovil(); else if (matchMedia('(pointer: coarse)').matches && !PROY) { const f = document.createElement('div'); f.className = 'fila'; f.innerHTML = '<button id="vMovilPantalla">Usar este móvil como pantalla</button>'; w.appendChild(f); f.firstChild.onclick = () => { location.href = '?visor&e=' + encodeURIComponent(E.esc.id); }; }
+  // «Solo pantalla»: se quitan los menús y queda la calle. Lo elige quien coge el mando, al enlazar o después (Menú › Pantalla); aquí se vuelve con «Botones».
+  let tLimpia = 0; const limpia = si => { if (PROY) return; if (si) w.classList.remove('abierta'); document.body.classList.toggle('proy', si); document.body.classList.toggle('vis', si); dispatchEvent(new Event('resize')); };
+  if (VISOR || !PROY) pantallaMovil();
   // ?visor: este móvil (o tableta) es la pantalla y otro hace de mando. Solo se ve la calle; el QR se quita al enlazar.
   function pantallaMovil() {
     const L = document.createElement('div'), D = document.documentElement, pide = D.requestFullscreen || D.webkitRequestFullscreen, llena = () => !!(document.fullscreenElement || document.webkitFullscreenElement), suelta = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
-    L.className = 'lado'; L.innerHTML = '<p>Este móvil es la <b>pantalla</b>.<br>Lee el código con la cámara del <b>otro móvil</b>: será el mando.</p>'; cv.after(L); L.append(w.querySelector('.cod'), est, w.querySelector('#vMovilNota'));
-    const B = document.createElement('button'); B.id = 'bLlena'; B.textContent = 'Pantalla completa'; document.body.appendChild(B); let tB = 0; const asoma = () => { B.classList.toggle('si', !llena() && !!pide && !suelta); clearTimeout(tB); tB = setTimeout(() => B.classList.remove('si'), 6000); };
+    if (VISOR) { L.className = 'lado'; L.innerHTML = '<p>Este móvil es la <b>pantalla</b>.<br>Lee el código con la cámara del <b>otro móvil</b>: será el mando.</p>'; cv.after(L); L.append(w.querySelector('.cod'), est, w.querySelector('#vMovilNota')); }
+    const B = document.createElement('div'); B.id = 'bLlena'; B.innerHTML = '<button data-b>' + (COPIA ? 'Usar como mando' : 'Botones') + '</button><button data-p>Pantalla completa</button>'; document.body.appendChild(B); const bP = B.querySelector('[data-p]'), bB = B.querySelector('[data-b]'); bB.hidden = VISOR && !COPIA; bB.onclick = () => { if (COPIA) window.top.location.href = 'mando.html?papel=mando&sala=' + COPIA + (VIA === 'bc' ? '&via=bc' : ''); else { limpia(false); cuenta(false); } }; let tB = 0; const asoma = () => { bP.hidden = llena() || !pide || !!suelta || window.top !== window; B.classList.toggle('si', !bP.hidden || !bB.hidden); clearTimeout(tB); tB = setTimeout(() => B.classList.remove('si'), 6000); };
     let luz = null; const despierto = async () => { try { if (navigator.wakeLock && !document.hidden) luz = await navigator.wakeLock.request('screen'); } catch (e) { /* sin permiso se apaga como siempre */ } };
     const va = async () => { despierto(); try { if (pide && !llena()) await pide.call(D, { navigationUI: 'hide' }); } catch (e) { /* el navegador no quiere */ } try { await screen.orientation.lock('landscape'); } catch (e) { /* en iPhone no se puede */ } B.classList.remove('si'); };
-    if (pide && !suelta) { const b1 = document.createElement('button'); b1.id = 'vMovilLlena'; b1.textContent = 'Pantalla completa'; b1.onclick = va; L.appendChild(b1); }
+    if (!VISOR) { /* solo los botones de la esquina */ } else if (pide && !suelta) { const b1 = document.createElement('button'); b1.id = 'vMovilLlena'; b1.textContent = 'Pantalla completa'; b1.onclick = va; L.appendChild(b1); }
     else if (!suelta) { const p = document.createElement('div'); p.className = 'nota'; p.textContent = 'Para verlo sin barras en iPhone: Compartir, «Añadir a pantalla de inicio» y ábrelo desde ese icono.'; L.appendChild(p); }
-    B.onclick = va; addEventListener('pointerdown', e => { if (e.target !== B) asoma(); }); document.addEventListener('visibilitychange', despierto); despierto(); let ya = false; new MutationObserver(() => { const si = document.body.classList.contains('enlazado'); if (si && !ya) asoma(); ya = si; }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    bP.onclick = va; addEventListener('pointerdown', e => { if (!B.contains(e.target)) asoma(); }); document.addEventListener('visibilitychange', () => { if (document.body.classList.contains('vis')) despierto(); }); if (VISOR) despierto(); let ya = false; new MutationObserver(() => { const si = document.body.classList.contains('enlazado') && document.body.classList.contains('vis'); if (si && !ya) { asoma(); despierto(); } ya = si; }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   }
   // Aviso de «mando equivocado»: el teléfono ha enlazado con la página del mando del otro visor (el del BMW), que entiende el código pero no las opciones de aquí.
   const otro = document.createElement('div'); otro.id = 'vMovilOtro'; document.body.appendChild(otro);
@@ -114,7 +118,7 @@ export function iniciaMando(v) {
     const u = enlace(), sinPaso = EN_CASA && !(localStorage.getItem(GUARDA_WEB) || WEB_MANDO) && !LOCAL;
     $('#vMovilNota').innerHTML = sinPaso
       ? 'Esta página está abierta en «localhost» y el móvil no puede entrar ahí: falta publicar la página del mando en una web. Para probarlo en este ordenador: <a href="' + u.replace(/"/g, '') + '" target="_blank">abrir el mando en otra pestaña</a>.'
-      : VISOR ? 'Los dos móviles en <b>la misma wifi</b>. Sin wifi: que uno comparta internet y el otro se conecte a él.' : 'Lee el código con la cámara del móvil. El móvil y este ordenador tienen que estar en <b>la misma wifi</b>.';
+      : VISOR ? 'Los dos móviles en <b>la misma wifi</b>. Sin wifi: que uno comparta internet y el otro se conecte a él.' : 'Léelo con la cámara de otro aparato y elige: <b>Mando</b>, para manejar esto, o <b>Pantalla</b>, para verlo también ahí. Todos en <b>la misma wifi</b>.';
     try {
       await cargaGuion(QR_URL, QR_SRI); const q = window.qrcode(0, 'M'); q.addData(u); q.make();
       const n = q.getModuleCount(), m = 4, px = 6; cv.width = cv.height = (n + m * 2) * px;
@@ -125,11 +129,16 @@ export function iniciaMando(v) {
   $('#vMovilCopia').onclick = async () => { try { await navigator.clipboard.writeText(enlace()); $('#vMovilCopia').textContent = 'Copiado'; setTimeout(() => { $('#vMovilCopia').textContent = 'Copiar enlace'; }, 1500); } catch (e) { prompt('Enlace del mando:', enlace()); } };
   $('#vMovilNuevo').onclick = () => { if (canal) canal.cierra(); canal = null; sala = nuevaSala(); arranca(); };
 
+  // Las otras pantallas: quien lee el QR y elige «Pantalla»
+  let reparto = null, repSala = ''; function pantallas() {
+    if (repSala === sala) return; repSala = sala; if (reparto) reparto.cierra(); reparto = null;
+    import('./copia.js?v=dfa8ecfbdb').then(m => { if (repSala === sala) reparto = m.repartePantallas(v, { sala, via: VIA, alCambiar: n => { const x = $('#vMovilPant'); x.hidden = !n; x.innerHTML = '<b>' + n + (n === 1 ? ' pantalla más' : ' pantallas más') + '</b> viendo lo mismo'; } }); }).catch(e => { repSala = ''; console.warn('Pantallas:', e); });
+  }
   function arranca() {
-    localStorage.setItem(GUARDA, sala); pintaQR();
+    localStorage.setItem(GUARDA, sala); pintaQR(); pantallas();
     if (canal) return;
     canal = abreCanal({ sala, papel: 'visor', via: VIA, recibe, estado: (txt, si) => {
-      enlazado = si; if (!si) ponOtro(false); est.textContent = txt; est.classList.toggle('si', si); b.classList.toggle('on', si); document.body.classList.toggle('enlazado', si);
+      enlazado = si; if (!si) ponOtro(false); est.textContent = txt; est.classList.toggle('si', si); b.classList.toggle('on', si); document.body.classList.toggle('enlazado', si); if (!PROY) { clearTimeout(tLimpia); if (!si) tLimpia = setTimeout(() => limpia(false), 6000); }      // si el mando se va, vuelven los menús
       if (si) { ultimo = ''; mandoViejo = mandoLineas = false; esperaMapa = performance.now() + 1500; cuenta(true); clearTimeout(tCierra); tCierra = setTimeout(() => { if (enlazado && !otroMando && !mandoViejo) w.classList.remove('abierta'); }, 1600); }   // enlazado: la ventanita se quita sola
     } });
   }
@@ -182,7 +191,7 @@ export function iniciaMando(v) {
     const paraOtro = otroMando ? { mando: base().href, obj: { nombre: 'Mando equivocado: lee el QR con la cámara', largo: 4.3, ancho: 1.8, coche: 1 }, ver: { texto: avisoOtro, ok: 0 } } : {};
     const de = {}; for (const a of s.actores) { const d = v.D(a.d.id), o = de[a.d.id] = {}; for (const k of v.CLAVES) o[k] = d[k] ? 1 : 0; }
     const tr = E.bucle === 'marc' ? (E.tramo || v.tramoDe(E.t)).map(x => +(x / s.dur).toFixed(4)) : null;
-    return { ...paraOtro, ta: tallerE(), hayTa: v.traeTaller ? 1 : 0, rx: v.traeRayos ? (v.rayos && v.rayos.si ? 1 : 0) : undefined, t: 'estado', esc: E.esc.id, iVar: E.iVar, dur: +s.dur.toFixed(2), vel: E.vel, modo: E.modo, lado: E.lado, mirar: E.mirar, espejo: E.espejo, regula: v.reguladoDe ? v.reguladoDe(E.espejo) || [0, 0] : undefined, espPan: v.ponEspPan ? (E.espPan ? 1 : 0) : undefined, cuadro: v.cuadro ? (v.cuadro.abierto ? 1 : 0) : undefined, pestana: v.tienePestana && v.tienePestana(s.actores.find(a => a.d.id === E.sel) || s.actores[0]) ? (E.pestana ? 1 : 0) : undefined, tocada: E.tocada ? 1 : 0, sel: E.sel, amb: E.amb, hora: E.hora, tiempo: Object.fromEntries(Object.entries(E.tiempo).map(([k, x]) => [k, r2(x)])), cristal: v.cristalAhora ? (c => ({ ...Object.fromEntries(['agua', 'sucio', 'pelicula', 'escarcha', 'vaho', 'desgaste'].map(k => [k, E.cristalMano ? r2(c[k]) : Math.round(c[k] * 10) / 10])), hueco: c.hueco ? 1 : 0, limpia: c.limpia, mano: E.cristalMano ? 1 : 0 }))(v.cristalAhora()) : undefined, aviso: E.avisoDentro ? 1 : 0, cal: String(E.calidad), ocl: E.nivel === 0 ? undefined : E.oclusion ? 1 : 0,
+    return { ...paraOtro, limpia: PROY ? undefined : document.body.classList.contains('vis') ? 1 : 0, ta: tallerE(), hayTa: v.traeTaller ? 1 : 0, rx: v.traeRayos ? (v.rayos && v.rayos.si ? 1 : 0) : undefined, t: 'estado', esc: E.esc.id, iVar: E.iVar, dur: +s.dur.toFixed(2), vel: E.vel, modo: E.modo, lado: E.lado, mirar: E.mirar, espejo: E.espejo, regula: v.reguladoDe ? v.reguladoDe(E.espejo) || [0, 0] : undefined, espPan: v.ponEspPan ? (E.espPan ? 1 : 0) : undefined, cuadro: v.cuadro ? (v.cuadro.abierto ? 1 : 0) : undefined, pestana: v.tienePestana && v.tienePestana(s.actores.find(a => a.d.id === E.sel) || s.actores[0]) ? (E.pestana ? 1 : 0) : undefined, tocada: E.tocada ? 1 : 0, sel: E.sel, amb: E.amb, hora: E.hora, tiempo: Object.fromEntries(Object.entries(E.tiempo).map(([k, x]) => [k, r2(x)])), cristal: v.cristalAhora ? (c => ({ ...Object.fromEntries(['agua', 'sucio', 'pelicula', 'escarcha', 'vaho', 'desgaste'].map(k => [k, E.cristalMano ? r2(c[k]) : Math.round(c[k] * 10) / 10])), hueco: c.hueco ? 1 : 0, limpia: c.limpia, mano: E.cristalMano ? 1 : 0 }))(v.cristalAhora()) : undefined, aviso: E.avisoDentro ? 1 : 0, cal: String(E.calidad), ocl: E.nivel === 0 ? undefined : E.oclusion ? 1 : 0,
       espejos: (v.VISION[(s.actores.find(a => a.d.id === E.sel) || s.actores[0]).d.tipo].espejos || []).map(e => e.n),
       actores: s.actores.map(a => { const T = v.TIPOS[a.d.tipo], o = v.veh[a.d.id]; return { id: a.d.id, nombre: v.nombreDe(a), nombre0: a.d.nombre, tipo: T.nombre, color: hex(a.d.color), modelo: (o && o.v.modelo) || '', L: T.L, W: T.W, rem: T.rem ? [T.rem.L, T.rem.W] : 0, cl: T.clase || '', quieto: a.fijo || a.d.parado ? 1 : undefined, z: (a.d.id !== E.sel && o && o.ve && o.ve.z) || '' }; }),
       R: s.g.Rout, R0: s.g.R0, suelo: s.g.tipo || 'glorieta', fijos: fijos(), lim: TA() ? { polMin: 0.05, polMax: 1.62, rMin: TA().ctl.minDistance, rMax: 12 } : { polMin: 0.02, polMax: +v.ctl.maxPolarAngle.toFixed(3), rMin: v.ctl.minDistance, rMax: v.ctl.maxDistance },
@@ -359,10 +368,11 @@ export function iniciaMando(v) {
   let panG = { g: 0, sx: 0, sy: 0 };
   const esId = x => typeof x === 'string' && /^[\w-]{1,24}$/.test(x), num = x => typeof x === 'number' && isFinite(x);
   function recibe(m) {
-    if (!m || typeof m.t !== 'string') return;
+    if (!m || typeof m.t !== 'string') return; if (reparto) reparto.reenvia(m);
     switch (m.t) {
       case 'hola': ponOtro(m.app !== 'vial'); mandoViejo = m.app === 'vial' && !(m.vm >= VERSION_MANDO); mandoLineas = m.app === 'vial' && m.vm >= 10; esperaMapa = 0; if (mandoViejo) est.textContent = 'Enlazado. El teléfono tiene un mando antiguo: en él, Menú › Refrescar › Este mando'; cuenta(true); break;
       case 'ping': if (num(m.n)) canal.manda({ t: 'pong', n: m.n }, true); return;
+      case 'limpia': if (typeof m.v === 'boolean') limpia(m.v); break;      // la pantalla: normal o solo la calle
       case 'recarga': setTimeout(() => location.reload(), 150); return;
       case 'escena': if (TA()) TA().cierra(); if (esId(m.id) && v.ESCENAS.some(e => e.id === m.id)) { const e = v.ESCENAS.find(q => q.id === m.id); v.montaEscena(m.id, num(m.v) && e.variantes[m.v | 0] ? m.v | 0 : v.ordenVar(e)[0]); } break;      // sin decir la variante: la bien hecha
       case 'senLista': if (v.senales) canal.manda({ t: 'senLista', l: v.senales.familias.map(f => v.senales.lista(f.i).map(q => [q.cod, q.nombre])) }); return;      // los nombres de todas, por familias (una sola vez)
@@ -446,7 +456,10 @@ export function iniciaMando(v) {
     cuenta(false);
   }
 
-  if (PROY || PAR.has('movil')) { w.classList.add('abierta'); coloca(); arranca(); }
+  if (COPIA) {
+    const c = document.createElement('div'); c.id = 'copiaEst'; c.className = 'caja'; c.textContent = 'Buscando la pantalla principal…'; document.body.appendChild(c); document.body.classList.add('copia', 'enlazado');
+    import('./copia.js?v=dfa8ecfbdb').then(m => m.copiaPantalla(v, { sala: COPIA, via: VIA, orden: recibe, estado: (t, si) => { c.hidden = c.style.display = ''; c.style.display = si ? 'none' : ''; c.textContent = t.replace('la sala. Mira que el código esté bien y que el profesor la tenga abierta', 'la pantalla principal. Mira que siga abierta y con el botón «Móvil» pulsado').replace('la sala', 'la pantalla principal'); } }));
+  } else if (PROY || PAR.has('movil')) { w.classList.add('abierta'); coloca(); arranca(); }
   else if (localStorage.getItem(GUARDA)) arranca();   // si ya hubo un móvil enlazado, se le espera sin abrir la ventana: vuelve a engancharse solo
   return { enlace, sala: () => sala, enlazado: () => enlazado };
 }

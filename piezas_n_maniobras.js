@@ -6,8 +6,8 @@
 //   cotas:     [{ u, der0, der1 | brazo, pts: [[a, b], [a, b]], texto, desde, hasta }]     una medida pintada en el suelo, con sus dos topes
 //   fondoCalle: { brazo, a, medio }  (cruce)             tapia que cierra una calle            cadena: { u, der0, der1, alto } (tramo)   cadena entre dos postes
 //   bicisTecho: 'A'                                      dos bicis de pie en el techo          camaraZona: { u } (tramo)   poste con cámara
-import { estado, DT } from './sim.js?v=9b09d381bc';
-import { taller } from './piezas_util.js?v=9b09d381bc';
+import { estado, DT } from './sim.js?v=dfa8ecfbdb';
+import { taller } from './piezas_util.js?v=dfa8ecfbdb';
 const de = (esc, v, k) => (v && v[k]) || (esc && esc[k]);
 const MAS = ['tarjeta', 'cotas', 'fondoCalle', 'cadena', 'bicisTecho', 'camaraZona'];
 const hayBarre = (sim, esc, v) => !!(de(esc, v, 'barre') && sim.g.tipo === 'cruce'), hayMas = (esc, v) => MAS.some(k => de(esc, v, k));

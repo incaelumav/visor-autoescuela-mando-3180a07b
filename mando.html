@@ -350,6 +350,28 @@ body.planoGrande #tostada { top: calc(var(--cabT) + 104px); }
   <button type="button" id="bApp" hidden>Pantalla completa y aplicación</button>
 </div></div>
 <div id="escaner" hidden><video playsinline muted></video><div class="marco"></div><p>Apunta al QR de la pantalla del ordenador</p><button type="button" id="bEscCierra">Cancelar</button></div>
-<script type="module" src="mando_movil.js?v=32"></script>
+<div id="papel" hidden><div><h2>¿Qué va a ser este aparato?</h2>
+  <button type="button" data-p="mando"><b>Mando</b><span>Manejas la escena desde aquí</span></button>
+  <button type="button" data-p="pantalla"><b>Pantalla</b><span>Se ve lo mismo que en la principal</span></button></div>
+  <div hidden><h2>¿Cómo quieres la pantalla principal?</h2>
+  <button type="button" data-l="0"><b>Normal</b><span>Con sus menús, para tocarla también</span></button>
+  <button type="button" data-l="1"><b>Solo pantalla</b><span>Sin menús: solo se ve la calle</span></button><p>Se puede cambiar luego en el menú del mando: «Pantalla».</p></div></div>
+<style>#papel { position: fixed; inset: 0; z-index: 2147483000; background: #14171a; color: #eef1f4; display: grid; place-items: center; padding: 16px; overflow: auto; } #papel[hidden] { display: none; }
+#papel > div { width: min(680px, 100%); display: flex; flex-wrap: wrap; gap: 14px; } #papel > div[hidden] { display: none; } #papel p { flex: 1 0 100%; margin: 0; text-align: center; font-size: 15px; opacity: .8; } #papel h2 { flex: 1 0 100%; margin: 0 0 4px; font-size: 23px; text-align: center; } #papel button { flex: 1 1 240px; padding: 24px 16px; border-radius: 16px; border: 2px solid #ffb224; background: #23282d; color: inherit; font: inherit; cursor: pointer; } #papel button[data-p=pantalla] { border-color: #2ed3c0; } #papel b { display: block; font-size: 25px; margin-bottom: 4px; } #papel span { font-size: 15.5px; opacity: .85; }</style>
+<script>
+/* El mismo QR vale para todos: quien lo lee elige. «Mando» carga el mando; «Pantalla» abre aquí dentro el visor copiando al principal (así no se pierde la pantalla completa). */
+(function () {
+  var P = new URLSearchParams(location.search), sala = P.get('sala') || '', k = 'mandovial.papel.' + sala, D = document.documentElement, dicho = P.get('papel');
+  function mando() { try { sessionStorage.setItem(k, 'mando'); } catch (e) { } var s = document.createElement('script'); s.type = 'module'; s.src = 'mando_movil.js?v=33'; document.body.appendChild(s); }
+  function llena() { var f = D.requestFullscreen || D.webkitRequestFullscreen; try { var r = f && f.call(D, { navigationUI: 'hide' }); if (r && r.then) r.then(function () { try { screen.orientation.lock('landscape').catch(function () { }); } catch (e) { } }, function () { }); } catch (e) { } }
+  function pantalla() {
+    var f = document.createElement('iframe'); f.title = 'Pantalla'; f.allow = 'fullscreen; screen-wake-lock'; f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483600;background:#0b0e14';
+    f.src = './?copia=' + encodeURIComponent(sala) + (P.get('via') === 'bc' ? '&via=bc' : ''); document.body.appendChild(f); document.title = 'Pantalla · Educación vial';
+  }
+  var ya = ''; try { ya = sessionStorage.getItem(k); } catch (e) { }
+  if (dicho === 'pantalla') return pantalla(); if (!sala || dicho === 'mando' || ya === 'mando' || window.top !== window) return mando();
+  var c = document.getElementById('papel'); c.hidden = false; c.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; llena(); if (b.dataset.p === 'mando') { c.children[0].hidden = true; c.children[1].hidden = false; return; } c.hidden = true; if (b.dataset.p === 'pantalla') return pantalla(); try { sessionStorage.setItem('mandovial.limpia', b.dataset.l); } catch (x) { } mando(); };
+})();
+</script>
 </body>
 </html>

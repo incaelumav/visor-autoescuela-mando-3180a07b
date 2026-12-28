@@ -13,7 +13,7 @@ import { abreCanal, limpiaSala, salaBonita, VERSION } from "./canal.js?v=12";   
 import { prepara as preparaLineas, pinta as pintaLineas } from "./plano_lineas.js?v=10";      // el plano llega en líneas y se dibuja aquí, a la escala que se mira
 import { creaHojaModos } from "./mando_modos.js?v=4";      // los modos de clase
 import { creaHojaTaller } from "./mando_taller.js?v=2";      // el Taller
-const VERSION_MANDO = 32;                                            // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
+const VERSION_MANDO = 33;                                            // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
 { const q = document.getElementById("ver"); if (q) q.textContent = "v" + VERSION_MANDO; }      // a la vista en la cabecera: así se sabe qué programa tiene cargado el móvil
 // Un QR o un enlace del mando de OTRO visor (el del BMW): en vez de quedarse en esta página con su código (enlazaría, pero con las opciones cambiadas),
 // se abre la página de ese mando. Solo dentro de esta misma web.
@@ -162,10 +162,13 @@ function inicia() {
   const tiene = (k, id) => (id === "todos" ? S.actores.length > 0 && S.actores[k === "zonas" ? "some" : "every"]((a) => !!cosa(S.de[a.id])[k]) : !!cosa(S.de[id])[k]);
 
   // ---------- Enlace ----------
+  // «Solo pantalla» o normal: lo elegido al leer el QR (mando.html) se pide al enlazar, y también si la pantalla se recarga.
+  let tLimpia = 0; const ponLimpia = (si) => { try { sessionStorage.setItem("mandovial.limpia", si ? "1" : "0"); } catch (err) { /* sin almacén: vale para ahora */ } tLimpia = performance.now(); canal.manda({ t: "limpia", v: si }); };
+  const limpiaPide = () => { let q = null; try { q = sessionStorage.getItem("mandovial.limpia"); } catch (err) { /* sin almacén */ } tLimpia = performance.now(); if (q !== null) canal.manda({ t: "limpia", v: q === "1" }); };
   let canal = null;                                                  // se abre al final, cuando todo lo demás está listo
   function alEstado(texto, si, f) {
     enlazado = si; fase = f; textoEstado = texto; document.body.classList.toggle("sinEnlace", !si);
-    if (si) { canal.manda({ t: "hola", v: VERSION, d: 1, app: "vial", vm: VERSION_MANDO }); luz(); guardaSala(); } else ida = 0;
+    if (si) { canal.manda({ t: "hola", v: VERSION, d: 1, app: "vial", vm: VERSION_MANDO }); luz(); guardaSala(); limpiaPide(); } else ida = 0;
     pintaEstado(); botones(); pinta();
   }
   function pintaEstado() {
@@ -205,6 +208,7 @@ function inicia() {
     if (m.t === "estado" && m.esc === undefined && (m.puede || m.obj)) { abreOtroMando(); return; }      // es el visor del BMW o el del flycase
     if (m.t === "pong") { const t0 = ecos.get(m.n); if (t0) { ida = performance.now() - t0; ecos.delete(m.n); pintaEstado(); } return; }
     if (m.t === "cat") {
+      limpiaPide();      // la pantalla acaba de llegar o se ha recargado: que vuelva a estar como se eligió
       cat = lista(m.escenas).filter((e) => e && typeof e === "object" && Array.isArray(e.variantes)); grupos = lista(m.grupos).filter((q) => q && typeof q === "object"); senF = lista(m.senales).filter(Array.isArray); permisos = lista(m.permisos).filter((q) => q && typeof q === "object" && typeof q.id === "string"); versionVisor = m.v; nCat++; pintaNombre();
       if (m.v > VERSION_MANDO && window.top === window) {      // la pantalla es más nueva: este programa se vuelve a cargar solo, una vez por versión, sin perder el enlace
         let ya = true; try { ya = sessionStorage.getItem("mandovial.sube") === String(m.v); sessionStorage.setItem("mandovial.sube", String(m.v)); } catch (err) { /* sin almacén: no se intenta */ }
@@ -227,6 +231,7 @@ function inicia() {
       return;
     }
     if (m.t === "estado") {
+      if ((m.limpia === 0 || m.limpia === 1) && performance.now() - tLimpia > 3000) try { sessionStorage.setItem("mandovial.limpia", String(m.limpia)); } catch (err) { /* sin almacén */ }      // cambiado en la propia pantalla: se respeta
       const antes = S.esc, frente = S.frente;
       S.modos = null; Object.assign(S, m, { frente, actores: lista(m.actores).filter((a) => a && typeof a === "object"), marcas: lista(m.marcas), de: cosa(m.de), des: cosa(m.des), lim: m.lim && typeof m.lim === "object" ? m.lim : S.lim,
         lado: texto(m.lado), mirar: texto(m.mirar), espejo: texto(m.espejo), espejos: lista(m.espejos), regula: Array.isArray(m.regula) ? m.regula : null, marc: lista(m.marc), bucle: texto(m.bucle) || "no", tramo: Array.isArray(m.tramo) && m.tramo.length >= 2 ? m.tramo : null,
@@ -1202,6 +1207,8 @@ function inicia() {
       { t: "Bola grande", i: "girar", puesto: document.body.classList.contains("bolaGrande"), h: () => { const si = document.body.classList.toggle("bolaGrande"); try { localStorage.setItem("mandovial.bola", si ? "1" : ""); } catch (err) { /* vale mientras no se cierre */ } window.dispatchEvent(new Event("resize")); pinta(); rehaceFan(); } },      // para girar la vista con más tino
       { t: "Fijar posición", i: "fijar", puesto: seg() && S.lado === "fijo", cl: S.modo === "libre" && S.tocada ? "respira" : "", h: fija({ t: "lado", l: "fijo" }) },
       ...(S.vent ? [{ t: "Vista pequeña", i: "ventana", puesto: S.vent.length > 0, sub: () => [{ t: "Desde arriba", i: "arriba", puesto: S.vent.includes("planta"), h: orden({ t: "ventana", q: "planta" }) }, ...S.actores.map((a) => ({ t: "Dentro: " + (a.nombre || a.id), rot: "●", col: a.color, puesto: S.vent.includes(a.id), h: orden({ t: "ventana", q: a.id }) })), { t: "Quitar todas", i: "borrar", apagado: !S.vent.length, h: fija({ t: "ventana", q: "" }) }] }] : [])] });      // hasta dos a la vez que la principal; con dos puestas, la nueva quita la más antigua
+    l.push({ t: "Pantalla", i: "ventana", puesto: !!S.limpia, sub: () => [...(S.limpia === undefined ? [] : [{ t: "Normal, con menús", i: "todos", puesto: !S.limpia, h: () => { ponLimpia(false); rehaceFan(); } }, { t: "Solo pantalla", i: "plano", puesto: !!S.limpia, h: () => { ponLimpia(true); rehaceFan(); } }]),
+      { t: "Usar este móvil como pantalla", i: "ventana", cierra: true, h: () => { try { sessionStorage.removeItem("mandovial.papel." + sala); } catch (err) { /* sin almacén */ } location.href = location.pathname + "?papel=pantalla&sala=" + sala + (via === "bc" ? "&via=bc" : ""); } }] });
     if (S.comp && S.comp.hay) l.push({ t: "Comparar", i: "g_tresfrenadas", puesto: !!S.comp.si, h: fija({ t: "compara" }) });      // las versiones a la vez, en la pantalla partida
     if (S.tes !== null) l.push({ t: "Testigos", i: "g_averias", puesto: !!S.tes, cierra: true, h: () => abreTestigos() });      // las luces del cuadro
     l.push({ t: "Vehículo", i: "vehiculos", sub: () => S.actores.map((a) => ({ t: a.nombre || a.id, rot: "●", col: a.color, puesto: a.id === S.sel, h: fija({ t: "sel", id: a.id }) })) });
