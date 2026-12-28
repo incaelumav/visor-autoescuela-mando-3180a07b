@@ -5,7 +5,7 @@
 //  · FÍSICA: aritmética con supuestos sencillos (choque sin rebote, pesos típicos, distancias de parada del cuerpo). ORIENTATIVA.
 //  · RIESGO PARA LAS PERSONAS: solo cifras publicadas por la DGT o la OMS, con su cita (FUENTES). No se interpola ni se inventa ninguna.
 // PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA.
-import { estado, TIPOS } from './sim.js?v=54cf7c144e';
+import { estado, TIPOS } from './sim.js?v=03a4bb36e0';
 
 const G = 9.81, KMH = 3.6, hyp = Math.hypot;
 
@@ -84,6 +84,9 @@ export const hundido = (dv, masa, otro, poste = false) => Math.min(1.25, 0.012 *
 export const FIJOS = {
   farola: { nombre: 'una farola', poste: true }, arbol: { nombre: 'un árbol', poste: true }, bolardo: { nombre: 'un bolardo', poste: true },
   muro: { nombre: 'un muro', poste: false }, carga: { nombre: 'la carga caída', poste: false }, quitamiedos: { nombre: 'un quitamiedos', poste: false },
+  // las de barreras.js (el suceso trae además «contra»: el rumbo de la valla y el cambio de velocidad que ha salido)
+  simple: { nombre: 'un quitamiedos', poste: false }, doble: { nombre: 'un quitamiedos doble', poste: false }, triple: { nombre: 'un quitamiedos de tres chapas', poste: false }, tripleonda: { nombre: 'un quitamiedos de triple onda', poste: false }, pretil: { nombre: 'el pretil del puente', poste: false },
+  hormigon: { nombre: 'una barrera de hormigón', poste: false }, mamparo: { nombre: 'una barrera de obra', poste: false }, atenuador: { nombre: 'un atenuador', poste: false }, bordillo: { nombre: 'un bordillo', poste: false }, zanja: { nombre: 'el borde de la zanja', poste: false },
 };
 // Dónde toca el vehículo (e: estado; T: medidas) al obstáculo «o» de geomTramo: punto, dirección de la cara que toca y ancho del contacto.
 function contacto(e, T, o, ev, marcha) {
@@ -220,9 +223,9 @@ function contraFijo(sim, ev, A, op) {
   const F = FIJOS[ev.fijo] || { nombre: 'un obstáculo', poste: true }, tipo = A.d.tipo, persona = esPersona(tipo), animal = esAnimal(tipo), T = TIPOS[tipo] || { L: 4.3, W: 1.8 };
   const tA = Math.max(0, ev.t - 0.08), e0 = est(sim, A, tA), e = est(sim, A, ev.t), v = e0.v || 0, vx = v * Math.cos(e.h), vy = v * Math.sin(e.h);
   const extra = !persona && !animal && +op.sobrecarga > 0 ? +op.sobrecarga : 0, normal = MASAS[tipo] || 1400, m = normal + extra;
-  const o = ((sim.g && sim.g.obstaculos) || []).find(q => q.id === ev.con), k = contacto(e, T, o, ev, v), poste = F.poste || k.ancho < 1;
+  const o = ev.contra ? { piezas: [{ x: ev.x, y: ev.y, h: ev.contra.h, L: 14, W: 0.3 }] } : ((sim.g && sim.g.obstaculos) || []).find(q => q.id === ev.con), k = contacto(e, T, o, ev, v), poste = F.poste || k.ancho < 1;
   const vn = Math.max(0, -(vx * k.n[0] + vy * k.n[1]));                      // velocidad contra la cara
-  const dx = poste ? -vx : k.n[0] * vn, dy = poste ? -vy : k.n[1] * vn, dv = hyp(dx, dy), kJ = 0.5 * m * dv * dv / 1000;
+  const dx = ev.contra ? k.n[0] * ev.contra.dv / KMH : poste ? -vx : k.n[0] * vn, dy = ev.contra ? k.n[1] * ev.contra.dv / KMH : poste ? -vy : k.n[1] * vn, dv = hyp(dx, dy), kJ = 0.5 * m * dv * dv / 1000;
   const L = ladoDe(e, k.x, k.y), c = Math.cos(e.h), s = Math.sin(e.h);
   const lado = L.del * (v < 0 ? -1 : 1) > 0.3 * T.L ? (v < 0 ? 'detras' : 'delante') : L.izq > 0 ? 'izquierda' : 'derecha';      // va marchando hacia ello: si toca cerca del morro, es un golpe de frente (aunque sea con una esquina)
   const [gCon, gSin] = fuerza(dv, lado), caida = dv * dv / (2 * G);
@@ -236,8 +239,8 @@ function contraFijo(sim, ev, A, op) {
   return { t: ev.t, x: k.x, y: k.y, nombre: 'Choque contra ' + F.nombre, vRel: a.v, kJ, a, b, debil: persona ? a : null, vAtropello: persona ? a.v : 0, notas,
     carga: +op.carga > 0 && !persona && !animal ? bulto(a, +op.carga) : null, ...mas, propio: persona || animal ? null : a.id, cinturon: op.cinturon !== false,
     fijo: { tipo: ev.fijo, nombre: F.nombre, poste, ancho, kJm: kJ / Math.max(0.1, ancho),
-      txt: poste ? 'No se mueve ni reparte nada: toda la energía se la queda el vehículo, y en una franja estrecha.' : 'No se mueve: la energía se la queda el vehículo, repartida por todo el ancho que toca.' },
-    aviso: 'Cuentas orientativas: pesos típicos, fuerzas medias y un objeto que ni se mueve ni cede. En un golpe real cambian mucho. Los porcentajes son de la fuente que se cita, no un cálculo de este caso.' };
+      txt: ev.contra && ev.contra.cede ? 'Cede: la energía se reparte entre lo que se dobla y el vehículo, y el golpe dura más.' : poste ? 'No se mueve ni reparte nada: toda la energía se la queda el vehículo, y en una franja estrecha.' : 'No se mueve: la energía se la queda el vehículo, repartida por todo el ancho que toca.' },
+    aviso: ev.contra && ev.contra.cede ? 'Cuentas orientativas: pesos típicos y una valla que cede según lo que se le empuja. En un golpe real cambian mucho.' : 'Cuentas orientativas: pesos típicos, fuerzas medias y un objeto que ni se mueve ni cede. En un golpe real cambian mucho. Los porcentajes son de la fuente que se cita, no un cálculo de este caso.' };
 }
 
 // La caída de una moto y el vuelco de un coche (sim.tras de tras_golpe.js). La misma forma que los demás, con los textos ya escritos en «txt» y

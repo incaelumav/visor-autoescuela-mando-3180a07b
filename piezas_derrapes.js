@@ -2,8 +2,8 @@
 // colores), la sepiolita, las gotas que va soltando un vehículo, la huella sucia de quien lo pisa, las marcas de goma y el humo o el agua de una rueda bloqueada.
 //   hayDerrapes(sim), montaDerrapes(sim, esc, THREE, grupo) → { ponTiempo(t), libera() }. Lo llama piezas_temario.js. Todo sale de sim.derrame y de a.fis
 // (derrapes_sim.js) y del segundo t: la línea de tiempo puede ir hacia atrás o saltar. No pone luces ni sombras.
-import { DT, estado } from './sim.js?v=54cf7c144e';
-import { borde } from './derrapes_sim.js?v=54cf7c144e';
+import { DT, estado } from './sim.js?v=03a4bb36e0';
+import { borde } from './derrapes_sim.js?v=03a4bb36e0';
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), azar = n => { const x = Math.sin(n * 91.7 + 3.1) * 24634.6345; return x - Math.floor(x); };
 export const hayDerrapes = sim => !!sim.derrame;
 

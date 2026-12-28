@@ -41,19 +41,19 @@
 // con las geometrías compartidas entre todos los vehículos del mismo tipo.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { TIPOS, VISION } from './sim.js?v=54cf7c144e';
-import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=54cf7c144e';
-import { UNOCHE, TAU, clamp, suave, quieta, sinRayo, QID, ABAJO, EJE_Y, BL, _f1, _f2, _f3, _f4, _f5, _fq, AC, geoEsf, geoCapsula, geoCajaRed, matrizDe, Pieza, fig, matFig, mallaFig, mechon, cap, eli, campo, piel, entre, geoHuesos, mallaHuesos, hueso } from './figuras_base.js?v=54cf7c144e';
-import { HOM, HU, ASPECTOS, ADULTOS, turno, aspectoDe, adivina, personaje, creaPersona, tronco, planta, alcanza, alCuerpo, piernaPlana, posa, hazBrazos, HUECO, EJE_Z, llevaEnLaMano, plano, _q1, _q2, _m1 } from './gente.js?v=54cf7c144e';      // las personas
-import { andarin, jinete, sacaBrazo } from './andares.js?v=54cf7c144e';      // cómo se mueven
-import { conNiveles, pideSimple, numeros, suelta } from './niveles.js?v=54cf7c144e';
-import { TIPOS_REMOLQUES } from './tipos_remolques.js?v=54cf7c144e';
-import { creaTranvia } from './tranvia.js?v=54cf7c144e';
-import * as SAL from './salpicaderos.js?v=54cf7c144e';      // huecos del cuadro, volantes y pupitres hechos por código
-import { fichaEspejos, espejosDe, cristalSuelto, hazInterior, geoCarcasa, geoPlaca, postura, matFondo, brazoRecto, rectoR, ovalo } from './espejos_fisicos.js?v=54cf7c144e';      // los retrovisores, con la forma de cada modelo
-import { esDeAutopista, creaDeAutopista } from './vehiculos_autopista.js?v=54cf7c144e';      // quitanieves, conservación y transporte especial
-import { creaConRemolque, esConRemolque, ponNocheRemolques } from './vehiculos_remolques.js?v=54cf7c144e';
-import { creaEspecial, esEspecial, ponNocheEspeciales, repartoEspeciales } from './vehiculos_especiales.js?v=54cf7c144e';      // góndola, pala, grúa, hormigonera, cosechadora, carruaje…
+import { TIPOS, VISION } from './sim.js?v=03a4bb36e0';
+import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=03a4bb36e0';
+import { UNOCHE, TAU, clamp, suave, quieta, sinRayo, QID, ABAJO, EJE_Y, BL, _f1, _f2, _f3, _f4, _f5, _fq, AC, geoEsf, geoCapsula, geoCajaRed, matrizDe, Pieza, fig, matFig, mallaFig, mechon, cap, eli, campo, piel, entre, geoHuesos, mallaHuesos, hueso } from './figuras_base.js?v=03a4bb36e0';
+import { HOM, HU, ASPECTOS, ADULTOS, turno, aspectoDe, adivina, personaje, creaPersona, tronco, planta, alcanza, alCuerpo, piernaPlana, posa, hazBrazos, HUECO, EJE_Z, llevaEnLaMano, plano, _q1, _q2, _m1 } from './gente.js?v=03a4bb36e0';      // las personas
+import { andarin, jinete, sacaBrazo } from './andares.js?v=03a4bb36e0';      // cómo se mueven
+import { conNiveles, pideSimple, numeros, suelta } from './niveles.js?v=03a4bb36e0';
+import { TIPOS_REMOLQUES } from './tipos_remolques.js?v=03a4bb36e0';
+import { creaTranvia } from './tranvia.js?v=03a4bb36e0';
+import * as SAL from './salpicaderos.js?v=03a4bb36e0';      // huecos del cuadro, volantes y pupitres hechos por código
+import { fichaEspejos, espejosDe, cristalSuelto, hazInterior, geoCarcasa, geoPlaca, postura, matFondo, brazoRecto, rectoR, ovalo } from './espejos_fisicos.js?v=03a4bb36e0';      // los retrovisores, con la forma de cada modelo
+import { esDeAutopista, creaDeAutopista } from './vehiculos_autopista.js?v=03a4bb36e0';      // quitanieves, conservación y transporte especial
+import { creaConRemolque, esConRemolque, ponNocheRemolques } from './vehiculos_remolques.js?v=03a4bb36e0';
+import { creaEspecial, esEspecial, ponNocheEspeciales, repartoEspeciales } from './vehiculos_especiales.js?v=03a4bb36e0';      // góndola, pala, grúa, hormigonera, cosechadora, carruaje…
 
 const RAD = Math.PI / 180, DL = THREE.DoubleSide;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -1321,10 +1321,11 @@ function plantillaSemi(clave, cfg) {
   const P = new Plano(), I = new THREE.Quaternion();
   const BL = [0.78, 0.79, 0.80], ALU = [0.60, 0.61, 0.63], ALUO = [0.34, 0.35, 0.37], ACERO = [0.05, 0.054, 0.062], NEG = [0.015, 0.015, 0.017];
   const R_ROJO = [0.62, 0.02, 0.025], R_BLANCO = [0.86, 0.86, 0.82], R_AMAR = [0.85, 0.62, 0.02];
-  const APAG = { rojo: [0.3, 0.012, 0.012], ambar: [0.75, 0.2, 0.01], claro: [0.75, 0.75, 0.75] };
+  const APAG = { rojo: [0.3, 0.012, 0.012], ambar: [0.26, 0.06, 0.004], claro: [0.75, 0.75, 0.75] };
   // luces: cada función va en su malla (apagada, la lente con su color; encendida, la enciende ponLuces) y con su destello
   const lc = new Map(), halos = [], fT = 1.15;
   const luz = (c, cara, apag, x0, x1, ya, yb, z0, z1, tam) => {
+    if (c === 'int') c = z0 + z1 < 0 ? 'intIzq' : 'intDer';      // cada intermitente, con su lado: si no, no se encendía ninguno
     const claves = c.split('+');
     let e = lc.get(c + '|' + cara); if (!e) lc.set(c + '|' + cara, e = { claves, cara, tipo: 'brillo', col: true, oculta: false, partes: [] });
     e.partes.push({ geo: U.caja, matriz: new THREE.Matrix4().compose(V3((x0 + x1) / 2, (ya + yb) / 2, (z0 + z1) / 2), I, V3(Math.abs(x1 - x0), Math.abs(yb - ya), Math.abs(z1 - z0))), color: APAG[apag] });

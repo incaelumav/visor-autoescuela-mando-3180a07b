@@ -43,7 +43,7 @@ export function creaAtrezo(v) {
         const g = new T.Group(); g.name = 'atrezo:' + k; g.position.copy(o.v.ojo); if (a.d.tipo === 'turismo') g.position.x -= 0.06; PIEZAS[k](g); g.traverse(x => { x.userData.actor = id; }); o.v.grupo.add(g); m.quita.push(() => { o.v.grupo.remove(g); g.traverse(x => { if (x.geometry) x.geometry.dispose(); }); }); if (g.userData.soloFuera) m.cada.push(() => { g.visible = !o.dentro; });
       }
       if (a.d.faroFundido) faro(o, a.d.faroFundido, m); v.amb.sombras(20);
-      if (m.revision) import('./piezas_revision.js?v=54cf7c144e').then(q => (puestos.includes(m) ? q.montaRevision(v, o, a.d, vte.revision[id], () => puestos.includes(m)) : null)).then(R => { if (!R) return; if (!puestos.includes(m)) { R.quita(); return; } m.quita.push(() => R.quita()); m.cada.push(R.cada); v.amb.sombras(20); }).catch(e => console.warn('Revisión:', e)).then(() => { m.hecho = true; });      // «Antes de un viaje»
+      if (m.revision) import('./piezas_revision.js?v=03a4bb36e0').then(q => (puestos.includes(m) ? q.montaRevision(v, o, a.d, vte.revision[id], () => puestos.includes(m)) : null)).then(R => { if (!R) return; if (!puestos.includes(m)) { R.quita(); return; } m.quita.push(() => R.quita()); m.cada.push(R.cada); v.amb.sombras(20); }).catch(e => console.warn('Revisión:', e)).then(() => { m.hecho = true; });      // «Antes de un viaje»
     }).catch(e => console.warn('Atrezo:', e));
     if (vte.sinLuzFreno && vte.sinLuzFreno[id]) { const f = o.v.ponLuces; o.v.ponLuces = q => f({ ...q, freno: false }); m.quita.push(() => { o.v.ponLuces = f; }); }
   }

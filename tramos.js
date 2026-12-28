@@ -24,12 +24,12 @@
 //  · en poblado, con carriles delimitados, pasar por la derecha a otro no se apunta como «adelantaDerecha» (82.3);
 //  · pasos de peatones: se deja pasar al peatón (65.1).
 // Los números de física (frenada según el firme, empuje del viento) son ilustrativos, no un cálculo exacto.
-import { DT, TIPOS, AVISO, pos, esquinas, solapan, wrap, preparaRemolque } from './sim.js?v=54cf7c144e';   // (solo se usan dentro de funciones: sim.js importa este archivo)
+import { DT, TIPOS, AVISO, pos, esquinas, solapan, wrap, preparaRemolque } from './sim.js?v=03a4bb36e0';   // (solo se usan dentro de funciones: sim.js importa este archivo)
 
-import { TIPOS_ESPECIALES, DIN_ESPECIALES, LENTOS } from './tipos_especiales.js?v=54cf7c144e';
-import { geomFrenado, preparaEstado, pasoEstado, sigueEstado, creaCargas, pasoCargas } from './malestado_sim.js?v=54cf7c144e';      // frenos calientes, lecho de grava y carga suelta
-import { pasoFisica, apuntaFisica, ponAvisos } from './averias_sim.js?v=54cf7c144e';      // coches con sus cuatro ruedas de verdad (averías, tracción y frenadas)
-import { creaDerrame, gotea, pasoDerrape, apunta, remDe } from './derrapes_sim.js?v=54cf7c144e';      // aceite, tijera y coletazo
+import { TIPOS_ESPECIALES, DIN_ESPECIALES, LENTOS } from './tipos_especiales.js?v=03a4bb36e0';
+import { geomFrenado, preparaEstado, pasoEstado, sigueEstado, creaCargas, pasoCargas } from './malestado_sim.js?v=03a4bb36e0';      // frenos calientes, lecho de grava y carga suelta
+import { pasoFisica, apuntaFisica, ponAvisos } from './averias_sim.js?v=03a4bb36e0';      // coches con sus cuatro ruedas de verdad (averías, tracción y frenadas)
+import { creaDerrame, gotea, pasoDerrape, apunta, remDe } from './derrapes_sim.js?v=03a4bb36e0';      // aceite, tijera y coletazo
 const G = 9.81, hyp = Math.hypot, PI = Math.PI;
 const lim = (x, a, b) => Math.max(a, Math.min(b, x));
 const sstep = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -414,6 +414,7 @@ export function geomTramo(c = {}) {
     obra, paso, pendiente, cuesta, luzObra, reservado, trasvase, enTrasvase, reversible, enPasoReservado, separa, sepContinua, central, arcenMotos,
     ...(frenado ? { frenado, lecho, alturaBase } : {}), ...(PN ? { pasoNivel: PN } : {}), ...(tunel ? { tunel, enTunel } : {}), ...(vaguada ? { vaguada } : {}), ...(sinPlantas ? { sinPlantas } : {}),
     extras, ramales, pierde, estrecho, bici, hayBici, curvas, rasante, zonas, pasos, senales, tramosLinea, linea, cruzable, puedeAdelantar, seVen, vision,
+    ...(c.bordes ? { bordes: c.bordes } : {}), ...(c.sinBionda ? { sinBionda: true } : {}),      // cunetas, taludes, zanjas e isletas, y quitar las vallas de siempre (barreras.js)
     ...(c.hondo ? { hondo: { trans: 60, ...c.hondo, baja: valle } } : {}), ...(c.hueco ? { hueco: c.hueco } : {}), ...(c.pisos && !relieve ? { altura: enPiso, alturaEn: enPiso } : {}),
   };
 }
@@ -428,7 +429,7 @@ export function bandasTramo(g) {
       if (q) { B.push({ mat: 'asfalto', u0: q.u0, u1: q.u1, a: () => -(lat0 - arcenIzq), b: () => lat0 - arcenIzq }); u = q.u1; } } }
     B.push({ mat: 'asfalto', u0: -L, u1: L, a: u => -g.pavDer(u, 1), b: () => -(lat0 - arcenIzq) });
     B.push({ mat: 'asfalto', u0: -L, u1: L, a: () => lat0 - arcenIzq, b: u => g.pavDer(u, -1) });
-  } else B.push({ mat: 'asfalto', u0: -L, u1: L, a: u => -g.pavDer(u, 1), b: u => g.pavDer(u, -1) });
+  } else { let u0 = -L; const a = u => -g.pavDer(u, 1), b = u => g.pavDer(u, -1); for (const q of (g.bordes || []).filter(q => q.tipo === 'zanja').sort((p, q) => p.u0 - q.u0)) { B.push({ mat: 'asfalto', u0, u1: q.u0, a, b }, { mat: 'asfalto', u0: q.u0, u1: q.u1, a, b: () => -q.der1 }, { mat: 'asfalto', u0: q.u0, u1: q.u1, a: () => -q.der0, b }); u0 = q.u1; } B.push({ mat: 'asfalto', u0, u1: L, a, b }); }      // con una zanja (via.bordes), el hueco
   for (const r of g.ramales) B.push({ mat: 'asfalto', u0: r.u0, u1: r.u1, a: u => -(g.derExtra(r.e, u) + r.e.w / 2 + 1), b: u => -Math.max(g.derExtra(r.e, u) - r.e.w / 2 - 0.6, g.bordeDer(u, 1) - 0.1) });
   if (acera > 0) { B.push({ mat: 'acera', u0: -L, u1: L, a: u => -(g.pavDer(u, 1) + acera), b: u => -g.pavDer(u, 1) }); B.push({ mat: 'acera', u0: -L, u1: L, a: u => g.pavDer(u, -1), b: u => g.pavDer(u, -1) + acera }); }
   if (g.bici) for (const s of [1, -1]) if (g.hayBici(s)) B.push({ mat: 'bici', u0: -L, u1: L, a: u => -s * (g.bordeDer(u, s) + 0.3 + g.bici.ancho), b: u => -s * (g.bordeDer(u, s) + 0.3) });
@@ -552,6 +553,7 @@ export function marcasTramo(g) {
   }
   // carril bici: línea que lo separa
   if (g.bici) for (const s of [1, -1]) if (g.hayBici(s)) { lin(x => -s * (g.bordeDer(x, s) + 0.3), -L, L, { an: 0.1 }); lin(x => -s * (g.bordeDer(x, s) + 0.3 + g.bici.ancho), -L, L, { an: 0.1 }); }
+  const Lo = (g.bordes || []).find(q => q.tipo === 'losa'); if (Lo) return M.flatMap(m => (m.k !== 'linea' ? (m.pts.some(p => p[0] > Lo.u0 && p[0] < Lo.u1) ? [] : [m]) : [{ ...m, u1: Math.min(m.u1, Lo.u0) }, { ...m, u0: Math.max(m.u0, Lo.u1) }].filter(q => q.u1 > q.u0)));      // la explanada tapa lo pintado
   return M;
 }
 // Flecha pintada en el carril: punta hacia el sentido s y torcida hacia «hacia» (1 = a la derecha de quien la mira, −1 = a la izquierda).

@@ -7,10 +7,11 @@
 //   aguaCruce:       [{ brazo, a0, a1, medio }]      agua que cubre un trozo de calle, en un cruce
 //   bocaTunel:       { u, ambar: s, rojo: s, texto, antes }      dos semáforos y un panel a la entrada de un túnel (luz ámbar y roja desde esos segundos; en ellos cambia el panel)
 //   cisterna:        { de: 'K', numeros: ['33', '1203'], charco: { u, der, r } }      a ese camión le cambia el semirremolque por una cisterna con su panel naranja, y lo derramado
+//   sinPretil: 1 | -1   con viaducto, sin el pretil de ese lado (el que se deforma lo pone barreras.js)
 //   viaducto: true   el puente, sus pilas y sus pretiles sobre el valle de via.hondo
 // Todo sale del segundo t: vale hacia atrás y a cámara lenta. No pone luces de verdad ni estorba al pulsar.
-import { DT } from './sim.js?v=54cf7c144e';
-import { taller } from './piezas_util.js?v=54cf7c144e';
+import { DT } from './sim.js?v=03a4bb36e0';
+import { taller } from './piezas_util.js?v=03a4bb36e0';
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), suave = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
 const azar = n => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 const RUIDO = `float hz(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -62,7 +63,7 @@ export function monta(sim, esc, v, THREE, raiz, VEH, cuando) {
   // ---------- nadie al volante ----------
   for (const q of de(esc, v, 'vacios') || []) {
     const t0 = seg(q.desde, -1), t1 = seg(q.hasta, 1e9); let F = null, dueno = null;
-    S.push((t, { veh }) => { const o = veh[q.de]; if (!o) return; if (dueno !== o) { dueno = o; F = []; o.v.grupo.traverse(x => { if (x.name === 'chofer') F.push(x); }); } const fuera = t >= t0 && t < t1; for (const x of F) if (fuera) x.visible = false; else if (x.userData.vacio) x.visible = true; for (const x of F) x.userData.vacio = fuera; });
+    S.push((t, { veh }) => { const o = veh[q.de]; if (!o) return; if (dueno !== o || !F.length) { dueno = o; F = []; o.v.grupo.traverse(x => { if (x.name === 'chofer') F.push(x); }); } const fuera = t >= t0 && t < t1; for (const x of F) if (fuera) x.visible = false; else if (x.userData.vacio) x.visible = true; for (const x of F) x.userData.vacio = fuera; });
   }
 
   // ---------- viaducto ----------
@@ -70,7 +71,7 @@ export function monta(sim, esc, v, THREE, raiz, VEH, cuando) {
     const V = g.hondo, a = Math.max(V.u0, -g.L), b = V.u1, B = g.pavDer(0, 1), h = u => g.eje(u)[2]; T.mat('hormigon', () => T.std(0xb7b2a6, { roughness: 0.9 })); T.mat('pila', () => T.std(0xa7a297, { roughness: 0.92 })); T.mat('acero', () => T.std(0xa9afb3, { roughness: 0.42, metalness: 0.7 })); T.mat('junta', () => T.std(0x2b2c2e));
     const caja = (k, u, der, y, lu, sy, sd) => { const p = en(u, der, y); T.caja(k, p[0], p[1], p[2], lu, sy, sd, null, [0, h(u), 0]); };
     for (let u = a; u < b; u += 20) { const n = Math.min(20, b - u); caja('hormigon', u + n / 2, 0, -0.55, n, 0.5, 2 * B + 1.1); caja('pila', u + n / 2, 0, -1.35, n, 1.2, 2 * B - 7);
-      for (const s of [1, -1]) { caja('hormigon', u + n / 2, s * (B + 0.3), -0.02, n, 0.72, 0.5); caja('hormigon', u + n / 2, s * (B + 0.3), 0.5, n, 0.4, 0.26); for (const y of [0.86, 1.1]) caja('acero', u + n / 2, s * (B + 0.3), y, n, 0.09, 0.09); for (let x = u + 1; x < u + n; x += 2) caja('acero', x, s * (B + 0.3), 0.9, 0.08, 0.5, 0.08); } }
+      for (const s of [1, -1]) { if (de(esc, v, 'sinPretil') === s) continue; caja('hormigon', u + n / 2, s * (B + 0.3), -0.02, n, 0.72, 0.5); caja('hormigon', u + n / 2, s * (B + 0.3), 0.5, n, 0.4, 0.26); for (const y of [0.86, 1.1]) caja('acero', u + n / 2, s * (B + 0.3), y, n, 0.09, 0.09); for (let x = u + 1; x < u + n; x += 2) caja('acero', x, s * (B + 0.3), 0.9, 0.08, 0.5, 0.08); } }
     for (let u = b - 42; u > a + 10; u -= 42) { const H2 = V.baja(u); if (H2 < 2) continue; caja('pila', u, 0, -2.4, 2.2, 1.1, 2 * B - 5); for (const d of [-B * 0.5, B * 0.5]) caja('pila', u, d, -2 - H2 / 2, 1.7, H2 + 1.4, 3); }
     caja('hormigon', b - 0.6, 0, -1.6, 2.4, 3.2, 2 * B + 1.4); caja('junta', b - 0.2, 0, 0.012, 0.25, 0.01, 2 * B - 0.6);
     // el cauce, al fondo del valle

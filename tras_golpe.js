@@ -21,8 +21,10 @@
 //    mover un cuerpo rígido con su ancho de vía, su centro de gravedad y el agarre del suelo (seccion). En llano y sobre asfalto, un turismo patina
 //    y no vuelca; con las ruedas clavadas en la tierra, sí. prueba_choques.mjs lo comprueba.  pierde: 'recto' = se sale sin volantazo.
 // PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA.
-import { estado, pos, TIPOS, DT, wrap } from './sim.js?v=54cf7c144e';
-import { MASAS, FIJOS, hundido } from './choque.js?v=54cf7c144e';
+import { estado, pos, TIPOS, DT, wrap } from './sim.js?v=03a4bb36e0';
+import { MASAS, FIJOS, hundido } from './choque.js?v=03a4bb36e0';
+import { caidaMoto } from './caida_moto.js?v=03a4bb36e0';      // la caída de una moto con el cuerpo de quien la lleva (actor.caida)
+import { hayAMano, trasBarrera } from './barreras.js?v=03a4bb36e0';      // el coche que da contra una valla que se deforma (actor.aMano)
 
 const G = 9.81, hyp = Math.hypot, lim = (x, a, b) => Math.max(a, Math.min(b, x)), suave = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
 const PASO = 0.005, GUARDA = 0.01;            // paso de la cuenta y cada cuánto se guarda (en segundos)
@@ -157,6 +159,8 @@ export function bordes(g, rutas = []) {
 export const SIN_TRAS = {};
 export function trasGolpe(sim, esc) {
   if (!esc || esc.tras === false || SIN_TRAS[esc.id]) return sim;
+  if (sim.actores.some(a => a.d.caida)) return caidaMoto(sim, esc, choca, perfil);
+  if (hayAMano(sim)) return trasBarrera(sim, esc);
   const ev = sim.eventos.find(e => e.tipo === 'choque'), pi = sim.actores.find(a => a.d.pierde), ep = pi && sim.eventos.find(e => e.tipo === 'saleVia' && e.id === pi.d.id);
   if (ep && (!ev || ep.t < ev.t)) return pierde(sim, pi, ep);
   if (ev && ev.con === 'tren') { sim.dur = Math.max(0, ev.t - 2 * DT); sim.eventos = sim.eventos.filter(e => e.t <= sim.dur); return sim; }      // contra un tren no se enseña nada: se para justo antes
@@ -349,7 +353,7 @@ function pierde(sim, a, ep) {
   if (clase === 'caida') {
     // La moto va inclinada hacia dentro; al perder agarre acaba de tumbarse hacia ese lado (izq > 0: a la izquierda) y todo sigue recto.
     const inclina = Math.atan(v0 * v0 / radio / G), TUMBA = 0.55, R = [], cae = 1.36, moja = Math.min(1, 0.55 + 0.6 * mu);      // en mojado se resbala algo más
-    let x = e0.x, y = e0.y, v = v0, jx = e0.x, jy = e0.y, jv = v0, d = 0, jd = 0, tFin = t0;
+    let x = e0.x, y = e0.y, v = v0, jx = e0.x, jy = e0.y, jv = v0, d = 0, jd = 0, tFin = t0, tV = 0;
     const B = a.d.tope ? bordes(g) : null, para = (px, py, m, vv) => { const b = B && B(px, py); return b && b[3] > 0.5 && b[0] > -m ? [px + b[1] * (b[0] + m), py + b[2] * (b[0] + m), Math.max(0, vv - 7 * GUARDA)] : null; };      // tope: true en el actor = no pasa del guardarraíl: resbala junto a él y se frena antes
     for (let i = 0; i < 1200; i++) {
       const t = i * GUARDA, k = lim(t / TUMBA, 0, 1), th = inclina + (cae - inclina) * k * k, tierra = i % 5 === 0 ? +(fuera(x, y) > 0.3) : T[i - 1].tierra, jt = i % 5 === 0 ? +(fuera(jx, jy) > 0.3) : R[i - 1].tierra;
@@ -359,7 +363,8 @@ function pierde(sim, a, ep) {
       const m = (k < 1 ? 0.25 + 0.75 * k : 1) * (tierra ? ROCE.motoTierra : ROCE.motoTumbada * moja), mj = suave((t - 0.2) / 0.3) * (jt ? ROCE.ropaTierra : ROCE.ropa * moja);
       v = Math.max(0, v - m * G * GUARDA); jv = Math.max(0, jv - mj * G * GUARDA); d += v * GUARDA; jd += jv * GUARDA;
       x += ux * v * GUARDA; y += uy * v * GUARDA; jx += ux * jv * GUARDA; jy += uy * jv * GUARDA;
-      if (B) { let q = para(x, y, 0.85, v); if (q) [x, y, v] = q; q = para(jx, jy, 1.7, jv); if (q) [jx, jy, jv] = q; }
+      if (B) { let q = para(x, y, 0.85, v); if (q) [x, y, v] = q; q = para(jx, jy, a.d.tope === 'pantalla' ? 0.75 : a.d.tope === 'poste' ? -0.75 : 1.7, jv); if (q) { [jx, jy, jv] = q; if (a.d.tope === 'poste') jv = 0; if (typeof a.d.tope === 'string' && !tV) { tV = t0 + t; eventos.push({ t: tV, tipo: 'valla', id: a.d.id, x: jx, y: jy }); } } }      // tope: 'pantalla' = el motorista sigue resbalando a lo largo; 'poste' = se cuela por debajo de la chapa y se para en un poste
+
       if (v > 0 || jv > 0) tFin = t0 + t; else if (t > 1) break;
     }
     const tS = t0 + TUMBA, p = en(tS); eventos.push({ t: tS, tipo: 'choque', id: a.d.id, con: 'suelo', fijo: 'suelo', x: p.x, y: p.y });
@@ -402,7 +407,7 @@ function pierde(sim, a, ep) {
 // vuelco cuenta desde que empieza a inclinarse; si acaba sobre sus ruedas, deja de contar cuando se asienta.
 export function tumbado(sim, id, t) {
   const T = sim.tras; if (!T) return false;
-  if (T.tipo === 'choque') { const d = T.caeEn && T.caeEn(id); return d != null && t >= d; }
+  if (T.tipo === 'choque' || T.aMano) { const d = T.caeEn && T.caeEn(id); return d != null && t >= d; }
   if (id !== T.quien || t < T.t0) return false; if (T.tipo === 'caida') return true; if (T.tipo !== 'vuelco') return false;
   if (!T.suelo) { const L = []; for (let u = T.t0; u <= T.fin + 0.5; u += GUARDA) if (Math.abs(wrap(T.giro(u))) > 0.15 || Math.abs(T.giro(u)) > 3) L.push(u); const pie = Math.cos(T.giro(T.fin + 0.5)) > 0.9; let i = L.length - 1; while (pie && i > 0 && Math.abs(wrap(T.giro(L[i]))) <= 0.15) i--; T.suelo = L.length ? [L[0], pie ? L[i] + GUARDA : Infinity] : [Infinity, Infinity]; }
   return t >= T.suelo[0] && t < T.suelo[1];

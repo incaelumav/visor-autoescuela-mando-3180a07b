@@ -1,7 +1,7 @@
 // suelo_tramo.js — el suelo de los tramos de carretera (escenas con esc.via): calzada, arcenes, líneas, mediana, ramales,
 // cunetas, señales, hitos, barreras, terreno y árboles. Hermano de suelo.js (glorietas y cruces): devuelve lo mismo.
 //
-//   import { creaSueloTramo } from './suelo_tramo.js?v=54cf7c144e';
+//   import { creaSueloTramo } from './suelo_tramo.js?v=03a4bb36e0';
 //   const s = creaSueloTramo(geomTramo(esc.via), renderer, { calidad: 'alta' });     // g = geomTramo() de ./tramos.js
 //   escena.add(s.grupo);  await s.listo;  s.ponAmbiente('noche');  s.libera();
 //
@@ -19,13 +19,14 @@
 //
 // Las utilidades marcadas como «copia de suelo.js» son las mismas funciones de ese archivo, que no las exporta.
 import * as THREE from 'three';
-import { bandasTramo, marcasTramo } from './tramos.js?v=54cf7c144e';
-import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=54cf7c144e';
-import { U_TECHO, GLSL_TECHO, techoDe } from './techo.js?v=54cf7c144e';
-import { planCiudad, montaCiudad } from './ciudad.js?v=54cf7c144e';
-import { atlasPlantas, textura, comun, bosque, siembra, modeloArbol, geoMata, sombreaHojas, materialSombraCopas } from './plantas.js?v=54cf7c144e';
-import { visteNieve } from './nieve.js?v=54cf7c144e';
-import { CAT, creaSenales, placasDe, esSenal } from './senales.js?v=54cf7c144e';
+import { bandasTramo, marcasTramo } from './tramos.js?v=03a4bb36e0';
+import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=03a4bb36e0';
+import { U_TECHO, GLSL_TECHO, techoDe } from './techo.js?v=03a4bb36e0';
+import { planCiudad, montaCiudad } from './ciudad.js?v=03a4bb36e0';
+import { atlasPlantas, textura, comun, bosque, siembra, modeloArbol, geoMata, sombreaHojas, materialSombraCopas } from './plantas.js?v=03a4bb36e0';
+import { visteNieve } from './nieve.js?v=03a4bb36e0';
+import { CAT, creaSenales, placasDe, esSenal } from './senales.js?v=03a4bb36e0';
+import { alturaBorde } from './barreras.js?v=03a4bb36e0';
 
 const TAU = Math.PI * 2;
 const LIENZO = 2048;        // lado del lienzo «plano» (userData.lienzo), el que usa el mando del móvil
@@ -596,6 +597,11 @@ export function creaSueloTramo(g, renderer, op = {}) {
     }
     for (const r of ramales) if (r.frenado) rejilla(At, est(r.u0, r.u1), u => { const a = g.pavDer(u, 1), b = Math.max(a, r.tierra(u)), hueco = b - a, F = []; for (let k = 0; k <= 16; k++) { const f = k / 16; F.push([-(b - hueco * f), -0.03 - 0.16 * Math.min(1, hueco / 6) * Math.sin(Math.PI * Math.min(1, Math.max(0, (f - (u > FR.a ? 0.55 : 0)) / (u > FR.a ? 0.45 : 1)))) + (k === 0 || k === 16 ? 0.03 : 0)]); } return F; });
     else rejilla(At, est(r.u0, r.u1), u => { const a = g.pavDer(u, 1), b = Math.max(a, r.tierra(u)), hueco = b - a; return [[-b, 0], [-(a + b) / 2, -0.14 * Math.min(1, hueco / 5)], [-a, 0]]; });
+    for (const q of (g.bordes || []).filter(q => HU && (q.tipo === 'cuneta' || q.tipo === 'talud'))) {      // cuneta honda o talud (via.bordes): donde via.hueco ha quitado el terreno
+      const s = q.lado === -1 ? -1 : 1, us = [], X = 27, DS = q.tipo === 'cuneta' ? [1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3, 3.3, 3.8, 5, 8, 14, 22] : [1.2, 1.6, 2, 2.6, 3.4, 4.4, 5.6, 7, 8.4, 9.6, 10.6, 12, 15, 20, 26, 32, 38, 44, 50, 56]; for (let u = HU.u0 - X; u <= HU.u1 + X; u += 1.5) us.push(u); while (DS.at(-1) < HU.fuera) DS.push(DS.at(-1) + 6); DS.push(HU.fuera + X);
+      const z = (u, d) => (u < HU.u0 || u > HU.u1 ? -0.3 : alturaBorde(q, u, d, HU.fuera)), F = (u, L) => { const f = fuera(u, s), r = L.map(d => [-s * (f + d), z(u, d)]); return s > 0 ? r.reverse() : r; };
+      rejilla(Ag, us, u => F(u, [0, 0.6, 1.2])); rejilla(At, us, u => F(u, DS));
+    }
     malla(conNormales(Ag.geo()), M.grava, 'berma');
     malla(conNormales(At.geo()), M.terreno, 'cuneta', false);
     // la hierba no acaba en línea recta: una tira de 1 m que se mete en la berma a mechones
@@ -745,7 +751,7 @@ export function creaSueloTramo(g, renderer, op = {}) {
     const A = new Acu(true), BLANCO = [0.9, 0.9, 0.88], NEGRO = [0.02, 0.02, 0.02], AMBAR = [0.9, 0.42, 0.02], CLARO = [0.95, 0.95, 0.95], VERDE = [0.02, 0.2, 0.06];
     const pieza = (p, giro, dx, dy, dz, sx, sy, sz, c, base) => { A.c = c; const co = Math.cos(giro), si = Math.sin(giro); caja(A, p[0] + dx * co + dz * si, base + dy, -p[1] - dx * si + dz * co, sx, sy, sz, giro); };
     if (!urb) for (let u = -Math.floor(L / 50) * 50; u <= L; u += 50) for (const s of [1, -1]) {
-      if (conObstaculo(u, s, 22) || g.curvas.some(q => q.cuneta && s === (q.lado === 'izq' ? 1 : -1) && u > q.u0 - 30 && u < q.u1 + 30)) continue; const d = 0.5, p = g.xy(u, -s * (fuera(u, s) + d)), base = altoFranja(u, s, d) - 0.05;
+      if ((g.bordes || []).some(q => q.tipo === 'losa' && u > q.u0 && u < q.u1) || conObstaculo(u, s, 22) || g.curvas.some(q => q.cuneta && s === (q.lado === 'izq' ? 1 : -1) && u > q.u0 - 30 && u < q.u1 + 30)) continue; const d = 0.5, p = g.xy(u, -s * (fuera(u, s) + d)), base = altoFranja(u, s, d) - 0.05;
       // giro: la cara de delante (z local positiva) mira a quien llega en el sentido s
       const hx = -s * Math.cos(p[2]), hy = -s * Math.sin(p[2]), giro = Math.atan2(hx, -hy);
       pieza(p, giro, 0, 0.55, 0, 0.12, 1.1, 0.05, BLANCO, base);
@@ -775,9 +781,9 @@ export function creaSueloTramo(g, renderer, op = {}) {
       }
       for (const u of us) { const p = g.xy(u, latF(u) - cara * 0.07); postes.push(new THREE.Matrix4().makeScale(1.5, 0.76 + 0.3, 1.5).setPosition(p[0], h0 - 0.3, -p[1])); }
     };
-    if (auto && lat0 - g.arcenIzq > 0.4) { let u = -L; for (const q of [...(g.trasvase || []), { u0: L, u1: L }]) { if (q.u0 > u + 8) { bionda(() => 0.13, u, q.u0, 1, -0.1); bionda(() => -0.13, u, q.u0, -1, -0.1); } u = q.u1; } }      // abierta en los pasos de mediana
-    for (const q of g.curvas) if (q.radio <= 350) { const sF = q.lado === 'izq' ? 1 : -1; if (q.cuneta || conObstaculo((q.u0 + q.u1) / 2, sF, (q.u1 - q.u0) / 2 + 16)) continue; bionda(u => -sF * (fuera(u, sF) + 0.75), q.u0 - 16, q.u1 + 16, sF, -0.03); }
-    if (auto) for (const [u0, u1, s] of [[240, 440, 1], [-560, -330, -1], [520, 760, -1], [-900, -640, 1]]) {
+    if (auto && lat0 - g.arcenIzq > 0.4 && !g.sinBionda) { let u = -L; for (const q of [...(g.trasvase || []), { u0: L, u1: L }]) { if (q.u0 > u + 8) { bionda(() => 0.13, u, q.u0, 1, -0.1); bionda(() => -0.13, u, q.u0, -1, -0.1); } u = q.u1; } }      // abierta en los pasos de mediana
+    for (const q of g.curvas) if (q.radio <= 350 && !g.sinBionda) { const sF = q.lado === 'izq' ? 1 : -1; if (q.cuneta || conObstaculo((q.u0 + q.u1) / 2, sF, (q.u1 - q.u0) / 2 + 16)) continue; bionda(u => -sF * (fuera(u, sF) + 0.75), q.u0 - 16, q.u1 + 16, sF, -0.03); }
+    if (auto && !g.sinBionda) for (const [u0, u1, s] of [[240, 440, 1], [-560, -330, -1], [520, 760, -1], [-900, -640, 1]]) {
       if (s > 0 && ramales.some(r => r.u1 > u0 - 30 && r.u0 < u1 + 30)) continue;
       bionda(u => -s * (fuera(u, s) + 0.75), u0, u1, s, -0.03);
     }
