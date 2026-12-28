@@ -1,14 +1,14 @@
 // sim.js — motor de escenas de la línea autoescuela. Sin three.js: sirve igual en el navegador y en Node.
 // Plano: x al este, y al norte, en metros. Ángulos en radianes, positivos en sentido contrario a las agujas del reloj.
 // Las escenas de glorieta (esc.glorieta) se resuelven aquí; las de cruce (esc.cruce), en cruces.js. geomDe() y simula() valen para las dos.
-import { geomCruce, simulaCruce, creaRutaTraza, ordenesDe, velOrden, paraOrden, FRENO } from './cruces.js?v=78182037bd';
-import { geomTramo, simulaTramo } from './tramos.js?v=78182037bd';
-import { apuntaPilar } from './pilar.js?v=78182037bd';
-import { medidasPartida, preparaInterior, miraInterior } from './glorietas_especiales.js?v=78182037bd';      // glorieta partida, turboglorieta y líneas de dentro del anillo
-import { derrapaDespues, estadoSuelto } from './derrapes_sim.js?v=78182037bd';
-import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=78182037bd';
-import { TIPOS_REMOLQUES, creaVisionRemolques } from './tipos_remolques.js?v=78182037bd';
-import { TIPOS_ESPECIALES, creaVisionEspeciales } from './tipos_especiales.js?v=78182037bd';
+import { geomCruce, simulaCruce, creaRutaTraza, ordenesDe, velOrden, paraOrden, frenoDe } from './cruces.js?v=e92088c298';
+import { geomTramo, simulaTramo } from './tramos.js?v=e92088c298';
+import { apuntaPilar } from './pilar.js?v=e92088c298';
+import { medidasPartida, preparaInterior, miraInterior } from './glorietas_especiales.js?v=e92088c298';      // glorieta partida, turboglorieta y líneas de dentro del anillo
+import { derrapaDespues, estadoSuelto } from './derrapes_sim.js?v=e92088c298';
+import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=e92088c298';
+import { TIPOS_REMOLQUES, creaVisionRemolques } from './tipos_remolques.js?v=e92088c298';
+import { TIPOS_ESPECIALES, creaVisionEspeciales } from './tipos_especiales.js?v=e92088c298';
 export const DT = 0.05;
 // Segundos que el intermitente va encendido antes de empezar a moverse. El art. 109.1 del Reglamento General de Circulación pide «antelación suficiente»,
 // sin dar una cifra: tres segundos es criterio nuestro (PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA).
@@ -269,7 +269,7 @@ export function simula(esc, variante, desf = {}) {
 function simulaSin(esc, variante, desf) {
   if (esc.via) return simulaTramo(esc, variante, desf);
   if (esc.cruce) return simulaCruce(esc, variante, desf);
-  const g = geom(esc.glorieta), FMAX = FRENO[esc.firme] ?? 6.5, b = Math.min(2.0, FMAX * 0.6), LEJOS = FMAX < 6.5 ? 130 : 40, VE = FMAX < 3 ? 80 : 45, nT = Math.round((esc.dur || 60) / DT) + 1;
+  const g = geom(esc.glorieta), FMAX = frenoDe(esc) ?? 6.5, b = Math.min(2.0, FMAX * 0.6), LEJOS = FMAX < 6.5 ? 130 : 40, VE = FMAX < 3 ? 80 : 45, nT = Math.round((esc.dur || 60) / DT) + 1;
   const A = variante.actores.map(d => {
     const T = TIPOS[d.tipo], ru = d.ruta.traza ? creaRutaTraza(g, d.ruta, d.tipo) : creaRuta(g, d.ruta);      // (traza: recorrido dibujado a mano, ver cruces.js)
     if (T.rem) preparaRemolque(ru, T.rem);

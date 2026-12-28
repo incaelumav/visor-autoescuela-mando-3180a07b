@@ -1,7 +1,7 @@
 // suelo_tramo.js — el suelo de los tramos de carretera (escenas con esc.via): calzada, arcenes, líneas, mediana, ramales,
 // cunetas, señales, hitos, barreras, terreno y árboles. Hermano de suelo.js (glorietas y cruces): devuelve lo mismo.
 //
-//   import { creaSueloTramo } from './suelo_tramo.js?v=78182037bd';
+//   import { creaSueloTramo } from './suelo_tramo.js?v=e92088c298';
 //   const s = creaSueloTramo(geomTramo(esc.via), renderer, { calidad: 'alta' });     // g = geomTramo() de ./tramos.js
 //   escena.add(s.grupo);  await s.listo;  s.ponAmbiente('noche');  s.libera();
 //
@@ -19,14 +19,14 @@
 //
 // Las utilidades marcadas como «copia de suelo.js» son las mismas funciones de ese archivo, que no las exporta.
 import * as THREE from 'three';
-import { bandasTramo, marcasTramo } from './tramos.js?v=78182037bd';
-import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=78182037bd';
-import { U_TECHO, GLSL_TECHO, techoDe } from './techo.js?v=78182037bd';
-import { planCiudad, montaCiudad } from './ciudad.js?v=78182037bd';
-import { atlasPlantas, textura, comun, bosque, siembra, modeloArbol, geoMata, sombreaHojas, materialSombraCopas } from './plantas.js?v=78182037bd';
-import { visteNieve } from './nieve.js?v=78182037bd';
-import { CAT, creaSenales, placasDe, esSenal } from './senales.js?v=78182037bd';
-import { alturaBorde } from './barreras.js?v=78182037bd';
+import { bandasTramo, marcasTramo } from './tramos.js?v=e92088c298';
+import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=e92088c298';
+import { U_TECHO, GLSL_TECHO, techoDe } from './techo.js?v=e92088c298';
+import { planCiudad, montaCiudad } from './ciudad.js?v=e92088c298';
+import { atlasPlantas, textura, comun, bosque, siembra, modeloArbol, geoMata, sombreaHojas, materialSombraCopas } from './plantas.js?v=e92088c298';
+import { visteNieve } from './nieve.js?v=e92088c298';
+import { CAT, creaSenales, placasDe, esSenal } from './senales.js?v=e92088c298';
+import { alturaBorde } from './barreras.js?v=e92088c298';
 
 const TAU = Math.PI * 2;
 const LIENZO = 2048;        // lado del lienzo «plano» (userData.lienzo), el que usa el mando del móvil

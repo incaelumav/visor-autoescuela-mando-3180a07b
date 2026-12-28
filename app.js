@@ -2,46 +2,48 @@
 // Plano de la simulación: x al este, y al norte. En three: (x, altura, −y).
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import * as SIM from './sim.js?v=78182037bd';
-import * as ESC from './escenas.js?v=78182037bd';
-import * as VEH from './vehiculos.js?v=78182037bd';
-import { creaSuelo } from './suelo.js?v=78182037bd';
-import { esUrbana } from './ciudad.js?v=78182037bd';      // el mismo ?v= que en suelo.js, o se carga dos veces
-import { creaSueloTramo } from './suelo_tramo.js?v=78182037bd';
-import { montaCreador, escenasPropias, GRUPO_PROPIOS, deEscena, abreEnlace, aEscena, guarda as guardaPropio, SIN_REVISAR } from './propios.js?v=78182037bd';
-import { creaCuentaMetros } from './cuenta_metros.js?v=78182037bd';
-import { ventanaOcupante, cocheDe } from './ocupante.js?v=78182037bd';
-import * as PERM from './permisos.js?v=78182037bd';      // el vehículo de cada permiso (AM, A, B, C, D…)
-import { creaVentanas } from './ventanas.js?v=78182037bd';
-import { creaClase } from './clase.js?v=78182037bd';
-import { creaReglas, MARCAS } from './regla.js?v=78182037bd';
-import { creaRetrovisores, limitaEspejo } from './retrovisor.js?v=78182037bd';
-import { guion, seguimiento } from './encuadre.js?v=78182037bd';
-import { creaExtras } from './extras_calle.js?v=78182037bd';
-import { creaPiezas } from './piezas_temario.js?v=78182037bd';
-import { analizaChoque } from './choque.js?v=78182037bd';
-import { mini, lupa, cierraLupa } from './minis.js?v=78182037bd';
-import { entradaDe } from './entrada.js?v=78182037bd';
-import { ponDanos, liberaAbolladura } from './deforma.js?v=78182037bd';
-import { trasGolpe, estadoTras as estado, tumbado } from './tras_golpe.js?v=78182037bd';      // lo que pasa después del golpe (en todas las escenas que acaban en golpe)
-import { creaAmbiente, nombreCorto, TIEMPOS } from './ambiente.js?v=78182037bd';
-import { escenaSenal } from './escenas_senales.js?v=78182037bd';
-import { creaMenuSenales, completa } from './menu_senales.js?v=78182037bd';      // el botón «Señales»
-import { escenaTestigo } from './escenas_testigos.js?v=78182037bd';      // el ejemplo de cada luz del cuadro (TE-…)
-import { creaMenuTestigos } from './menu_testigos.js?v=78182037bd';      // el botón «Testigos»
-import { creaCuadro, creaMotor, perfilDe, valorEn as valorA } from './cuadro.js?v=78182037bd';      // velocímetro, cuentarrevoluciones y testigos
-import { creaDeslumbre } from './deslumbre.js?v=78182037bd';      // las largas de frente, vistas desde dentro
-import { creaOjos, PROBLEMAS, SANO, tiene as malVe, corregible, limpia as ponSano, juicio } from './vista_ojos.js?v=78182037bd';      // astigmatismo, miopía, cataratas…: cómo lo ve quien conduce
-import { creaParabrisas, LIMPIO, valorEn } from './parabrisas.js?v=78182037bd';      // la luna del coche: agua, suciedad, escarcha, vaho…
-import { creaAyudas } from './ayudas.js?v=78182037bd';      // lo que ve y nota quien conduce, y lo que miran las ayudas del coche
-import { creaClicSenales } from './clic_senales.js?v=78182037bd';      // pinchar una señal de la calle
-import { visteNieve } from './nieve.js?v=78182037bd';      // el mismo ?v= que en ambiente.js
-import { creaComparador } from './comparador.js?v=78182037bd';      // dos o tres versiones a la vez, en pantallas partidas
-import { creaPanelRuedas } from './panel_ruedas.js?v=78182037bd';      // qué hace cada rueda (tracción, ABS, reventón)
-import { ruedasEn } from './averias_sim.js?v=78182037bd';
+import * as SIM from './sim.js?v=e92088c298';
+import * as ESC from './escenas.js?v=e92088c298';
+import * as VEH from './vehiculos.js?v=e92088c298';
+import { creaSuelo } from './suelo.js?v=e92088c298';
+import { esUrbana } from './ciudad.js?v=e92088c298';      // el mismo ?v= que en suelo.js, o se carga dos veces
+import { creaSueloTramo } from './suelo_tramo.js?v=e92088c298';
+import { montaCreador, escenasPropias, GRUPO_PROPIOS, deEscena, abreEnlace, aEscena, guarda as guardaPropio, SIN_REVISAR } from './propios.js?v=e92088c298';
+import { creaCuentaMetros } from './cuenta_metros.js?v=e92088c298';
+import { ventanaOcupante, cocheDe } from './ocupante.js?v=e92088c298';
+import * as PERM from './permisos.js?v=e92088c298';      // el vehículo de cada permiso (AM, A, B, C, D…)
+import { creaVentanas } from './ventanas.js?v=e92088c298';
+import { creaClase } from './clase.js?v=e92088c298';
+import { creaReglas, MARCAS } from './regla.js?v=e92088c298';
+import { creaRetrovisores, limitaEspejo } from './retrovisor.js?v=e92088c298';
+import { guion, seguimiento } from './encuadre.js?v=e92088c298';
+import { creaExtras } from './extras_calle.js?v=e92088c298';
+import { creaPiezas } from './piezas_temario.js?v=e92088c298';
+import { analizaChoque } from './choque.js?v=e92088c298';
+import { mini, lupa, cierraLupa } from './minis.js?v=e92088c298';
+import { entradaDe } from './entrada.js?v=e92088c298';
+import { ponDanos, liberaAbolladura } from './deforma.js?v=e92088c298';
+import { trasGolpe, estadoTras as estado, tumbado } from './tras_golpe.js?v=e92088c298';      // lo que pasa después del golpe (en todas las escenas que acaban en golpe)
+import { creaAmbiente, nombreCorto, TIEMPOS } from './ambiente.js?v=e92088c298';
+import { escenaSenal } from './escenas_senales.js?v=e92088c298';
+import { creaMenuSenales, completa } from './menu_senales.js?v=e92088c298';      // el botón «Señales»
+import { escenaTestigo } from './escenas_testigos.js?v=e92088c298';      // el ejemplo de cada luz del cuadro (TE-…)
+import { creaMenuTestigos } from './menu_testigos.js?v=e92088c298';      // el botón «Testigos»
+import { creaCuadro, creaMotor, perfilDe, valorEn as valorA } from './cuadro.js?v=e92088c298';      // velocímetro, cuentarrevoluciones y testigos
+import { creaVisera, juntaPases, viseraDe, sobreLaPantalla, cascoDe, CASCOS } from './visera.js?v=e92088c298';      // la pantalla del casco, en moto
+import { agarreCambiado, agarreCon, metrosFreno, nombreSuelo } from './agarre.js?v=e92088c298';
+import { creaDeslumbre } from './deslumbre.js?v=e92088c298';      // las largas de frente, vistas desde dentro
+import { creaOjos, PROBLEMAS, SANO, tiene as malVe, corregible, limpia as ponSano, juicio } from './vista_ojos.js?v=e92088c298';      // astigmatismo, miopía, cataratas…: cómo lo ve quien conduce
+import { creaParabrisas, LIMPIO, valorEn } from './parabrisas.js?v=e92088c298';      // la luna del coche: agua, suciedad, escarcha, vaho…
+import { creaAyudas } from './ayudas.js?v=e92088c298';      // lo que ve y nota quien conduce, y lo que miran las ayudas del coche
+import { creaClicSenales } from './clic_senales.js?v=e92088c298';      // pinchar una señal de la calle
+import { visteNieve } from './nieve.js?v=e92088c298';      // el mismo ?v= que en ambiente.js
+import { creaComparador } from './comparador.js?v=e92088c298';      // dos o tres versiones a la vez, en pantallas partidas
+import { creaPanelRuedas } from './panel_ruedas.js?v=e92088c298';      // qué hace cada rueda (tracción, ABS, reventón)
+import { ruedasEn } from './averias_sim.js?v=e92088c298';
 const { TIPOS, VISION, simula, rects, queVe, geom, pos, wrap, DT } = SIM;
 const { creaVehiculo, ponNoche } = VEH;
-import { FAMILIAS, grupoMenu, gruposMenu, familiaDe } from './familias.js?v=78182037bd';      // familia → grupo → casos
+import { FAMILIAS, grupoMenu, gruposMenu, familiaDe } from './familias.js?v=e92088c298';      // familia → grupo → casos
 const ESCENAS = ESC.ESCENAS, GRUPOS = ESC.GRUPOS ? gruposMenu(ESC.GRUPOS) : [{ id: 'glorietas', nombre: 'Glorietas' }];
 GRUPOS.push(GRUPO_PROPIOS); ESCENAS.push(...escenasPropias());
 // Los casos por señal (SE-R-205…) no están en la lista: se fabrican al pedirlos. trae(id): la escena, esté o no; los guardados en favoritos o en la clase, desde el principio.
@@ -309,12 +311,26 @@ function ponAmbiente(a) {      // a: 'dia', 'noche', 'lluvia' (de día)… o { h
   marcaBotones(); firmePropio(true);
 }
 // En un caso propio el tiempo no es solo un dibujo: con lluvia, nieve o hielo se frena peor (FRENO de cruces.js, FIRMES de tramos.js). Si se cambia aquí, se vuelve a calcular.
+// En las demás escenas manda su suelo mientras no se toque el tiempo; si se cambia, se frena según lo que llueva, nieve o granice (agarre.js).
+const agarreHoy = () => { const e = E.esc; if (!e || e.propio) return null; const v = e.variantes[E.iVar] || {}, q = amb.entiende(e.ambiente), f = (v.cond || {}).firme || (e.via || {}).firme || e.firme || ((e.cruce || {}).mojado ? 'mojado' : ''); return agarreCambiado(E.tiempo, q ? q.tiempo : null, f); };
+const escHoy = () => { const m = agarreHoy(); return m ? { ...E.esc, agarre: m } : E.esc; };
+let esperaSuelo = 0;
+function pintaSuelo() {
+  const e = E.esc, m = e && E.sim ? E.sim.agarre || null : null, d = $('#sueloDice'); if (!d) return; const x = agarreCon(E.tiempo), n = v => Math.round(metrosFreno(v, m || x));
+  d.textContent = m || x < 0.7 ? `${nombreSuelo(m || x)}: a 50 km/h, ${n(50)} m de frenada (en seco, ${Math.round(metrosFreno(50, 0.75))}); a 90, ${n(90)} m (en seco, ${Math.round(metrosFreno(90, 0.75))}). Sin contar la reacción.` : 'Suelo seco. Sube la lluvia o la nieve y verás que se tarda más en frenar.';
+  const s = $('#avisoSuelo'); s.hidden = !m; if (m) s.textContent = m < 0.75 ? `${nombreSuelo(m)}: frena ${Math.round((1 - Math.min(7.5, m * 9.81) / 7.36) * 100)} % menos que en seco` : 'Suelo seco: frena mejor que como venía el caso';
+}
+function sueloDelTiempo() {      // al mover el deslizador se espera un momento y se vuelve a calcular en el mismo segundo
+  clearTimeout(esperaSuelo); esperaSuelo = setTimeout(() => { if (!E.sim || E.simDe !== E.esc || E.esc.propio) { pintaSuelo(); return; } if ((agarreHoy() || 0) !== (E.sim.agarre || 0)) { calcula(); montaResultado(); ultRot = null; otroGuion(); } pintaSuelo(); }, 220);
+}
 function firmePropio(rehaz) {
+  if (rehaz) sueloDelTiempo();
   const e = E.esc; if (!e || !e.propio || (rehaz && E.simDe !== e)) return; const T = E.tiempo, f = e.suelo === 'hielo' ? 'hielo' : T.nieve > 0.2 ? 'nieve' : T.lluvia > 0.2 || T.granizo > 0.2 ? 'mojado' : '';
   if (f !== (e.firme || '')) { e.firme = f; if (rehaz) { calcula(); montaResultado(); } }
 }
 const ponHora = h => ponAmbiente({ hora: h, tiempo: E.tiempo });
 function ponTiempo(t) { if (!amb.tiempo(t)) return; const q = amb.puesto; E.tiempo = q.tiempo; E.amb = nombreCorto(q); marcaBotones(); firmePropio(true); }      // solo cantidades: ponTiempo({ lluvia: 0.8 }); en vivo, sin parar nada
+const tiempoSuyo = () => { const q = E.esc && amb.entiende(E.esc.ambiente); ponTiempo({ lluvia: 0, granizo: 0, niebla: 0, nieve: 0, ...(q ? q.tiempo : null) }); };      // el tiempo con el que está pensado el caso
 const despeja = () => ponTiempo({ lluvia: 0, granizo: 0, niebla: 0, nieve: 0 });
 // Al tocar el nombre de un tiempo: solo ese, en su cantidad de costumbre; otra vez, se quita. Para mezclar varios están los deslizadores.
 function alternaTiempo(k) { const solo = E.tiempo[k] > 0 && TIEMPOS.every(q => q === k || !E.tiempo[q]); ponTiempo(Object.fromEntries(TIEMPOS.map(q => [q, q === k && !solo ? 0.6 : 0]))); }
@@ -638,7 +654,7 @@ function callado(a) {
 const varAhora = () => PERM.ahora(E.esc, E.iVar);      // la versión que se enseña, con el vehículo del permiso elegido
 function calcula() {
   firmePropio(false); E.simDe = E.esc; const v = varAhora();
-  E.sim = trasGolpe(simula(E.esc, v, E.desf), E.esc); E.simN++;
+  { const q = escHoy(); E.sim = trasGolpe(simula(q, v, E.desf), q); E.sim.agarre = q.agarre || 0; } E.simN++; pintaSuelo();
   if (extras) { extras.libera(); extras = null; }
   if (E.esc.cruce) { try { extras = creaExtras(E.sim, E.esc, THREE); scene.add(extras.grupo); } catch (e) { console.warn('Marcas de la calle:', e); } }
   if (piezas) { piezas.libera(); piezas = null; }
@@ -675,7 +691,7 @@ function calcula() {
   for (const e of E.sim.eventos) {
     const k = e.id + ':' + e.tipo;
     if (tx[k] && e.t <= E.sim.dur) R.push({ t: e.t, txt: tx[k] });      // los sucesos de después de cortar la escena no cuentan: retrasaban el texto de despedida, que no llegaba a salir
-    if (e.tipo === 'choque' && !hayChoque) { hayChoque = true; R.push({ t: e.t, txt: tx.choque || 'Golpe.', mal: true }); }
+    if (e.tipo === 'choque' && !hayChoque) { hayChoque = true; R.push({ t: e.t, txt: E.sim.agarre && E.sim.agarre < 0.7 && varAhora().ok !== false && !tx.choque ? 'Golpe. Con este suelo, a esa velocidad y a esa distancia ya no da tiempo.' : tx.choque || 'Golpe.', mal: true }); }
   }
   // Desde el golpe, cada texto está el tiempo de leerlo (15 letras por segundo y no menos de 2 s); si no cabe, la escena dura más: ya está todo parado.
   const lee = r => Math.max(2, r.txt.length / 15); R.sort((a, b) => a.t - b.t);
@@ -1185,7 +1201,7 @@ function pinta() {
 const deslumbre = creaDeslumbre({ scene, cam, sol: amb.sol, estado, largas: (a, e) => { const p = D(a.d.id); return !!((p.auto && e.luces) || lucesDe(a.d.id)).carretera; } });
 // ---------- La luna del coche (parabrisas.js) ----------
 // Manda lo puesto a mano; si no, lo que pide la versión (Bien o Mal) o la escena; y si no pide nada, con lluvia se moja y andan las escobillas.
-const lunaCoche = creaParabrisas({ renderer, scene, cam, sol: amb.sol }); amb.ponCristal(lunaCoche.pase); let lunaLista = 0, lunaPromesa = null;
+const lunaCoche = creaParabrisas({ renderer, scene, cam, sol: amb.sol }); const visera = creaVisera({ cam }); amb.ponCristal(juntaPases(lunaCoche.pase, visera.pase)); let lunaLista = 0, lunaPromesa = null;
 // Los habitáculos de ahora mismo, para que no llueva dentro: del coche, de la luna trasera al arranque del parabrisas; de los altos, todo
 const AL_AIRE = /^(peaton|ciclista|moto|ciclomotor|patinete|jinete|caballo|oveja|vaca|perro|ciervo|jabali|silla|carruaje|tranvia|tren)/;
 function cerrados(t) {
@@ -1207,7 +1223,12 @@ function preparaLuna() { return lunaPromesa || (lunaLista = 1, lunaPromesa = lun
 const ayudas = creaAyudas({ THREE, renderer, scene, cam, alto, veh, espejo: n => retrov.mira(n), oculta: () => [grupoRutas, ...Object.values(zonasDe).map(z => z.malla), ...Object.values(veh).flatMap(o => [o.halo, o.haloRem])] });      // oculta: lo pintado en el suelo que no sale en la cámara de atrás
 const cristalEscena = () => { const e = E.esc, v = e && e.variantes[E.iVar]; return (v && v.cristal) || (e && e.cristal) || null; };
 const conCristal = e => !!e && (!!e.cristal || e.variantes.some(v => v.cristal));
-function cristalDe() { const q = E.cristalMano || cristalEscena(); if (q) return q; const f = E.tiempo.lluvia || 0; return f > 0.03 ? { agua: 0.12 + 0.55 * f, limpia: f > 0.65 ? 2 : 1 } : null; }
+// Lo que moja el cristal ahora mismo: lluvia, nieve que se derrite o granizo, más cuanto más cae. Con las gotas van solas las escobillas, más deprisa si aprieta.
+function aguaDelTiempo() { const f = E.tiempo.lluvia || 0, n = E.tiempo.nieve || 0, g = E.tiempo.granizo || 0, x = Math.max(f > 0.03 ? 0.12 + 0.55 * f : 0, n > 0.03 ? 0.1 + 0.32 * n : 0, g > 0.03 ? 0.08 + 0.3 * g : 0); return x ? { agua: x, limpia: f > 0.65 || n > 0.75 ? 2 : 1, ...(n > 0.4 ? { vaho: 0.18 * n } : null) } : null; }
+const tiempoTocado = () => { const q = E.esc && amb.entiende(E.esc.ambiente), t = q ? q.tiempo : {}; return ['lluvia', 'nieve', 'granizo'].some(k => Math.abs((E.tiempo[k] || 0) - (t[k] || 0)) > 0.03); };
+function cristalDe() {      // a mano manda; si no, lo de la escena; y si se ha cambiado el tiempo, el agua del cristal va con él
+  if (E.cristalMano) return E.cristalMano; const q = cristalEscena(), w = aguaDelTiempo(); if (!q) return w; if (!tiempoTocado()) return q; return { ...q, agua: w ? w.agua : 0, ...(q.limpia != null || w ? { limpia: q.limpia === 0 ? 0 : w ? w.limpia : 0 } : null) };
+}
 // De dónde viene la luz que molesta: el sol bajo, o el reflejo del sol en un cristal (brillo: { x, y, z, t0, t1 } de la escena, en metros del plano, o { de: actor, dx, dy, z }: pegado a ese vehículo)
 const dirBrillo = new THREE.Vector3();
 function solEnCara() {
@@ -1217,7 +1238,19 @@ function solEnCara() {
   return dirBrillo.set(b.x, b.z || 1.4, -b.y).sub(cam.position).normalize();
 }
 const colLuna = new THREE.Color();
+// El casco de quien conduce la moto: casco, pantalla subida y tinte. Manda lo puesto a mano; si no, lo que pide la versión o la escena (visera: { casco, sube, tinte }).
+const viseraEscena = () => { const e = E.esc, v = e && e.variantes[E.iVar]; return (v && v.visera) || (e && e.visera) || null; };
+const viseraAhora = () => { const a = actorSel(); return a ? viseraDe(a.d.tipo, viseraEscena(), E.viseraMano, E.sim, E.t) : null; };
+function ponVisera(q) { if (!q) E.viseraMano = null; else { const n = { ...(E.viseraMano || {}) }; if (CASCOS.some(c => c[0] === q.casco)) n.casco = q.casco; for (const k of ['sube', 'tinte']) if (Number.isFinite(q[k])) n[k] = lim(q[k], 0, 1); E.viseraMano = n; } marcaBotones(); }
+let visLista = false, vMueve = 0;
+function subeVisera(a) {      // sube o baja poco a poco, como con la mano
+  const v = viseraAhora(); if (!v) return; const de = v.sube, t0 = performance.now(), yo = ++vMueve; const paso = () => { if (yo !== vMueve) return; const k = Math.min(1, (performance.now() - t0) / 420), q = k * k * (3 - 2 * k); ponVisera({ sube: de + (a - de) * q }); if (k < 1) requestAnimationFrame(paso); }; paso(); }
+function ponVis(cab, a, e, t) {
+  const vis = cab ? viseraDe(a.d.tipo, viseraEscena(), E.viseraMano, E.sim, t) : null; if (!vis) { visera.pon(null); return false; } const v = (Math.abs(e.v) || 0) * 3.6, q = E.cristalMano || (cristalEscena() ? cristalDe() : null), c = q ? (() => { const n = { ...LIMPIO }; for (const k in n) n[k] = k === 'hueco' ? !!valorEn(q[k], E.sim, t, true) : valorEn(q[k], E.sim, t, k === 'limpia'); return n; })() : null;
+  visera.pon({ vis, cr: sobreLaPantalla(c, vis, E.tiempo, v), t, s: e.s || 0, v, lluvia: Math.min(1, (E.tiempo.lluvia || 0) + 0.7 * (E.tiempo.nieve || 0)), noche: amb.datos.noche, sol: E.hora === 'noche' ? null : amb.dirSol, fSol: Math.min(1, amb.P.sol / 3.2) * (1 - amb.P.tapado) }); if (!visLista) { visLista = true; requestAnimationFrame(fijaProgramas); } return true;
+}
 function ponLuna(cab, a, e, t) {
+  if (ponVis(cab, a, e, t)) { lunaCoche.pase.enabled = false; return; }
   const c = cab ? cristalDe() : null; if (!c) { lunaCoche.pase.enabled = false; return; }
   preparaLuna(); if (lunaLista < 2) { lunaCoche.pase.enabled = false; return; }      // los sombreadores se preparan aparte, sin parar la página
   const o = veh[a.d.id], V = VISION[a.d.tipo], q = v3.copy(o.v.ojo || vA.set(V.ojo[0], V.alto, -V.ojo[1])); if (o.cab) { q.x += o.cab[0]; q.z -= o.cab[1]; } cam.updateMatrixWorld(); const br = E.esc.brillo && solEnCara();      // un reflejo del sol da menos que el sol
@@ -1227,8 +1260,14 @@ function ponCristal(c) {      // a mano: ponCristal({ agua: 0.8 }) cambia lo que
   if (!c) E.cristalMano = null; else { const b = E.cristalMano || cristalAhora(), n = { ...LIMPIO, ...b }; for (const k in c) if (k in LIMPIO) n[k] = k === 'hueco' ? !!c[k] : lim(+c[k] || 0, 0, k === 'limpia' ? 2 : 1); if (n.limpia) n.limpia = Math.round(n.limpia); E.cristalMano = n; }
   marcaBotones();
 }
-let ultLuna = '';
-function pintaLuna() {      // los deslizadores del panel, como está la luna en este momento
+let ultLuna = '', ultVis = '';
+function pintaVisera() {      // los botones del casco, en el mismo apartado que el parabrisas
+  const v = viseraAhora(), k = JSON.stringify(v) + !!E.viseraMano; if (k === ultVis) return; ultVis = k; $('#visera').hidden = !v; $('#luna summary').textContent = v ? 'Visera del casco' : 'Parabrisas'; if (!v) return;
+  document.querySelectorAll('#visera [data-c0]').forEach(b => b.classList.toggle('on', b.dataset.c0 === v.casco)); document.querySelectorAll('#visera [data-s]').forEach(b => { b.disabled = v.casco === 'sin'; b.classList.toggle('on', v.casco !== 'sin' && (+b.dataset.s === 0 ? v.sube < 0.04 : +b.dataset.s === 1 ? v.sube > 0.8 : v.sube >= 0.04 && v.sube <= 0.8)); });
+  const i = $('#viSube'); if (document.activeElement !== i) i.value = v.sube; i.disabled = v.casco === 'sin'; i.nextElementSibling.textContent = v.sube < 0.02 ? 'cerrada' : Math.round(v.sube * 100) + ' %'; $('#viTinte').classList.toggle('on', v.tinte > 0.3); $('#viTinte').disabled = v.casco === 'sin'; $('#viEscena').classList.toggle('on', !E.viseraMano);
+}
+function pintaLuna() {
+  pintaVisera();      // los deslizadores del panel, como está la luna en este momento
   const c = cristalAhora(), k = JSON.stringify(c) + !!E.cristalMano; if (k === ultLuna) return; ultLuna = k;
   document.querySelectorAll('#luna input').forEach(i => { const x = c[i.dataset.c] || 0; if (document.activeElement !== i && Math.abs(+i.value - x) > 0.02) i.value = x; i.nextElementSibling.textContent = x > 0.005 ? Math.round(x * 100) + ' %' : 'nada'; });
   document.querySelectorAll('#luna [data-l]').forEach(b => b.classList.toggle('on', +b.dataset.l === c.limpia)); $('#lunaHueco').classList.toggle('on', c.hueco); $('#lunaLimpia').classList.toggle('on', !Object.values(c).some(Boolean)); $('#lunaEscena').classList.toggle('on', !E.cristalMano);
@@ -1530,10 +1569,11 @@ $('#bCuadro').onclick = () => ponCuadroPan(!cuadro.abierto);
 try { if (PAR.has('cuadro') ? PAR.get('cuadro') !== '0' : localStorage.getItem('autoescuela-cuadro')) ponCuadroPan(true); } catch (e) { /* sin almacén */ }
 $('#bFijar').onclick = () => ponLado('fijo');
 document.querySelectorAll('#ambiente button[data-a]').forEach(b => b.onclick = () => (TIEMPOS.includes(b.dataset.a) ? alternaTiempo(b.dataset.a) : ponHora(b.dataset.a)));
-document.querySelectorAll('#ambiente input').forEach(i => i.oninput = () => ponTiempo({ [i.dataset.t]: +i.value })); $('#bDespejado').onclick = despeja;
+document.querySelectorAll('#ambiente input').forEach(i => i.oninput = () => ponTiempo({ [i.dataset.t]: +i.value })); $('#bDespejado').onclick = despeja; $('#bTiempoSuyo').onclick = tiempoSuyo;
 $('#ojosLista').innerHTML = PROBLEMAS.map(p => `<div class="aj tmp"${p.sub ? ' hidden' : ''}><span title="${p.que}">${p.n}</span><input type="range" min="0" max="1" step="0.02" value="0" data-o="${p.k}" aria-label="${p.n}"><output></output></div>`).join('');
 document.querySelectorAll('#vistaC input').forEach(i => i.oninput = () => ponProblemas({ [i.dataset.o]: +i.value })); $('#ojosGafas').onclick = () => ponProblemas({ gafas: !ojosAhora().gafas }); $('#ojosMitad').onclick = () => ponProblemas({ mitad: !ojosAhora().mitad }); $('#ojosSano').onclick = () => ponProblemas({ ...SANO }); $('#ojosEscena').onclick = () => ponProblemas(null);
 document.querySelectorAll('#luna input').forEach(i => i.oninput = () => ponCristal({ [i.dataset.c]: +i.value })); document.querySelectorAll('#luna [data-l]').forEach(b => b.onclick = () => ponCristal({ limpia: +b.dataset.l }));
+document.querySelectorAll('#visera [data-c0]').forEach(b => b.onclick = () => ponVisera({ casco: b.dataset.c0 })); document.querySelectorAll('#visera [data-s]').forEach(b => b.onclick = () => subeVisera(+b.dataset.s)); $('#viSube').oninput = ev => ponVisera({ sube: +ev.target.value }); $('#viTinte').onclick = () => ponVisera({ tinte: (viseraAhora() || {}).tinte > 0.3 ? 0 : 1 }); $('#viEscena').onclick = () => ponVisera(null);
 $('#lunaHueco').onclick = () => ponCristal({ hueco: !cristalAhora().hueco }); $('#lunaLimpia').onclick = () => ponCristal({ ...LIMPIO }); $('#lunaEscena').onclick = () => ponCristal(null);
 $('#avisoVa').onclick = () => { ponOjos(E.esc.yo || E.sel); }; $('#avisoNo').onclick = () => { E.avisoDentro = false; marcaBotones(); };
 $('#bOcl').onclick = () => ponOclusion(!E.oclusion);
@@ -1739,11 +1779,11 @@ function avanza(d) {
   else if (E.t >= E.sim.dur) { if (E.bucle === 'todo') E.t = 0; else { E.t = E.sim.dur; E.play = false; } }
 }
 // Rayos X en la escena: la primera vez que se pulsa se carga
-let rayosE = null, rayosP = null; const traeRayos = () => rayosP ||= import('./rayos_escena.js?v=78182037bd').then(m => (rayosE = m.creaRayosEscena({ veh, boton: $('#bRayos'), avisa: s => avisaRayos(s) }))).catch(e => { rayosP = null; console.warn('Rayos X: no se pudo cargar', e); });
+let rayosE = null, rayosP = null; const traeRayos = () => rayosP ||= import('./rayos_escena.js?v=e92088c298').then(m => (rayosE = m.creaRayosEscena({ veh, boton: $('#bRayos'), avisa: s => avisaRayos(s) }))).catch(e => { rayosP = null; console.warn('Rayos X: no se pudo cargar', e); });
 const avisaRayos = s => { let a = $('#avisoRayos'); if (!a) { a = document.createElement('div'); a.id = 'avisoRayos'; a.className = 'caja'; a.style.cssText = 'position:absolute;left:50%;top:70px;transform:translateX(-50%);z-index:9;padding:8px 14px'; document.body.append(a); } a.textContent = s; a.hidden = false; clearTimeout(avisaRayos.t); avisaRayos.t = setTimeout(() => { a.hidden = true; }, 4000); };
 $('#bRayos').onclick = async () => { const R = await traeRayos(); if (R) R.alterna(); };
 // El Taller (guías del coche paso a paso): se carga la primera vez que se pide
-let taller = null, tallerP = null; const traeTaller = () => tallerP ||= import('./taller.js?v=78182037bd').then(m => (taller = m.creaTaller({ renderer, VEH, caja: $('#vTaller'), boton: $('#bTaller'), viaje: () => traeSala().then(S => S && S.abreViaje()), barra: () => $('#arriba').getBoundingClientRect().bottom, alCambiar: si => { if (si) { taller.play0 = E.play; E.play = false; } else { ajusta(); marcaBotones(); } } }))).catch(e => { tallerP = null; console.warn('Taller: no se pudo cargar', e); });
+let taller = null, tallerP = null; const traeTaller = () => tallerP ||= import('./taller.js?v=e92088c298').then(m => (taller = m.creaTaller({ renderer, VEH, caja: $('#vTaller'), boton: $('#bTaller'), viaje: () => traeSala().then(S => S && S.abreViaje()), barra: () => $('#arriba').getBoundingClientRect().bottom, alCambiar: si => { if (si) { taller.play0 = E.play; E.play = false; } else { ajusta(); marcaBotones(); } } }))).catch(e => { tallerP = null; console.warn('Taller: no se pudo cargar', e); });
 $('#bTaller').onclick = async () => { const T = await traeTaller(); if (T) T.ventana(true); };
 requestAnimationFrame(bucle);
 // ---------- Manejo desde fuera (el mando del móvil): mover la cámara sin ratón ----------
@@ -1819,12 +1859,12 @@ const manejo = {
 };
 // Para pruebas desde la consola y para el mando del móvil.
 $('#bCompara').onclick = () => { comparador.alterna(); montaUI(); };
-window.visor = { FAMILIAS, ponProblemas, ojosAhora, pideVista: grande05, E, D, pinta, comparador, panRuedas, testigos: menuTestigos, compara: () => { comparador.alterna(); montaUI(); }, ponCristal, cristalAhora, cristalEscena, lunaCoche, ponModo, ponLado, ponMirar, ponOjos, ponEspejo, ponEspPan, cuadro, ponCuadroPan, ponPestana, tienePestana, espejoSolo, regula, reguladoDe, retrov, elige, montaEscena, abreEscena, ponAmbiente, ponHora, ponTiempo, alternaTiempo, despeja, ponOclusion, ponAjuste, ajustesCero, ponCalidad, pon, vale, alguno, ponNombre, nombreDe,
+window.visor = { FAMILIAS, agarreHoy, tiempoSuyo, get sueloTxt() { const s = $('#avisoSuelo'); return s.hidden ? '' : s.textContent; }, viseraAhora, ponVisera, subeVisera, get deslumbre() { return deslumbre; }, ponProblemas, ojosAhora, pideVista: grande05, E, D, pinta, comparador, panRuedas, testigos: menuTestigos, compara: () => { comparador.alterna(); montaUI(); }, ponCristal, cristalAhora, cristalEscena, lunaCoche, ponModo, ponLado, ponMirar, ponOjos, ponEspejo, ponEspPan, cuadro, ponCuadroPan, ponPestana, tienePestana, espejoSolo, regula, reguladoDe, retrov, elige, montaEscena, abreEscena, ponAmbiente, ponHora, ponTiempo, alternaTiempo, despeja, ponOclusion, ponAjuste, ajustesCero, ponCalidad, pon, vale, alguno, ponNombre, nombreDe,
   paso, marca, marcaIr, marcasFuera, ponBucle, tramoDe, foto, quitaFoto, irFoto, ponRegla, quitaRegla, mide, get reglas() { return reglas; }, avanza,
   veh, cam, ctl, scene, renderer, amb, estado: SIM.estado, get preparando() { return preparando > 0; }, ordenVar, permisos: PERM, ponPermiso, get permiso() { return PERM.permisoPuesto(); }, fluidez, THREE, manejo, abreGolpe, get golpe() { return E.golpe; }, clase, ventanas, ponClase, ponLetra, get metros() { return metros; }, ponFav, esFav, get favs() { return FAVS.slice(); }, ESCENAS, GRUPOS, senales: menuSenales.datos, menuSenales, clicSenal, TIPOS, VISION, grupoDe, nDe, cortoDe, CLAVES, get suelo() { return suelo; } };
 window.visor.VEH = VEH; window.visor.traeTaller = traeTaller; window.visor.traeRayos = traeRayos; Object.defineProperty(window.visor, 'rayos', { get: () => rayosE }); Object.defineProperty(window.visor, 'taller', { get: () => taller }); if (PAR.has('taller')) traeTaller().then(T => T && T.abre(PAR.get('taller') || null, +(PAR.get('paso') || 1) - 1));
 // La sala de la clase (preguntas, «Llegar vivos» y fichas de alumnos): se carga la primera vez que se pide
-let sala = null; const traeSala = () => sala ||= import('./sala.js?v=78182037bd').then(m => m.iniciaSala(window.visor)).catch(e => { sala = null; console.warn('Sala: no se pudo cargar', e); });
+let sala = null; const traeSala = () => sala ||= import('./sala.js?v=e92088c298').then(m => m.iniciaSala(window.visor)).catch(e => { sala = null; console.warn('Sala: no se pudo cargar', e); });
 window.visor.traeSala = traeSala; $('#bSala').onclick = async () => { const S = await traeSala(); if (S) S.alterna(); }; if (PAR.has('sala')) traeSala().then(S => S && S.abreCaja());
-import('./enlace_mando.js?v=78182037bd').then(m => { window.__enlaceMando = m.iniciaMando(window.visor); }).catch(e => console.warn('Mando del móvil: no se pudo cargar', e));
-if (PAR.has('promo')) import('./promo.js?v=78182037bd' + Date.now()).then(m => m.iniciaPromo(window.visor)).catch(e => console.warn('Vídeo: no se pudo cargar', e));      // el recorrido del vídeo explicativo (solo en este ordenador)
+import('./enlace_mando.js?v=e92088c298').then(m => { window.__enlaceMando = m.iniciaMando(window.visor); }).catch(e => console.warn('Mando del móvil: no se pudo cargar', e));
+if (PAR.has('promo')) import('./promo.js?v=e92088c298' + Date.now()).then(m => m.iniciaPromo(window.visor)).catch(e => console.warn('Vídeo: no se pudo cargar', e));      // el recorrido del vídeo explicativo (solo en este ordenador)

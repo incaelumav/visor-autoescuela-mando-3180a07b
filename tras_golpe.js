@@ -21,10 +21,10 @@
 //    mover un cuerpo rígido con su ancho de vía, su centro de gravedad y el agarre del suelo (seccion). En llano y sobre asfalto, un turismo patina
 //    y no vuelca; con las ruedas clavadas en la tierra, sí. prueba_choques.mjs lo comprueba.  pierde: 'recto' = se sale sin volantazo.
 // PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA.
-import { estado, pos, TIPOS, DT, wrap } from './sim.js?v=78182037bd';
-import { MASAS, FIJOS, hundido } from './choque.js?v=78182037bd';
-import { caidaMoto } from './caida_moto.js?v=78182037bd';      // la caída de una moto con el cuerpo de quien la lleva (actor.caida)
-import { hayAMano, trasBarrera } from './barreras.js?v=78182037bd';      // el coche que da contra una valla que se deforma (actor.aMano)
+import { estado, pos, TIPOS, DT, wrap } from './sim.js?v=e92088c298';
+import { MASAS, FIJOS, hundido } from './choque.js?v=e92088c298';
+import { caidaMoto } from './caida_moto.js?v=e92088c298';      // la caída de una moto con el cuerpo de quien la lleva (actor.caida)
+import { hayAMano, trasBarrera } from './barreras.js?v=e92088c298';      // el coche que da contra una valla que se deforma (actor.aMano)
 
 const G = 9.81, hyp = Math.hypot, lim = (x, a, b) => Math.max(a, Math.min(b, x)), suave = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
 const PASO = 0.005, GUARDA = 0.01;            // paso de la cuenta y cada cuánto se guarda (en segundos)

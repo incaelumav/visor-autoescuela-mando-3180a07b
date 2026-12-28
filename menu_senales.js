@@ -4,8 +4,8 @@
 // Para el mando del móvil (visor.senales):  familias → [{ i, nombre, n, muestra }]   lista(i o 'texto') → [{ cod, nombre }]   ficha(cod) → promesa { cod, nombre, familia, texto, casos: [{ id, titulo }] }
 //   ejemplo(cod) → pone su ejemplo y la tarjeta que lo explica;  enEscena() → [{ cod, nombre }] las que hay en la escena abierta
 //   abre(id) → pone ese caso en la pantalla;  los dibujos se pintan en el propio móvil con lienzo(cod, px) de senales.js.
-import { CAT, FAMILIAS, lienzo, textos, datos, placasDe } from './senales.js?v=78182037bd';
-import { casosDe, ponDefinicion, corta } from './escenas_senales.js?v=78182037bd';
+import { CAT, FAMILIAS, lienzo, textos, datos, placasDe } from './senales.js?v=e92088c298';
+import { casosDe, ponDefinicion, corta } from './escenas_senales.js?v=e92088c298';
 const CORTAS = ['Peligro', 'Prioridad', 'Prohibido entrar', 'Límites de paso', 'Otras prohibiciones', 'Obligación', 'Fin de prohibición', 'Indicaciones generales', 'Carriles', 'Servicios', 'Preseñalización', 'Dirección', 'Nombre de la carretera', 'Localización', 'Confirmación', 'En poblado', 'Paneles', 'Otras señales'];
 const MUESTRA = ['P-13a', 'R-1', 'R-101', 'R-205', 'R-301', 'R-400a', 'R-500', 'S-13', 'S-52', 'S-105', 'S-200', 'S-310', 'S-410', 'S-500', 'S-600', 'S-720', 'S-860', 'S-960'];
 const llano = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), html = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

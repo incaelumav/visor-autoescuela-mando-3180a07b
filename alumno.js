@@ -1,5 +1,5 @@
 // alumno.js — el móvil del alumno: entra en la sala, contesta y ve cómo va. Lo que llega de la pantalla se escribe siempre como texto.
-import { entraEnSala } from './canal_sala.js?v=78182037bd';
+import { entraEnSala } from './canal_sala.js?v=e92088c298';
 const $ = s => document.querySelector(s), m = $('#m'), PAR = new URLSearchParams(location.search), via = PAR.get('via') === 'bc' ? 'bc' : 'peer';
 const nota = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
 const el = (t, p = {}, ...h) => { const d = document.createElement(t); for (const k in p) { if (k === 'class') d.className = p[k]; else if (k.startsWith('on')) d.addEventListener(k.slice(2), p[k]); else if (k in d) d[k] = p[k]; else d.setAttribute(k, p[k]); } d.append(...h.filter(q => q != null && q !== '')); return d; };

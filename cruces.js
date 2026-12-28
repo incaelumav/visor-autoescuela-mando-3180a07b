@@ -20,7 +20,7 @@
 //    tengan verde o preferencia (art. 69); ellos pueden pasar en rojo o sin prioridad, pero muy despacio y solo cuando
 //    los demás se han parado o les dejan (art. 67.2). Sin señales (urgencia: false) son un vehículo más. Quien va a pie
 //    no baja a la calzada mientras se acerca uno (art. 122.5).
-import { DT, TIPOS, velCalle, avisaConTiempo, pos, rects, preparaRemolque, remolque, largoRem, medDe, esquinas, solapan } from './sim.js?v=78182037bd';
+import { DT, TIPOS, velCalle, avisaConTiempo, pos, rects, preparaRemolque, remolque, largoRem, medDe, esquinas, solapan } from './sim.js?v=e92088c298';
 
 const hyp = Math.hypot;
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
@@ -465,8 +465,9 @@ export function creaRutaFija(g, f) {
 //   maniobrar), fuera (ha acabado) y los que nombre cada tramo (suceso).
 // Lo que puede frenar un vehículo según el suelo (m/s²): el mismo agarre que FIRMES en tramos.js. Lo pide la escena con firme: 'mojado' | 'nieve' | 'hielo'.
 export const FRENO = { mojado: 4.4, nieve: 0.22 * 9.81, hielo: 0.12 * 9.81 };
+export const frenoDe = esc => (esc.agarre > 0 ? (esc.agarre > 0.7 ? undefined : esc.agarre * 9.81) : FRENO[esc.firme]);      // esc.agarre: el del tiempo puesto a mano (agarre.js); manda sobre el suelo de la escena
 export function simulaCruce(esc, variante, desf = {}) {
-  const g = geomCruce(esc.cruce), FMAX = FRENO[esc.firme] ?? (esc.cruce.mojado ? 4.4 : 6.5), b = Math.min(2.0, FMAX * 0.6), ACEL = Math.min(2.0, FMAX * 0.8), LEJOS = FRENO[esc.firme] ? 130 : 40, VE = FMAX < 3 ? 80 : 45, nT = Math.round((esc.dur || 45) / DT) + 1;
+  const g = geomCruce(esc.cruce), FMAX = frenoDe(esc) ?? (esc.cruce.mojado && !esc.agarre ? 4.4 : 6.5), b = Math.min(2.0, FMAX * 0.6), ACEL = Math.min(2.0, FMAX * 0.8), LEJOS = frenoDe(esc) ? 130 : 40, VE = FMAX < 3 ? 80 : 45, nT = Math.round((esc.dur || 45) / DT) + 1;
   const A = variante.actores.map(d => {
     const T = TIPOS[d.tipo];
     if (d.ruta.fijo || d.ruta.cruza != null || d.ruta.camina != null) {      // vehículo que no se mueve, o alguien que cruza la calle a pie

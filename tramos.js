@@ -24,13 +24,13 @@
 //  · en poblado, con carriles delimitados, pasar por la derecha a otro no se apunta como «adelantaDerecha» (82.3);
 //  · pasos de peatones: se deja pasar al peatón (65.1).
 // Los números de física (frenada según el firme, empuje del viento) son ilustrativos, no un cálculo exacto.
-import { DT, TIPOS, AVISO, pos, esquinas, solapan, wrap, preparaRemolque } from './sim.js?v=78182037bd';   // (solo se usan dentro de funciones: sim.js importa este archivo)
+import { DT, TIPOS, AVISO, pos, esquinas, solapan, wrap, preparaRemolque } from './sim.js?v=e92088c298';   // (solo se usan dentro de funciones: sim.js importa este archivo)
 
-import { TIPOS_ESPECIALES, DIN_ESPECIALES, LENTOS } from './tipos_especiales.js?v=78182037bd';
-import { geomFrenado, preparaEstado, pasoEstado, sigueEstado, creaCargas, pasoCargas } from './malestado_sim.js?v=78182037bd';      // frenos calientes, lecho de grava y carga suelta
-import { pasoFisica, apuntaFisica, ponAvisos } from './averias_sim.js?v=78182037bd';      // coches con sus cuatro ruedas de verdad (averías, tracción y frenadas)
-import { curva, alturas, rumboDe, creaCintas } from './cintas.js?v=78182037bd';      // calzadas sueltas: ramales, puentes y caminos (via.cintas)
-import { creaDerrame, gotea, pasoDerrape, apunta, remDe } from './derrapes_sim.js?v=78182037bd';      // aceite, tijera y coletazo
+import { TIPOS_ESPECIALES, DIN_ESPECIALES, LENTOS } from './tipos_especiales.js?v=e92088c298';
+import { geomFrenado, preparaEstado, pasoEstado, sigueEstado, creaCargas, pasoCargas } from './malestado_sim.js?v=e92088c298';      // frenos calientes, lecho de grava y carga suelta
+import { pasoFisica, apuntaFisica, ponAvisos } from './averias_sim.js?v=e92088c298';      // coches con sus cuatro ruedas de verdad (averías, tracción y frenadas)
+import { curva, alturas, rumboDe, creaCintas } from './cintas.js?v=e92088c298';      // calzadas sueltas: ramales, puentes y caminos (via.cintas)
+import { creaDerrame, gotea, pasoDerrape, apunta, remDe } from './derrapes_sim.js?v=e92088c298';      // aceite, tijera y coletazo
 const G = 9.81, hyp = Math.hypot, PI = Math.PI;
 const lim = (x, a, b) => Math.max(a, Math.min(b, x));
 const sstep = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -152,7 +152,7 @@ export function geomTramo(c = {}) {
   const mediana = auto ? (c.mediana ?? 5) : 0, lat0 = mediana / 2, acera = urb ? (c.acera ?? 2.4) : 0;
   // límite genérico: autovía 120; convencional 90; calle de un carril por sentido 30 y de dos o más 50 (RGC 48.1.a y 50.1)
   const vmax = c.vmax ?? (auto ? 120 : urb ? (n[0] >= 2 ? 50 : 30) : 90);
-  const firme = FIRMES[c.firme] ? c.firme : 'seco', mu = FIRMES[firme];
+  const firme = FIRMES[c.firme] ? c.firme : 'seco', mu = c.agarre > 0 ? c.agarre : FIRMES[firme];      // agarre: el del tiempo puesto a mano (agarre.js)
   const vista = lim(c.vista ?? (auto ? 150 : urb ? 60 : 150), 20, 260);
   const L = Math.max(vista + 200, (c.largo ?? (urb ? 800 : 2400)) / 2);
 
@@ -616,7 +616,7 @@ function flecha(M, u, lat, hacia, ancho, s = 1) {
 //   abierto;   del túnel: entraTunel, saleTunel, pegado, adelantaTunel;
 //   del viento: tapado, rafaga, seDesvia;   de los peatones: cruza, llega;   marcha atrás: atras, atrasFin;   y los que nombre cada paso (suceso, sucesoFin).
 export function simulaTramo(esc, variante, desf = {}) {
-  const g = geomTramo({ ...esc.via, ...(variante.cond || {}) });
+  const g = geomTramo({ ...esc.via, ...(variante.cond || {}), ...(esc.agarre > 0 ? { agarre: esc.agarre } : null) });
   const nT = Math.round((variante.dur || esc.dur || 24) / DT) + 1;
   const aLim = Math.min(7.5, g.mu * G), bConf = Math.min(2.2, aLim * 0.6);         // frenada máxima que da el firme y frenada cómoda
   const eventos = [];

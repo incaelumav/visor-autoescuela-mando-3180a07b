@@ -20,14 +20,14 @@
 //  · Los árboles cercanos son mallas con hojas en tarjetas; los lejanos, carteles con la foto de esos mismos árboles
 //    sacada al arrancar (render a textura).
 import * as THREE from 'three';
-import { creaRuta } from './sim.js?v=78182037bd';
-import { calculaCruce, pintaCruce, pintaDesgasteCruce, ACERA } from './suelo_cruce.js?v=78182037bd';
-import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=78182037bd';
-import { planCiudad, montaCiudad } from './ciudad.js?v=78182037bd';
-import { atlasPlantas, textura, comun, bosque, modeloArbol, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=78182037bd';
-import { visteNieve } from './nieve.js?v=78182037bd';
-import { creaSenales, placasDe, esSenal } from './senales.js?v=78182037bd';
-import { guardaAcera, pintaEspecial, creaIsletasEspeciales, cadenaRamal, senalesRamal } from './glorietas_especiales.js?v=78182037bd';      // glorieta partida y turboglorieta
+import { creaRuta } from './sim.js?v=e92088c298';
+import { calculaCruce, pintaCruce, pintaDesgasteCruce, ACERA } from './suelo_cruce.js?v=e92088c298';
+import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=e92088c298';
+import { planCiudad, montaCiudad } from './ciudad.js?v=e92088c298';
+import { atlasPlantas, textura, comun, bosque, modeloArbol, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=e92088c298';
+import { visteNieve } from './nieve.js?v=e92088c298';
+import { creaSenales, placasDe, esSenal } from './senales.js?v=e92088c298';
+import { guardaAcera, pintaEspecial, creaIsletasEspeciales, cadenaRamal, senalesRamal } from './glorietas_especiales.js?v=e92088c298';      // glorieta partida y turboglorieta
 
 const TAU = Math.PI * 2, RAD = Math.PI / 180;
 const LIENZO = 2048;        // lado del lienzo «plano» de depuración (userData.lienzo)

@@ -16,7 +16,7 @@ import { PROBLEMAS, SANO, tiene as malVe, corregible, juicio } from "./datos_vis
 import { mini, lupa, cierraLupa } from "./minis.js?v=1";      // la miniatura animada de cada situación
 import { creaHojaModos } from "./mando_modos.js?v=4";      // los modos de clase
 import { creaHojaTaller } from "./mando_taller.js?v=2";      // el Taller
-const VERSION_MANDO = 36;                                            // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
+const VERSION_MANDO = 37;                                            // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
 { const q = document.getElementById("ver"); if (q) q.textContent = "v" + VERSION_MANDO; }      // a la vista en la cabecera: así se sabe qué programa tiene cargado el móvil
 // Un QR o un enlace del mando de OTRO visor (el del BMW): en vez de quedarse en esta página con su código (enlazaría, pero con las opciones cambiadas),
 // se abre la página de ese mando. Solo dentro de esta misma web.
@@ -242,7 +242,7 @@ function inicia() {
       const antes = S.esc, frente = S.frente;
       S.modos = null; Object.assign(S, m, { frente, actores: lista(m.actores).filter((a) => a && typeof a === "object"), marcas: lista(m.marcas), de: cosa(m.de), des: cosa(m.des), lim: m.lim && typeof m.lim === "object" ? m.lim : S.lim,
         lado: texto(m.lado), mirar: texto(m.mirar), espejo: texto(m.espejo), espejos: lista(m.espejos), regula: Array.isArray(m.regula) ? m.regula : null, marc: lista(m.marc), bucle: texto(m.bucle) || "no", tramo: Array.isArray(m.tramo) && m.tramo.length >= 2 ? m.tramo : null,
-        fotos: lista(m.fotos), aj: { ...AJ0, ...cosa(m.aj) }, hora: texto(m.hora), tiempo: cosa(m.tiempo), cristal: m.cristal && typeof m.cristal === "object" ? m.cristal : null, aviso: m.aviso ? 1 : 0, ocl: m.ocl, reglas: lista(m.reglas), frenos: lista(m.frenos).filter((f) => f && typeof f === "object"), rotulo: texto(m.rotulo), res: texto(m.res),
+        fotos: lista(m.fotos), aj: { ...AJ0, ...cosa(m.aj) }, hora: texto(m.hora), tiempo: cosa(m.tiempo), cristal: m.cristal && typeof m.cristal === "object" ? m.cristal : null, visera: m.visera && typeof m.visera === "object" ? m.visera : null, suelo: typeof m.suelo === "string" ? m.suelo.slice(0, 80) : "", aviso: m.aviso ? 1 : 0, ocl: m.ocl, reglas: lista(m.reglas), frenos: lista(m.frenos).filter((f) => f && typeof f === "object"), rotulo: texto(m.rotulo), res: texto(m.res),
         clase: m.clase && typeof m.clase === "object" ? m.clase : null, favs: Array.isArray(m.favs) ? m.favs : null, golpe: m.golpe && typeof m.golpe === "object" && m.golpe.a && m.golpe.b ? m.golpe : null,
         mia: Array.isArray(m.mia) ? m.mia : null, vent: Array.isArray(m.vent) ? m.vent : null, metros: texto(m.metros), fijos: lista(m.fijos), suelo: texto(m.suelo), sen: m.sen && typeof m.sen === "object" && typeof m.sen.cod === "string" ? m.sen : null, enEsc: lista(m.enEsc).filter((q) => Array.isArray(q) && typeof q[0] === "string"), volver: m.volver ? 1 : 0, tes: typeof m.tes === "string" ? m.tes : null, tesV: m.tesV ? 1 : 0, comp: m.comp && typeof m.comp === "object" ? m.comp : null });      // un visor antiguo no los manda: null, y no se enseñan
       if (S.esc !== antes) { mapa = mapaL = losa = null; cola = null; aMano = false; ajusta = true; midiendo = null; sigueV = S.suelo === "tramo"; vistaLista = false; apuntaReciente(S.esc);      // en una carretera se corren cientos de metros: el plano sigue al vehículo
@@ -875,25 +875,31 @@ function inicia() {
       r.addEventListener("change", () => { q.toca = performance.now(); manda(); });
       cuerpo.append(el("div", { className: "talla ancha" }, el("span", { textContent: nombre }), r, o));
     }
-    cuerpo.append(el("p", { textContent: "Solo cambia lo que se ve: las distancias de frenado son las del firme de cada escena." }));
+    cuerpo.append(el("div", { className: "fila" }, pulsa("Tiempo como venía", () => canal.manda({ t: "tiempoSuyo" }))));
+    cuerpo.append(el("p", { textContent: (S.suelo ? S.suelo + ". " : "") + "Cuanto más llueve o nieva, menos agarra el suelo y más metros hacen falta para parar: el caso se vuelve a calcular. Cifras orientativas." }));
     cuerpo.append(el("div", { className: "fila", style: "margin-top:8px" }, pulsa("Despejado", () => { canal.manda({ t: "tiempo", q: DESPEJA }); for (const k in tiEl) { tiEl[k].r.value = 0; tiEl[k].o.textContent = pctT(0); tiEl[k].toca = 0; } }), pulsa("Listo", cierraHoja)));
   }
   const DESPEJA = { lluvia: 0, granizo: 0, niebla: 0, nieve: 0 };
   // La luna del coche: agua, suciedad, grasa, escarcha, vaho y escobilla gastada, con los limpias. Solo se nota en la pantalla mirando desde dentro.
-  const LUNAS = [["agua", "Agua"], ["sucio", "Suciedad"], ["pelicula", "Grasa por dentro"], ["escarcha", "Escarcha"], ["vaho", "Vaho"], ["desgaste", "Escobilla gastada"]]; let luEl = {}, luBot = [];
+  const LUNAS = [["agua", "Agua"], ["sucio", "Suciedad"], ["pelicula", "Grasa por dentro"], ["escarcha", "Escarcha"], ["vaho", "Vaho"], ["desgaste", "Escobilla gastada"]]; let luEl = {}, luBot = [], luMoto = false;
   function abreLuna() {
-    montaHoja("luna", "Parabrisas"); luEl = {}; luBot = []; const C = () => S.cristal || {};
-    for (const [k, nombre] of LUNAS) {
+    const mv = !!S.visera; montaHoja("luna", mv ? "Visera del casco" : "Parabrisas"); luEl = {}; luBot = []; luMoto = mv; const C = () => S.cristal || {};
+    if (mv) {      // en moto: qué casco, y la pantalla cerrada, con una rendija o subida
+      const Z = () => S.visera || {}, bo = (t, q, f) => { const b = pulsa(t, () => canal.manda({ t: "visera", q: typeof q === "function" ? q() : q })); luBot.push([b, f]); return b; }, con = () => Z().c !== "sin", s = () => num(Z().s, 0);
+      cuerpo.append(el("div", { className: "fila" }, bo("Casco integral", { casco: "integral" }, () => Z().c === "integral"), bo("Abierto con pantalla", { casco: "jet" }, () => Z().c === "jet"), bo("Abierto sin pantalla", { casco: "sin" }, () => Z().c === "sin")));
+      cuerpo.append(el("div", { className: "fila", style: "margin:8px 0" }, bo("Bajar visera", { a: 0 }, () => con() && s() < 0.04), bo("Rendija", { a: 0.18 }, () => con() && s() >= 0.04 && s() <= 0.8), bo("Subir visera", { a: 1 }, () => con() && s() > 0.8), bo("Tintada", () => ({ tinte: num(Z().t, 0) > 0.3 ? 0 : 1 }), () => num(Z().t, 0) > 0.3), bo("Casco como venía", null, () => !Z().mano)));
+    }
+    for (const [k, nomL] of LUNAS) { const nombre = mv && k === "desgaste" ? "Arañazos" : nomL;
       const v0 = entre(num(C()[k], 0), 0, 1), r = el("input", { type: "range", min: 0, max: 1, step: 0.05, value: v0 }), o = el("output", { textContent: pctT(v0) }), q = luEl[k] = { r, o, toca: 0 }; let tE = 0, ult = 0; r.setAttribute("aria-label", nombre + " en el parabrisas");
       const manda = () => { clearTimeout(tE); tE = 0; ult = performance.now(); canal.manda({ t: "cristal", q: { [k]: +(+r.value).toFixed(2) } }); };
       r.addEventListener("input", () => { q.toca = performance.now(); o.textContent = pctT(+r.value); if (!tE) tE = setTimeout(manda, Math.max(0, 90 - (performance.now() - ult))); });
       r.addEventListener("change", () => { q.toca = performance.now(); manda(); });
       cuerpo.append(el("div", { className: "talla ancha" }, el("span", { textContent: nombre }), r, o));
     }
-    const lim = [["Limpias parado", 0], ["Lento", 1], ["Rápido", 2]].map(([t, n]) => { const b = pulsa(t, () => canal.manda({ t: "cristal", q: { limpia: n } })); luBot.push([b, () => num(C().limpia, 0) === n]); return b; });
+    const lim = (mv ? [["Sin limpiar", 0], ["Con el guante", 1], ["Más a menudo", 2]] : [["Limpias parado", 0], ["Lento", 1], ["Rápido", 2]]).map(([t, n]) => { const b = pulsa(t, () => canal.manda({ t: "cristal", q: { limpia: n } })); luBot.push([b, () => num(C().limpia, 0) === n]); return b; });
     const hu = pulsa("Solo un hueco", () => canal.manda({ t: "cristal", q: { hueco: !C().hueco } })); luBot.push([hu, () => !!C().hueco]);
     cuerpo.append(el("div", { className: "fila", style: "margin-top:8px" }, ...lim), el("div", { className: "fila", style: "margin-top:8px" }, hu, pulsa("Limpio", () => canal.manda({ t: "cristalCero", limpio: true })), pulsa("Como venía", () => canal.manda({ t: "cristalCero" }))));
-    cuerpo.append(el("p", { textContent: "Se ve en la pantalla mirando desde dentro de un vehículo con parabrisas." }), el("div", { className: "fila" }, ...(dentro() ? [] : [pulsa("Ver desde dentro", () => { canal.manda({ t: "modo", m: "dentro" }); cierraHoja(); })]), pulsa("Listo", cierraHoja))); refrescaLuna();
+    cuerpo.append(el("p", { textContent: "Se ve en la pantalla mirando desde dentro: por el parabrisas o, en moto, por la visera." }), el("div", { className: "fila" }, ...(dentro() ? [] : [pulsa("Ver desde dentro", () => { canal.manda({ t: "modo", m: "dentro" }); cierraHoja(); })]), pulsa("Listo", cierraHoja))); refrescaLuna();
   }
   // La vista del conductor (vista_ojos.js): astigmatismo, miopía, cataratas… cada una con su nivel
   let ojEl = {}, ojBot = [], ojDice = null; const O = () => S.ojos || SANO, pide = () => S.pideVista || 0.5;
@@ -915,6 +921,7 @@ function inicia() {
     for (const [b, f] of ojBot) b.classList.toggle("on", !!f()); if (ojDice) ojDice.textContent = juicio({ ...SANO, ...c }, pide());
   }
   function refrescaLuna() {
+    if (luMoto !== !!S.visera) { abreLuna(); return; }
     const a = performance.now(), c = S.cristal || {}; for (const k in luEl) { const q = luEl[k], v = entre(num(c[k], 0), 0, 1); if (a - q.toca > 700 && document.activeElement !== q.r) { q.r.value = v; q.o.textContent = pctT(v); } }
     for (const [b, f] of luBot) b.classList.toggle("on", !!f());
   }
@@ -1290,7 +1297,7 @@ function inicia() {
       pon("intIzq", "Interm. izq.", "intIzq"), pon("intDer", "Interm. der.", "intDer"), pon("emerg", "Emergencia", "emerg"), pon("freno", "Freno", "freno"), pon("atras", "Marcha atrás", "atrasR")] });
     if (S.hora) l.push({ t: "Ambiente", i: "sol", sub: () => [{ t: "Hora del día", i: (NOM_AMB[S.hora] || NOM_AMB.dia)[1], sub: () => ["dia", ...(lista(S.ambs).includes("amanecer") ? ["amanecer"] : []), "atardecer", "noche"].map((a) => uno("hora", NOM_AMB[a][0], NOM_AMB[a][1], { t: "hora", h: a }, a)) },      // la hora por un lado y el tiempo por otro
       { t: "Lluvia, niebla, nieve", i: "lluvia", puesto: TIEMPOS.some(([k]) => S.tiempo[k] > 0.005), sub: () => [...TIEMPOS.map(([k, n]) => ({ t: n, i: k, puesto: S.tiempo[k] > 0.005, h: fija({ t: "amb", a: k }) })), { t: "Cantidad", i: "ajustes", cierra: true, h: abreTiempo }, { t: "Despejado", i: "quitar", apagado: !TIEMPOS.some(([k]) => S.tiempo[k] > 0.005), h: fija({ t: "tiempo", q: DESPEJA }) }] },
-      ...(S.cristal ? [{ t: "Parabrisas", i: "g_cristal", puesto: !!S.cristal.mano, cierra: true, h: abreLuna }] : []), ...(S.ojos ? [{ t: "Vista del conductor", i: "g_vista", puesto: malVe(S.ojos), cierra: true, h: abreOjos }] : []), { t: "Brillo y luces", i: "calidad", cierra: true, h: abreAjustes }] });
+      ...(S.cristal ? [{ t: S.visera ? "Visera del casco" : "Parabrisas", i: "g_cristal", puesto: !!S.cristal.mano, cierra: true, h: abreLuna }] : []), ...(S.ojos ? [{ t: "Vista del conductor", i: "g_vista", puesto: malVe(S.ojos), cierra: true, h: abreOjos }] : []), { t: "Brillo y luces", i: "calidad", cierra: true, h: abreAjustes }] });
     else l.push({ t: "Ambiente", i: "sol", sub: () => [...(lista(S.ambs).length ? S.ambs : ["dia", "atardecer", "noche", "niebla"]).map((a) => { const [n, i] = NOM_AMB[a] || [String(a)[0].toUpperCase() + String(a).slice(1), "sol"]; return uno("amb", n, i, { t: "amb", a }, a); }),
       { t: "Ajustes", i: "ajustes", cierra: true, h: abreAjustes }] });
     if (S.hayTa) l.push({ t: "Taller", i: "taller", puesto: !!S.ta, cierra: true, h: () => hojaT.abre() });      // guías del coche paso a paso

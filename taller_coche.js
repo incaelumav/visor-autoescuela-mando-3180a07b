@@ -1,7 +1,7 @@
 // taller_coche.js — el coche del taller: coge un modelo de los del visor (vehiculos.js) y le corta de la chapa el capó y el portón para que se abran, con su canto, su forro
 // de dentro y sus bisagras. Las ruedas se quitan y se ponen. No cambia nada de los modelos: las mallas cortadas son copias.
 import * as THREE from 'three';
-import { Obra, V3, lim, mez, suave, tubo, caja, cil, aro, torno, tornillo, plancha, rect, hueco, forma, mat, conGrano } from './taller_base.js?v=78182037bd';
+import { Obra, V3, lim, mez, suave, tubo, caja, cil, aro, torno, tornillo, plancha, rect, hueco, forma, mat, conGrano } from './taller_base.js?v=e92088c298';
 const DL = THREE.DoubleSide;
 export const entre = (t, x) => { if (x <= t[0][0]) return t[0][1]; for (let i = 1; i < t.length; i++) if (x <= t[i][0]) { const [a, b] = [t[i - 1], t[i]]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); } return t[t.length - 1][1]; };      // tabla de puntos → valor
 const inv = t => t.map(q => [q[0], q[1]]);
