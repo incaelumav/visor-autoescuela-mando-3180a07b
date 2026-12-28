@@ -1,0 +1,7 @@
+// preguntas_n_luces.js — preguntas de clase de «Semáforos y tranvías». La correcta va la primera; el número es la versión que enseña.
+export const PREGUNTAS_N_LUCES = {
+  'LT-01': { p: 'Sobre tu carril hay una flecha verde hacia abajo y en el cruce, un stop. ¿Qué haces?', op: [['Uso el carril y me paro en el stop', 0], ['Paso sin pararme: lo tengo en verde', 1], ['Aflojo, y si no veo a nadie paso', 1]], para: 2, porque: 'La flecha solo abre el carril. Quién pasa primero en el cruce lo dice el stop.' },
+  'LT-02': { p: 'Al tranvía de al lado se le enciende una barra blanca vertical. Tú estás en rojo. ¿Qué haces?', op: [['Sigo parado', 0], ['Salgo: nos toca a los dos', 1], ['Salgo si giro más deprisa que él', 1]], para: 8, porque: 'La barra blanca es solo para el tranvía. Para ti sigue mandando tu luz roja.' },
+  'LT-03': { p: 'Dos luces rojas se encienden por turnos junto a un parque de bomberos. No oyes nada. ¿Qué haces?', op: [['Me paro antes y espero a que se apaguen', 0], ['Paso despacio: parpadea como el ámbar', 1], ['Paso, porque no hay sirena', 1]], para: 2.8, porque: 'El rojo intermitente prohíbe pasar mientras dure. El que solo pide cuidado es el ámbar.' },
+  'LT-04': { p: 'Llegas a un ceda, ves todo el cruce y no viene nadie. ¿Qué haces?', op: [['Aflojo, miro y sigo', 0], ['Me paro siempre: es lo más seguro', 1], ['Me paro, y así C también frena', 1]], para: 3.4, porque: 'El ceda te obliga a dejar pasar, no a pararte. El que obliga a pararse siempre es el stop.' },
+};

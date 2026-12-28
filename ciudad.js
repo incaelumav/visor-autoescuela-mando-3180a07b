@@ -16,9 +16,9 @@
 // vehículo no se hunde nada. Las zonas de visión no salen de aquí (sim.js): por eso las fachadas van a 7 m del bordillo y las esquinas en
 // chaflán, y desde la línea de detención no tapan nada que las zonas den por visto.
 import * as THREE from 'three';
-import { ESCENAS } from './escenas.js?v=42b7ad05a6';
-import { geomDe } from './sim.js?v=42b7ad05a6';
-import { atlasPlantas, textura, comun, bosque, siembra, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=42b7ad05a6';
+import { ESCENAS } from './escenas.js?v=b1ab9f6d64';
+import { geomDe } from './sim.js?v=b1ab9f6d64';
+import { atlasPlantas, textura, comun, bosque, siembra, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=b1ab9f6d64';
 
 const TAU = Math.PI * 2;
 const ARCEN = 0.5, BORD = 0.25;                    // las de suelo.js
@@ -135,6 +135,7 @@ export function planCiudad(g, esc) {
     const r = a.ruta || {}; if (r.cruza != null && r.a != null) for (const sg of [1, -1]) libres.push([r.cruza, sg, r.a - 4, r.a + 4]);
     if (r.libre && Math.abs(r.libre.b || 0) > media(r.libre.brazo ?? 3, 1)) for (const sg of [1, -1]) libres.push([3, sg, 24, 36]);
   }
+  if (g.biciDoble != null) for (const [q, sg] of [[g.biciDoble + 1, -1], [g.biciDoble + 3, 1]]) libres.push([q % 4, sg, 0, 300]);      // por esa acera va la vía ciclista
   const libre = (q, sg, a, d = 0) => !libres.some(z => z[0] === ((q % 4) + 4) % 4 && z[1] === sg && a > z[2] - d && a < z[3] + d);
   const aLin = q => X ? g.aLin[((q % 4) + 4) % 4] : g.Rout + 12;
 
@@ -583,7 +584,7 @@ const PINTURA = { verde: 0x2f6a3c, azul: 0x1f4f8f, amarillo: 0xd9a81c, gris: 0x5
 
 // ---------- montaje ----------
 export function montaCiudad(pl, c) {
-  const { M, calidad } = c, alta = calidad === 'alta', baja = calidad === 'baja', grupo = new THREE.Group(), Z0 = pl.tramo ? 0.14 : ALTO_ACERA, W = (p, o) => o.en ? o.en(p) : gira(p, o.k); grupo.name = 'ciudad'; c.grupo.add(grupo);      // W: del marco de cada cosa (cuadrante o lado de la calle) al plano
+  const { M, calidad } = c, alta = calidad === 'alta', baja = calidad === 'baja', grupo = new THREE.Group(), Z0 = pl.tramo ? 0.14 : pl.g && pl.g.plataforma ? 0.02 : ALTO_ACERA, W = (p, o) => o.en ? o.en(p) : gira(p, o.k); grupo.name = 'ciudad'; c.grupo.add(grupo);      // W: del marco de cada cosa (cuadrante o lado de la calle) al plano
   const texs = [], mats = [], geos = [], sinRayo = () => {};
   const mat = x => { const m = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, ...x }); mats.push(m); return m; };
   const tex = (cv, srgb, repite) => { const t = new THREE.CanvasTexture(cv); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = c.anis; if (repite) t.wrapS = t.wrapT = THREE.RepeatWrapping; texs.push(t); return t; };
@@ -620,7 +621,7 @@ export function montaCiudad(pl, c) {
 
   // --- suelo: acera y manzana de la esquina en una pieza, calles de detrás y losas de las demás ---
   {
-    const S = new Malla(false), U = new Malla(false), Z = ALTO_ACERA, B = new Malla(false);
+    const S = new Malla(false), U = new Malla(false), Z = pl.g && pl.g.plataforma ? 0.02 : ALTO_ACERA, B = new Malla(false);
     for (const q of pl.CUAD) {
       const borde = c.cadena(q.k, -(ARCEN + BORD), Math.max(q.P1, q.Q1) + 60), lim = [q.P1 + 2.5, q.Q1 + 2.5];
       // el borde de la calzada, recortado a la manzana, y las esquinas de fuera

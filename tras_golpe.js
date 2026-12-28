@@ -21,8 +21,8 @@
 //    mover un cuerpo rígido con su ancho de vía, su centro de gravedad y el agarre del suelo (seccion). En llano y sobre asfalto, un turismo patina
 //    y no vuelca; con las ruedas clavadas en la tierra, sí. prueba_choques.mjs lo comprueba.  pierde: 'recto' = se sale sin volantazo.
 // PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA.
-import { estado, pos, TIPOS, DT, wrap } from './sim.js?v=42b7ad05a6';
-import { MASAS, FIJOS, hundido } from './choque.js?v=42b7ad05a6';
+import { estado, pos, TIPOS, DT, wrap } from './sim.js?v=b1ab9f6d64';
+import { MASAS, FIJOS, hundido } from './choque.js?v=b1ab9f6d64';
 
 const G = 9.81, hyp = Math.hypot, lim = (x, a, b) => Math.max(a, Math.min(b, x)), suave = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
 const PASO = 0.005, GUARDA = 0.01;            // paso de la cuenta y cada cuánto se guarda (en segundos)

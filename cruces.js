@@ -20,7 +20,7 @@
 //    tengan verde o preferencia (art. 69); ellos pueden pasar en rojo o sin prioridad, pero muy despacio y solo cuando
 //    los demás se han parado o les dejan (art. 67.2). Sin señales (urgencia: false) son un vehículo más. Quien va a pie
 //    no baja a la calzada mientras se acerca uno (art. 122.5).
-import { DT, TIPOS, velCalle, avisaConTiempo, pos, rects, preparaRemolque, remolque, largoRem, medDe, esquinas, solapan } from './sim.js?v=42b7ad05a6';
+import { DT, TIPOS, velCalle, avisaConTiempo, pos, rects, preparaRemolque, remolque, largoRem, medDe, esquinas, solapan } from './sim.js?v=b1ab9f6d64';
 
 const hyp = Math.hypot;
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
@@ -42,14 +42,17 @@ const BORDE = 0.5;      // del borde del carril al canto del bordillo (el mismo 
 //        bici tiene prioridad), avanza: true | [brazos] (con semáforo: zona de espera adelantada para bicis; los coches paran
 //        5 m antes), unico: [brazos] (calle de sentido único que ENTRA al cruce por ese brazo y sale por el de enfrente: no se
 //        pinta el eje; quien va por su mitad izquierda lleva bEnt negativo), farolas: [esquinas] (de noche solo se encienden las
-//        de esas esquinas; la k está entre el brazo k y el siguiente; sin el campo, todas) }
+//        de esas esquinas; la k está entre el brazo k y el siguiente; sin el campo, todas),
+//      plataforma: true (plataforma única: calzada y acera al mismo nivel, sin bordillos ni marcas; quien va a pie tiene prioridad en toda la calle, como en
+//        una zona S-47, y la escena lleva esa señal; el pavimento lo dibuja piezas_n_peatones.js),
+//      biciDoble: brazo (vía ciclista de dos sentidos por la acera de ese lado de la calle, que corta ese brazo por un paso para ciclistas; ver piezas_n_dosruedas.js) }
 export function geomCruce(c) {
   const w = c.w || 3.5, forma = c.forma === 'T' ? 'T' : 'cruz', falta = forma === 'T' ? (c.falta ?? 1) : -1, rc = c.rc || 5;
   const nc = c.carriles ?? 1, nEO = typeof nc === 'number' ? nc : (nc.eo ?? 1), nNS = typeof nc === 'number' ? nc : (nc.ns ?? 1);
   const n = [nEO, nNS, nEO, nNS], hay = q => q !== falta, wb = c.wb || 1.5;
   const bici = [0, 1, 2, 3].map(q => c.bici === true || c.bici === (q % 2 ? 'ns' : 'eo'));
   const hw = n.map((k, q) => k * w + (bici[q] ? wb : 0));
-  const pasoBici = [0, 1, 2, 3].map(q => hay(q) && Array.isArray(c.pasoBici) && c.pasoBici.includes(q));
+  const pasoBici = [0, 1, 2, 3].map(q => hay(q) && ((Array.isArray(c.pasoBici) && c.pasoBici.includes(q)) || c.biciDoble === q));
   const unico = [0, 1, 2, 3].map(q => (!Array.isArray(c.unico) ? '' : c.unico.includes(q) ? 'llega' : c.unico.includes((q + 2) % 4) ? 'sale' : ''));
   const senal = [0, 1, 2, 3].map(q => (hay(q) && c.senal && c.senal[q]) || '');
   const paso = [0, 1, 2, 3].map(q => hay(q) && (c.pasos === true || (Array.isArray(c.pasos) && c.pasos.includes(q)) || pasoBici[q]));
@@ -103,14 +106,14 @@ export function geomCruce(c) {
     return l === 'verde' ? 'verde' : l === 'ambar' ? 'verdeInt' : 'rojo';
   };
   // Altura del suelo en (x, y): 0 en la calzada y 0,15 m en la acera (el bordillo sube en 0,25 m). No mira las esquinas redondeadas.
-  const altura = (x, y) => {
+  const altura = c.plataforma ? () => 0.02 : (x, y) => {
     let m = 1e9;
     for (const q of brazos) { const u = DIRS[q], a = x * u[0] + y * u[1], b = Math.abs(-x * u[1] + y * u[0]) - hw[q] - BORDE; m = Math.min(m, a >= 0 ? Math.max(0, b) : hyp(a, Math.max(0, b))); }
     return 0.15 * Math.max(0, Math.min(1, m / 0.25));
   };
   return {
     tipo: 'cruce', forma, falta, hay, brazos: brazos.length, N: Math.max(nEO, nNS), n, w, hw, rc, caja, aLin, aPaso, senal, paso, sem, luces, luz,
-    tierra, flechas: c.flechas !== false, ...(c.marcas === false ? { marcas: false } : {}), ...(c.pintado ? { pintado: c.pintado } : {}), ...(c.avanzaMotos ? { avanzaMotos: true } : {}), luzPeaton, altura, bici, wb, pasoBici, avanza, aLinBici, unico, ...(agente ? { agente } : {}), ...(flechaVerde ? { flechaVerde, flechasVerdes: flechas } : {}), ...(Array.isArray(c.farolas) ? { farolas: c.farolas } : {}),
+    tierra, flechas: c.flechas !== false, ...(c.marcas === false || c.plataforma ? { marcas: false } : {}), ...(c.plataforma ? { plataforma: true } : {}), ...(c.biciDoble != null ? { biciDoble: c.biciDoble } : {}), ...(c.pintado ? { pintado: c.pintado } : {}), ...(c.avanzaMotos ? { avanzaMotos: true } : {}), luzPeaton, altura, bici, wb, pasoBici, avanza, aLinBici, unico, ...(agente ? { agente } : {}), ...(flechaVerde ? { flechaVerde, flechasVerdes: flechas } : {}), ...(Array.isArray(c.farolas) ? { farolas: c.farolas } : {}),
     sinSenales: !luces && senal.every(x => !x),
     Rout: Math.max(...brazos.map(q => aLin[q])) + 6.5, R0: Math.min(...brazos.map(q => hw[q])), L0: 10, largo: c.largo || 60,
   };
@@ -426,6 +429,7 @@ export function creaRutaFija(g, f) {
 //   reacciona cuando ya lo tiene en la calzada) | 'nunca' (tampoco entonces: le pasa por delante),
 //   veA: metros, o [[desde el segundo, metros], …] (no ve a los peatones hasta tenerlos a esa distancia: de noche, por el sol, por la lluvia o el hielo en el cristal,
 //     o tapados por otro vehículo). A un vehículo con «borrado: true» quien lleva veA tampoco lo ve hasta esos metros,
+//   ignoraPie: [ids] (no cuenta con esos que cruzan: le han cedido el paso con un gesto, o no los ha visto),
 //   hastaAcera: true (no arranca hasta que el peatón ha salido de la calzada, no solo de su camino), reac: segundos que tarda en reaccionar }
 // Actor a pie (ruta: { cruza, … }, ver creaRutaPie): dLin: metros hasta la línea de espera en t = 0 (negativo: ya está cruzando),
 //   vel: { anda: km/h } (4,7), paraEn: [{ dLin, hasta }] (se queda quieto ahí hasta ese segundo),
@@ -641,7 +645,7 @@ export function simulaCruce(esc, variante, desf = {}) {
   };
   // ¿El peatón p tiene prioridad en su paso? (paso pintado sin luces, o con su luz en verde; quien cruza montado no es peatón)
   // (en un paso para ciclistas, marca M-4.4, la prioridad es de quien lo cruza en bici: art. 64.2.a)
-  const prioPie = (p, t) => (g.pasoBici[p.ru.cruza] ? p.d.tipo === 'ciclista' : p.T.clase === 'persona') && p.ru.enPaso && (!g.luces || g.luzPeaton(p.ru.cruza, t) !== 'rojo');
+  const prioPie = (p, t) => (g.plataforma && p.T.clase === 'persona') || (g.pasoBici[p.ru.cruza] ? p.d.tipo === 'ciclista' : p.T.clase === 'persona') && p.ru.enPaso && (!g.luces || g.luzPeaton(p.ru.cruza, t) !== 'rojo');
   // Un instante de quien va a pie: anda, espera en el bordillo si no puede cruzar y, ya en la calzada, se clava si se le echa un coche encima.
   const pasoPie = (a, t) => {
     const r = a.ru, d = a.d, s1 = a.s;
@@ -895,14 +899,14 @@ export function simulaCruce(esc, variante, desf = {}) {
       // peatones: se deja pasar al que cruza (tenga o no prioridad: arts. 65.1.b y 46.1.a) y al que va a cruzar por su paso (art. 65.1.a)
       let cedePie = false; const cedP = a.cedP || {}, noCede = []; a.cedP = {};
       for (const p of A) {
-        if (!p.pie || p.fin) continue;
+        if (!p.pie || p.fin || (d.ignoraPie && d.ignoraPie.includes(p.d.id))) continue;
         const z = zonaPie(a, p), pFin = z && d.hastaAcera ? Math.max(z.p1, p.ru.sCaja1) : z && z.p1;      // hastaAcera: no arranca hasta que el peatón pisa la otra acera
         if (!z || a.s > z.v1 || p.s > pFin) continue;
         if (d.veA && z.v0 - a.s > veAhora(d.veA, t)) continue;                                             // todavía no lo ve
-        const enCalzada = p.entro && p.s > p.ru.sLin + 0.1, prio = prioPie(p, t), vaACruzar = prio && !enCalzada && p.s > p.ru.sLin - (p.T.clase === 'persona' ? 4 : Math.max(4, p.vA * 3)) && !(g.luces && g.luzPeaton(p.ru.cruza, t) !== 'verde');
+        const enCalzada = p.entro && p.s > p.ru.sLin + 0.1, prio = prioPie(p, t), vaACruzar = prio && !enCalzada && p.s > p.ru.sLin - (p.T.clase === 'persona' ? 4 : Math.max(4, p.vA * (g.biciDoble === p.ru.cruza ? 5.5 : 3))) && !(g.luces && g.luzPeaton(p.ru.cruza, t) !== 'verde');
         if (!enCalzada && (!vaACruzar || urg(a))) continue;      // (ante un prioritario, quien va a pie espera en la acera: art. 122.5)
         // dónde se espera: ante la línea si el paso está entre ella y el cruce; para girar a la izquierda, en el centro (sin estorbar); si no, un metro antes
-        let sp = z.v0 - 1;
+        let sp = z.v0 - 1; if (g.biciDoble === p.ru.cruza && r.sale === p.ru.cruza) sp -= Math.max(0, p.d.ruta.a - g.aPaso[p.ru.cruza] - 1.25);      // con dos sentidos se espera antes del primero, no entre uno y otro
         if (p.ru.cruza === r.entra && z.v0 < r.sCaja0 + a.T.L / 2 && sp > a.sStop - 6) sp = Math.min(sp, a.sStop);
         if (r.giro === 'izq' && sp > a.sCentro && a.s <= a.sCentro + 0.3) sp = a.sCentro;
         // cedePie: false = no se anticipa al que va a cruzar (solo reacciona cuando ya lo tiene en la calzada); 'nunca' = tampoco entonces

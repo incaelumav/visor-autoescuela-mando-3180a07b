@@ -1,13 +1,14 @@
 // sim.js — motor de escenas de la línea autoescuela. Sin three.js: sirve igual en el navegador y en Node.
 // Plano: x al este, y al norte, en metros. Ángulos en radianes, positivos en sentido contrario a las agujas del reloj.
 // Las escenas de glorieta (esc.glorieta) se resuelven aquí; las de cruce (esc.cruce), en cruces.js. geomDe() y simula() valen para las dos.
-import { geomCruce, simulaCruce, creaRutaTraza, ordenesDe, velOrden, paraOrden, FRENO } from './cruces.js?v=42b7ad05a6';
-import { geomTramo, simulaTramo } from './tramos.js?v=42b7ad05a6';
-import { apuntaPilar } from './pilar.js?v=42b7ad05a6';
-import { derrapaDespues, estadoSuelto } from './derrapes_sim.js?v=42b7ad05a6';
-import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=42b7ad05a6';
-import { TIPOS_REMOLQUES, creaVisionRemolques } from './tipos_remolques.js?v=42b7ad05a6';
-import { TIPOS_ESPECIALES, creaVisionEspeciales } from './tipos_especiales.js?v=42b7ad05a6';
+import { geomCruce, simulaCruce, creaRutaTraza, ordenesDe, velOrden, paraOrden, FRENO } from './cruces.js?v=b1ab9f6d64';
+import { geomTramo, simulaTramo } from './tramos.js?v=b1ab9f6d64';
+import { apuntaPilar } from './pilar.js?v=b1ab9f6d64';
+import { medidasPartida, preparaInterior, miraInterior } from './glorietas_especiales.js?v=b1ab9f6d64';      // glorieta partida, turboglorieta y líneas de dentro del anillo
+import { derrapaDespues, estadoSuelto } from './derrapes_sim.js?v=b1ab9f6d64';
+import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=b1ab9f6d64';
+import { TIPOS_REMOLQUES, creaVisionRemolques } from './tipos_remolques.js?v=b1ab9f6d64';
+import { TIPOS_ESPECIALES, creaVisionEspeciales } from './tipos_especiales.js?v=b1ab9f6d64';
 export const DT = 0.05;
 // Segundos que el intermitente va encendido antes de empezar a moverse. El art. 109.1 del Reglamento General de Circulación pide «antelación suficiente»,
 // sin dar una cifra: tres segundos es criterio nuestro (PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA).
@@ -38,6 +39,10 @@ export const TIPOS = {
 };
 Object.assign(TIPOS, TIPOS_EXTRA, TIPOS_REMOLQUES, TIPOS_ESPECIALES);
 
+// Una versión puede cambiar algo del sitio (la señal, el semáforo…): variante.cambia = { cruce | glorieta | senales | … } sustituye esos campos de la escena.
+const cambiadas = new WeakMap();
+export function conCambio(esc, v) { if (!esc || !v || !v.cambia || esc.cambiada === v) return esc; let e = cambiadas.get(v); if (!e || e.base !== esc) cambiadas.set(v, e = { ...esc, ...v.cambia, base: esc, cambiada: v }); return e; }
+
 // ---------- Glorieta ----------
 export function geom(c) {
   const N = c.carriles, w = c.w || 4, R0 = c.R0 || 12;
@@ -51,7 +56,7 @@ export function geom(c) {
   return {
     tipo: 'glorieta', N, w, R0, Rout: R0 + N * w, med: c.med || 1.5, brazos: 4,
     nEnt: c.ent || Math.min(2, N), nSal: c.sal || Math.min(2, N), L0: 10, largo: c.largo || 60,
-    r: k => R0 + w * (k + 0.5), ...(c.sinSenales ? { sinSenales: true } : {}),      // sinSenales: sin R-1, sin P-4 y sin ceda el paso pintado
+    r: k => R0 + w * (k + 0.5), ...(c.partida ? { partida: medidasPartida(c) } : {}), ...(c.turbo ? { turbo: true } : {}), ...(c.sinSenales ? { sinSenales: true } : {}),      // sinSenales: sin R-1, sin P-4 y sin ceda el paso pintado
   };
 }
 
@@ -254,6 +259,7 @@ export function velCalle(esc, g, ru) {
 
 // ---------- Simulación ----------
 export function simula(esc, variante, desf = {}) {
+  esc = conCambio(esc, variante);
   const s = simulaSin(esc, variante, desf); if (!esc.via && (esc.derrame || variante.derrame || variante.actores.some(a => a.gotea))) derrapaDespues(s, esc, variante, { DT, pos });      // aceite en una glorieta o en un cruce
   for (const a of s.actores) for (const v of a.d.avisos || []) s.eventos.push({ t: v.t + (desf[a.d.id] || 0), tipo: v.suceso, id: a.d.id });      // avisos: [{ t, suceso }]: algo que se ve y el motor no cuenta (sale un balón, sube una puerta), para que tenga su texto
   if (s.actores.some(a => a.d.avisos)) s.eventos.sort((x, y) => x.t - y.t);
@@ -277,6 +283,7 @@ function simulaSin(esc, variante, desf) {
   // Un vehículo largo y rígido (autobús) saca las esquinas de su carril al girar: quien espera en el ceda se para un poco más atrás.
   const largo = a => !a.T.rem && a.T.L > 8;
   for (const a of A) a.sStop = a.ru.sCeda - a.T.L / 2 - (A.some(j => j !== a && largo(j)) ? 1.4 : 0.4);
+  const conInt = A.filter(a => a.d.interior); if (conInt.length) preparaInterior(A, { pos, g });      // interior: ceda o semáforo en otra línea que no es la de entrada (glorietas_especiales.js)
   const eventos = [];
   const evento = (t, tipo, a, extra) => { eventos.push({ t, tipo, id: a.d.id, ...extra }); };
   const vlim = (a, s) => {
@@ -293,6 +300,7 @@ function simulaSin(esc, variante, desf) {
     for (const j of A) {
       if (j === i || j.fin) continue;
       const rj = hyp(j.p[0], j.p[1]); if (rj > g.Rout + 0.5) continue;
+      if (j.d.atraviesa) continue;      // va por el centro (glorieta partida, tranvía): no gira por el anillo. De ese se ocupa «interior»
       if (j.ru.fi === i.ru.fi && j.s < j.ru.sCeda + 25 && j.s > i.s) continue; // va delante de mí por mi misma entrada
       if (i.d.ignoraInterior && rj < g.Rout - g.w) continue;
       const gap = wrap(i.ru.angJoin - Math.atan2(j.p[1], j.p[0]));
@@ -345,7 +353,7 @@ function simulaSin(esc, variante, desf) {
   const dejaSitio = a => {
     let m = -1;
     for (const j of A) {
-      if (j === a || !(largo(a) || largo(j)) || !enZona(j) || hyp(a.p[0] - j.p[0], a.p[1] - j.p[1]) > 35) continue;
+      if (j === a || j.d.atraviesa || !(largo(a) || largo(j)) || !enZona(j) || hyp(a.p[0] - j.p[0], a.p[1] - j.p[1]) > 35) continue;
       if (a.ru.fi === j.ru.fi && a.s > j.s && a.s < a.ru.sCeda && a.d.ruta.cEnt === j.d.ruta.cEnt) continue; // viene detrás de mí por mi carril
       const cedo = leToca(a, j), d = cedo ? roce(a, j) : roce(a, j, '', 0.2, 0.1); if (d < 0) continue; // el que pasa primero apura más: si no, se paran los dos
       if (cedo ? roce(a, j, 'a') >= 0 && roce(j, a, 'a', 0.2, 0.1) < 0 : roce(j, a, 'a', 0.2, 0.1) < 0) continue; // que frene el otro, que sí lo evita
@@ -385,6 +393,7 @@ function simulaSin(esc, variante, desf) {
       let marcada = false;
       for (const pe of (d.paraEn || [])) { const sp = pe.ang != null ? r.sDeTau(pe.ang * RAD) : pe.s; if (t < pe.hasta && !(t < pe.desde) && a.s <= sp + 0.3) { para(sp); marcada = true; } }
       if (paraOrden(a, t, para)) marcada = true;
+      if (a.interior && miraInterior(a, t, para, (n, x) => { if (!a.ev[n]) { a.ev[n] = 1; evento(t, n, a, x); } }, A)) { a.espera = true; }
       a.atras = !!r.enAtras && r.enAtras(a.s + 0.05) && !(a.orden.para.find(o => !o.hecha && Math.abs(o.s - a.s) < 0.3));
       // cambios de carril cediendo
       for (const c of r.cams) if (c.cede && a.s < c.sIni + 1 && a.s > c.sIni - 16) {
@@ -434,7 +443,7 @@ function simulaSin(esc, variante, desf) {
       // sucesos
       const una = (n, cond, ex) => { if (cond && !a.ev[n]) { a.ev[n] = 1; evento(t, n, a, ex); } };
       una('cede', cediendo);
-      una('seCuela', d.cede === false && s1 < sStop && a.s >= sStop);
+      una('seCuela', d.cede === false && !d.atraviesa && s1 < sStop && a.s >= sStop);
       una('cedeCarril', cedeCarril);
       una('para', (a.espera || marcada) && a.v < 0.15);
       una('entra', s1 < r.sCeda && a.s >= r.sCeda);

@@ -20,13 +20,14 @@
 //  · Los árboles cercanos son mallas con hojas en tarjetas; los lejanos, carteles con la foto de esos mismos árboles
 //    sacada al arrancar (render a textura).
 import * as THREE from 'three';
-import { creaRuta } from './sim.js?v=42b7ad05a6';
-import { calculaCruce, pintaCruce, pintaDesgasteCruce, ACERA } from './suelo_cruce.js?v=42b7ad05a6';
-import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=42b7ad05a6';
-import { planCiudad, montaCiudad } from './ciudad.js?v=42b7ad05a6';
-import { atlasPlantas, textura, comun, bosque, modeloArbol, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=42b7ad05a6';
-import { visteNieve } from './nieve.js?v=42b7ad05a6';
-import { creaSenales, placasDe, esSenal } from './senales.js?v=42b7ad05a6';
+import { creaRuta } from './sim.js?v=b1ab9f6d64';
+import { calculaCruce, pintaCruce, pintaDesgasteCruce, ACERA } from './suelo_cruce.js?v=b1ab9f6d64';
+import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=b1ab9f6d64';
+import { planCiudad, montaCiudad } from './ciudad.js?v=b1ab9f6d64';
+import { atlasPlantas, textura, comun, bosque, modeloArbol, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=b1ab9f6d64';
+import { visteNieve } from './nieve.js?v=b1ab9f6d64';
+import { creaSenales, placasDe, esSenal } from './senales.js?v=b1ab9f6d64';
+import { guardaAcera, pintaEspecial, creaIsletasEspeciales } from './glorietas_especiales.js?v=b1ab9f6d64';      // glorieta partida y turboglorieta
 
 const TAU = Math.PI * 2, RAD = Math.PI / 180;
 const LIENZO = 2048;        // lado del lienzo «plano» de depuración (userData.lienzo)
@@ -238,20 +239,22 @@ function pinta(ctx, g, B, lado, ppm, ox, oy, plano) {
   // 3. marcas viales
   ctx.strokeStyle = ctx.fillStyle = marca;
   // 3a. anillo: borde interior continuo, separación de carriles discontinua, borde exterior continuo (se abre en las bocas)
-  linea(circulo(R0 + 0.28), 0.15, null, true);
-  for (let k = 1; k < N; k++) linea(circulo(R0 + k * w), 0.15, TRAZO_ANILLO, true);
+  const especial = !!(g.partida || g.turbo); if (especial) pintaEspecial(g, B, { linea, relleno, creaRuta, marca, ctx, plano });
+  if (!especial) linea(circulo(R0 + 0.28), 0.15, null, true);
+  if (!g.turbo) for (let k = 1; k < N; k++) linea(circulo(R0 + k * w), 0.15, TRAZO_ANILLO, true);
   for (let q = 0; q < 4; q++) linea(B.cadena(q, SEMI), 0.15);
 
   const yCeda = Rout + 0.25; // eje de la línea de ceda el paso (0,4 m de ancho, por fuera del borde del anillo)
   for (let q = 0; q < 4; q++) {
-    const F = pts => pts.map(p => gira(p, q));
+    const F = pts => pts.map(p => gira(p, q)), porAqui = g.partida && q % 2 === g.partida.eje;      // porAqui: brazo que atraviesa el centro
+    if (porAqui && g.partida.via) { const M = [B.aFin, med - SEMI], m1 = [Rout + 0.4, med - SEMI]; linea(F([M, m1]), 0.15); linea(F([[M[0], -M[1]], [m1[0], -m1[1]]]), 0.15); }      // la plataforma del tranvía va entre dos líneas, sin isleta
     // 3b. isleta separadora: cebreado y línea que lo rodea
-    ctx.save(); ctx.clip(camino(F(B.contornoMediana), true));
+    ctx.save(); if (!(porAqui && g.partida.via)) ctx.clip(camino(F(B.contornoMediana), true)); else ctx.clip(new Path2D());
     const tope = Math.min(B.aFin, lado * 0.75);
     // (empieza donde el bulto de la isleta se estrecha: junto al morro lo ocupa todo y solo asomarían picos)
     for (let a = Math.ceil((B.aRecta - 1) / 2.5) * 2.5; a < tope; a += 2.5) relleno(F([[a, -B.m], [a + 0.55, -B.m], [a + 0.55 + 1.6 * B.m, B.m], [a + 1.6 * B.m, B.m]]));
     ctx.restore();
-    linea(F(B.contornoMediana), 0.15);
+    if (!(porAqui && g.partida.via)) linea(F(B.contornoMediana), 0.15);
     // 3c. separación entre carriles de entrada: recta en el brazo y, en la boca, a media distancia de los dos recorridos
     for (let j = 1; j < nEnt; j++) {
       const A = B.ent.find(r => r.j === j - 1 && r.k === B.natural(j - 1, nEnt)).pts, C = B.ent.find(r => r.j === j && r.k === B.natural(j, nEnt)).pts;
@@ -266,7 +269,7 @@ function pinta(ctx, g, B, lado, ppm, ox, oy, plano) {
       for (let a = B.aRecta; a > 0; a -= 0.25) { const b = (bEn(A, a) + bEn(C, a)) / 2; if (Math.hypot(a, b) < Rout + 0.3) break; pts.push([a, b]); }
       linea(F(pts), 0.15, TRAZO);
     }
-    if (g.sinSenales) { relleno(F(B.isleta), plano ? COL.tierra : '#000'); ctx.fillStyle = marca; continue; }      // glorieta sin señales: tampoco están pintadas
+    if (g.sinSenales || (porAqui && !g.partida.via)) { relleno(F(B.isleta), plano ? COL.tierra : '#000'); ctx.fillStyle = marca; continue; }      // glorieta sin señales: tampoco están pintadas
     // 3e. línea de ceda el paso: discontinua gruesa sobre el borde del anillo, de la isleta al borde derecho
     const arcoBorde = B.bordeEnt(SEMI); let thFin = B.E.th;
     for (let i = arcoBorde.length - 1; i > 0; i--) if (Math.hypot(arcoBorde[i][0], arcoBorde[i][1]) >= Rout + 0.75) { thFin = Math.atan2(arcoBorde[i][1], arcoBorde[i][0]); break; }
@@ -279,14 +282,15 @@ function pinta(ctx, g, B, lado, ppm, ox, oy, plano) {
       ctx.lineJoin = 'miter';
       linea(F([pa, [pb[0] + nx * 0.6, pb[1] + ny * 0.6], [pb[0] - nx * 0.6, pb[1] - ny * 0.6]]), 0.2, null, true);
       ctx.lineJoin = 'round';
+      if (g.turbo) continue;      // las suyas dicen a qué salida lleva cada carril (glorietas_especiales.js)
       const b = med + w * (j + 0.5), p = B.aRecta + 7; // punta de la flecha
       relleno(F([[p, b], [p + 1.9, b + 0.45], [p + 1.9, b + 0.09], [p + 5, b + 0.09], [p + 5, b - 0.09], [p + 1.9, b - 0.09], [p + 1.9, b - 0.45]]));
     }
     // 3g. huella de la isleta levantada (queda debajo del bulto)
-    relleno(F(B.isleta), plano ? COL.tierra : '#000'); ctx.fillStyle = marca;
+    if (!(porAqui && g.partida.via)) relleno(F(B.isleta), plano ? COL.tierra : '#000'); ctx.fillStyle = marca;
   }
   // 4. isleta central (queda debajo del bulto)
-  if (plano) { relleno(circulo(R0), COL.bordillo); relleno(circulo(R0 - 0.3), hierba); } else relleno(circulo(R0), '#000');
+  if (g.partida) { for (const P of g.partida.trozos(R0)) relleno(P, plano ? hierba : '#000'); } else if (plano) { relleno(circulo(R0), COL.bordillo); relleno(circulo(R0 - 0.3), hierba); } else relleno(circulo(R0), '#000');
 }
 
 // Desgaste del asfalto, en una imagen que cubre lo mismo que la máscara de marcas.
@@ -601,7 +605,7 @@ export function provisionales(M, guarda) {
 export function creaSuelo(g, renderer, op = {}) {
   const tIni = performance.now(), X = g.tipo === 'cruce';     // cruce de dos calles en vez de glorieta
   const { N, w, R0, Rout, med, nEnt, nSal } = g;
-  const B = X ? calculaCruce(g) : calcula(g), pintaSuelo = X ? pintaCruce : pinta;
+  const B = X ? calculaCruce(g) : calcula(g), pintaSuelo = X ? pintaCruce : pinta; if (g.partida) guardaAcera(g, B);
   const alta = op.calidad !== 'media' && op.calidad !== 'baja';
   const CI = op.ciudad === false ? null : planCiudad(g, op.esc);        // null en el campo
   const maxTex = renderer?.capabilities?.maxTextureSize || 4096;
@@ -746,7 +750,7 @@ export function creaSuelo(g, renderer, op = {}) {
   const bordes = [];   // estaciones del borde del asfalto de cada cuadrante (para sembrar hierbajos)
   {
     const Ab = new Acu(), Ag = new Acu(), At = new Acu(), Aa = new Acu();
-    const alto = p => 0.012 + BORD_AL * p.f;
+    const alto = p => 0.012 + (g.plataforma ? 0 : BORD_AL * p.f);
     const acera = p => (X && !CI ? Math.max(0.002, ACERA * p.f) : 0);           // en el cruce, acera de losa detrás del bordillo; se acaba donde el bordillo se hunde
     for (let q = 0; q < 4; q++) {
       const E = estaciones(cadena(q, -ARCEN, LEJOS, true)); bordes.push(E);
@@ -779,7 +783,8 @@ export function creaSuelo(g, renderer, op = {}) {
   // --- 3. isletas ---
   // 3a. isletas separadoras, levantadas 15 cm: adoquín arriba y bordillo de hormigón en el canto
   const isletas = [];
-  if (!X) for (let q = 0; q < 4; q++) isletas.push(B.isleta.map(p => gira(p, q)));
+  if (!X) for (let q = 0; q < 4; q++) if (!(g.partida && g.partida.via && q % 2 === g.partida.eje)) isletas.push(B.isleta.map(p => gira(p, q)));
+  if (g.partida || g.turbo) creaIsletasEspeciales(THREE, g, B, M, malla, creaRuta);
   if (!X) {
     const formas = isletas.map(pl => new THREE.Shape(pl.map(p => new THREE.Vector2(p[0], p[1]))));
     const geo = new THREE.ExtrudeGeometry(formas, { depth: ALTO_ISLETA - 0.03, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelOffset: -0.03, bevelSegments: 1, curveSegments: 1 });
@@ -787,7 +792,7 @@ export function creaSuelo(g, renderer, op = {}) {
   }
   // 3b. isleta central: bordillo, corona adoquinada y césped algo abombado
   const Rg = R0 - 0.3, Rc = Rg - 1.1, domo = r => 0.15 + 0.4 * (1 - Math.min(1, r / Rg) ** 2);
-  if (!X) {
+  if (!X && !g.partida) {
     const perfil = [[R0, -0.03], [R0, 0.13], [R0 - 0.03, 0.16], [Rg - 0.02, 0.16], [Rg - 0.02, 0.1]].map(p => new THREE.Vector2(p[0], p[1]));
     const gb = new THREE.LatheGeometry(perfil, 128), Ub = gb.attributes.uv;
     for (let i = 0; i < Ub.count; i++) Ub.setXY(i, Ub.getX(i) * Math.round(TAU * R0 / 2) * 2, Ub.getY(i) * 0.5);   // en metros: una junta cada metro
@@ -826,15 +831,17 @@ export function creaSuelo(g, renderer, op = {}) {
       // ceda el paso (R-1) y, debajo, sentido giratorio obligatorio (R-402): a la derecha de la entrada, junto al anillo
       const an = -Math.PI / 2 + 0.65 * (-Math.PI / 2 + B.E.th), rr = Math.max(0.6, B.E.Rf - ARCEN - 0.9);
       const p1 = gira([B.E.ac + rr * Math.cos(an), B.bE + B.E.Rf + rr * Math.sin(an)], q);
-      if (!g.sinSenales) oficial(p1, u, [{ tipo: 'R-1' }, { tipo: 'R-402' }], 0);
+      const partida = g.partida && !g.partida.via; if (partida && q % 2 === g.partida.eje) continue;      // la vía que atraviesa la isleta tiene la prioridad
+      if (!g.sinSenales) oficial(p1, u, partida ? [{ tipo: 'R-1' }] : [{ tipo: 'R-1' }, { tipo: 'R-402' }], 0);
       // peligro, glorieta (P-4): unos 50 m antes de la línea de ceda el paso
       const p2 = gira([Rout + 50, B.bE + ARCEN + 1.2], q);
-      if (!g.sinSenales) oficial(p2, u, [{ tipo: 'P-4' }], 0);
+      if (!g.sinSenales && !partida) oficial(p2, u, [{ tipo: 'P-4' }], 0);
       // panel direccional en la isleta central, enfrente de los carriles de entrada
-      if (g.sinSenales) continue;
+      if (g.sinSenales || g.partida) continue;
       const bp = med + nEnt * w / 2, rp = R0 - 1.7, ap = Math.sqrt(Math.max(1, rp * rp - bp * bp)), p3 = gira([ap, bp], q);
       senal(p3[0], p3[1], u, [{ t: 'panel', y: 0.95 }], [[-0.55, 1.1], [0.55, 1.1]], domo(rp));
     }
+    if (g.partida) for (const z of g.partida.senales(g, B)) oficial(z.p, z.hacia, [{ tipo: 'R-1' }], z.y);      // el ceda de cada ramal ante la vía que atraviesa
     // las que pide la escena: senales: [{ tipo, q: brazo, d: metros antes de la línea, sale, izq, texto, panel }] (ver senales.js)
     for (const sn of (op.esc && op.esc.senales) || []) {
       const q = sn.q ?? 3; if (!esSenal(sn.tipo) || (X && (!B.hay(q) || (sn.junto && g.senal[q])))) continue;
@@ -979,7 +986,7 @@ export function creaSuelo(g, renderer, op = {}) {
     };
     const pon = (lista, t, x, y, s, extra) => (CI && Math.max(Math.abs(x), Math.abs(y)) < CI.radio + 12 ? 0 : lista.push({ t, x, y, s, giro: rng() * TAU, c: tinte(t), ...extra }));      // en ciudad, solo lo de más allá de las últimas casas
     // el arbolillo del centro de la isleta (un olivo): copa por encima de la vista de los conductores
-    if (!X && op.arbolCentral !== false) arboles.redondo.push({ t: 'redondo', x: 0, y: 0, s: 0.5, giro: 1, c: [0.74, 0.8, 0.7], suelo: domo(0) - 0.05 });
+    if (!X && !g.partida && op.arbolCentral !== false) arboles.redondo.push({ t: 'redondo', x: 0, y: 0, s: 0.5, giro: 1, c: [0.74, 0.8, 0.7], suelo: domo(0) - 0.05 });
     // árboles de paseo junto a la calzada. La cámara de partida mira desde el sureste: donde circulan los vehículos van
     // en el lado de enfrente (norte y oeste), así nunca quedan entre la cámara y un coche; en el lado del sol, que es el
     // que echa sombra en el asfalto, solo más allá de donde empiezan los recorridos y en los dos brazos del fondo.
@@ -1025,8 +1032,8 @@ export function creaSuelo(g, renderer, op = {}) {
     }
     // matas bajas en la isleta central: no llegan a la altura de los ojos de un conductor (1,18 m)
     for (let i = 0; i < 38 && !X; i++) {
-      const r = 1.8 + Math.sqrt(rng()) * Math.max(1, R0 - 6.3), an = rng() * TAU, s = 0.55 + rng() * 0.6, t = rng();
-      matas.push({ x: r * Math.cos(an), y: r * Math.sin(an), suelo: domo(r) - 0.03, sx: s, sy: Math.min(0.3 + rng() * 0.25, 1 - domo(r)), sz: s * (0.8 + rng() * 0.4), giro: rng() * TAU, flor: t < 0.25 ? 'lila' : t > 0.78 ? 'roja' : null, c: [0.6 + t * 0.25, 0.8 + t * 0.12, 0.44 + t * 0.1] });   // moradas, rojas y verdes
+      const r = 1.8 + Math.sqrt(rng()) * Math.max(1, R0 - 6.3), an = rng() * TAU, s = 0.55 + rng() * 0.6, t = rng(), enVia = g.partida && Math.abs(g.partida.eje ? r * Math.cos(an) : r * Math.sin(an)) < g.partida.h + 1.6;
+      if (enVia) rng(), rng(), rng(); else matas.push({ x: r * Math.cos(an), y: r * Math.sin(an), suelo: domo(r) - 0.03, sx: s, sy: Math.min(0.3 + rng() * 0.25, 1 - domo(r)), sz: s * (0.8 + rng() * 0.4), giro: rng() * TAU, flor: t < 0.25 ? 'lila' : t > 0.78 ? 'roja' : null, c: [0.6 + t * 0.25, 0.8 + t * 0.12, 0.44 + t * 0.1] });   // moradas, rojas y verdes
     }
     // matas sueltas por el campo: bajas (menos de 0,7 m), no tapan a nadie
     for (let i = 0, n = CI ? 0 : alta ? 150 : 70, k = 0; i < n && k < 3000; k++) {

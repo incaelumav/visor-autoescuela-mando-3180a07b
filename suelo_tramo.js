@@ -1,7 +1,7 @@
 // suelo_tramo.js — el suelo de los tramos de carretera (escenas con esc.via): calzada, arcenes, líneas, mediana, ramales,
 // cunetas, señales, hitos, barreras, terreno y árboles. Hermano de suelo.js (glorietas y cruces): devuelve lo mismo.
 //
-//   import { creaSueloTramo } from './suelo_tramo.js?v=42b7ad05a6';
+//   import { creaSueloTramo } from './suelo_tramo.js?v=b1ab9f6d64';
 //   const s = creaSueloTramo(geomTramo(esc.via), renderer, { calidad: 'alta' });     // g = geomTramo() de ./tramos.js
 //   escena.add(s.grupo);  await s.listo;  s.ponAmbiente('noche');  s.libera();
 //
@@ -19,13 +19,13 @@
 //
 // Las utilidades marcadas como «copia de suelo.js» son las mismas funciones de ese archivo, que no las exporta.
 import * as THREE from 'three';
-import { bandasTramo, marcasTramo } from './tramos.js?v=42b7ad05a6';
-import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=42b7ad05a6';
-import { U_TECHO, GLSL_TECHO, techoDe } from './techo.js?v=42b7ad05a6';
-import { planCiudad, montaCiudad } from './ciudad.js?v=42b7ad05a6';
-import { atlasPlantas, textura, comun, bosque, siembra, modeloArbol, geoMata, sombreaHojas, materialSombraCopas } from './plantas.js?v=42b7ad05a6';
-import { visteNieve } from './nieve.js?v=42b7ad05a6';
-import { CAT, creaSenales, placasDe, esSenal } from './senales.js?v=42b7ad05a6';
+import { bandasTramo, marcasTramo } from './tramos.js?v=b1ab9f6d64';
+import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=b1ab9f6d64';
+import { U_TECHO, GLSL_TECHO, techoDe } from './techo.js?v=b1ab9f6d64';
+import { planCiudad, montaCiudad } from './ciudad.js?v=b1ab9f6d64';
+import { atlasPlantas, textura, comun, bosque, siembra, modeloArbol, geoMata, sombreaHojas, materialSombraCopas } from './plantas.js?v=b1ab9f6d64';
+import { visteNieve } from './nieve.js?v=b1ab9f6d64';
+import { CAT, creaSenales, placasDe, esSenal } from './senales.js?v=b1ab9f6d64';
 
 const TAU = Math.PI * 2;
 const LIENZO = 2048;        // lado del lienzo «plano» (userData.lienzo), el que usa el mando del móvil
@@ -525,6 +525,8 @@ export function creaSueloTramo(g, renderer, op = {}) {
     for (const u of nudos) if (Math.abs(u) <= LV && !UG.some(v => Math.abs(v - u) < 0.05)) UG.push(u);
     UG.sort((a, b) => a - b);
   }
+  // viaducto (via.hondo) y sitio que rellena la escena (via.hueco): ahí no hay berma ni cuneta
+  const HO = g.hondo, HU = g.hueco, corta = s => { const q = HO || (HU && (HU.s ?? 1) === s && HU); return q ? [[-LV, q.u0], [q.u1, LV]] : [[-LV, LV]]; };
   const est = (a, b) => [a, ...UG.filter(u => u > a + 0.05 && u < b - 0.05), b];
   const P = (u, lat, h = 0) => { const p = g.xy(u, lat); return [p[0], h, -p[1]]; };
   // malla en rejilla: por cada estación, una fila de puntos [lat, alto] con lat de menor a mayor; la textura va en metros del plano
@@ -546,6 +548,7 @@ export function creaSueloTramo(g, renderer, op = {}) {
   const hAcera = g.acera > 0 ? 0.14 : 0;
   const altoFranjaK = (u, s, k, hT = altoTalud(u, s)) => PH[k] + (hT > 0 ? (hT + 0.34) * PB[k] : 0) + hAcera * (1 - lim(PD[k] / 2.6, 0, 1));
   const altoFranja = (u, s, d) => {                      // altura del suelo a d metros del borde pavimentado (para plantar cosas)
+    if (HO) return BASE - HO.baja(u);
     if (d >= PD[PD.length - 1]) return BASE;
     let k = 1; while (PD[k] < d) k++;
     const t = (d - PD[k - 1]) / (PD[k] - PD[k - 1]), hT = altoTalud(u, s);
@@ -584,8 +587,9 @@ export function creaSueloTramo(g, renderer, op = {}) {
 
   // --- 2. franjas de fuera (berma, cuneta, talud) y la cuña de tierra entre la vía y cada ramal ---
   {
-    const Ag = new Acu(), At = new Acu(), us = est(-LV, LV);
-    for (const s of [1, -1]) {
+    const Ag = new Acu(), At = new Acu();
+    for (const s of [1, -1]) for (const [ca, cb] of corta(s)) {
+      const us = est(ca, cb);
       const fila = (u, k0, k1) => { const f = fuera(u, s), hT = altoTalud(u, s), F = []; for (let k = k0; k <= k1; k++) F.push([-s * (f + PD[k]), altoFranjaK(u, s, k, hT)]); if (g.relieve && k1 === PD.length - 1) F.push([-s * (f + PD[k1] + 2), BASE - 0.6]); return s > 0 ? F.reverse() : F; };      // con relieve, un faldón que se mete bajo el terreno: tapa la rendija entre las franjas y las celdas grandes del terreno
       rejilla(Ag, us, u => fila(u, 0, 1));
       rejilla(At, us, u => fila(u, 1, PD.length - 1));
@@ -596,8 +600,8 @@ export function creaSueloTramo(g, renderer, op = {}) {
     malla(conNormales(At.geo()), M.terreno, 'cuneta', false);
     // la hierba no acaba en línea recta: una tira de 1 m que se mete en la berma a mechones
     const Ab = new Acu(), bordes = [], DB = [0.3, 1.2, 1.35];
-    for (const s of [1, -1]) {
-      rejilla(Ab, us, u => { const f = fuera(u, s), F = DB.map(d => [-s * (f + d), altoFranja(u, s, d) + 0.012]); return s > 0 ? F.reverse() : F; });
+    for (const s of [1, -1]) for (const [ca, cb] of corta(s)) {
+      const us = est(ca, cb); rejilla(Ab, us, u => { const f = fuera(u, s), F = DB.map(d => [-s * (f + d), altoFranja(u, s, d) + 0.012]); return s > 0 ? F.reverse() : F; });
       const B3 = DB.map(d => (d - DB[0]) / (DB[2] - DB[0])); if (s > 0) B3.reverse();
       for (let i = 0; i < us.length; i++) bordes.push(...B3);
     }
@@ -618,7 +622,8 @@ export function creaSueloTramo(g, renderer, op = {}) {
   const CELDA = alta ? 25 : 40, MARGEN = 800;
   let anchoMax = 0; for (const u of UG) anchoMax = Math.max(anchoMax, fuera(u, 1), fuera(u, -1));
   const LLANO = CI ? CI.lado + CELDA : anchoMax + PD[PD.length - 1] + CELDA * 1.5;   // hasta aquí el terreno es llano del todo (así casa con las franjas)
-  const alturaT = (x, y) => {
+  const alturaT = (x, y) => (HO ? alturaL(x, y) - HO.baja(g.ulDe(x, y)[0]) : alturaL(x, y));
+  const alturaL = (x, y) => {
     const [d0, pasa] = dEje(x, y), d = d0 + 700 * suave(pasa / 160);
     if (d <= LLANO) return BASE;
     const ond = 0.5 + 0.5 * Math.sin(x * 0.013 + 1.1 + g.N) * Math.sin(y * 0.017 + 0.4);
@@ -627,13 +632,14 @@ export function creaSueloTramo(g, renderer, op = {}) {
     if (t > 0) { const o = 0.5 + 0.5 * Math.sin(x * 0.0041 + 1.3 + g.N) * Math.sin(y * 0.0053 + 0.4) + 0.22 * Math.sin((x + y) * 0.011 + 2.1); h += (22 + 30 * Math.max(0, o)) * suave(t) * (1 + 0.2 * Math.sin(x * 0.009 + y * 0.007)); }
     return h;
   };
+  const enHueco = (x, y) => [0, 1].every(e => { const a = [x, y][e], L = [[HU.u0, 0], [HU.u1, 0], [HU.u0, HU.fuera], [HU.u1, HU.fuera]].map(([u, d]) => g.xy(u, -(HU.s ?? 1) * d)[e]); return a < Math.max(...L) && a + CELDA > Math.min(...L); });      // ¿la celda toca el rectángulo?
   let caja0 = [Infinity, Infinity, -Infinity, -Infinity];
   {
     for (const p of EJ) caja0 = [Math.min(caja0[0], p[0]), Math.min(caja0[1], p[1]), Math.max(caja0[2], p[0]), Math.max(caja0[3], p[1])];
     const x0 = Math.floor((caja0[0] - MARGEN) / CELDA) * CELDA, y0 = Math.floor((caja0[1] - MARGEN) / CELDA) * CELDA, nx = Math.ceil((caja0[2] + MARGEN - x0) / CELDA), ny = Math.ceil((caja0[3] + MARGEN - y0) / CELDA);
     const A = new Acu();
     for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const x = x0 + i * CELDA, y = y0 + j * CELDA, borde = i === 0 || j === 0 || i === nx || j === ny; A.v(x, borde ? -8 : alturaT(x, y), -y, 0, 1, 0, x, y); }
-    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + nx + 1; A.idx.push(a, a + 1, b + 1, a, b + 1, b); }
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + nx + 1; if (HU && enHueco(x0 + i * CELDA, y0 + j * CELDA)) continue; A.idx.push(a, a + 1, b + 1, a, b + 1, b); }
     malla(conNormales(A.geo()), M.terreno, 'terreno');
   }
 
@@ -666,7 +672,7 @@ export function creaSueloTramo(g, renderer, op = {}) {
 
   // --- 5. señales, paneles de curva, hitos y barreras ---
   // obstáculo plantado por fuera de una curva: en ese lado no se pone barrera (el coche que se sale la atravesaría) ni, cerca de él, panel ni hito
-  const conObstaculo = (u, s, m) => (!!g.tunel && u > g.tunel.u0 - 6 && u < g.tunel.u1 + 6) || (!!g.pasoNivel && Math.abs(u - g.pasoNivel.u) < 9) || g.obstaculos.some(o => o.lat * -s > fuera(o.u, s) && Math.abs(o.u - u) < m);
+  const conObstaculo = (u, s, m) => (!!HO && u > HO.u0 - 4 && u < HO.u1 + 4) || (!!HU && s === (HU.s ?? 1) && u > HU.u0 && u < HU.u1) || (!!g.tunel && u > g.tunel.u0 - 6 && u < g.tunel.u1 + 6) || (!!g.pasoNivel && Math.abs(u - g.pasoNivel.u) < 9) || g.obstaculos.some(o => o.lat * -s > fuera(o.u, s) && Math.abs(o.u - u) < m);
   const postes = [];   // matrices de los postes (cilindro de 1 m de alto y 35 mm de radio)
   {
     // casillas del atlas: se van pintando según hacen falta
@@ -739,7 +745,7 @@ export function creaSueloTramo(g, renderer, op = {}) {
     const A = new Acu(true), BLANCO = [0.9, 0.9, 0.88], NEGRO = [0.02, 0.02, 0.02], AMBAR = [0.9, 0.42, 0.02], CLARO = [0.95, 0.95, 0.95], VERDE = [0.02, 0.2, 0.06];
     const pieza = (p, giro, dx, dy, dz, sx, sy, sz, c, base) => { A.c = c; const co = Math.cos(giro), si = Math.sin(giro); caja(A, p[0] + dx * co + dz * si, base + dy, -p[1] - dx * si + dz * co, sx, sy, sz, giro); };
     if (!urb) for (let u = -Math.floor(L / 50) * 50; u <= L; u += 50) for (const s of [1, -1]) {
-      if (conObstaculo(u, s, 22)) continue; const d = 0.5, p = g.xy(u, -s * (fuera(u, s) + d)), base = altoFranja(u, s, d) - 0.05;
+      if (conObstaculo(u, s, 22) || g.curvas.some(q => q.cuneta && s === (q.lado === 'izq' ? 1 : -1) && u > q.u0 - 30 && u < q.u1 + 30)) continue; const d = 0.5, p = g.xy(u, -s * (fuera(u, s) + d)), base = altoFranja(u, s, d) - 0.05;
       // giro: la cara de delante (z local positiva) mira a quien llega en el sentido s
       const hx = -s * Math.cos(p[2]), hy = -s * Math.sin(p[2]), giro = Math.atan2(hx, -hy);
       pieza(p, giro, 0, 0.55, 0, 0.12, 1.1, 0.05, BLANCO, base);
@@ -770,7 +776,7 @@ export function creaSueloTramo(g, renderer, op = {}) {
       for (const u of us) { const p = g.xy(u, latF(u) - cara * 0.07); postes.push(new THREE.Matrix4().makeScale(1.5, 0.76 + 0.3, 1.5).setPosition(p[0], h0 - 0.3, -p[1])); }
     };
     if (auto && lat0 - g.arcenIzq > 0.4) { let u = -L; for (const q of [...(g.trasvase || []), { u0: L, u1: L }]) { if (q.u0 > u + 8) { bionda(() => 0.13, u, q.u0, 1, -0.1); bionda(() => -0.13, u, q.u0, -1, -0.1); } u = q.u1; } }      // abierta en los pasos de mediana
-    for (const q of g.curvas) if (q.radio <= 350) { const sF = q.lado === 'izq' ? 1 : -1; if (conObstaculo((q.u0 + q.u1) / 2, sF, (q.u1 - q.u0) / 2 + 16)) continue; bionda(u => -sF * (fuera(u, sF) + 0.75), q.u0 - 16, q.u1 + 16, sF, -0.03); }
+    for (const q of g.curvas) if (q.radio <= 350) { const sF = q.lado === 'izq' ? 1 : -1; if (q.cuneta || conObstaculo((q.u0 + q.u1) / 2, sF, (q.u1 - q.u0) / 2 + 16)) continue; bionda(u => -sF * (fuera(u, sF) + 0.75), q.u0 - 16, q.u1 + 16, sF, -0.03); }
     if (auto) for (const [u0, u1, s] of [[240, 440, 1], [-560, -330, -1], [520, 760, -1], [-900, -640, 1]]) {
       if (s > 0 && ramales.some(r => r.u1 > u0 - 30 && r.u0 < u1 + 30)) continue;
       bionda(u => -s * (fuera(u, s) + 0.75), u0, u1, s, -0.03);
@@ -941,7 +947,7 @@ export function creaSueloTramo(g, renderer, op = {}) {
   { const rO = azar(53);
     for (const o of g.obstaculos || []) if (o.tipo === 'arbol') for (const q of o.piezas) {
       const t = arboles[o.especie] ? o.especie : 'redondo', sL = o.lat < 0 ? 1 : -1, d = Math.abs(o.lat) - fuera(q.u, sL);
-      arboles[t].push({ t, x: q.x, y: q.y, s: 1.1, giro: rO() * TAU, c: [0.62, 0.78, 0.5], suelo: d <= 0 ? 0 : d < PD[PD.length - 1] ? altoFranja(q.u, sL, d) - 0.05 : alturaT(q.x, q.y) - 0.05 });
+      arboles[t].push({ t, x: q.x, y: q.y, s: o.talla || 1.1, giro: rO() * TAU, c: [0.62, 0.78, 0.5], suelo: d <= 0 ? 0 : d < PD[PD.length - 1] ? altoFranja(q.u, sL, d) - 0.05 : alturaT(q.x, q.y) - 0.05 });
     }
   }
   if (CI) for (const l of [...Object.values(arboles), lejanos]) sinRio(l, a => { const q = g.ulDe(a.x, a.y); return Math.abs(q[1]) > CI.lado + 6 || Math.abs(q[0]) > CI.radio + 20; });      // los del campo que caen entre las casas sobran

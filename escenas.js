@@ -2,54 +2,55 @@
 // las de cruces están en escenas_cruces.js y se añaden al final. Cada escena lleva grupo (ver GRUPOS) y corto (nombre para los menús).
 // Brazos: 0 este, 1 norte, 2 oeste, 3 sur. Carril del anillo: 0 interior, 1 exterior.
 // PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA.
-import { ESCENAS_CRUCES, GRUPOS_CRUCES } from './escenas_cruces.js?v=42b7ad05a6';
-import { ESCENAS_PEATONES, GRUPOS_PEATONES } from './escenas_peatones.js?v=42b7ad05a6';
-import { ESCENAS_TRAMOS, GRUPOS_TRAMOS } from './escenas_tramos.js?v=42b7ad05a6';
-import { ESCENAS_CARRETERA2, GRUPOS_CARRETERA2 } from './escenas_carretera2.js?v=42b7ad05a6';
-import { ESCENAS_CHOQUES, GRUPOS_CHOQUES } from './escenas_choques.js?v=42b7ad05a6';
-import { ESCENAS_LENTOS, GRUPOS_LENTOS } from './escenas_lentos.js?v=42b7ad05a6';
-import { ESCENAS_FRENADA, GRUPOS_FRENADA } from './escenas_frenada.js?v=42b7ad05a6';
-import { ESCENAS_FISICA, GRUPOS_FISICA } from './escenas_fisica.js?v=42b7ad05a6';
-import { ESCENAS_ANIMALES, GRUPOS_ANIMALES } from './escenas_animales.js?v=42b7ad05a6';
-import { ESCENAS_VISIBILIDAD, GRUPOS_VISIBILIDAD } from './escenas_visibilidad.js?v=42b7ad05a6';
-import { ESCENAS_REMOLQUES, GRUPOS_REMOLQUES } from './escenas_remolques.js?v=42b7ad05a6';
-import { ESCENAS_ESTACIONAR, GRUPOS_ESTACIONAR } from './escenas_estacionar.js?v=42b7ad05a6';
-import { ESCENAS_CIUDAD2, GRUPOS_CIUDAD2 } from './escenas_ciudad2.js?v=42b7ad05a6';
-import { ESCENAS_TEMARIO, GRUPOS_TEMARIO } from './escenas_temario.js?v=42b7ad05a6';
-import { ESCENAS_DOSRUEDAS, GRUPOS_DOSRUEDAS } from './escenas_dosruedas.js?v=42b7ad05a6';
-import { ponSenales } from './senales_calle.js?v=42b7ad05a6';
-import { ESCENAS_AUTOPISTA, GRUPOS_AUTOPISTA } from './escenas_autopista.js?v=42b7ad05a6';
-import { ESCENAS_NIEVE, GRUPOS_NIEVE } from './escenas_nieve.js?v=42b7ad05a6';
-import { ESCENAS_CARRILES_ESPECIALES, GRUPOS_CARRILES_ESPECIALES } from './escenas_carriles_especiales.js?v=42b7ad05a6';
-import { ESCENAS_DERRAPES, GRUPOS_DERRAPES } from './escenas_derrapes.js?v=42b7ad05a6';
-import { ESCENAS_PILAR, GRUPOS_PILAR } from './escenas_pilar.js?v=42b7ad05a6';
-import { ESCENAS_SORPRESAS, GRUPOS_SORPRESAS } from './escenas_sorpresas.js?v=42b7ad05a6';
-import { ESCENAS_MANDA, GRUPOS_MANDA } from './escenas_manda.js?v=42b7ad05a6';
-import { ESCENAS_MARCAS, GRUPOS_MARCAS } from './escenas_marcas.js?v=42b7ad05a6';
-import { ESCENAS_SINSENALES, GRUPOS_SINSENALES } from './escenas_sinsenales.js?v=42b7ad05a6';
-import { ESCENAS_CARRETERA_REAL, GRUPOS_CARRETERA_REAL } from './escenas_carretera_real.js?v=42b7ad05a6';
-import { ESCENAS_CIUDAD_REAL, GRUPOS_CIUDAD_REAL } from './escenas_ciudad_real.js?v=42b7ad05a6';
-import { ESCENAS_NOCHE, GRUPOS_NOCHE } from './escenas_noche.js?v=42b7ad05a6';
-import { ESCENAS_MALESTADO, GRUPOS_MALESTADO } from './escenas_malestado.js?v=42b7ad05a6';
-import { ESCENAS_AVERIAS, GRUPOS_AVERIAS } from './escenas_averias.js?v=42b7ad05a6';
-import { ESCENAS_TRACCION, GRUPOS_TRACCION } from './escenas_traccion.js?v=42b7ad05a6';
-import { ESCENAS_FRENADAS, GRUPOS_FRENADAS } from './escenas_frenadas.js?v=42b7ad05a6';
-import { ESCENAS_DESPUES, GRUPOS_DESPUES } from './escenas_despues.js?v=42b7ad05a6';
-import { ESCENAS_CRISTAL, GRUPOS_CRISTAL } from './escenas_cristal.js?v=42b7ad05a6';
-import { ESCENAS_SOLBAJO, GRUPOS_SOLBAJO } from './escenas_solbajo.js?v=42b7ad05a6';
-import { ESCENAS_AHORA, GRUPOS_AHORA } from './escenas_ahora.js?v=42b7ad05a6';
-import { ESCENAS_CONDUCTOR, GRUPOS_CONDUCTOR } from './escenas_conductor.js?v=42b7ad05a6';
-import { ESCENAS_LARGOS, GRUPOS_LARGOS } from './escenas_largos.js?v=42b7ad05a6';
-import { ESCENAS_PERMISOS, GRUPOS_PERMISOS } from './escenas_permisos.js?v=42b7ad05a6';
+import { ESCENAS_CRUCES, GRUPOS_CRUCES } from './escenas_cruces.js?v=b1ab9f6d64';
+import { ESCENAS_PEATONES, GRUPOS_PEATONES } from './escenas_peatones.js?v=b1ab9f6d64';
+import { ESCENAS_TRAMOS, GRUPOS_TRAMOS } from './escenas_tramos.js?v=b1ab9f6d64';
+import { ESCENAS_CARRETERA2, GRUPOS_CARRETERA2 } from './escenas_carretera2.js?v=b1ab9f6d64';
+import { ESCENAS_CHOQUES, GRUPOS_CHOQUES } from './escenas_choques.js?v=b1ab9f6d64';
+import { ESCENAS_LENTOS, GRUPOS_LENTOS } from './escenas_lentos.js?v=b1ab9f6d64';
+import { ESCENAS_FRENADA, GRUPOS_FRENADA } from './escenas_frenada.js?v=b1ab9f6d64';
+import { ESCENAS_FISICA, GRUPOS_FISICA } from './escenas_fisica.js?v=b1ab9f6d64';
+import { ESCENAS_ANIMALES, GRUPOS_ANIMALES } from './escenas_animales.js?v=b1ab9f6d64';
+import { ESCENAS_VISIBILIDAD, GRUPOS_VISIBILIDAD } from './escenas_visibilidad.js?v=b1ab9f6d64';
+import { ESCENAS_REMOLQUES, GRUPOS_REMOLQUES } from './escenas_remolques.js?v=b1ab9f6d64';
+import { ESCENAS_ESTACIONAR, GRUPOS_ESTACIONAR } from './escenas_estacionar.js?v=b1ab9f6d64';
+import { ESCENAS_CIUDAD2, GRUPOS_CIUDAD2 } from './escenas_ciudad2.js?v=b1ab9f6d64';
+import { ESCENAS_TEMARIO, GRUPOS_TEMARIO } from './escenas_temario.js?v=b1ab9f6d64';
+import { ESCENAS_DOSRUEDAS, GRUPOS_DOSRUEDAS } from './escenas_dosruedas.js?v=b1ab9f6d64';
+import { ponSenales } from './senales_calle.js?v=b1ab9f6d64';
+import { ESCENAS_AUTOPISTA, GRUPOS_AUTOPISTA } from './escenas_autopista.js?v=b1ab9f6d64';
+import { ESCENAS_NIEVE, GRUPOS_NIEVE } from './escenas_nieve.js?v=b1ab9f6d64';
+import { ESCENAS_CARRILES_ESPECIALES, GRUPOS_CARRILES_ESPECIALES } from './escenas_carriles_especiales.js?v=b1ab9f6d64';
+import { ESCENAS_DERRAPES, GRUPOS_DERRAPES } from './escenas_derrapes.js?v=b1ab9f6d64';
+import { ESCENAS_PILAR, GRUPOS_PILAR } from './escenas_pilar.js?v=b1ab9f6d64';
+import { ESCENAS_SORPRESAS, GRUPOS_SORPRESAS } from './escenas_sorpresas.js?v=b1ab9f6d64';
+import { ESCENAS_MANDA, GRUPOS_MANDA } from './escenas_manda.js?v=b1ab9f6d64';
+import { ESCENAS_MARCAS, GRUPOS_MARCAS } from './escenas_marcas.js?v=b1ab9f6d64';
+import { ESCENAS_SINSENALES, GRUPOS_SINSENALES } from './escenas_sinsenales.js?v=b1ab9f6d64';
+import { ESCENAS_CARRETERA_REAL, GRUPOS_CARRETERA_REAL } from './escenas_carretera_real.js?v=b1ab9f6d64';
+import { ESCENAS_CIUDAD_REAL, GRUPOS_CIUDAD_REAL } from './escenas_ciudad_real.js?v=b1ab9f6d64';
+import { ESCENAS_NOCHE, GRUPOS_NOCHE } from './escenas_noche.js?v=b1ab9f6d64';
+import { ESCENAS_MALESTADO, GRUPOS_MALESTADO } from './escenas_malestado.js?v=b1ab9f6d64';
+import { ESCENAS_AVERIAS, GRUPOS_AVERIAS } from './escenas_averias.js?v=b1ab9f6d64';
+import { ESCENAS_TRACCION, GRUPOS_TRACCION } from './escenas_traccion.js?v=b1ab9f6d64';
+import { ESCENAS_FRENADAS, GRUPOS_FRENADAS } from './escenas_frenadas.js?v=b1ab9f6d64';
+import { ESCENAS_DESPUES, GRUPOS_DESPUES } from './escenas_despues.js?v=b1ab9f6d64';
+import { ESCENAS_CRISTAL, GRUPOS_CRISTAL } from './escenas_cristal.js?v=b1ab9f6d64';
+import { ESCENAS_SOLBAJO, GRUPOS_SOLBAJO } from './escenas_solbajo.js?v=b1ab9f6d64';
+import { ESCENAS_AHORA, GRUPOS_AHORA } from './escenas_ahora.js?v=b1ab9f6d64';
+import { ESCENAS_CONDUCTOR, GRUPOS_CONDUCTOR } from './escenas_conductor.js?v=b1ab9f6d64';
+import { ESCENAS_LARGOS, GRUPOS_LARGOS } from './escenas_largos.js?v=b1ab9f6d64';
+import { ESCENAS_PERMISOS, GRUPOS_PERMISOS } from './escenas_permisos.js?v=b1ab9f6d64';
+import { NUEVAS_ESCENAS, NUEVOS_GRUPOS } from './escenas_nuevas.js?v=b1ab9f6d64';      // los casos del 28/12/2026
 const AZUL = 0x2f6fde, ROJO = 0xd6453a, VERDE = 0x3aa655, GRIS = 0x8a8f98, NARANJA = 0xe08a1e, BLANCO = 0xe9e9ee;
 const A = (ruta, x = {}) => ({ id: 'A', nombre: 'A (tú)', tipo: 'turismo', color: AZUL, ruta, ...x });
 const B = (ruta, x = {}) => ({ id: 'B', nombre: 'B', tipo: 'turismo', color: ROJO, ruta, ...x });
 const C = (ruta, x = {}) => ({ id: 'C', nombre: 'C', tipo: 'turismo', color: VERDE, ruta, ...x });
 
 // Los grupos, en el orden del catálogo (Autoescuela\GRUPOS_de_casos.md).
-const ORDEN = ['cruces', 'sinsenales', 'senales', 'manda', 'marcas', 'glorietas', 'estrechos', 'peatones', 'sorpresas', 'ciudad', 'pilar', 'bicis', 'dosruedas', 'urgencias', 'animales', 'carriles', 'incorporaciones', 'adelantar', 'lentos', 'autovia', 'imprevistos', 'nieve', 'especiales', 'giros', 'estacionar', 'frenada', 'fisica', 'derrapes', 'ahora', 'conductor', 'cristal', 'solbajo', 'noche', 'visibilidad', 'malestado', 'averias', 'traccion', 'tresfrenadas', 'despues', 'remolques', 'largos', 'choques', 'carretera', 'permisos', 'temario'];
+const ORDEN = ['cruces', 'sinsenales', 'senales', 'manda', 'n_luces', 'marcas', 'glorietas', 'n_glorietas', 'estrechos', 'peatones', 'n_peatones', 'sorpresas', 'ciudad', 'pilar', 'bicis', 'dosruedas', 'n_dosruedas', 'urgencias', 'animales', 'carriles', 'incorporaciones', 'adelantar', 'lentos', 'n_curvas', 'autovia', 'n_enlaces', 'imprevistos', 'nieve', 'especiales', 'giros', 'estacionar', 'n_maniobras', 'frenada', 'fisica', 'derrapes', 'ahora', 'conductor', 'cristal', 'solbajo', 'noche', 'visibilidad', 'malestado', 'averias', 'traccion', 'tresfrenadas', 'despues', 'n_apuros', 'remolques', 'largos', 'choques', 'carretera', 'permisos', 'temario'];
 const puesto = g => { const i = ORDEN.indexOf(g.id); return i < 0 ? 99 : i; };
-export const GRUPOS = [...GRUPOS_AVERIAS, ...GRUPOS_TRACCION, ...GRUPOS_FRENADAS, ...GRUPOS_MALESTADO, ...GRUPOS_DESPUES, ...GRUPOS_CARRETERA_REAL, ...GRUPOS_CRUCES, { id: 'glorietas', nombre: 'Glorietas' }, ...GRUPOS_PEATONES, ...GRUPOS_TRAMOS, ...GRUPOS_CARRETERA2, ...GRUPOS_CIUDAD2, ...GRUPOS_DOSRUEDAS, ...GRUPOS_CHOQUES, ...GRUPOS_ESTACIONAR, ...GRUPOS_LENTOS, ...GRUPOS_FRENADA, ...GRUPOS_FISICA, ...GRUPOS_ANIMALES, ...GRUPOS_NOCHE, ...GRUPOS_CRISTAL, ...GRUPOS_SOLBAJO, ...GRUPOS_AHORA, ...GRUPOS_CONDUCTOR, ...GRUPOS_VISIBILIDAD, ...GRUPOS_REMOLQUES, ...GRUPOS_LARGOS, ...GRUPOS_PILAR, ...GRUPOS_SORPRESAS, ...GRUPOS_CIUDAD_REAL, ...GRUPOS_TEMARIO, ...GRUPOS_AUTOPISTA, ...GRUPOS_DERRAPES, ...GRUPOS_NIEVE, ...GRUPOS_CARRILES_ESPECIALES, ...GRUPOS_MANDA, ...GRUPOS_MARCAS, ...GRUPOS_SINSENALES, ...GRUPOS_PERMISOS].sort((a, b) => puesto(a) - puesto(b));
+export const GRUPOS = [...NUEVOS_GRUPOS, ...GRUPOS_AVERIAS, ...GRUPOS_TRACCION, ...GRUPOS_FRENADAS, ...GRUPOS_MALESTADO, ...GRUPOS_DESPUES, ...GRUPOS_CARRETERA_REAL, ...GRUPOS_CRUCES, { id: 'glorietas', nombre: 'Glorietas' }, ...GRUPOS_PEATONES, ...GRUPOS_TRAMOS, ...GRUPOS_CARRETERA2, ...GRUPOS_CIUDAD2, ...GRUPOS_DOSRUEDAS, ...GRUPOS_CHOQUES, ...GRUPOS_ESTACIONAR, ...GRUPOS_LENTOS, ...GRUPOS_FRENADA, ...GRUPOS_FISICA, ...GRUPOS_ANIMALES, ...GRUPOS_NOCHE, ...GRUPOS_CRISTAL, ...GRUPOS_SOLBAJO, ...GRUPOS_AHORA, ...GRUPOS_CONDUCTOR, ...GRUPOS_VISIBILIDAD, ...GRUPOS_REMOLQUES, ...GRUPOS_LARGOS, ...GRUPOS_PILAR, ...GRUPOS_SORPRESAS, ...GRUPOS_CIUDAD_REAL, ...GRUPOS_TEMARIO, ...GRUPOS_AUTOPISTA, ...GRUPOS_DERRAPES, ...GRUPOS_NIEVE, ...GRUPOS_CARRILES_ESPECIALES, ...GRUPOS_MANDA, ...GRUPOS_MARCAS, ...GRUPOS_SINSENALES, ...GRUPOS_PERMISOS].sort((a, b) => puesto(a) - puesto(b));
 
 export const ESCENAS = [
   {
@@ -183,4 +184,5 @@ export const ESCENAS = [
 ESCENAS.push(...ESCENAS_CARRETERA_REAL, ...ESCENAS_CRUCES, ...ESCENAS_PEATONES, ...ESCENAS_TRAMOS, ...ESCENAS_CARRETERA2, ...ESCENAS_CIUDAD2, ...ESCENAS_CHOQUES, ...ESCENAS_ESTACIONAR, ...ESCENAS_LENTOS, ...ESCENAS_FRENADA, ...ESCENAS_FISICA, ...ESCENAS_ANIMALES, ...ESCENAS_NOCHE, ...ESCENAS_CRISTAL, ...ESCENAS_SOLBAJO, ...ESCENAS_AHORA, ...ESCENAS_CONDUCTOR, ...ESCENAS_VISIBILIDAD, ...ESCENAS_REMOLQUES, ...ESCENAS_LARGOS, ...ESCENAS_PILAR, ...ESCENAS_SORPRESAS, ...ESCENAS_CIUDAD_REAL, ...ESCENAS_TEMARIO, ...ESCENAS_AUTOPISTA, ...ESCENAS_DERRAPES, ...ESCENAS_NIEVE, ...ESCENAS_CARRILES_ESPECIALES, ...ESCENAS_MANDA, ...ESCENAS_MARCAS, ...ESCENAS_SINSENALES);
 ESCENAS.push(...ESCENAS_DOSRUEDAS, ...ESCENAS_MALESTADO, ...ESCENAS_DESPUES, ...ESCENAS_AVERIAS, ...ESCENAS_TRACCION, ...ESCENAS_FRENADAS);
 ESCENAS.push(...ESCENAS_PERMISOS);
+ESCENAS.push(...NUEVAS_ESCENAS);
 ponSenales(ESCENAS);      // las señales de la calle que faltaban en cada una (senales_calle.js)

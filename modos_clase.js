@@ -2,13 +2,14 @@
 // (modo_vistas.js) y «Fallos encadenados» (modo_cadena.js). Los abre sala.js, desde la pestaña «Jugar» y desde el mando del profesor.
 // La lista de fallos es solo del profesor: sale en su mando (mando_modos.js) o en la chuleta (otra ventana de este navegador). Nunca pasa por el canal de los alumnos,
 // ni se escribe en la pantalla antes de tiempo.
-import { FALLOS, buscaFallos, escenaDe, segundo } from './datos_fallos.js?v=42b7ad05a6';
-import { REVISIONES, vueltaEn, segundoDesde, dura } from './datos_revision.js?v=42b7ad05a6';      // «Antes de un viaje»: el mismo juego, dando la vuelta a un coche parado
-import { creaCamara } from './camara_modos.js?v=42b7ad05a6';
-import { creaAtrezo } from './atrezo_fallos.js?v=42b7ad05a6';
-import { creaError } from './modo_error.js?v=42b7ad05a6';
-import { creaVistas } from './modo_vistas.js?v=42b7ad05a6';
-import { creaCadena } from './modo_cadena.js?v=42b7ad05a6';
+import { FALLOS, buscaFallos, escenaDe, segundo } from './datos_fallos.js?v=b1ab9f6d64';
+import { REVISIONES, vueltaEn, segundoDesde, dura } from './datos_revision.js?v=b1ab9f6d64';      // «Antes de un viaje»: el mismo juego, dando la vuelta a un coche parado
+import { creaCamara } from './camara_modos.js?v=b1ab9f6d64';
+import { creaAtrezo } from './atrezo_fallos.js?v=b1ab9f6d64';
+import { creaError } from './modo_error.js?v=b1ab9f6d64';
+import { creaVistas } from './modo_vistas.js?v=b1ab9f6d64';
+import { creaCadena } from './modo_cadena.js?v=b1ab9f6d64';
+import { creaTarjetas } from './modo_tarjetas.js?v=b1ab9f6d64';
 const ESTILO = `
 #mBarra { position: absolute; left: 50%; bottom: 2.4vh; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-radius: 16px; background: rgba(12,16,21,.82); pointer-events: auto; max-width: 96vw; }
 #mBarra button, .mBot { font: 600 clamp(15px, 1.15vw, 21px) "Segoe UI", system-ui, sans-serif; padding: .55em .9em; border-radius: 10px; border: 1px solid #4a5560; background: #26303a; color: #fff; white-space: nowrap; pointer-events: auto; cursor: pointer; } #mBarra button.on { background: #6fb0ff; color: #0c1420; border-color: #6fb0ff; } .mBot.ya, #mBarra button.ya { background: #2e9d57; border-color: #2e9d57; }
@@ -52,7 +53,7 @@ export function creaModos(X) {      // X: lo que presta sala.js
   let reloj = 0; const tic = () => { if (!S) { reloj = 0; return; } reloj = requestAnimationFrame(tic); if (!vel.hidden && E.sim) { const a = E.sim.actores.find(q => q.d.id === E.esc.yo); vel.innerHTML = `${Math.round(Math.abs(v.estado(E.sim, a, E.t).v) * 3.6)} <small>km/h</small>`; } if (S.tic) S.tic(); };
   const arranca = () => { if (!reloj) reloj = requestAnimationFrame(tic); };
   // Lo llama sala.js al salir: antes de devolver el visor a como estaba, y después
-  function sale() { if (!S) return; S = null; if (metros0) { E.metros = metros0.x; metros0 = null; } if (K.salta) K.salta(0); C.suelta(); Z.quita(); K.calla(); cab.hidden = barra.hidden = vel.hidden = true; vel.classList.remove('ojo'); if (rotulos) rotulos.classList.remove('mSin'); for (const m of [error, vistas, cadena]) if (m.limpia) m.limpia(); if (chuleta && !chuleta.closed) pintaChuleta(); }
+  function sale() { if (!S) return; S = null; if (metros0) { E.metros = metros0.x; metros0 = null; } if (K.salta) K.salta(0); C.suelta(); Z.quita(); K.calla(); cab.hidden = barra.hidden = vel.hidden = true; vel.classList.remove('ojo'); if (rotulos) rotulos.classList.remove('mSin'); for (const m of [error, vistas, cadena, tarjetas]) if (m.limpia) m.limpia(); if (chuleta && !chuleta.closed) pintaChuleta(); }
   function saleDespues() { for (const id of prestadas.splice(0)) { const i = v.ESCENAS.findIndex(e => e.id === id); if (i >= 0 && E.esc.id !== id) v.ESCENAS.splice(i, 1); delete E.marcDe[id]; } }
 
   // ========== Aquí hay 5 fallos ==========
@@ -150,7 +151,7 @@ export function creaModos(X) {      // X: lo que presta sala.js
       W('button', { className: S.fase === 'adivina' ? 'ya' : '', textContent: 'Enseñar los fallos', onclick: () => ensena(false) }), W('button', { className: S.fase === 'adivina' ? '' : 'ya', textContent: 'Ver la buena', onclick: () => ensena(true) }), W('button', { textContent: 'Tapar la lista', onclick: () => { destapada = false; pintaChuleta(); } }));
   }
 
-  const error = creaError(K), vistas = creaVistas(K), cadena = creaCadena(K);
+  const error = creaError(K), vistas = creaVistas(K), cadena = creaCadena(K), tarjetas = creaTarjetas(K);
   // ---------- lo que ve y pide el mando del profesor ----------
   // Va dentro del estado del mando (enlace_mando.js), por su canal privado. En «f», cada fallo: [id, nombre, pista, encontrado, de]
   function mando() {
@@ -158,7 +159,7 @@ export function creaModos(X) {      // X: lo que presta sala.js
     return { m: S.modo, q: !!S.quieto, ...(S.mando ? S.mando() : {}) };
   }
   function orden(q, x) {
-    if (q === 'fallos' || q === 'viaje') return fallos(x); if (q === 'error') return error.empieza(x); if (q === 'vistas') return vistas.empieza(x); if (q === 'cadena') return cadena.empieza(x); if (!S) return;
+    if (q === 'fallos' || q === 'viaje') return fallos(x); if (q === 'error') return error.empieza(x); if (q === 'vistas') return vistas.empieza(x); if (q === 'cadena') return cadena.empieza(x); if (q === 'limites') return tarjetas.limites(x); if (q === 'tarjetas') return tarjetas.tarjetas(x); if (!S) return;
     if (q === 'pausa') pausa(); else if (q === 'sigue') { if (S.sigue) S.sigue(); if (K.salta) K.salta(1); } else if (q === 'atras') K.salta && K.salta(-1);
     else if (S.modo === 'fallos') { if (q === 'marca') marca(x); else if (q === 'pista') pistaEn(x); else if (q === 'ensena') ensena(false); else if (q === 'buena') ensena(true); else if (q === 'otra') otra(); else if (q === 'vista' && ['fuera', 'dentro', 'arriba'].includes(x) && S.fase === 'adivina') vista(x); else if (q === 'principio' && S.fase === 'adivina') { E.t = 0; S.quieto = false; pintaBarra(); } }
     else if (S.orden) S.orden(q, x);
@@ -170,7 +171,7 @@ export function creaModos(X) {      // X: lo que presta sala.js
     if (e.key === 'ArrowRight' || e.key === 'PageDown') { K.salta ? K.salta(1) : S.sigue && S.sigue(); return true; } if (e.key === 'ArrowLeft' || e.key === 'PageUp') { if (K.salta) K.salta(-1); return true; } return true;
   }
   return { get S() { return S; }, K, C, Z, sale, saleDespues, mando, orden, tecla, recibe(a, m) { if (S && S.recibe) S.recibe(a, m); }, alumno: id => (S && S.alumno ? S.alumno(id) : S && S.modo === 'fallos' ? { t: 'espera', titulo: 'Aquí hay 5 fallos', texto: 'Búscalos en la pantalla grande y dilos en voz alta.' } : null),
-    arranca, FALLOS, fallos, marca, ensena, pistaEn, abreChuleta, error, vistas, cadena,
+    arranca, FALLOS, fallos, marca, ensena, pistaEn, abreChuleta, error, vistas, cadena, tarjetas,
     // La lista para la pestaña «Jugar» y para el mando: qué modos hay y con qué escenas
-    lista: () => ({ fallos: FALLOS.map(f => [f.id, f.titulo, f.sitio]), viaje: REVISIONES.map(f => [f.id, f.titulo, f.sitio]), error: error.lista(), vistas: vistas.lista(), cadena: cadena.lista() }) };
+    lista: () => ({ fallos: FALLOS.map(f => [f.id, f.titulo, f.sitio]), viaje: REVISIONES.map(f => [f.id, f.titulo, f.sitio]), error: error.lista(), vistas: vistas.lista(), cadena: cadena.lista(), limites: tarjetas.listaLimites(), tarjetas: tarjetas.listaTarjetas() }) };
 }

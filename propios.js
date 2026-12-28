@@ -9,11 +9,11 @@
 //   ordenes: [{ en: metros, vel: km/h } | { en, para: segundos }]: desde ahí va a esa velocidad, o se para ahí. «en» se cuenta desde la línea
 //          del cruce o de la glorieta (negativo, antes de llegar), desde donde empieza el dibujo o, en la carretera, desde el centro.
 // Y el caso puede llevar pregunta, mal (la versión «Mal»), suelo y piezas: ver propios_piezas.js. También opcionales.
-import { simula, geomDe, creaRuta, pos, rects, esquinas, solapan, wrap, remolque, estado, TIPOS } from './sim.js?v=42b7ad05a6';
-import { creaRutaCruce, creaRutaPie, creaRutaTraza } from './cruces.js?v=42b7ad05a6';
-import { ERRORES, FIRME, SUELOS_CASO, PIEZAS_CASO, SENALES_PONER, CIFRAS, ESTORBA, MAX_PIEZAS, MAX_PREGUNTA, MAX_RESPUESTA, MAX_PORQUE, limpiaTexto, valExtras, piezasDe, nuevaPieza, nombreEstorbo, ponPiezas, rodea, tapado, porDelante, enCarril, MAX_PARA, erroresDe, equivoca } from './propios_piezas.js?v=42b7ad05a6';
-import { empaqueta, desempaqueta, MAX_ENLACE, MAX_QR } from './propios_enlace.js?v=42b7ad05a6';
-import { copiaDe } from './propios_copia.js?v=42b7ad05a6';
+import { simula, geomDe, creaRuta, pos, rects, esquinas, solapan, wrap, remolque, estado, TIPOS } from './sim.js?v=b1ab9f6d64';
+import { creaRutaCruce, creaRutaPie, creaRutaTraza } from './cruces.js?v=b1ab9f6d64';
+import { ERRORES, FIRME, SUELOS_CASO, PIEZAS_CASO, SENALES_PONER, CIFRAS, ESTORBA, MAX_PIEZAS, MAX_PREGUNTA, MAX_RESPUESTA, MAX_PORQUE, limpiaTexto, valExtras, piezasDe, nuevaPieza, nombreEstorbo, ponPiezas, rodea, tapado, porDelante, enCarril, MAX_PARA, erroresDe, equivoca } from './propios_piezas.js?v=b1ab9f6d64';
+import { empaqueta, desempaqueta, MAX_ENLACE, MAX_QR } from './propios_enlace.js?v=b1ab9f6d64';
+import { copiaDe } from './propios_copia.js?v=b1ab9f6d64';
 
 export const CLAVE_PROPIOS = 'autoescuela-propios', SIN_REVISAR = 'Caso propio, sin revisar';
 export const GRUPO_PROPIOS = { id: 'propios', nombre: 'Propios' };
@@ -980,7 +980,7 @@ export function montaCreador(contenedor, { alProbar, alGuardar, alBorrar, alCerr
     der.replaceChildren(...X);
   }
   // ---- lo que hay en la calle ----
-  let SEN = null; const miniSenal = (cod, cifra, px = 34) => { const s = h('span', { style: `display:grid;place-items:center;min-height:${px}px;min-width:${px}px` }); (SEN ||= import('./senales.js?v=42b7ad05a6')).then(m => { const c = m.lienzo(cod, px * 2, cifra ? { texto: String(cifra) } : {}); c.style.cssText = `height:${px}px;width:auto`; s.replaceChildren(c); }).catch(() => { SEN = null; s.textContent = cod; }); return s; };
+  let SEN = null; const miniSenal = (cod, cifra, px = 34) => { const s = h('span', { style: `display:grid;place-items:center;min-height:${px}px;min-width:${px}px` }); (SEN ||= import('./senales.js?v=b1ab9f6d64')).then(m => { const c = m.lienzo(cod, px * 2, cifra ? { texto: String(cifra) } : {}); c.style.cssText = `height:${px}px;width:auto`; s.replaceChildren(c); }).catch(() => { SEN = null; s.textContent = cod; }); return s; };
   const ponPieza = que => { const z = nuevaPieza(que, caso); if (!z) return di('No cabe otro: solo uno en cada calle.'); caso.piezas = [...(caso.piezas || []), z]; sel = 199 + caso.piezas.length; cambia(); };
   function pintaCosas() {
     const n = (caso.piezas || []).length, L = piezasDe(caso.tipo, caso.forma);

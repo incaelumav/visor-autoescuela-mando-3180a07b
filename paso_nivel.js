@@ -6,7 +6,7 @@
 // solo donde no hay barreras, marca M-7.5 (aspa de 15 m con «P» y «N» de 4 m, carretera convencional), línea de detención M-4.1 y barrera roja y
 // blanca (dispositivo delimitador móvil, 3.1.1.2.º). Luces: dos rojas alternativamente intermitentes (anexo I del RGC, 4.2.b).
 // Medidas de la vía, del tren y de las barreras: orientativas.
-import { taller } from './piezas_util.js?v=42b7ad05a6';
+import { taller } from './piezas_util.js?v=b1ab9f6d64';
 
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), suave = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
 const LARGO = 330;      // metros de vía a cada lado
@@ -23,20 +23,22 @@ export function montaPasoNivel(g, THREE, G) {
 
   // ----- vía: balasto, traviesas y carriles -----
   const zs = []; for (let z = -LARGO; z <= LARGO; z += 6) zs.push(z);
+  for (const vx of N.doble ? [-N.doble, N.doble] : [0]) {      // una vía o dos
   for (const [a, b] of [[-LARGO, -B(-1) - 0.4], [B(1) + 0.4, LARGO]]) {
-    const q = [a, ...zs.filter(z => z > a + 0.5 && z < b - 0.5), b], F = q.map(z => { const h = alto(z); return [[-4.4 - h * 1.3, -0.9, z], [-1.75, -0.13 + h, z], [-0.7, -0.125 + h, z], [0.7, -0.125 + h, z], [1.75, -0.13 + h, z], [4.4 + h * 1.3, -0.9, z]]; });
+    const q = [a, ...zs.filter(z => z > a + 0.5 && z < b - 0.5), b], F = q.map(z => { const h = alto(z); return [[-4.4 - h * 1.3, -0.9, z], [-1.75, -0.13 + h, z], [-0.7, -0.125 + h, z], [0.7, -0.125 + h, z], [1.75, -0.13 + h, z], [4.4 + h * 1.3, -0.9, z]].map(p => [N.doble && Math.sign(p[0]) !== Math.sign(vx) && Math.abs(p[0]) > 2 ? 0 : p[0] + vx, N.doble && Math.sign(p[0]) !== Math.sign(vx) && Math.abs(p[0]) > 2 ? -0.16 + h : p[1], p[2]]); });
     piel('balasto', F, (i, j, p) => [p[0] / 1.7, p[2] / 1.7], null, true);
   }
   for (let i = 0; i < zs.length - 1; i++) for (const x of [-0.7525, 0.7525]) {
     const z0 = zs[i], z1 = zs[i + 1], h0 = alto(z0), h1 = alto(z1), zm = (z0 + z1) / 2, r = [-Math.atan2(h1 - h0, z1 - z0), 0, 0], hm = (h0 + h1) / 2;
-    caja('carril', x, hm + 0.003, zm, 0.072, 0.03, 6.02, 0xc9cdd0, r); caja('color', x, hm - 0.07, zm, 0.02, 0.12, 6.02, 0x5b3d2b, r); caja('color', x, hm - 0.125, zm, 0.15, 0.02, 6.02, 0x5b3d2b, r);
+    caja('carril', vx + x, hm + 0.003, zm, 0.072, 0.03, 6.02, 0xc9cdd0, r); caja('color', vx + x, hm - 0.07, zm, 0.02, 0.12, 6.02, 0x5b3d2b, r); caja('color', vx + x, hm - 0.125, zm, 0.15, 0.02, 6.02, 0x5b3d2b, r);
   }
   { const pz = []; for (let z = -LARGO + 0.3; z < LARGO; z += 0.6) if (z < -B(-1) - 0.5 || z > B(1) + 0.5) pz.push(z);
     const geo = new THREE.BoxGeometry(2.6, 0.18, 0.26), im = new THREE.InstancedMesh(geo, mat('traviesa', () => std(0x97938b, { roughness: 0.95 })), pz.length), m = new THREE.Matrix4(); T.geos.push(geo);
-    pz.forEach((z, i) => im.setMatrixAt(i, m.makeTranslation(0, alto(z) - 0.2, z))); im.name = 'traviesas'; im.castShadow = true; im.receiveShadow = true; grupo.add(im); }
+    pz.forEach((z, i) => im.setMatrixAt(i, m.makeTranslation(vx, alto(z) - 0.2, z))); im.name = 'traviesas'; im.castShadow = true; im.receiveShadow = true; grupo.add(im); }
   // placas de goma a ras de la calzada, entre los carriles y por fuera de ellos
   { const z0 = -B(-1) - 0.3, z1 = B(1) + 0.3, n = Math.round((z1 - z0) / 1.2), d = (z1 - z0) / n;
-    for (let i = 0; i < n; i++) for (const [x, w] of [[0, 1.3], [-1.23, 0.82], [1.23, 0.82]]) caja('goma', x, -0.035, z0 + d * (i + 0.5), w, 0.1, d - 0.025); }
+    for (let i = 0; i < n; i++) for (const [x, w] of [[0, 1.3], [-1.23, 0.82], [1.23, 0.82]]) caja('goma', vx + x, -0.035, z0 + d * (i + 0.5), w, 0.1, d - 0.025); }
+  }
 
   // ----- lo que hay a cada lado: s = sentido de quien llega -----
   const brazos = [], focos = [], rojoOn = std(0x3a0000, { emissive: 0xff1c10, emissiveIntensity: 5, roughness: 0.3 }), rojoOff = std(0x2a0504, { roughness: 0.25 }); T.mats.rojoOn = rojoOn; T.mats.rojoOff = rojoOff;
@@ -80,7 +82,7 @@ export function montaPasoNivel(g, THREE, G) {
   cierra(grupo, 'paso-');
 
   // ----- tren -----
-  const trenes = N.trenes.map(q => { const v = creaTren(THREE, q.L); v.grupo.visible = false; grupo.add(v.grupo); return { q, v }; });
+  const trenes = N.trenes.map(q => { const v = creaTren(THREE, q.L); v.grupo.visible = false; v.grupo.position.x = q.x || 0; grupo.add(v.grupo); return { q, v }; });
   function ponTiempo(t) {
     const on = N.rojas(t), k = N.alza(t);
     for (const f of focos) { const e = on && Math.floor(t * 1.8) % 2 === f.i; f.l.material = e ? rojoOn : rojoOff; f.h.visible = e; }

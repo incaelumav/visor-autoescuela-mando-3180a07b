@@ -5,7 +5,7 @@
 // monte de alrededor desaparece cuando la cámara está más alta que la bóveda. Dentro, o llegando por la carretera, está entero.
 // Del catálogo oficial (RD 465/2025): S-5 «Túnel» antes de cada boca, S-980 «Salida de emergencia», S-970 «Teléfono de emergencia y extintor» y marca
 // M-7.12 (galones de 3 × 1,30 m, trazo de 20 cm) como referencia de la distancia. Medidas del túnel y separación entre galones: orientativas.
-import { taller } from './piezas_util.js?v=42b7ad05a6';
+import { taller } from './piezas_util.js?v=b1ab9f6d64';
 
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), suave = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
 

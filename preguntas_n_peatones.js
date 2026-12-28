@@ -1,0 +1,7 @@
+// preguntas_n_peatones.js — una pregunta por escena de «Peatones: segunda mirada». Mismo formato que preguntas_malestado.js.
+export const PREGUNTAS_N_PEATONES = {
+  'PC-01': { p: 'Por debajo de una furgoneta aparcada ves unos pies que van hacia el paso. ¿Qué haces?', op: [['Levanto el pie y me preparo para parar', 0], ['Sigo igual hasta verle la cara', 1], ['Paso antes de que salga', 1]], para: 3.2, porque: 'Los pies ya dicen que hay una persona y hacia dónde va. Si esperas a verla entera, frenas tarde.' },
+  'PC-02': { p: 'Calle sin bordillos con la señal de zona de coexistencia. Una familia va a cruzar y no hay paso pintado. ¿Quién pasa?', op: [['Ellos: aquí el peatón va primero', 0], ['Yo: no están en un paso', 1], ['Yo, si no paso de 20', 1]], para: 2.6, porque: 'En la zona de coexistencia el peatón tiene prioridad en toda la calle. El 20 es un máximo, no un permiso para no parar.' },
+  'PC-03': { p: 'Un peatón te hace el gesto de «pasa tú». ¿Qué haces?', op: [['Miro antes toda la anchura del paso', 0], ['Paso: me ha cedido', 1], ['Paso rápido y le doy las gracias', 1]], para: 4.2, porque: 'Quien te cede solo habla por él. Por el otro lado puede estar cruzando alguien más.' },
+  'PC-04': { p: 'Calle a 30. Una furgoneta de mantenimiento parada ocupa parte de tu carril. ¿Cómo la pasas?', op: [['Separado metro y medio y a 10 como mucho', 0], ['Separado, y a 30, que es el límite', 1], ['A 30, si no viene nadie', 1]], para: 2.6, porque: 'La norma pide las dos cosas: metro y medio de separación y al menos 20 km/h menos que el límite de la vía.' },
+};

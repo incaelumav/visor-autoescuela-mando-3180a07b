@@ -7,8 +7,8 @@
 //   andarin(grupo, p, aspecto, { lleva, alCambiar }) → ponRuedas(avance, direccion, velocidad)
 //   jinete(grupo, p, { alCambiar }) → (avance, direccion, velocidad) → { fc, lean, pie, izq, der, mira, resp } para bici, patinete y moto
 import * as THREE from 'three';
-import { V3, huella, TAU, clamp, suave, ABAJO, EJE_Y } from './figuras_base.js?v=42b7ad05a6';
-import { HOM, alcanza, tronco, EJE_Z } from './gente.js?v=42b7ad05a6';
+import { V3, huella, TAU, clamp, suave, ABAJO, EJE_Y } from './figuras_base.js?v=b1ab9f6d64';
+import { HOM, alcanza, tronco, EJE_Z, alCuerpo } from './gente.js?v=b1ab9f6d64';
 
 const PASO = 0.05, LEG = HOM.musl + HOM.pant, SUELA = 0.08, TALON = -0.055, PUNTA = 0.16, GRAV = 9.81, ATRAS = 0.065;      // ATRAS: cuánto antes del centro del apoyo pasa el cuerpo por encima del pie (en vueltas)
 const envuelve = a => a - TAU * Math.round(a / TAU), lerp = (a, b, f) => a + (b - a) * f;
@@ -137,6 +137,14 @@ function pisadas(R, F, en, e) {
   }
   return _pies;
 }
+// «Pase usted»: con pasaTu: [t0, t1] en el actor (de pie en el bordillo, con el coche llegando por su izquierda) mira a quien conduce y, con la palma hacia
+// arriba, barre dos o tres veces de izquierda a derecha.
+const cedeW = (d, t) => (d.pasaTu ? suave((t - d.pasaTu[0]) / 0.45) * (1 - suave((t - d.pasaTu[1]) / 0.5)) : 0), _g1 = V3(0, 0, 0), _g2 = V3(0, 0, 0), _ga = new THREE.Quaternion(), _gb = new THREE.Quaternion(), _gm = new THREE.Quaternion();
+function haceSitio(p, e, d, t) {
+  const w = cedeW(d, t); if (w < 0.004) return; const l = p.bD, x = ((t - d.pasaTu[0]) / 1.15) % 1, k = x < 0.6 ? suave(x / 0.6) : 1 - suave((x - 0.6) / 0.4); _ga.copy(l.brazo.quaternion); _gb.copy(l.ante.quaternion);
+  alcanza(l.brazo, l.ante, HOM.brazo, HOM.ante, alCuerpo(p.cuerpo, _g1.set((0.4 - 0.1 * k) * e, (1.13 + 0.05 * Math.sin(Math.PI * k)) * e, (-0.06 + 0.5 * k) * e)).divideScalar(e), alCuerpo(p.cuerpo, _g2.set(-0.35, -1, 0.45), true));
+  l.brazo.quaternion.copy(_ga.slerp(l.brazo.quaternion, w)); l.ante.quaternion.copy(_gb.slerp(l.ante.quaternion, w)); if (l.mano) l.mano.quaternion.slerp(_gm.setFromAxisAngle(_g2.set(0, 1, 0), 1.2), w);
+}
 export function andarin(grupo, p, asp0, { lleva, alCambiar } = {}) {
   let vista = null, f0 = 0, s0 = 0, z0 = 0;
   return (avance = 0, direccion = 0, vel) => {
@@ -146,7 +154,7 @@ export function andarin(grupo, p, asp0, { lleva, alCambiar } = {}) {
     if (q) {
       const R = rastro(q, rastroPie, asp), t = Math.min(q.t, R.cae), u = t / PASO + EXTRA, F = lee(R.F, u), en = q.t <= R.cae ? { x: grupo.position.x, y: -grupo.position.z, h: grupo.rotation.y } : { x: lee(R.X, u), y: lee(R.Y, u), h: lee(R.H, u) };
       if (grupo.parent && q.t <= R.cae && Math.hypot(en.x - lee(R.X, u), en.y - lee(R.Y, u)) > 0.5) { en.x = lee(R.X, u); en.y = lee(R.Y, u); en.h = lee(R.H, u); }
-      compone(p, asp, { F, A: lee(R.act, u), v: lee(R.V, u), pies: pisadas(R, F, en, e), mira: lee(R.mira, u), t, sem: R.sem, cae: q.t - R.cae }); if (lleva) lleva(F * TAU, e); return { F, v: lee(R.V, u) };
+      compone(p, asp, { F, A: lee(R.act, u), v: lee(R.V, u), pies: pisadas(R, F, en, e), mira: lerp(lee(R.mira, u), 1.05, cedeW(q.a.d, t)), t, sem: R.sem, cae: q.t - R.cae }); if (q.a.d.pasaTu) haceSitio(p, e, q.a.d, t); if (lleva) lleva(F * TAU, e); return { F, v: lee(R.V, u) };
     }
     // figura suelta: la fase sale de lo que avanza
     const v = Math.abs(vel || 0) / e, A = suave(v / 0.35), z = zancada(v, asp.zancada) * e; if (z !== z0) { f0 += z0 ? (avance - s0) / z0 : 0; s0 = avance; z0 = z; }

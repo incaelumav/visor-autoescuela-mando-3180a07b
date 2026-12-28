@@ -1,7 +1,7 @@
 // mando_modos.js — los modos de clase en el mando del profesor: elegir escena y, en «Aquí hay 5 fallos», la lista con casillas, la pista de cada uno y los botones.
 // Lo usa mando_movil.js. X: { el, pulsa, cuerpo, montaHoja, cierraHoja, manda, S (el estado que manda el visor) }.
 //   abreModos()       elegir modo y escena;  abreModo()   la hoja del modo en marcha;  refresca()   al llegar un estado nuevo;  lista(m)   al llegar la lista de escenas
-const NOM = { fallos: 'Aquí hay 5 fallos', viaje: 'Antes de un viaje', error: '¿Dónde estaba el error?', vistas: 'El mismo accidente, visto por todos', cadena: 'Fallos encadenados' };
+const NOM = { fallos: 'Aquí hay 5 fallos', viaje: 'Antes de un viaje', error: '¿Dónde estaba el error?', vistas: 'El mismo accidente, visto por todos', cadena: 'Fallos encadenados', limites: '¿A cuánto puedo ir?', tarjetas: 'Preguntas rápidas' };
 export function creaHojaModos(X) {
   const { el, pulsa, cuerpo, montaHoja, cierraHoja, manda, S } = X; let L = null, visto = '', antes = '', cual = 'fallos';
   const pide = (q, x) => () => manda({ t: 'modos', q, ...(x != null ? { x } : {}) }), fila = (...h) => el('div', { className: 'fila', style: 'margin-top:8px;flex-wrap:wrap' }, ...h), txt = t => (typeof t === 'string' ? t : '');

@@ -1,0 +1,7 @@
+// preguntas_n_glorietas.js — preguntas de clase de «Glorietas especiales». La correcta va la primera; el número es la versión que enseña.
+export const PREGUNTAS_N_GLORIETAS = {
+  'GE-01': { p: 'En una turboglorieta se te pasa tu salida. ¿Qué haces?', op: [['Salgo por la que lleva mi carril', 0], ['Sigo girando, como en cualquier glorieta', 1], ['Cruzo el separador si no viene nadie', 1]], para: 11, porque: 'Aquí el carril acaba en una salida y un bordillo no te deja cambiar. Sales y vuelves por otro lado.' },
+  'GE-02': { p: 'Vas por el anillo y una avenida lo cruza. Delante tienes un ceda. ¿Quién pasa?', op: [['La avenida: yo cedo', 0], ['Yo, que ya estoy dentro', 1], ['El que llegue primero', 1]], para: 5.4, porque: 'Una glorieta partida no funciona como las demás. En la avenida manda quien va por ella.' },
+  'GE-03': { p: 'B va por la glorieta con el intermitente derecho puesto. ¿Entras?', op: [['Espero a que sus ruedas giren hacia la salida', 0], ['Sí: ha avisado de que sale', 1], ['Sí: si no sale, la culpa es suya', 1]], para: 5.4, porque: 'Mucha gente se deja puesto el intermitente. Hasta que no empieza a salir, tienes que cederle.' },
+  'GE-04': { p: 'Dentro de la glorieta tu semáforo está en rojo, pero B arranca. ¿Qué haces?', op: [['Me paro en mi línea', 0], ['Salgo con él', 1], ['Sigo: ya estaba dentro', 1]], para: 7.8, porque: 'El verde de B es de otra entrada. Entre tú y la salida pasa el tranvía.' },
+};
