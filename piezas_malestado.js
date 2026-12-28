@@ -2,12 +2,12 @@
 // medidor, y la carga suelta. Lo llama piezas_temario.js; la física está en malestado_sim.js.
 //   montaMalEstado(sim, esc, variante, THREE, grupo) → { ponTiempo(t), sobre(t, { veh, cabina }), libera() } o null
 // Todo sale del segundo t: vale hacia atrás y a cámara lenta. No pone luces de verdad ni estorba al pulsar. No importa three: se le pasa.
-import { DT } from './sim.js?v=a23258bed3';
-import { estadoTras as estado } from './tras_golpe.js?v=a23258bed3';      // el estado de siempre y, después de un golpe, dónde acaba cada uno
-import { taller } from './piezas_util.js?v=a23258bed3';
-import { hondoGrava } from './malestado_sim.js?v=a23258bed3';
-import { montaPegado } from './piezas_pegadas.js?v=a23258bed3';
-import { montaAverias, hayAverias } from './piezas_averias.js?v=a23258bed3';      // ruedas una a una, reventón, vapor, barro y flechas
+import { DT } from './sim.js?v=d799836d9d';
+import { estadoTras as estado } from './tras_golpe.js?v=d799836d9d';      // el estado de siempre y, después de un golpe, dónde acaba cada uno
+import { taller } from './piezas_util.js?v=d799836d9d';
+import { hondoGrava } from './malestado_sim.js?v=d799836d9d';
+import { montaPegado } from './piezas_pegadas.js?v=d799836d9d';
+import { montaAverias, hayAverias } from './piezas_averias.js?v=d799836d9d';      // ruedas una a una, reventón, vapor, barro y flechas
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), suave = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
 const azar = n => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 const ruido = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = suave(x - i), g = suave(y - j), h = (a, b) => azar(a * 57.3 + b * 131.9); return (h(i, j) * (1 - f) + h(i + 1, j) * f) * (1 - g) + (h(i, j + 1) * (1 - f) + h(i + 1, j + 1) * f) * g; };

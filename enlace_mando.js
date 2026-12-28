@@ -19,7 +19,7 @@
 // La pantalla comprueba cada orden; lo que no está en esta lista no hace nada. Las órdenes de botones se hacen pulsando
 // el mismo botón de la pantalla, así el mando y el ratón hacen siempre lo mismo.
 import { abreCanal, nuevaSala, limpiaSala, salaBonita, cargaGuion } from './canal.js';
-import { U, grabadora, conLienzoDeMentira, prepara, pinta as pintaLineas } from './plano_lineas.js?v=a23258bed3';
+import { U, grabadora, conLienzoDeMentira, prepara, pinta as pintaLineas } from './plano_lineas.js?v=d799836d9d';
 
 const VERSION_MANDO = 33;   // súbelo al cambiar mando.html o mando_movil.js: va en el QR para que el móvil no use el programa guardado
 // Dónde está publicada la página del mando. Vacío: la de al lado de esta página (vale si el visor está en una web; en «localhost» el móvil no llega).
@@ -132,7 +132,7 @@ export function iniciaMando(v) {
   // Las otras pantallas: quien lee el QR y elige «Pantalla»
   let reparto = null, repSala = ''; function pantallas() {
     if (repSala === sala) return; repSala = sala; if (reparto) reparto.cierra(); reparto = null;
-    import('./copia.js?v=a23258bed3').then(m => { if (repSala === sala) reparto = m.repartePantallas(v, { sala, via: VIA, alCambiar: n => { const x = $('#vMovilPant'); x.hidden = !n; x.innerHTML = '<b>' + n + (n === 1 ? ' pantalla más' : ' pantallas más') + '</b> viendo lo mismo'; } }); }).catch(e => { repSala = ''; console.warn('Pantallas:', e); });
+    import('./copia.js?v=d799836d9d').then(m => { if (repSala === sala) reparto = m.repartePantallas(v, { sala, via: VIA, alCambiar: n => { const x = $('#vMovilPant'); x.hidden = !n; x.innerHTML = '<b>' + n + (n === 1 ? ' pantalla más' : ' pantallas más') + '</b> viendo lo mismo'; } }); }).catch(e => { repSala = ''; console.warn('Pantallas:', e); });
   }
   function arranca() {
     localStorage.setItem(GUARDA, sala); pintaQR(); pantallas();
@@ -374,7 +374,7 @@ export function iniciaMando(v) {
       case 'ping': if (num(m.n)) canal.manda({ t: 'pong', n: m.n }, true); return;
       case 'limpia': if (typeof m.v === 'boolean') limpia(m.v); break;      // la pantalla: normal o solo la calle
       case 'recarga': setTimeout(() => location.reload(), 150); return;
-      case 'escena': if (TA()) TA().cierra(); if (esId(m.id) && v.ESCENAS.some(e => e.id === m.id)) { const e = v.ESCENAS.find(q => q.id === m.id); v.montaEscena(m.id, num(m.v) && e.variantes[m.v | 0] ? m.v | 0 : v.ordenVar(e)[0]); } break;      // sin decir la variante: la bien hecha
+      case 'escena': if (TA()) TA().cierra(); if (esId(m.id) && v.ESCENAS.some(e => e.id === m.id)) { const e = v.ESCENAS.find(q => q.id === m.id); v.abreEscena(m.id, num(m.v) && e.variantes[m.v | 0] ? m.v | 0 : v.ordenVar(e)[0]); } break;      // sin decir la variante: la bien hecha
       case 'senLista': if (v.senales) canal.manda({ t: 'senLista', l: v.senales.familias.map(f => v.senales.lista(f.i).map(q => [q.cod, q.nombre])) }); return;      // los nombres de todas, por familias (una sola vez)
       case 'testigo': if (v.testigos && typeof m.k === 'string') v.testigos.ejemplo(m.k, typeof m.id === 'string' ? m.id : undefined); break;      // una luz del cuadro: su ejemplo en la pantalla
       case 'tesVolver': if (v.testigos) v.testigos.vuelve(); break;
@@ -458,7 +458,7 @@ export function iniciaMando(v) {
 
   if (COPIA) {
     const c = document.createElement('div'); c.id = 'copiaEst'; c.className = 'caja'; c.textContent = 'Buscando la pantalla principal…'; document.body.appendChild(c); document.body.classList.add('copia', 'enlazado');
-    import('./copia.js?v=a23258bed3').then(m => m.copiaPantalla(v, { sala: COPIA, via: VIA, orden: recibe, estado: (t, si) => { c.hidden = c.style.display = ''; c.style.display = si ? 'none' : ''; c.textContent = t.replace('la sala. Mira que el código esté bien y que el profesor la tenga abierta', 'la pantalla principal. Mira que siga abierta y con el botón «Móvil» pulsado').replace('la sala', 'la pantalla principal'); } }));
+    import('./copia.js?v=d799836d9d').then(m => m.copiaPantalla(v, { sala: COPIA, via: VIA, orden: recibe, estado: (t, si) => { c.hidden = c.style.display = ''; c.style.display = si ? 'none' : ''; c.textContent = t.replace('la sala. Mira que el código esté bien y que el profesor la tenga abierta', 'la pantalla principal. Mira que siga abierta y con el botón «Móvil» pulsado').replace('la sala', 'la pantalla principal'); } }));
   } else if (PROY || PAR.has('movil')) { w.classList.add('abierta'); coloca(); arranca(); }
   else if (localStorage.getItem(GUARDA)) arranca();   // si ya hubo un móvil enlazado, se le espera sin abrir la ventana: vuelve a engancharse solo
   return { enlace, sala: () => sala, enlazado: () => enlazado };

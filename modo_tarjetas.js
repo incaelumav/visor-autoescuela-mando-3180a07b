@@ -1,12 +1,12 @@
 // modo_tarjetas.js — dos juegos cortos con la clase entera: «¿A cuánto puedo ir?» (los límites genéricos: se ve la vía y el vehículo, y se elige la señal) y
 // «Preguntas rápidas» (una situación, un dibujo y tres respuestas). Detrás se ve siempre una escena en 3D. Contestan en sus móviles o el profesor pulsa en la pantalla o en el mando.
 // Los datos y las normas, en datos_tarjetas.js. Lo cuelga modos_clase.js.
-import { VIAS, VEHICULOS, TRAMPAS, TARJETAS, TEMAS, DIBUJOS, limite, cifrasPara } from './datos_tarjetas.js?v=a23258bed3';
-import { REVISIONES } from './datos_revision.js?v=a23258bed3';
-import { escenaDe } from './datos_fallos.js?v=a23258bed3';
-import { lienzo } from './senales.js?v=a23258bed3';
-import { recuento } from './juego.js?v=a23258bed3';
-import { pintaTestigo, TESTIGO, COLOR } from './cuadro.js?v=a23258bed3';
+import { VIAS, VEHICULOS, TRAMPAS, TARJETAS, TEMAS, DIBUJOS, limite, cifrasPara } from './datos_tarjetas.js?v=d799836d9d';
+import { REVISIONES } from './datos_revision.js?v=d799836d9d';
+import { escenaDe } from './datos_fallos.js?v=d799836d9d';
+import { lienzo } from './senales.js?v=d799836d9d';
+import { recuento } from './juego.js?v=d799836d9d';
+import { pintaTestigo, TESTIGO, COLOR } from './cuadro.js?v=d799836d9d';
 const ESTILO = `
 #tCaja { position: absolute; left: 50%; bottom: 10vh; transform: translateX(-50%); width: min(1560px, 95vw); box-sizing: border-box; padding: 1.8vh 26px 2vh; border-radius: 20px; background: rgba(12,16,21,.92); pointer-events: auto; display: grid; grid-template-columns: auto 1fr; gap: 0 28px; align-items: center; } #tCaja[hidden] { display: none; }
 #tCaja .ve { display: grid; gap: 12px; justify-items: center; } #tCaja .ve canvas, #tCaja .ve svg { display: block; height: clamp(84px, 15vh, 190px); width: auto; } #tCaja .ve.dos canvas, #tCaja .ve.dos svg { height: clamp(64px, 11vh, 140px); }
@@ -75,7 +75,7 @@ export function creaTarjetas(K) {
     const ver = q.ver && v.ESCENAS.some(e => e.id === q.ver) ? q.ver : null; R.ver = ver; K.barra.replaceChildren(...[ver ? boton('Verlo en una escena', () => abre(ver)) : null, boton(i + 1 < total ? 'Siguiente ›' : 'Terminar ›', () => K.salta && K.salta(1), 'ya')].filter(Boolean)); K.avisaMando();
     await K.aguanta(n, K.auto() && K.presentes().length ? 14 : 1e6); if (n !== K.corre()) return null; caja.hidden = true; return { ok };
   }
-  function abre(id) { K.para(); v.montaEscena(id, 0); }
+  function abre(id) { K.para(); v.abreEscena(id, 0); }
   function cabeza(i, total, puntos, q) { K.cabeza(el('div', {}, el('span', { textContent: q.via ? '¿A cuánto puedo ir?' : TEMAS[q.tema] }), total > 1 ? el('span', { class: 'p' }, ...Array.from({ length: total }, (_, j) => el('i', { class: puntos[j] ? 'ok' : '', style: puntos[j] === false ? 'background:#e0695f' : j === i ? 'outline:2px solid #fff' : '' }))) : null)); for (const x of K.cab.querySelectorAll('div')) for (const y of [...x.childNodes]) if (y.nodeType === 3) y.remove(); }
   async function juega(modo, cual, lista) {
     if (!lista.length) return; const n = K.empieza({ modo }), S = K.S; K.arranca(); Object.assign(S, { cual, recibe, alumno: id => (R && !R.cerrada ? mensaje(id) : { t: 'espera', titulo: modo === 'limites' ? '¿A cuánto puedo ir?' : 'Preguntas rápidas', texto: 'Mira la pantalla.' }),

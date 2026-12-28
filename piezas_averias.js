@@ -3,8 +3,8 @@
 // está en averias_sim.js. Todo sale del segundo t: vale hacia atrás y a cámara lenta. No importa three: se le pasa.
 //   esc.flechas o variante.flechas: true      flechas en el suelo: verde, la rueda agarra; rojo, resbala; azul, la frena el ABS
 //   actor.capo: suceso o segundo              el capó sigue cerrado: solo sale vapor por las juntas (actor.vapor: { desde, fuerza })
-import { ruedasEn, SUELOS } from './averias_sim.js?v=a23258bed3';
-import { DT } from './sim.js?v=a23258bed3';
+import { ruedasEn, SUELOS } from './averias_sim.js?v=d799836d9d';
+import { DT } from './sim.js?v=d799836d9d';
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), suave = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); }, azar = n => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 export const hayAverias = (sim, esc, v) => !!((esc.suelos || v.suelos) || sim.actores.some(a => a.d.fisica || a.d.vapor));
 

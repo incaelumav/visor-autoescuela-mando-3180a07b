@@ -1,12 +1,12 @@
 // taller_escenas_apuro2.js — ruedas en apuros: kit antipinchazos, cadenas y coche atascado, presión y dibujo.
 import * as THREE from 'three';
-import { Obra, V3, TAU, lim, mez, suave, caja, cil, aro, tornoV, tubo, toro, plancha, rect, hueco, forma, mat, letrero, conGrano } from './taller_base.js?v=a23258bed3';
-import { creaCoche } from './taller_coche.js?v=a23258bed3';
-import { rotula } from './taller_vano.js?v=a23258bed3';
-import { rueda, ruedaFloja, compresor, botella, cable, flecha, vapor } from './taller_piezas.js?v=a23258bed3';
-import { fantasma } from './taller_motor.js?v=a23258bed3';
-import { sombraContacto } from './taller_sitio.js?v=a23258bed3';
-import { EU, en, apoyos } from './taller_escenas_rueda.js?v=a23258bed3';
+import { Obra, V3, TAU, lim, mez, suave, caja, cil, aro, tornoV, tubo, toro, plancha, rect, hueco, forma, mat, letrero, conGrano } from './taller_base.js?v=d799836d9d';
+import { creaCoche } from './taller_coche.js?v=d799836d9d';
+import { rotula } from './taller_vano.js?v=d799836d9d';
+import { rueda, ruedaFloja, compresor, botella, cable, flecha, vapor } from './taller_piezas.js?v=d799836d9d';
+import { fantasma } from './taller_motor.js?v=d799836d9d';
+import { sombraContacto } from './taller_sitio.js?v=d799836d9d';
+import { EU, en, apoyos } from './taller_escenas_rueda.js?v=d799836d9d';
 const quitaRuedas = C => { for (const r of C.ruedas) r.pivote.visible = false; };
 const pega = (C, n = ['DD', 'DI', 'TD', 'TI']) => { const ap = apoyos(C), R = {}; for (const [k, r] of [['DD', ap.D], ['DI', ap.DI], ['TD', ap.T], ['TI', ap.TI]]) if (n.includes(k)) R[k] = { p: V3(r.x, 0.335, r.z), izq: r.izq }; return { ap, R }; };
 // ---------- Kit antipinchazos ----------
