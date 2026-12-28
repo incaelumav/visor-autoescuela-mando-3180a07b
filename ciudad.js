@@ -16,9 +16,9 @@
 // vehículo no se hunde nada. Las zonas de visión no salen de aquí (sim.js): por eso las fachadas van a 7 m del bordillo y las esquinas en
 // chaflán, y desde la línea de detención no tapan nada que las zonas den por visto.
 import * as THREE from 'three';
-import { ESCENAS } from './escenas.js?v=35e1e4330b';
-import { geomDe } from './sim.js?v=35e1e4330b';
-import { atlasPlantas, textura, comun, bosque, siembra, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=35e1e4330b';
+import { ESCENAS } from './escenas.js?v=7ac0c1ee3d';
+import { geomDe } from './sim.js?v=7ac0c1ee3d';
+import { atlasPlantas, textura, comun, bosque, siembra, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=7ac0c1ee3d';
 
 const TAU = Math.PI * 2;
 const ARCEN = 0.5, BORD = 0.25;                    // las de suelo.js
@@ -439,6 +439,16 @@ vec3 colC( float h ) { float k = fract( h * 5.3 ); vec3 c = k < 0.34 ? vec3( 0.6
 // ---------- un edificio ----------
 // e: { pts (contorno en el plano, antihorario), calle: [2 | 1 | 0 por lado], plantas, estilo, tono, balcon, reja, teja, semilla }. nivel: 2 con huecos y balcones, 1 ventanas pintadas.
 const DADO = [[0.62, 0.6, 0.56], [0.72, 0.5, 0.3], [0.36, 0.44, 0.52], [0.8, 0.76, 0.68]];      // zócalos pintados de las casas de pueblo
+// Lo que la gente tiene en el balcón: macetas en la barandilla, una planta grande o ropa tendida. Sorteo aparte: la casa no cambia
+function adorna(A, P, cj, g0, g1, yb, o, u, semilla) {
+  const r = azar(semilla * 2654435761 >>> 0), f = r(), t = A.t, F = A.f; A.f = null; if (f > 0.62) return void (A.t = t, A.f = F);
+  const verde = () => { const k = 0.7 + r() * 0.5; return lin([0.24 * k + 0.05, 0.42 * k + 0.05, 0.17 * k]); }, an = g1 - g0;
+  if (f < 0.34) { A.t = lin([0.68, 0.36, 0.24]); cj(g0 + 0.12, g1 - 0.12, o - 0.02, o + 0.16, yb + 0.8, yb + 0.95, u); const flor = [[0.82, 0.12, 0.16], [0.9, 0.35, 0.55], [0.95, 0.9, 0.85], [0.88, 0.45, 0.1]][r() * 4 | 0];
+    for (let k = 0, n = Math.round((an - 0.3) / 0.17); k < n; k++) { const a = g0 + 0.16 + k * 0.17, h = 0.1 + r() * 0.16, c = r() * 0.12; A.t = r() < 0.42 ? lin(flor) : verde(); cj(a, a + 0.15, o - 0.06 + c, o + 0.1 + c, yb + 0.92 - (r() < 0.4 ? 0.22 : 0), yb + 0.94 + h, u); } }
+  else if (f < 0.46) { const a = r() < 0.5 ? g0 + 0.08 : g1 - 0.42; A.t = lin([0.62, 0.34, 0.24]); cj(a, a + 0.32, 0.3, 0.6, yb, yb + 0.32, u); for (let k = 0; k < 7; k++) { A.t = verde(); const b = a - 0.08 + r() * 0.26, c = 0.22 + r() * 0.24, h = yb + 0.34 + r() * 0.75; cj(b, b + 0.2, c, c + 0.2, h, h + 0.2 + r() * 0.16, u); } }
+  else { let a = g0 + 0.1; while (a < g1 - 0.4) { const w = 0.3 + r() * 0.34, h = 0.42 + r() * 0.5, c = [[0.93, 0.93, 0.9], [0.3, 0.42, 0.62], [0.78, 0.3, 0.28], [0.9, 0.82, 0.62], [0.5, 0.62, 0.55], [0.2, 0.22, 0.28]][r() * 6 | 0]; A.t = lin(c); if (a + w < g1 - 0.05) cj(a, a + w, o + 0.05, o + 0.075, yb + 1.0 - h, yb + 1.04, u); a += w + 0.06 + r() * 0.1; } }
+  A.t = t; A.f = F;
+}
 // lejos: la misma casa con la carpintería de los bajos sin cantos (se pone sola a partir de 40 m de la cámara)
 function construye(e, nivel, Y0 = ALTO_ACERA, lejos = false) {
   const PB = e.casa ? 3.05 : 3.9, A = new Malla(), rng = azar(e.semilla), H = e.bajo ? 4.2 : PB + PISO * (e.plantas - 1), claro = lin([0.93, 0.91, 0.86]), blanco = [1, 1, 1], tinte = e.estilo === 'yeso' ? lin(e.tono) : blanco, tejado = e.teja && e.pts.length === 4 && !e.bajo;
@@ -519,6 +529,7 @@ function construye(e, nivel, Y0 = ALTO_ACERA, lejos = false) {
           const z = liso;
           A.t = claro; const o = 0.85, g0 = a - 0.32, g1 = b + 0.32, r = uv(e.reja === 'reja' ? 'reja' : 'rejaB'), yb = y + 0.02; cj(g0, g1, 0, o, yb - 0.14, yb, z); A.t = blanco;
           pl(g0, g1, yb, yb + 1.02, r, o - 0.03); const rl = trozo(r, 0, 0, 0.36, 1); A.cuad(P(g0, 0, yb), P(g0, o - 0.03, yb), P(g0, o - 0.03, yb + 1.02), P(g0, 0, yb + 1.02), rl); A.cuad(P(g1, o - 0.03, yb), P(g1, 0, yb), P(g1, 0, yb + 1.02), P(g1, o - 0.03, yb + 1.02), rl);
+          if (!lejos) adorna(A, P, cj, g0, g1, yb, o, z, e.semilla + i * 977 + f * 131 + j * 17);
         }
       }
     }

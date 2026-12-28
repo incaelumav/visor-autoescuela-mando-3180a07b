@@ -1,7 +1,7 @@
 // suelo_tramo.js — el suelo de los tramos de carretera (escenas con esc.via): calzada, arcenes, líneas, mediana, ramales,
 // cunetas, señales, hitos, barreras, terreno y árboles. Hermano de suelo.js (glorietas y cruces): devuelve lo mismo.
 //
-//   import { creaSueloTramo } from './suelo_tramo.js?v=35e1e4330b';
+//   import { creaSueloTramo } from './suelo_tramo.js?v=7ac0c1ee3d';
 //   const s = creaSueloTramo(geomTramo(esc.via), renderer, { calidad: 'alta' });     // g = geomTramo() de ./tramos.js
 //   escena.add(s.grupo);  await s.listo;  s.ponAmbiente('noche');  s.libera();
 //
@@ -19,14 +19,18 @@
 //
 // Las utilidades marcadas como «copia de suelo.js» son las mismas funciones de ese archivo, que no las exporta.
 import * as THREE from 'three';
-import { bandasTramo, marcasTramo } from './tramos.js?v=35e1e4330b';
-import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=35e1e4330b';
-import { U_TECHO, GLSL_TECHO, techoDe } from './techo.js?v=35e1e4330b';
-import { planCiudad, montaCiudad } from './ciudad.js?v=35e1e4330b';
-import { atlasPlantas, textura, comun, bosque, siembra, modeloArbol, geoMata, sombreaHojas, materialSombraCopas } from './plantas.js?v=35e1e4330b';
-import { visteNieve } from './nieve.js?v=35e1e4330b';
-import { CAT, creaSenales, placasDe, esSenal } from './senales.js?v=35e1e4330b';
-import { alturaBorde } from './barreras.js?v=35e1e4330b';
+import { bandasTramo, marcasTramo } from './tramos.js?v=7ac0c1ee3d';
+import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=7ac0c1ee3d';
+import { U_TECHO, GLSL_TECHO, techoDe } from './techo.js?v=7ac0c1ee3d';
+import { planCiudad, montaCiudad } from './ciudad.js?v=7ac0c1ee3d';
+import { atlasPlantas, textura, comun, bosque, siembra, modeloArbol, geoMata, sombreaHojas, materialSombraCopas } from './plantas.js?v=7ac0c1ee3d';
+import { visteNieve } from './nieve.js?v=7ac0c1ee3d';
+import { CAT, creaSenales, placasDe, esSenal } from './senales.js?v=7ac0c1ee3d';
+import { alturaBorde } from './barreras.js?v=7ac0c1ee3d';
+import { conViento, conNubes, latido } from './vida.js?v=7ac0c1ee3d';
+import { montaOtraCalzada } from './otra_calzada.js?v=7ac0c1ee3d';      // coches al otro lado de la mediana
+import { montaGente } from './gente_calle.js?v=7ac0c1ee3d';      // la gente de las aceras
+import { montaPaisaje, uniformesCampo, queCampo, semillaDe, GLSL_CAMPO, CAMPO_VIVO } from './paisaje.js?v=7ac0c1ee3d';      // el campo con vida
 
 const TAU = Math.PI * 2;
 const LIENZO = 2048;        // lado del lienzo «plano» (userData.lienzo), el que usa el mando del móvil
@@ -152,7 +156,7 @@ function sombreaTerreno(mat, U, ligero, borde) {
       .replace('#include <common>', '#include <common>\nvarying vec2 vUvW;' + (borde ? '\nattribute float borde;\nvarying float vBorde;' : ''))
       .replace('#include <uv_vertex>', '#include <uv_vertex>\nvUvW = uv;' + (borde ? '\nvBorde = borde;' : ''));
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D tCampo;\nuniform sampler2D tDetalle;\nvarying vec2 vUvW;\n' + (borde ? 'varying float vBorde;\n' : '') + (ligero ? '#define DETALLE_LIGERO\n' : '') + GLSL_DETALLE)
+      .replace('#include <common>', '#include <common>\nuniform sampler2D tCampo;\nuniform sampler2D tDetalle;\nvarying vec2 vUvW;\n' + (borde ? 'varying float vBorde;\n' : '') + (ligero ? '#define DETALLE_LIGERO\n' : '') + GLSL_DETALLE + GLSL_CAMPO)
       .replace('#include <map_fragment>', `#include <map_fragment>
 #ifdef USE_MAP
   vec3 mediaT = texture2D( map, vMapUv, 15.0 ).rgb;
@@ -168,11 +172,11 @@ function sombreaTerreno(mat, U, ligero, borde) {
 diffuseColor.rgb *= texture2D( tCampo, vUvW / ${CAMPO.toFixed(1)} + 0.5 ).rgb * 2.0;
 vec3 sinDetalle = diffuseColor.rgb * vec3( 0.91, 0.97, 0.84 );
 detalleCesped( diffuseColor.rgb, vUvW );
-diffuseColor.rgb = mix( diffuseColor.rgb, sinDetalle, lejosT );` + (borde ? `
+diffuseColor.rgb = mix( diffuseColor.rgb, sinDetalle, lejosT );${CAMPO_VIVO}` + (borde ? `
 float mechon = ( texture2D( tDetalle, vUvW / 2.1 ).a - 0.5 ) * 1.5 + ( texture2D( tDetalle, vUvW / 7.3 ).g - 0.5 ) * 1.3, filo = 2.0 * vBorde - 1.0;
 diffuseColor.a *= smoothstep( 0.44, 0.58, vBorde + mechon * ( 1.0 - filo * filo * filo * filo ) );` : ''));
   };
-  mat.customProgramCacheKey = () => 'tramo-terreno-3' + (ligero ? 'l' : '') + (borde ? 'b' : '');
+  mat.customProgramCacheKey = () => 'tramo-terreno-4' + (ligero ? 'l' : '') + (borde ? 'b' : '');
 }
 
 // ---------- sombreadores propios ----------
@@ -455,7 +459,8 @@ export function creaSueloTramo(g, renderer, op = {}) {
   const humedoBase = g.firme === 'mojado' ? 0.45 : g.firme === 'nieve' || g.firme === 'hielo' ? 0.3 : 0;
   const U = { tDesgaste: { value: texDatos(new Uint8Array([128, 128, 255, 255]), 1, 1, THREE.RGBAFormat) }, uHumedo: { value: humedoBase }, uFrio: { value: 1 } };
   const tDetalle = { value: comun('detalle' + alta + anis, () => texturaDetalle(alta ? 1024 : 512, anis)) }; U.tDetalle = tDetalle;      // una sola textura de detalle para asfalto, pintura y terreno, la misma en todas las escenas
-  const UT = { tDetalle, tCampo: { value: texDatos(new Uint8Array([128, 128, 128, 255]), 1, 1, THREE.RGBAFormat) } };
+  const campo = queCampo(semillaDe(JSON.stringify((op.esc && op.esc.via) || g.clase)), op.esc || {}), UC = uniformesCampo(campo);      // qué paisaje y qué época le tocan a esta carretera
+  const UT = { ...UC, tDetalle, tCampo: { value: texDatos(new Uint8Array([128, 128, 128, 255]), 1, 1, THREE.RGBAFormat) } };
   const M = {
     asfalto: std({ color: 0x5b5b5c, roughness: 0.9 }),
     pintura: std({ color: 0xffffff, vertexColors: true, roughness: 0.62, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
@@ -478,6 +483,8 @@ export function creaSueloTramo(g, renderer, op = {}) {
     hierbajo: std({ color: 0xffffff, alphaTest: 0.4, transparent: true, forceSinglePass: true }),      // con los transparentes: así la oclusión (oclusion.js) no hace una mancha oscura de cada mata
   };
   sombreaAsfalto(M.asfalto, U, !alta); sombreaPintura(M.pintura, U, !alta); sombreaTerreno(M.terreno, UT, !alta); sombreaTerreno(M.hierbaBorde, UT, !alta, true); sombreaGrava(M.grava, UT); sombreaHojas(M.hojas); M.sombraCopas = materialSombraCopas();
+  conNubes(conViento(M.hojas, 0.05, 6)); conViento(M.hierbajo, 0.13); conNubes(M.cartel);
+  { const s = campo.Q.seco; M.hierbajo.color.setRGB(1 + 0.62 * s, 1 + 0.2 * s, 1 - 0.1 * s); }
 
   // hormigón prefabricado con sus juntas (el de los bordillos de suelo.js): solo si hay aceras o algún muro
   if (urb || g.obstaculos.some(o => o.tipo === 'muro')) { M.bordillo.map = texLienzo(lienzoBordillo(null, azar(5)), true); M.bordillo.color.set(0xffffff); }
@@ -957,6 +964,7 @@ export function creaSueloTramo(g, renderer, op = {}) {
     }
   }
   if (CI) for (const l of [...Object.values(arboles), lejanos]) sinRio(l, a => { const q = g.ulDe(a.x, a.y); return Math.abs(q[1]) > CI.lado + 6 || Math.abs(q[0]) > CI.radio + 20; });      // los del campo que caen entre las casas sobran
+  { const H = campo.Q.hoja, oto = campo.epoca === 'otono'; for (const l of [...Object.values(arboles), lejanos]) for (const a of l) a.c = oto && a.t === 'chopo' ? [1.5, 1.08, 0.3] : a.c.map((v, i) => v * H[i]); }
   const especies = {}, vegetales = new THREE.Group(); vegetales.name = 'vegetacion'; vegetales.visible = false; grupo.add(vegetales);
   {
     const mt = new THREE.Matrix4(), qt = new THREE.Quaternion(), rA = azar(31);
@@ -1043,7 +1051,9 @@ export function creaSueloTramo(g, renderer, op = {}) {
   grupo.userData = ud;
 
   // --- ambiente ---
+  let paisaje = null, gentio = null, otra = null, simP = null; const ultimo = { amb: 'dia', T: null };
   function ponAmbiente(amb, T) {      // T: como en suelo.js
+    ultimo.amb = amb; ultimo.T = T || null; if (paisaje) paisaje.ponAmbiente(T, amb); if (gentio) gentio.ponAmbiente(T, amb); if (otra) otra.ponAmbiente(T, amb);
     const a = amb === 'noche' || amb === 'niebla' ? amb : 'dia';
     M.lente.emissiveIntensity = a === 'noche' ? (CI ? 2.6 : 6) : T ? 1.2 * T.niebla : a === 'niebla' ? 1.2 : 0; if (ciudad) ciudad.ponAmbiente(amb, T);
     U.uFrio.value = T ? T.frio : amb === 'dia' ? 1 : 0;      // el sol de día es cálido: sin compensarlo el asfalto salía marrón
@@ -1051,6 +1061,7 @@ export function creaSueloTramo(g, renderer, op = {}) {
   }
   // semáforos de obra: cada uno enseña lo que le toca a su sentido en el segundo t (g.luzObra)
   function ponTiempo(t) {
+    const T = ultimo.T; latido({ sol: T ? (T.hora === 'noche' ? 0 : T.hora === 'dia' ? 1 : 0.5) * (1 - (T.tapado || 0)) : 1, viento: g.viento ? 1.5 : T && (T.lluvia || T.nieve || T.granizo) ? 0.95 : 0.6 }); if (paisaje) paisaje.paso(t); if (gentio) gentio.paso(t); if (otra) otra.paso(t);
     for (const l of lucesObra) { const e = g.luzObra(l.s, t || 0); for (const k of ['rojo', 'ambar', 'verde']) l[k].emissiveIntensity = k === e ? 2.6 : 0; }
   }
   ponTiempo(0);
@@ -1067,6 +1078,19 @@ export function creaSueloTramo(g, renderer, op = {}) {
     mat.needsUpdate = true;
     return { d, n: nn, r };
   };
+  // --- el campo con vida (paisaje.js): fincas, arbolado, cortijos, montes, pájaros… Aquí solo se le dice por dónde va la carretera ---
+  async function poneCampo() {
+    const p0 = g.xy(0, 0), R = g.Rout, sueltas = []; for (const q of (op.esc && op.esc.via && op.esc.via.cintas) || []) for (let i = 1; i < (q.p || []).length; i++) { const [a, b] = [q.p[i - 1], q.p[i]], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 8)); for (let k = 0; k <= n; k++) { const f = k / n, z = g.xy(a[0] + (b[0] - a[0]) * f, -(a[1] + (b[1] - a[1]) * f)); sueltas.push([z[0], z[1], (q.ancho || 7) / 2 + 5]); } }
+    const dist = (x, y) => { const q = g.ulDe(x, y), s = q[2] > 0 ? 1 : -1; let d = q[1] - fuera(q[0], s); for (const z of sueltas) d = Math.min(d, Math.hypot(x - z[0], y - z[1]) - z[2] + 5); return d; };
+    const libre = (x, y, m) => { if (enRio && enRio(x, y, m)) return false; for (const z of sueltas) if (Math.hypot(x - z[0], y - z[1]) < z[2] + m) return false; if (HU) { const q = g.ulDe(x, y); if (q[0] > HU.u0 - 5 && q[0] < HU.u1 + 5 && (q[2] > 0 ? 1 : -1) === (HU.s ?? 1) && q[1] < HU.fuera + 8) return false; } if (g.tunel) { const q = g.ulDe(x, y); if (q[0] > g.tunel.u0 - 12 && q[0] < g.tunel.u1 + 12 && q[1] < 60) return false; } return true; };
+    // ¿cabe algo de h metros de alto ahí sin tapar? Del lado de la cámara de partida, solo si queda por debajo de su mirada; por dentro de una curva, lejos
+    const cabe = (x, y, h) => { const q = g.ulDe(x, y), s = q[2] > 0 ? 1 : -1, d = q[1] - fuera(q[0], s); if (h <= 1.3) return true; if (d < 20 + h * 1.6) return false; if (s > 0 && Math.abs(q[0]) < 2.2 * R + 60 && d < 2.6 * R + 70 && h > 0.1 * d) return false; for (const c of g.curvas) if (c.radio < 600 && s === (c.lado === 'izq' ? -1 : 1) && q[0] > c.u0 - 60 && q[0] < c.u1 + 60 && d < 62) return false; return true; };
+    const p = await montaPaisaje({ semilla: semillaDe(JSON.stringify((op.esc && op.esc.via) || g.clase)), campo, U: UC, dist, libre, cabe, M, soloLejos: !!CI, calidad: op.calidad || 'alta', anis: Math.min(8, anis), tTierra: M.grava.map, pausa, liberado: () => liberado, eje: [p0[0], p0[1], p0[2]], largo: Math.min(900, L - 40),
+      alto: (x, y) => { const q = g.ulDe(x, y), s = q[2] > 0 ? 1 : -1, d = q[1] - fuera(q[0], s); return d < PD[PD.length - 1] ? altoFranja(q[0], s, Math.max(0, d)) : alturaT(x, y); }, altoReal: (x, y) => alturaT(x, y) + (g.relieve ? g.alturaEn(x, y) : 0), borde: (u, s, d) => g.xy(u, -s * (fuera(u, s) + d)) });
+    if (!p) return; if (liberado) { p.libera(); return; } paisaje = p; grupo.add(p.grupo); visteNieve(p.grupo); p.ponAmbiente(ultimo.T, ultimo.amb);
+  }
+  const pueblaCalle = () => { if (!CI || gentio || liberado) return; try { gentio = montaGente(CI, { grupo, calidad: op.calidad || 'alta', z: CI.tramo ? 0.14 : g.plataforma ? 0.02 : 0.152 }); if (simP) gentio.ponSim(...simP); gentio.ponAmbiente(ultimo.T, ultimo.amb); } catch (e) { console.error('gente_calle.js:', e); } };
+  function ponSim(...q) { simP = q; if (paisaje) paisaje.ponSim(...q); if (gentio) gentio.ponSim(...q); if (otra) otra.ponSim(...q); }      // app.js, al cambiar de versión: despeja por donde va a pasar alguien
   const t0 = performance.now(), ms = ud.info.ms;
   async function despues() {
     const R = alta ? '2k' : '1k', tareas = [];
@@ -1090,6 +1114,9 @@ export function creaSueloTramo(g, renderer, op = {}) {
       ms.arboles = Math.round(performance.now() - t0);
     }));
     await Promise.all(tareas); if (liberado) return;
+    if (CI) { await pausa(); pueblaCalle(); }
+    else if (g.auto) { try { otra = montaOtraCalzada(g, { esc: op.esc, grupo, calidad: op.calidad || 'alta', alto: (x, y) => (g.relieve ? g.alturaEn(x, y) : 0) }); } catch (e) { console.error('otra_calzada.js:', e); } if (otra) { visteNieve(grupo.getObjectByName('lejana-otra-calzada')); otra.ponAmbiente(ultimo.T, ultimo.amb); if (simP) otra.ponSim(...simP); } }
+    try { await poneCampo(); } catch (e) { console.error('paisaje.js:', e); } if (liberado) return;
     ms.texturas = Math.round(performance.now() - t0);
     await pausa(); if (liberado) return;
     { const dg = pintaDesgaste(g, azar(41 + g.N)), t = texDatos(dg.datos, dg.W, dg.H, THREE.RGBAFormat); t.wrapS = THREE.RepeatWrapping; t.needsUpdate = true; const v = U.tDesgaste.value; U.tDesgaste.value = t; v.dispose(); texturas.splice(texturas.indexOf(v), 1); }
@@ -1167,10 +1194,10 @@ export function creaSueloTramo(g, renderer, op = {}) {
     });
   }
   subeTodo();
-  const listo = despues().then(subeTodo).catch(e => console.error('suelo_tramo.js:', e));
+  const listo = despues().then(() => { subeTodo(); if (simP) ponSim(...simP); }).catch(e => console.error('suelo_tramo.js:', e));
 
   function libera() {
-    if (liberado) return; liberado = true; if (ciudad) ciudad.libera();
+    if (liberado) return; liberado = true; if (ciudad) ciudad.libera(); if (paisaje) paisaje.libera(); if (gentio) gentio.libera(); if (otra) otra.libera();
     const geos = new Set(), mts = new Set(Object.values(M));
     grupo.traverse(o => {
       if (o.geometry) geos.add(o.geometry);
@@ -1182,5 +1209,5 @@ export function creaSueloTramo(g, renderer, op = {}) {
     grupo.removeFromParent(); grupo.clear(); grupo.userData = {};
   }
   visteNieve(grupo);      // antes de que se preparen los sombreadores: si se hace al nevar, hay que prepararlos todos otra vez
-  return { grupo, libera, ponAmbiente, ponTiempo, listo };
+  return { grupo, libera, ponAmbiente, ponTiempo, ponSim, listo };
 }

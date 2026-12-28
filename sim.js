@@ -1,15 +1,15 @@
 // sim.js — motor de escenas de la línea autoescuela. Sin three.js: sirve igual en el navegador y en Node.
 // Plano: x al este, y al norte, en metros. Ángulos en radianes, positivos en sentido contrario a las agujas del reloj.
 // Las escenas de glorieta (esc.glorieta) se resuelven aquí; las de cruce (esc.cruce), en cruces.js. geomDe() y simula() valen para las dos.
-import { geomCruce, simulaCruce, creaRutaTraza, ordenesDe, velOrden, paraOrden, frenoDe } from './cruces.js?v=35e1e4330b';
-import { geomTramo, simulaTramo } from './tramos.js?v=35e1e4330b';
-import { apuntaPilar } from './pilar.js?v=35e1e4330b';
-import { conCorte } from './corte_suelo.js?v=35e1e4330b';
-import { medidasPartida, preparaInterior, miraInterior } from './glorietas_especiales.js?v=35e1e4330b';      // glorieta partida, turboglorieta y líneas de dentro del anillo
-import { derrapaDespues, estadoSuelto } from './derrapes_sim.js?v=35e1e4330b';
-import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=35e1e4330b';
-import { TIPOS_REMOLQUES, creaVisionRemolques } from './tipos_remolques.js?v=35e1e4330b';
-import { TIPOS_ESPECIALES, creaVisionEspeciales } from './tipos_especiales.js?v=35e1e4330b';
+import { geomCruce, simulaCruce, creaRutaTraza, ordenesDe, velOrden, paraOrden, frenoDe } from './cruces.js?v=7ac0c1ee3d';
+import { geomTramo, simulaTramo } from './tramos.js?v=7ac0c1ee3d';
+import { apuntaPilar } from './pilar.js?v=7ac0c1ee3d';
+import { conCorte } from './corte_suelo.js?v=7ac0c1ee3d';
+import { medidasPartida, preparaInterior, miraInterior } from './glorietas_especiales.js?v=7ac0c1ee3d';      // glorieta partida, turboglorieta y líneas de dentro del anillo
+import { derrapaDespues, estadoSuelto } from './derrapes_sim.js?v=7ac0c1ee3d';
+import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=7ac0c1ee3d';
+import { TIPOS_REMOLQUES, creaVisionRemolques } from './tipos_remolques.js?v=7ac0c1ee3d';
+import { TIPOS_ESPECIALES, creaVisionEspeciales } from './tipos_especiales.js?v=7ac0c1ee3d';
 export const DT = 0.05;
 // Segundos que el intermitente va encendido antes de empezar a moverse. El art. 109.1 del Reglamento General de Circulación pide «antelación suficiente»,
 // sin dar una cifra: tres segundos es criterio nuestro (PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA).

@@ -1,12 +1,12 @@
 // taller_escenas_apuro3.js — cosas pequeñas vistas en grande, sobre una mesa: fusible, bombilla, escobillas y el mando sin pila.
 import * as THREE from 'three';
-import { Obra, V3, TAU, lim, mez, suave, caja, cil, aro, torno, tornoV, tubo, toro, esfera, muelle, plancha, rect, hueco, forma, tornillo, mat, letrero } from './taller_base.js?v=35e1e4330b';
-import { rotula } from './taller_vano.js?v=35e1e4330b';
-import { vapor, flecha } from './taller_piezas.js?v=35e1e4330b';
-import { sombraContacto } from './taller_sitio.js?v=35e1e4330b';
-import { EU, en } from './taller_escenas_rueda.js?v=35e1e4330b';
-import { abrirCapo } from './taller_escenas_capo.js?v=35e1e4330b';
-import { halo } from './taller_escenas_apuro.js?v=35e1e4330b';
+import { Obra, V3, TAU, lim, mez, suave, caja, cil, aro, torno, tornoV, tubo, toro, esfera, muelle, plancha, rect, hueco, forma, tornillo, mat, letrero } from './taller_base.js?v=7ac0c1ee3d';
+import { rotula } from './taller_vano.js?v=7ac0c1ee3d';
+import { vapor, flecha } from './taller_piezas.js?v=7ac0c1ee3d';
+import { sombraContacto } from './taller_sitio.js?v=7ac0c1ee3d';
+import { EU, en } from './taller_escenas_rueda.js?v=7ac0c1ee3d';
+import { abrirCapo } from './taller_escenas_capo.js?v=7ac0c1ee3d';
+import { halo } from './taller_escenas_apuro.js?v=7ac0c1ee3d';
 function mesa(w = 1.5, d = 0.8, h = 0.9) { const o = new Obra('mesa'); o.pon(caja(w, 0.045, d, 0.012, 3), 'plastGris', 0, h - 0.0225, 0); o.pon(caja(w - 0.04, 0.004, d - 0.04, 0.002), 'goma', 0, h + 0.001, 0); for (const x of [-1, 1]) for (const z of [-1, 1]) o.pon(caja(0.05, h - 0.045, 0.05, 0.004), 'pintGris', x * (w / 2 - 0.06), (h - 0.045) / 2, z * (d / 2 - 0.06)); o.pon(caja(w - 0.12, 0.03, d - 0.12, 0.004), 'pintGris', 0, 0.2, 0); const g = o.cierra(); const s = sombraContacto(w * 1.25, d * 1.4); g.add(s); return g; }
 const PL = (c, o = 0.62) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.16, transparent: true, opacity: o, side: THREE.DoubleSide, depthWrite: false, clearcoat: 0.6 });
 // ---------- Fusible (diez veces más grande) ----------

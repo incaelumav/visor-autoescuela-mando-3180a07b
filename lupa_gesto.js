@@ -1,7 +1,7 @@
 // lupa_gesto.js — desde los ojos de quien conduce, un gesto a quince metros se ve muy pequeño. Esta lupa lo enseña ampliado en un círculo por encima de quien lo hace,
 // visto DESDE EL MISMO SITIO (los ojos), solo con más aumento, como si uno se fijara. Se ve nada más que en la vista desde dentro y mientras dura el gesto.
 // No importa three: se le pasa. Pinta la escena otra vez, pequeña y en cuadros alternos (como un retrovisor); con la calidad baja, más pequeña y uno de cada cinco.
-import { suave } from './persona_guion.js?v=35e1e4330b';
+import { suave } from './persona_guion.js?v=7ac0c1ee3d';
 export function creaLupa(THREE, G) {
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), g = new THREE.Group(); g.name = 'lupa-gesto'; g.visible = false; G.add(g);
   let rt = null, n = 0; const cam = new THREE.PerspectiveCamera(8, 1, 2.6, 900), geos = [], mats = [], pon = (geo, m, orden) => { const o = new THREE.Mesh(geo, m); geos.push(geo); mats.push(m); o.renderOrder = orden; o.frustumCulled = false; o.castShadow = o.receiveShadow = false; o.raycast = () => {}; g.add(o); return o; };

@@ -27,13 +27,13 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { creaLluvia } from './lluvia.js?v=35e1e4330b';
-import { creaGranizo } from './granizo.js?v=35e1e4330b';
-import { recogeLuces, ponSuelo, creaHaces } from './luz_gotas.js?v=35e1e4330b';
-import { creaCieloTiempo } from './cielo_tiempo.js?v=35e1e4330b';
-import { creaOclusion } from './oclusion.js?v=35e1e4330b';
-import { ponTecho, ponCoches } from './techo.js?v=35e1e4330b';
-import { visteNieve, ponNieve, ponGranizo, ponTono, creaNevada } from './nieve.js?v=35e1e4330b';
+import { creaLluvia } from './lluvia.js?v=7ac0c1ee3d';
+import { creaGranizo } from './granizo.js?v=7ac0c1ee3d';
+import { recogeLuces, ponSuelo, creaHaces } from './luz_gotas.js?v=7ac0c1ee3d';
+import { creaCieloTiempo } from './cielo_tiempo.js?v=7ac0c1ee3d';
+import { creaOclusion } from './oclusion.js?v=7ac0c1ee3d';
+import { ponTecho, ponCoches } from './techo.js?v=7ac0c1ee3d';
+import { visteNieve, ponNieve, ponGranizo, ponTono, creaNevada } from './nieve.js?v=7ac0c1ee3d';
 
 const RAD = Math.PI / 180;
 // az: de dónde viene el sol en el plano de three (grados; 0 = +X, 90 = +Z). El cielo se gira para que su sol caiga ahí.

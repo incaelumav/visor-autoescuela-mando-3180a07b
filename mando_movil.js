@@ -16,7 +16,7 @@ import { PROBLEMAS, SANO, tiene as malVe, corregible, juicio } from "./datos_vis
 import { mini, lupa, cierraLupa } from "./minis.js?v=1";      // la miniatura animada de cada situación
 import { creaHojaModos } from "./mando_modos.js?v=4";      // los modos de clase
 import { creaHojaTaller } from "./mando_taller.js?v=2";      // el Taller
-const VERSION_MANDO = 39;                                            // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
+const VERSION_MANDO = 40;                                            // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
 { const q = document.getElementById("ver"); if (q) q.textContent = "v" + VERSION_MANDO; }      // a la vista en la cabecera: así se sabe qué programa tiene cargado el móvil
 // Un QR o un enlace del mando de OTRO visor (el del BMW): en vez de quedarse en esta página con su código (enlazaría, pero con las opciones cambiadas),
 // se abre la página de ese mando. Solo dentro de esta misma web.
@@ -1130,6 +1130,7 @@ function inicia() {
     // versión 6: vistas, retrovisores, fijar, ajustes, marcadores, medir, «¿y si…?», para quién, sectores de las zonas de visión y los grupos de escenas
     cuadroM: '<path d="M4 17a8.500 8.500 0 1 1 16 0"/><path d="M12 14l4-5M6.500 13h1M16.500 13h1M12 7.500v1"/><circle cx="12" cy="14" r="1.300"/>',
     espPan: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><rect x="6" y="7" width="5.5" height="4" rx="1.2"/><rect x="13.5" y="7" width="4.500" height="4" rx="1.2"/>', espejo: '<path d="M6 8h10a3 3 0 0 1 3 3v2a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z"/><path d="M6 11H3M10 13l2.5-2.5M13 14l3-3"/>', fijar: '<path d="M12 21s-6-5.6-6-10.2a6 6 0 0 1 12 0C18 15.4 12 21 12 21z"/><circle cx="12" cy="10.8" r="2.2"/>',
+    vida: '<path d="M8 21v-6M16.500 21v-4M3 21h18"/><circle cx="8" cy="10" r="5"/><circle cx="16.500" cy="14" r="3"/><path d="M15 5q1.500-1.500 3 0q1.500-1.500 3 0"/>',
     ajustes: '<path d="M4 7h8M16 7h4M4 12h2M10 12h10M4 17h10M18 17h2"/><circle cx="14" cy="7" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="17" r="2"/>',
     marca: '<path d="M6 21V4"/><path d="M6 5h12l-2.6 3.5L18 12H6"/>', marcaAnt: '<path d="M12 21V5"/><path d="M12 6h8.5l-2 3 2 3H12"/><path d="M7 9.5L3.5 13 7 16.5"/>', marcaSig: '<path d="M4 21V5"/><path d="M4 6h8.5l-2 3 2 3H4"/><path d="M17 9.5l3.5 3.5-3.5 3.5"/>',
     ysi: '<circle cx="12" cy="12" r="9"/><path d="M9 9.5a3 3 0 1 1 4.6 2.5c-1 .7-1.6 1.3-1.6 2.5"/><path d="M12 17.5h.01"/>', lapiz: '<path d="M4 20l1-4.5L16.5 4 20 7.5 8.5 19z"/><path d="M14 6.5l3.5 3.5"/>',
@@ -1305,7 +1306,7 @@ function inicia() {
       pon("intIzq", "Interm. izq.", "intIzq"), pon("intDer", "Interm. der.", "intDer"), pon("emerg", "Emergencia", "emerg"), pon("freno", "Freno", "freno"), pon("atras", "Marcha atrás", "atrasR")] });
     if (S.hora) l.push({ t: "Ambiente", i: "sol", sub: () => [{ t: "Hora del día", i: (NOM_AMB[S.hora] || NOM_AMB.dia)[1], sub: () => ["dia", ...(lista(S.ambs).includes("amanecer") ? ["amanecer"] : []), "atardecer", "noche"].map((a) => uno("hora", NOM_AMB[a][0], NOM_AMB[a][1], { t: "hora", h: a }, a)) },      // la hora por un lado y el tiempo por otro
       { t: "Lluvia, niebla, nieve", i: "lluvia", puesto: TIEMPOS.some(([k]) => S.tiempo[k] > 0.005), sub: () => [...TIEMPOS.map(([k, n]) => ({ t: n, i: k, puesto: S.tiempo[k] > 0.005, h: fija({ t: "amb", a: k }) })), { t: "Cantidad", i: "ajustes", cierra: true, h: abreTiempo }, { t: "Despejado", i: "quitar", apagado: !TIEMPOS.some(([k]) => S.tiempo[k] > 0.005), h: fija({ t: "tiempo", q: DESPEJA }) }] },
-      ...(S.cristal ? [{ t: S.visera ? "Visera del casco" : "Parabrisas", i: "g_cristal", puesto: !!S.cristal.mano, cierra: true, h: abreLuna }] : []), ...(S.ojos ? [{ t: "Vista del conductor", i: "g_vista", puesto: malVe(S.ojos), cierra: true, h: abreOjos }] : []), { t: "Brillo y luces", i: "calidad", cierra: true, h: abreAjustes }] });
+      ...(S.cristal ? [{ t: S.visera ? "Visera del casco" : "Parabrisas", i: "g_cristal", puesto: !!S.cristal.mano, cierra: true, h: abreLuna }] : []), ...(S.ojos ? [{ t: "Vista del conductor", i: "g_vista", puesto: malVe(S.ojos), cierra: true, h: abreOjos }] : []), ...(S.vida !== undefined ? [{ t: "Entorno con vida", i: "vida", puesto: !!S.vida, h: () => canal.manda({ t: "vida", v: !S.vida }) }] : []), { t: "Brillo y luces", i: "calidad", cierra: true, h: abreAjustes }] });
     else l.push({ t: "Ambiente", i: "sol", sub: () => [...(lista(S.ambs).length ? S.ambs : ["dia", "atardecer", "noche", "niebla"]).map((a) => { const [n, i] = NOM_AMB[a] || [String(a)[0].toUpperCase() + String(a).slice(1), "sol"]; return uno("amb", n, i, { t: "amb", a }, a); }),
       { t: "Ajustes", i: "ajustes", cierra: true, h: abreAjustes }] });
     if (S.hayTa) l.push({ t: "Taller", i: "taller", puesto: !!S.ta, cierra: true, h: () => hojaT.abre() });      // guías del coche paso a paso
