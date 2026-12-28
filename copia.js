@@ -2,7 +2,7 @@
 // mismo que el principal. No viaja vídeo, sino lo que está puesto (escena, momento, cámara, luces, tiempo…): cada pantalla lo dibuja con toda su nitidez.
 //   repartePantallas(v, { sala, via, alCambiar(cuantas) })  en el principal → { reenvia(orden), cierra() }
 //   copiaPantalla(v, { sala, via, orden(m), estado(texto, dentro) })  en la copia
-import { abreSala, entraEnSala } from './canal_sala.js?v=dfa8ecfbdb';
+import { abreSala, entraEnSala } from './canal_sala.js?v=a23258bed3';
 const r3 = x => +(+x).toFixed(3), num = x => typeof x === 'number' && isFinite(x), CAB = m => m === 'dentro' || m === 'retro', cod = s => 'pan' + s;
 const REENVIA = new Set(['golpe', 'testigo', 'tesVolver', 'regla', 'reglaQuita']);      // lo que no cabe en la foto se repite como orden
 const taller = v => (v.taller && v.taller.activo ? v.taller : null);
@@ -20,7 +20,7 @@ function ritmo(v) {      // lo que cambia sin parar: el momento y la cámara
 
 export function repartePantallas(v, { sala, via, alCambiar }) {
   let S = null, aF = '', aR = '', tR = 0; const lista = () => S && S.cuantos() > 0 && v.E.sim;
-  S = abreSala({ sala: cod(sala), via, recibe: () => {}, entra: q => { alCambiar(S.cuantos()); if (v.E.sim) { S.manda(q, foto(v)); S.manda(q, ritmo(v)); } }, sale: () => alCambiar(S.cuantos()), estado: () => {} });
+  S = abreSala({ sala: cod(sala), via, recibe: () => {}, entra: q => { alCambiar(S.cuantos()); if (v.E.sim) { S.manda(q, foto(v)); S.manda(q, ritmo(v)); } }, sale: () => alCambiar(S.cuantos()), estado: x => { v.salaPantallas = x; } });
   const a = setInterval(() => { if (!lista()) return; const f = foto(v), j = JSON.stringify(f); if (j !== aF) { aF = j; S.todos(f); } }, 200);
   const b = setInterval(() => { if (!lista()) return; const r = ritmo(v), j = JSON.stringify(r), ya = performance.now(); if (j !== aR || ya - tR > 1000) { aR = j; tR = ya; S.todos(r); } }, 70);
   return { reenvia: m => { if (lista() && REENVIA.has(m.t)) S.todos({ t: 'o', m }); }, cierra: () => { clearInterval(a); clearInterval(b); S.cierra(); alCambiar(0); } };

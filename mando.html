@@ -361,8 +361,8 @@ body.planoGrande #tostada { top: calc(var(--cabT) + 104px); }
     <path d="M58 107h44" class="marco" stroke-linecap="round"/></svg><b>Pantalla</b><span>Se ve lo mismo que en la principal</span></button>
   <button type="button" class="f" data-p="mando"><svg viewBox="0 0 160 112" aria-hidden="true"><rect x="14" y="16" width="132" height="74" rx="14" class="marco"/><g fill="none" stroke="#ffb224" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M48 34v36M30 52h36M42 40l6-6 6 6M42 64l6 6 6-6M36 46l-6 6 6 6M60 46l6 6-6 6"/><circle cx="112" cy="52" r="17"/><path d="M95 52c8 7 26 7 34 0"/></g><circle class="dedo" cx="48" cy="52" r="7" fill="#fff"/></svg><b>Mando</b><span>Lo manejas todo desde aquí</span></button>
   <h2 class="t2">¿Y la pantalla principal?</h2>
-  <button type="button" class="o" data-l="1"><b>Solo pantalla</b><span>Sin menús: solo la calle</span></button>
   <button type="button" class="o" data-l="0"><b>Un usuario más</b><span>Con sus menús: también se toca</span></button>
+  <button type="button" class="o" data-l="1"><b>Solo pantalla</b><span>Sin menús: solo la calle</span></button>
   <button type="button" class="atras" aria-label="Volver">‹</button></div>
 <style>
 #papel { position: fixed; inset: 0; z-index: 2147483000; background: radial-gradient(120% 90% at 50% 40%, #242b33, #101316); color: #eef1f4; overflow: hidden; --m: .62s cubic-bezier(.3, 1.25, .45, 1); transition: opacity .45s; -webkit-tap-highlight-color: transparent; }
@@ -374,7 +374,7 @@ body.planoGrande #tostada { top: calc(var(--cabT) + 104px); }
 #papel [data-p=pantalla] { --x: 0px; --y: -15vh; } #papel [data-p=mando] { --x: 0px; --y: 20vh; }
 #papel .t2, #papel .o, #papel .atras, #papel .onda { opacity: 0; pointer-events: none; } #papel .t2 { transform: translateY(12px); }
 #papel .o { left: 50%; top: 53%; width: min(43vw, 250px); padding: 16px 10px; border-radius: 18px; border: 2px solid #4a545e; background: #20262c; transition: opacity .35s, transform var(--m), border-color .2s, background .2s; } #papel .o b { display: block; font-size: 20px; margin-bottom: 3px; }
-#papel .o[data-l="1"] { transform: translate(-103%, -50%) scale(.7); } #papel .o[data-l="0"] { transform: translate(3%, -50%) scale(.7); }
+#papel .o[data-l="0"] { transform: translate(-103%, -50%) scale(.7); } #papel .o[data-l="1"] { transform: translate(3%, -50%) scale(.7); }
 #papel .atras { left: calc(env(safe-area-inset-left) + 8px); top: calc(env(safe-area-inset-top) + 8px); width: 46px; height: 46px; font-size: 34px; line-height: 40px; border-radius: 50%; background: #ffffff14; transition: opacity .3s; }
 #papel .onda { position: absolute; left: 50%; top: 27%; width: 60px; height: 50%; transform: translateX(-50%); transition: opacity .5s .3s; } #papel .onda path { stroke: #ffb224; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1 9; fill: none; vector-effect: non-scaling-stroke; animation: pSube .7s linear infinite; }
 #papel .mA, #papel .mB { transition: transform .55s cubic-bezier(.5, 0, .3, 1); } #papel .dedo { animation: pDedo 2.6s ease-in-out infinite; } #papel .raya { animation: pRaya .9s linear infinite; }
@@ -382,14 +382,14 @@ body.planoGrande #tostada { top: calc(var(--cabT) + 104px); }
 #papel[data-paso="2"] .f, #papel[data-paso="3"] .f { pointer-events: none; } #papel[data-paso="2"] .f span, #papel[data-paso="3"] .f span, #papel[data-paso="2"] .f b, #papel[data-paso="3"] .f b { opacity: 0; } #papel:not([data-paso="1"]) .t1 { opacity: 0; transform: translateY(-20px); }
 #papel[data-paso="2"] [data-p=pantalla], #papel[data-paso="3"] [data-p=pantalla] { --y: -20vh; --s: 1.08; } #papel[data-paso="2"] [data-p=mando], #papel[data-paso="3"] [data-p=mando] { --y: 38vh; --s: .92; }
 #papel[data-paso="2"] .onda, #papel[data-paso="3"] .onda { opacity: .9; } #papel[data-paso="2"] .t2 { opacity: 1; transform: none; transition-delay: .3s; } #papel[data-paso="2"] .atras { opacity: 1; pointer-events: auto; }
-#papel[data-paso="2"] .o { opacity: 1; pointer-events: auto; transition-delay: .32s; } #papel[data-paso="2"] .o[data-l="1"], #papel .o.si[data-l="1"] { transform: translate(-103%, -50%); } #papel[data-paso="2"] .o[data-l="0"], #papel .o.si[data-l="0"] { transform: translate(3%, -50%); }
+#papel[data-paso="2"] .o { opacity: 1; pointer-events: auto; transition-delay: .32s; } #papel[data-paso="2"] .o[data-l="0"], #papel .o.si[data-l="0"] { transform: translate(-103%, -50%); } #papel[data-paso="2"] .o[data-l="1"], #papel .o.si[data-l="1"] { transform: translate(3%, -50%); }
 #papel .o.si { opacity: 1; border-color: #2ed3c0; background: #17433f; transition-delay: 0s; } #papel.limpia .mA { transform: translateY(-16px); } #papel.limpia .mB { transform: translateY(16px); }
 /* Paso 3: enlazando. Y si es pantalla, crece hasta llenarlo todo */
 #papel[data-paso="crece"] [data-p=mando], #papel[data-paso="crece"] .f b, #papel[data-paso="crece"] .f span { opacity: 0; } #papel[data-paso="crece"] [data-p=pantalla] { --x: 0px !important; --y: 0px; --s: 6; transition: transform .7s cubic-bezier(.6, 0, .8, .4), opacity .4s .35s; opacity: 0; }
 #papel.fuera { opacity: 0; pointer-events: none; }
 @media (orientation: landscape) { #papel [data-p=pantalla] { --x: -25vw; --y: 6vh; } #papel [data-p=mando] { --x: 25vw; --y: 6vh; }
   #papel[data-paso="2"] [data-p=pantalla], #papel[data-paso="3"] [data-p=pantalla] { --x: 0px; --y: -4vh; } #papel[data-paso="2"] [data-p=mando], #papel[data-paso="3"] [data-p=mando] { --x: 0px; --y: 40vh; --s: .72; }
-  #papel .o { top: 50%; width: min(27vw, 250px); } #papel .o[data-l="1"], #papel[data-paso="2"] .o[data-l="1"], #papel .o.si[data-l="1"] { transform: translate(calc(-50% - 31vw), -50%); } #papel .o[data-l="0"], #papel[data-paso="2"] .o[data-l="0"], #papel .o.si[data-l="0"] { transform: translate(calc(-50% + 31vw), -50%); } #papel .onda { top: 55%; height: 22%; } }
+  #papel .o { top: 50%; width: min(27vw, 250px); } #papel .o[data-l="0"], #papel[data-paso="2"] .o[data-l="0"], #papel .o.si[data-l="0"] { transform: translate(calc(-50% - 31vw), -50%); } #papel .o[data-l="1"], #papel[data-paso="2"] .o[data-l="1"], #papel .o.si[data-l="1"] { transform: translate(calc(-50% + 31vw), -50%); } #papel .onda { top: 55%; height: 22%; } }
 @media (max-height: 430px) { #papel .f svg { width: 140px; } #papel .f b { font-size: 21px; } #papel h2 { top: 4%; } }
 @media (min-width: 900px) and (min-height: 600px) { #papel .f svg { width: 260px; } #papel .f { width: 300px; } #papel .o { padding: 24px 14px; } }
 @keyframes pSube { to { stroke-dashoffset: -10; } } @keyframes pRaya { to { stroke-dashoffset: -16; } } @keyframes pDedo { 0%, 100% { transform: translate(0, 0); } 30% { transform: translate(12px, -8px); } 65% { transform: translate(-9px, 9px); } }

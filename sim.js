@@ -1,14 +1,14 @@
 // sim.js — motor de escenas de la línea autoescuela. Sin three.js: sirve igual en el navegador y en Node.
 // Plano: x al este, y al norte, en metros. Ángulos en radianes, positivos en sentido contrario a las agujas del reloj.
 // Las escenas de glorieta (esc.glorieta) se resuelven aquí; las de cruce (esc.cruce), en cruces.js. geomDe() y simula() valen para las dos.
-import { geomCruce, simulaCruce, creaRutaTraza, ordenesDe, velOrden, paraOrden, FRENO } from './cruces.js?v=dfa8ecfbdb';
-import { geomTramo, simulaTramo } from './tramos.js?v=dfa8ecfbdb';
-import { apuntaPilar } from './pilar.js?v=dfa8ecfbdb';
-import { medidasPartida, preparaInterior, miraInterior } from './glorietas_especiales.js?v=dfa8ecfbdb';      // glorieta partida, turboglorieta y líneas de dentro del anillo
-import { derrapaDespues, estadoSuelto } from './derrapes_sim.js?v=dfa8ecfbdb';
-import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=dfa8ecfbdb';
-import { TIPOS_REMOLQUES, creaVisionRemolques } from './tipos_remolques.js?v=dfa8ecfbdb';
-import { TIPOS_ESPECIALES, creaVisionEspeciales } from './tipos_especiales.js?v=dfa8ecfbdb';
+import { geomCruce, simulaCruce, creaRutaTraza, ordenesDe, velOrden, paraOrden, FRENO } from './cruces.js?v=a23258bed3';
+import { geomTramo, simulaTramo } from './tramos.js?v=a23258bed3';
+import { apuntaPilar } from './pilar.js?v=a23258bed3';
+import { medidasPartida, preparaInterior, miraInterior } from './glorietas_especiales.js?v=a23258bed3';      // glorieta partida, turboglorieta y líneas de dentro del anillo
+import { derrapaDespues, estadoSuelto } from './derrapes_sim.js?v=a23258bed3';
+import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=a23258bed3';
+import { TIPOS_REMOLQUES, creaVisionRemolques } from './tipos_remolques.js?v=a23258bed3';
+import { TIPOS_ESPECIALES, creaVisionEspeciales } from './tipos_especiales.js?v=a23258bed3';
 export const DT = 0.05;
 // Segundos que el intermitente va encendido antes de empezar a moverse. El art. 109.1 del Reglamento General de Circulación pide «antelación suficiente»,
 // sin dar una cifra: tres segundos es criterio nuestro (PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA).

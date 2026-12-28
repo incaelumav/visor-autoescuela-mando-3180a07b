@@ -8,6 +8,8 @@ const ID = s => 'autoescuela-sala-' + limpiaSala(s), MAX = 45, LETRAS = 'abcdefg
 export const codigoSala = (n = 6) => { let s = ''; const b = new Uint8Array(1); while (s.length < n) { crypto.getRandomValues(b); if (b[0] < 248) s += LETRAS[b[0] % 31]; } return s; };
 const opciones = async () => { const l = await pideRepetidor(); return l ? { debug: 0, config: { iceServers: l } } : { debug: 0 }; };
 const traePeer = async () => { await cargaGuion(PEERJS_URL, PEERJS_SRI); return window.Peer; };
+// La misma pantalla enseña siempre la misma llave: así, al recargarse, el servidor le devuelve su código en vez de decir que está ocupado.
+const llave = s => { const k = 'autoescuela.llave.' + s; let x = ''; try { x = sessionStorage.getItem(k) || ''; if (!x) sessionStorage.setItem(k, x = codigoSala(16)); } catch (e) { x = x || codigoSala(16); } return x; };
 const vale = m => m && typeof m === 'object' && typeof m.t === 'string' && JSON.stringify(m).length < 4000;      // de fuera no entra nada grande ni raro
 
 export function abreSala({ sala, via = 'peer', recibe, entra, sale, estado }) {
@@ -24,7 +26,7 @@ export function abreSala({ sala, via = 'peer', recibe, entra, sale, estado }) {
   } else {
     let t = 0, n = 0; const arranca = async () => {
       let P; try { P = await traePeer(); } catch (e) { di('Sin internet: la sala no se puede abrir', false); t = setTimeout(arranca, 5000); return; }
-      if (cerrada) return; const p = peer = new P(ID(sala), await opciones());
+      if (cerrada) return; const p = peer = new P(ID(sala), { ...await opciones(), token: llave(ID(sala)) });
       p.on('open', () => { n = 0; di('Sala abierta', true); });
       p.on('connection', c => { const q = 'p' + Math.random().toString(36).slice(2, 10); c.on('open', () => { if (cerrada || !alta(q, m => { if (c.open) c.send(m); }, () => c.close())) setTimeout(() => c.close(), 500); }); c.on('data', m => llega(q, m)); c.on('close', () => baja(q)); c.on('error', () => baja(q)); });
       p.on('disconnected', () => { if (!cerrada && !p.destroyed) setTimeout(() => { try { if (p.disconnected && !p.destroyed) p.reconnect(); } catch (e) { /* se reintenta */ } }, 2500); });
@@ -32,7 +34,7 @@ export function abreSala({ sala, via = 'peer', recibe, entra, sale, estado }) {
     }; di('Abriendo la sala…', false); arranca();
   }
   const cierra = () => { if (cerrada) return; for (const c of L.values()) try { c.manda({ t: 'adios' }); } catch (e) { /* nada */ } cerrada = true; clearInterval(vig); setTimeout(() => { try { if (peer) peer.destroy(); if (bc) bc.close(); } catch (e) { /* ya */ } }, 300); L.clear(); };
-  addEventListener('pagehide', cierra);
+  addEventListener('pagehide', () => { cierra(); try { peer && peer.destroy(); } catch (e) { /* ya */ } });
   return { manda: (q, m) => { const c = L.get(q); if (c) try { c.manda(m); } catch (e) { /* se verá en el corte */ } }, todos: m => { for (const c of L.values()) try { c.manda(m); } catch (e) { /* idem */ } }, cuantos: () => L.size, cierra,
     caduca: q => { const c = L.get(q); if (c && Date.now() - c.visto > 4000) baja(q); } };      // la conexión vieja de quien ha vuelto a entrar: si ya no dice nada, fuera, que ocupa sitio
 }
