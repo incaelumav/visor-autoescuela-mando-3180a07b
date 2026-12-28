@@ -13,21 +13,21 @@
 //   real:   [{ que: 'agua' | 'piedras' | 'talud' | 'humo' | 'granizo' | 'rueda' | 'sol' | 'camino', … }]         riada, desprendimiento, incendio…: ver piezas_carretera_real.js
 //   detalles: [{ que: 'gravilla' | 'tapa' | 'bache', … }]                                                           lo que hay en el suelo y tira a una moto: ver piezas_dosruedas.js
 //   placas: [{ u, s: 1 | -1 (para quién es), fuera: metros del borde, tipos: ['R-101', 'R-301:10', …] }]                           señales que no tiene suelo_tramo.js
-import { DT } from './sim.js?v=3033a333ca';
-import { perfil } from './tras_golpe.js?v=3033a333ca';
-import { taller } from './piezas_util.js?v=3033a333ca';
-import { creaAgente, creaPersonaQueAnda } from './agente.js?v=3033a333ca';
-import { montaPasoNivel } from './paso_nivel.js?v=3033a333ca';
-import { montaTunel } from './tunel.js?v=3033a333ca';
-import { montaPortico, montaFlecha, montaCebra } from './piezas_luces.js?v=3033a333ca';
-import { montaDerrapes, hayDerrapes } from './piezas_derrapes.js?v=3033a333ca';
-import { creaEfectos } from './efectos.js?v=3033a333ca';
-import { montaAutopista } from './piezas_autopista.js?v=3033a333ca';
-import { montaMarcas } from './piezas_marcas.js?v=3033a333ca';
-import { montaDetalles } from './piezas_dosruedas.js?v=3033a333ca';
-import { montaReal } from './piezas_carretera_real.js?v=3033a333ca';
-import { montaMalEstado, hayMalEstado } from './piezas_malestado.js?v=3033a333ca';
-import { montaNuevas, hayNuevas } from './piezas_nuevas.js?v=3033a333ca';
+import { DT } from './sim.js?v=02b538803d';
+import { perfil } from './tras_golpe.js?v=02b538803d';
+import { taller } from './piezas_util.js?v=02b538803d';
+import { creaAgente, creaPersonaQueAnda } from './agente.js?v=02b538803d';
+import { montaPasoNivel } from './paso_nivel.js?v=02b538803d';
+import { montaTunel } from './tunel.js?v=02b538803d';
+import { montaPortico, montaFlecha, montaCebra } from './piezas_luces.js?v=02b538803d';
+import { montaDerrapes, hayDerrapes } from './piezas_derrapes.js?v=02b538803d';
+import { creaEfectos } from './efectos.js?v=02b538803d';
+import { montaAutopista } from './piezas_autopista.js?v=02b538803d';
+import { montaMarcas } from './piezas_marcas.js?v=02b538803d';
+import { montaDetalles } from './piezas_dosruedas.js?v=02b538803d';
+import { montaReal } from './piezas_carretera_real.js?v=02b538803d';
+import { montaMalEstado, hayMalEstado } from './piezas_malestado.js?v=02b538803d';
+import { montaNuevas, hayNuevas } from './piezas_nuevas.js?v=02b538803d';
 
 export function creaPiezas(sim, esc, variante, THREE, VEH) {
   const g = sim.g, v = variante || {}, agente = v.agente || esc.agente, gente = v.gente || esc.gente, placas = v.placas || esc.placas, porticos = v.porticos || esc.porticos, vial = [...(esc.vial || []), ...(v.vial || [])], pintadas = [...(esc.pintadas || []), ...(v.pintadas || [])], detalles = [...(esc.detalles || []), ...(v.detalles || [])], real = [...(esc.real || []), ...(v.real || [])];

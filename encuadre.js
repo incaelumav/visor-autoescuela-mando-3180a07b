@@ -57,7 +57,7 @@ const noSeVe = (G, C, q, o) => Math.max(0, ...G.map(g => g.l.filter(p => (o && !
 // ---------- A quién hay que ver en cada momento ----------
 // A quién nombra un texto: por su letra («B»), por su nombre («ciervo») o por lo que es («la furgoneta», si solo hay una).
 const PALABRA = { turismo: 'coche', furgo: 'furgoneta|furgón', camion: 'camión', bus: 'autobús|bus', moto: 'moto|motorista|motociclista', ciclomotor: 'ciclomotor|moto', rigido: 'camión', ciclista: 'bici|bicicleta|ciclista', patinete: 'patinete', peaton: 'peatón|peatona', nino: 'niño|niña', ciervo: 'ciervo', jinete: 'jinete|caballo', tractor: 'tractor', ambulancia: 'ambulancia', policia: 'policía', oveja: 'oveja|ovejas|rebaño',
-  gondola: 'góndola|remolque', casa: 'transporte|casa', pala: 'pala|transporte', tren: 'camión|tren de carretera', grua: 'grúa', hormigonera: 'hormigonera', camion_ganado: 'camión', tractor_remolque: 'tractor|remolque', cosechadora: 'cosechadora', bus_articulado: 'autobús|bus', piloto: 'piloto', acompanamiento: 'furgón', carruaje: 'carruaje|coche de caballos', caballo: 'caballo', turismo_caballos: 'remolque' };
+  gondola: 'góndola|remolque', casa: 'transporte|casa', pala: 'pala|transporte', tren: 'camión|tren de carretera', grua: 'grúa', hormigonera: 'hormigonera', camion_ganado: 'camión', tractor_remolque: 'tractor|remolque', tractor_apero: 'tractor|apero', cosechadora: 'cosechadora', bus_articulado: 'autobús|bus', piloto: 'piloto', acompanamiento: 'furgón', carruaje: 'carruaje|coche de caballos', caballo: 'caballo', turismo_caballos: 'remolque' };
 export function nombrados(txt, A, prot) {
   if (!txt) return []; const bajo = txt.toLowerCase(), hay = p => new RegExp('(^|[^a-záéíóúüñ])(' + p + ')(?![a-záéíóúüñ])').test(bajo);
   return A.filter(a => { if (a === prot) return false; const n = (a.d.nombre || a.d.id).replace(/ *\(.*\)/, ''), id = a.d.id;
@@ -77,6 +77,7 @@ export function aQuien(o, prot) {
   const f = t => {
     const m = new Map(); if (ini && t <= (d0(ini) > 62 ? (sim.g.tipo === 'tramo' ? 2.5 : 0.5) : 1.2)) m.set(ini, 'entrada');
     for (const r of L) if (t >= r.t0 - 0.4 && t <= r.t1) for (const a of r.l) if (!m.has(a)) m.set(a, 'texto');
+    if (o.cerca) { const p = estado(sim, prot, t); for (const a of [...m.keys()]) { const e = estado(sim, a, t); if (hyp(e.x - p.x, e.y - p.y) > o.cerca) m.delete(a); } }      // esc.cerca: a quien nombra el texto se le mete en cuadro cuando está a menos de esos metros (si no, la cámara se va por encima de los tejados)
     const g = !!choque && t >= choque.t - 2.4 && t <= choque.t + 2.5; if (g) for (const a of A) if (a !== prot && (a.d.id === choque.id || a.d.id === choque.con)) m.set(a, 'golpe');
     return { a: m, golpe: g, tren: !!llega && t >= llega.t - 1 && t <= (pasa ? pasa.t : llega.t + 3) };
   }; f.ini = ini; return f;

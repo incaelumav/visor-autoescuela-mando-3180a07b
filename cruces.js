@@ -20,7 +20,7 @@
 //    tengan verde o preferencia (art. 69); ellos pueden pasar en rojo o sin prioridad, pero muy despacio y solo cuando
 //    los demás se han parado o les dejan (art. 67.2). Sin señales (urgencia: false) son un vehículo más. Quien va a pie
 //    no baja a la calzada mientras se acerca uno (art. 122.5).
-import { DT, TIPOS, velCalle, avisaConTiempo, pos, rects, preparaRemolque, remolque, largoRem, medDe, esquinas, solapan } from './sim.js?v=3033a333ca';
+import { DT, TIPOS, velCalle, avisaConTiempo, pos, rects, preparaRemolque, remolque, largoRem, medDe, esquinas, solapan } from './sim.js?v=02b538803d';
 
 const hyp = Math.hypot;
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
@@ -1039,6 +1039,7 @@ export function simulaCruce(esc, variante, desf = {}) {
     else for (let k = 0; k < nT; k++) if (a.S[k] > a.ru.sFuera + (a.pie ? Math.min(2, a.ru.len - a.ru.sFuera - 0.5) : a.libre ? 18 : 25)) { tf = k * DT; break; }
     dur = Math.max(dur, tf);
   }
+  if (esc.durMin) dur = Math.max(dur, esc.durMin);      // escenas en las que el protagonista está parado: lo que duran como poco
   const ch = eventos.find(e => e.tipo === 'choque'); if (ch) dur = Math.min(dur, ch.t + 5);
   dur = Math.min(dur, (nT - 1) * DT);
   eventos.sort((x, y) => x.t - y.t);

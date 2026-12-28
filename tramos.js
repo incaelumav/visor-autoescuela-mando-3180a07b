@@ -24,12 +24,12 @@
 //  · en poblado, con carriles delimitados, pasar por la derecha a otro no se apunta como «adelantaDerecha» (82.3);
 //  · pasos de peatones: se deja pasar al peatón (65.1).
 // Los números de física (frenada según el firme, empuje del viento) son ilustrativos, no un cálculo exacto.
-import { DT, TIPOS, AVISO, pos, esquinas, solapan, wrap, preparaRemolque } from './sim.js?v=3033a333ca';   // (solo se usan dentro de funciones: sim.js importa este archivo)
+import { DT, TIPOS, AVISO, pos, esquinas, solapan, wrap, preparaRemolque } from './sim.js?v=02b538803d';   // (solo se usan dentro de funciones: sim.js importa este archivo)
 
-import { TIPOS_ESPECIALES, DIN_ESPECIALES, LENTOS } from './tipos_especiales.js?v=3033a333ca';
-import { geomFrenado, preparaEstado, pasoEstado, sigueEstado, creaCargas, pasoCargas } from './malestado_sim.js?v=3033a333ca';      // frenos calientes, lecho de grava y carga suelta
-import { pasoFisica, apuntaFisica, ponAvisos } from './averias_sim.js?v=3033a333ca';      // coches con sus cuatro ruedas de verdad (averías, tracción y frenadas)
-import { creaDerrame, gotea, pasoDerrape, apunta, remDe } from './derrapes_sim.js?v=3033a333ca';      // aceite, tijera y coletazo
+import { TIPOS_ESPECIALES, DIN_ESPECIALES, LENTOS } from './tipos_especiales.js?v=02b538803d';
+import { geomFrenado, preparaEstado, pasoEstado, sigueEstado, creaCargas, pasoCargas } from './malestado_sim.js?v=02b538803d';      // frenos calientes, lecho de grava y carga suelta
+import { pasoFisica, apuntaFisica, ponAvisos } from './averias_sim.js?v=02b538803d';      // coches con sus cuatro ruedas de verdad (averías, tracción y frenadas)
+import { creaDerrame, gotea, pasoDerrape, apunta, remDe } from './derrapes_sim.js?v=02b538803d';      // aceite, tijera y coletazo
 const G = 9.81, hyp = Math.hypot, PI = Math.PI;
 const lim = (x, a, b) => Math.max(a, Math.min(b, x));
 const sstep = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -41,7 +41,8 @@ function sigueRem(a, R, enTraza) {
   const q = a.colas || (a.colas = []); let px = a.px, py = a.py, ph = a.ph, sal = null, ult = null, i = 0;
   for (let r = R; r; r = r.rem, i++) {
     const hx = px - Math.cos(ph) * r.eng, hy = py - Math.sin(ph) * r.eng, c = q[i] || (q[i] = { x: hx, y: hy, h: a.sig > 0.01 ? enTraza(r.eng + r.eje)[2] : ph }), d = hyp(hx - c.x, hy - c.y);
-    if (d > 1e-6) c.h += d / r.eje * Math.sin(wrap(Math.atan2(hy - c.y, hx - c.x) - c.h)); c.x = hx; c.y = hy;
+    if (r.fijo) c.h = ph;      // apero colgado del enganche de tres puntos: gira con el tractor, no lo persigue
+    else if (d > 1e-6) c.h += d / r.eje * Math.sin(wrap(Math.atan2(hy - c.y, hx - c.x) - c.h)); c.x = hx; c.y = hy;
     const k = r.L / 2 - r.del, w = [hx - Math.cos(c.h) * k, hy - Math.sin(c.h) * k, c.h]; if (ult) ult.rem = w; else sal = w; ult = w; px = w[0]; py = w[1]; ph = c.h;
   }
   return sal;
@@ -567,6 +568,7 @@ function flecha(M, u, lat, hacia, ancho, s = 1) {
 //   der: metros a la derecha del eje (en vez de carril),  u: estación al empezar,  v: km/h al empezar,  vel: km/h de crucero,  parado: true,
 //   t0: segundos de retraso,  distancia: segundos que deja con el de delante (2),  hueco0: metros que deja al parar detrás de otro (2,5),  alcance: metros a los que empieza a ver a los de delante (o [[desde el segundo, metros], …]),  reac: segundos que tarda en reaccionar (0,8),
 //   luz: 'emerg' | 'izq' | 'der' (intermitentes puestos desde el principio),  averiado: true (vehículo inmovilizado: art. 88.1),
+//   dentro: id = sube o baja de ese vehículo (no cuenta como golpe estar dentro de él),
 //   camino: [[u, der], …] para peatones y animales (van de punto a punto a «vel» km/h, con «cuando» para empezar; der en el marco del sentido +),
 //   tFrente / tPeligro: segundos antes del encuentro a los que empieza a frenar (5) y frena a fondo (2,5) si le viene uno de frente por su sitio,
 //   y, para las versiones «mal»: atento: false (no frena por nadie), cede: false (no cede en pasos ni estrechamientos), semaforo: false (se salta el de obra),
@@ -859,7 +861,7 @@ export function simulaTramo(esc, variante, desf = {}) {
     }
     // choques
     for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) {
-      const a = A[i], c = A[j]; if (a.fin || c.fin || (a.choque >= 0 && c.choque >= 0) || hyp(a.px - c.px, a.py - c.py) > Math.max(40, a.Lr + c.Lf + 6, c.Lr + a.Lf + 6)) continue;
+      const a = A[i], c = A[j]; if (a.fin || c.fin || a.d.dentro === c.d.id || c.d.dentro === a.d.id || (a.choque >= 0 && c.choque >= 0) || hyp(a.px - c.px, a.py - c.py) > Math.max(40, a.Lr + c.Lf + 6, c.Lr + a.Lf + 6)) continue;
       let toca = false;
       for (const p of a.cuerpos) for (const q of c.cuerpos) if (!toca && solapan(p, q)) toca = true;
       if (toca) {

@@ -6,8 +6,8 @@
 // piezas de vehiculos_remolques.js (cantos redondeados, luces, placas sin número). Sin marcas ni rótulos de empresas.
 // Delante = +X, izquierda = −Z, arriba = +Y. Luces: las mismas claves que vehiculos.js. V-2 (ámbar): op.rotativo o la luz «rotativo».
 import * as THREE from 'three';
-import { TIPOS_ESPECIALES } from './tipos_especiales.js?v=3033a333ca';
-import { Obra, CUBOS, geoPiel, rectRed, montaObra, suaviza, NEGRO, GOMA, ZINC, ACERO, ALU, BLANCO, VIDRIO, ROJO, AMBAR } from './vehiculos_remolques.js?v=3033a333ca';
+import { TIPOS_ESPECIALES } from './tipos_especiales.js?v=02b538803d';
+import { Obra, CUBOS, geoPiel, rectRed, montaObra, suaviza, NEGRO, GOMA, ZINC, ACERO, ALU, BLANCO, VIDRIO, ROJO, AMBAR } from './vehiculos_remolques.js?v=02b538803d';
 
 const PI = Math.PI, TAU = PI * 2, DL = THREE.DoubleSide, V3 = (x, y, z) => new THREE.Vector3(x, y, z), lim = (x, a, b) => Math.max(a, Math.min(b, x)), giro = a => Math.atan2(Math.sin(a), Math.cos(a));
 const quieta = o => { o.matrixAutoUpdate = false; o.updateMatrix(); return o; };
@@ -458,6 +458,22 @@ HAZ.tractor_remolque = (color, op, creaVehiculo, T) => {
   const m = monta('remAgricola' + tapado, P => dibRemAgricola(P, R, tapado), op.colorRemolque ?? 0x8e2a1e, rem), r = ruedasDe(rem, R.ejes.flatMap((x, i) => par(x, R.W / 2 - 0.24, R.r, 0.4, { dir: i < 2 ? 1 : 0 }))); r.sinDir = true; panel(rem, 'v5', -R.L / 2 - 0.05, 1.62, 0, 0.42, 0.42);
   const luz = tapado ? { ponRuedas: m.ponRuedas } : m;
   const v = junta({ ...base, tipo: 'tractor_remolque', modelo: T.nombre, clave: 'tractor_remolque' }, [luz, r], [], { remolque: rem }); rem.position.x = -R.eng + R.del - R.L / 2; v.ponCola = (q, h) => r.dirige(lim(giro(h - q[2]) * 0.6, -0.5, 0.5)); return v;
+};
+
+// ---------- Tractor con un cultivador colgado detrás: 3 m de ancho, sin ruedas en el suelo; al girar, barre por fuera ----------
+function dibApero(P, R) {
+  const L2 = R.L / 2, W2 = R.W / 2, C = 0xffffff, N = 0x23262b, y = 1.02;
+  for (const s of [-1, 1]) { P.tubo('laca', N, [L2 + 0.25, 0.72, s * 0.42], [L2 - 0.35, 0.95, s * 0.42], 0.035, 8); P.tubo('laca', N, [L2 - 0.25, 1.0, s * 0.3], [L2 - 0.2, 1.72, 0], 0.035, 8); } P.tubo('metal', 0x8a8f95, [L2 + 0.3, 1.35, 0], [L2 - 0.2, 1.7, 0], 0.03, 8);
+  for (const x of [L2 - 0.3, L2 - 1.05, L2 - 1.8]) P.caja('pinta', C, x, y, 0, 0.1, 0.1, R.W - 0.04, 0.015); for (const z of [-W2 + 0.1, -0.5, 0.5, W2 - 0.1]) P.caja('pinta', C, L2 - 1.05, y, z, 1.6, 0.09, 0.09, 0.015);
+  [L2 - 0.3, L2 - 1.05, L2 - 1.8].forEach((x, f) => { for (let k = 0; k < 5; k++) { const z = -W2 + 0.18 + f * 0.19 + k * 0.6; if (z > W2 - 0.08) continue; P.tubo('laca', N, [x, y, z], [x - 0.22, y - 0.22, z], 0.026, 7); P.tubo('laca', N, [x - 0.22, y - 0.22, z], [x - 0.02, y - 0.56, z], 0.026, 7); P.caja('metal', 0x9a9fa4, x + 0.03, y - 0.6, z, 0.2, 0.03, 0.1, 0.006, [0, 0, 0.7]); } });
+  P.tubo('laca', N, [-L2 + 0.22, 0.72, -W2 + 0.1], [-L2 + 0.22, 0.72, W2 - 0.1], 0.13, 18); for (const s of [-1, 1]) P.tubo('pinta', C, [L2 - 1.8, y, s * (W2 - 0.25)], [-L2 + 0.22, 0.74, s * (W2 - 0.25)], 0.035, 8);
+  P.caja('laca', 0x24262a, -L2 + 0.05, 1.16, 0, 0.06, 0.16, R.W - 0.06, 0.02); for (const s of [-1, 1]) P.tubo('laca', N, [L2 - 1.8, y, s * 0.9], [-L2 + 0.05, 1.16, s * 0.9], 0.025, 7);
+  P.trasera(-L2, 1.16, W2 - 0.05, { h: 0.1, yTri: 0.17, zTri: 0.14, roja: true, placa2: [-L2 - 0.002, 1.32, 0.6] });
+  for (const s of [-1, 1]) { P.caja('mate', 0xffffff, -L2 - 0.012, 1.5, s * (W2 - 0.24), 0.01, 0.42, 0.42, 0.004); for (const k of [-0.13, 0, 0.13]) P.caja('reflec', 0xd8261c, -L2 - 0.02, 1.5 + k, s * (W2 - 0.24), 0.008, 0.05, 0.4, 0.002, [0.7, 0, 0]); }
+}
+HAZ.tractor_apero = (color, op, creaVehiculo, T) => {
+  const base = creaVehiculo('tractor', color, { ...op, sinNiveles: true }), R = T.rem, rem = new THREE.Group(); rem.name = 'remolque:tractor_apero';
+  const m = monta('apero', P => dibApero(P, R), op.colorRemolque ?? 0xc8401e, rem), v = junta({ ...base, tipo: 'tractor_apero', modelo: T.nombre, clave: 'tractor_apero' }, [m], [], { remolque: rem }); rem.position.x = -R.eng + R.del - R.L / 2; return v;
 };
 
 // ---------- Cosechadora, con el cabezal en un carro ----------

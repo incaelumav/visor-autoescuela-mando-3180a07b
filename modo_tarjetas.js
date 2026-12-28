@@ -1,12 +1,12 @@
 // modo_tarjetas.js — dos juegos cortos con la clase entera: «¿A cuánto puedo ir?» (los límites genéricos: se ve la vía y el vehículo, y se elige la señal) y
 // «Preguntas rápidas» (una situación, un dibujo y tres respuestas). Detrás se ve siempre una escena en 3D. Contestan en sus móviles o el profesor pulsa en la pantalla o en el mando.
 // Los datos y las normas, en datos_tarjetas.js. Lo cuelga modos_clase.js.
-import { VIAS, VEHICULOS, TRAMPAS, TARJETAS, TEMAS, DIBUJOS, limite, cifrasPara } from './datos_tarjetas.js?v=3033a333ca';
-import { REVISIONES } from './datos_revision.js?v=3033a333ca';
-import { escenaDe } from './datos_fallos.js?v=3033a333ca';
-import { lienzo } from './senales.js?v=3033a333ca';
-import { recuento } from './juego.js?v=3033a333ca';
-import { pintaTestigo, TESTIGO, COLOR } from './cuadro.js?v=3033a333ca';
+import { VIAS, VEHICULOS, TRAMPAS, TARJETAS, TEMAS, DIBUJOS, limite, cifrasPara } from './datos_tarjetas.js?v=02b538803d';
+import { REVISIONES } from './datos_revision.js?v=02b538803d';
+import { escenaDe } from './datos_fallos.js?v=02b538803d';
+import { lienzo } from './senales.js?v=02b538803d';
+import { recuento } from './juego.js?v=02b538803d';
+import { pintaTestigo, TESTIGO, COLOR } from './cuadro.js?v=02b538803d';
 const ESTILO = `
 #tCaja { position: absolute; left: 50%; bottom: 10vh; transform: translateX(-50%); width: min(1560px, 95vw); box-sizing: border-box; padding: 1.8vh 26px 2vh; border-radius: 20px; background: rgba(12,16,21,.92); pointer-events: auto; display: grid; grid-template-columns: auto 1fr; gap: 0 28px; align-items: center; } #tCaja[hidden] { display: none; }
 #tCaja .ve { display: grid; gap: 12px; justify-items: center; } #tCaja .ve canvas, #tCaja .ve svg { display: block; height: clamp(84px, 15vh, 190px); width: auto; } #tCaja .ve.dos canvas, #tCaja .ve.dos svg { height: clamp(64px, 11vh, 140px); }

@@ -1,8 +1,8 @@
 // modo_cadena.js — «Fallos encadenados»: un viaje de cuatro escenas (datos_cadena.js). Antes de cada peligro la clase decide; lo decidido cambia de verdad las escenas que vienen después
 // (el cristal, lo que tarda en frenar, la velocidad, la distancia). Al final, la cadena entera: qué decisión lo empezó. Eso también se calcula: se repite la última escena cambiando una sola
 // decisión, y la primera que evita el golpe es la que empezó la cadena.
-import { VIAJES, monta } from './datos_cadena.js?v=3033a333ca';
-import { simula, estado } from './sim.js?v=3033a333ca';
+import { VIAJES, monta } from './datos_cadena.js?v=02b538803d';
+import { simula, estado } from './sim.js?v=02b538803d';
 const LETRA = ['A', 'B', 'C'], ESTILO = `
 #cPreg { position: absolute; left: 50%; bottom: 4vh; transform: translateX(-50%); width: min(1300px, 92vw); padding: 2vh 30px 2.2vh; border-radius: 20px; background: rgba(12,16,21,.93); pointer-events: auto; } #cPreg h2 { margin: 0 0 .55em; font-size: clamp(26px, 2.7vw, 52px); line-height: 1.15; font-weight: 700; }
 #cPreg .o { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } #cPreg button { display: grid; grid-template-columns: auto 1fr auto; gap: .6em; align-items: center; text-align: left; font: 600 clamp(20px, 1.95vw, 38px)/1.2 "Segoe UI", system-ui, sans-serif; padding: .6em .8em .7em; border-radius: 14px; border: 2px solid #3a4652; background: #1a222b; color: #fff; cursor: pointer; } #cPreg button i { font-style: normal; font-weight: 800; color: #ffb224; } #cPreg button.va { border-color: #ffb224; background: #3a2c0c; } #cPreg p { margin: .7em 0 0; color: #b9c4ce; font-size: clamp(15px, 1.15vw, 22px); } #cPreg[hidden], #cCad[hidden] { display: none; }

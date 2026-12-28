@@ -4,9 +4,9 @@
 // Cada guía es una línea de tiempo: el estado de todo sale solo del segundo en que se está (compila + valores), así que se puede arrastrar hacia delante y hacia atrás.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { V3, lim, suave, suelta } from './taller_base.js?v=3033a333ca';
-import { creaSitio, entornoNave } from './taller_sitio.js?v=3033a333ca';
-import { GUIAS, GRUPOS_T, compila, valores, pasoEn, buscaGuia } from './taller_guias.js?v=3033a333ca';
+import { V3, lim, suave, suelta } from './taller_base.js?v=02b538803d';
+import { creaSitio, entornoNave } from './taller_sitio.js?v=02b538803d';
+import { GUIAS, GRUPOS_T, compila, valores, pasoEn, buscaGuia } from './taller_guias.js?v=02b538803d';
 export const REVISAR = 'Pendiente de que lo revisen un mecánico y un profesor de autoescuela. En tu coche manda su manual.';
 export { compila, valores, pasoEn, buscaGuia };
 const CSS = `
