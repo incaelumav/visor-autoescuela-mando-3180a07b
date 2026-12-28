@@ -16,9 +16,9 @@
 // vehículo no se hunde nada. Las zonas de visión no salen de aquí (sim.js): por eso las fachadas van a 7 m del bordillo y las esquinas en
 // chaflán, y desde la línea de detención no tapan nada que las zonas den por visto.
 import * as THREE from 'three';
-import { ESCENAS } from './escenas.js?v=eaf0de44ca';
-import { geomDe } from './sim.js?v=eaf0de44ca';
-import { atlasPlantas, textura, comun, bosque, siembra, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=eaf0de44ca';
+import { ESCENAS } from './escenas.js?v=35e1e4330b';
+import { geomDe } from './sim.js?v=35e1e4330b';
+import { atlasPlantas, textura, comun, bosque, siembra, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=35e1e4330b';
 
 const TAU = Math.PI * 2;
 const ARCEN = 0.5, BORD = 0.25;                    // las de suelo.js

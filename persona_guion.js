@@ -18,6 +18,7 @@
 // Punto: { de: 'A', p: [delante, derecha] } (metros desde el centro de ese vehículo, donde esté entonces) · [u, der] en carretera · [x, y] en cruces y glorietas.
 export const DURA = { espera: 1, mira: 1.1, abre: 0.95, cierra: 0.55, chaleco: 4.2, v16: 4, baja: 3, sube: 3, salta: 2.8, coge: 1.5, coloca: 2.4, telefono: 6, agacha: 3, senala: 2.2, empuja: 2, gira: 0.7 };
 const TAU = Math.PI * 2, menor = d => d - TAU * Math.round(d / TAU), lim = (x, a, b) => Math.max(a, Math.min(b, x));
+import { DURA_GESTO, esGesto } from './gestos_control.js?v=35e1e4330b';      // lo que se hace con las manos en un control (soplar, enseñar papeles, cachear…): sus pasos, en ese archivo
 export const suave = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
 
 // Camino con las esquinas redondeadas, muestreado cada 5 cm: { X, Y, H, L }
@@ -55,7 +56,7 @@ export function ponGuion(p, c) {
   };
   for (const q of p.guion || []) {
     let a = q.junto ? t0Ant : t; if (q.t != null) a = Math.max(a, q.t); if (q.tras) a = Math.max(a, c.cuando(q.tras, q.mas || 0)); if (!(a < 1e8)) break;
-    let d = q.dur ?? DURA[q.haz] ?? 1; const cuerpo = ['baja', 'sube', 'anda', 'gira', 'salta'].includes(q.haz); t0Ant = a; const nb = base.length, nc = capas.length;
+    let d = q.dur ?? DURA[q.haz] ?? DURA_GESTO[q.haz] ?? 1; const cuerpo = ['baja', 'sube', 'anda', 'gira', 'salta'].includes(q.haz); t0Ant = a; const nb = base.length, nc = capas.length;
     if (!q.junto && a > t) { quieta(t, a); t = a; }
     if (!S.dentro && !q.sola && !q.aqui && (q.haz === 'abre' || q.haz === 'cierra') && c.puesto) { const id = q.de || S.de || p.de, w = c.puesto(id, q.puerta); if (w) { a = ponte(a, enV(id, a, w), c.pose(id, a).h + (w[2] || 0), rodea(id, a, w)); t = Math.max(t, a); } }
     if (!S.dentro && q.haz === 'sube') { const id = q.de || S.de, pl = q.puerta || p.plaza || 'cond', cam = c.tipo && c.tipo(id) === 'camion'; a = ponte(a, enV(id, a, c.fuera(id, pl)), c.pose(id, a).h - (LADO[pl] || 1) * Math.PI / 2 * (pl === 'moto' ? 0 : cam ? -1 : 1), rodea(id, a, c.fuera(id, pl))); }
@@ -70,7 +71,7 @@ export function ponGuion(p, c) {
     } else if (q.haz === 'salta') { const w = pto(q.a, a), h = Math.atan2(w[1] - S.y, w[0] - S.x); S.h += menor(h - S.h); base.push({ tipo: 'salta', t0: a, t1: a + d, x0: S.x, y0: S.y, x1: w[0], y1: w[1], h: S.h, alto: q.alto ?? 0.76 }); S.x = w[0]; S.y = w[1]; }
     else {
       if (q.haz === 'abre' || q.haz === 'cierra') { const id = q.de || S.de || p.de, k = id + ':' + q.puerta, k0 = S.puerta[k] ?? (q.haz === 'abre' ? 0 : 1), k1 = q.haz === 'abre' ? q.k ?? 1 : 0; S.puerta[k] = k1; const ma = q.sola ? 0 : S.dentro || q.puerta === 'porton' ? 0.35 : 0.3; puertas.push({ de: id, puerta: q.puerta, t0: a + ma, t1: a + ma + d, k0, k1, seco: q.haz === 'cierra' }); d += ma + 0.2; capas.push({ haz: q.haz, t0: a, t1: a + d, puerta: q.puerta, de: id, dentro: S.dentro, cam: q.cam, ve: q.ve, suya: q.suya, sola: q.sola, s: LADO[q.puerta] || 0, plaza: S.plaza, abre: q.haz === 'abre' }); }
-      else if (q.haz !== 'espera') { const L = { haz: q.haz, t0: a, t1: a + d, dentro: S.dentro, plaza: S.plaza, de: q.de || S.de || p.de, que: q.que, cam: q.cam, ve: q.ve, suya: q.suya, giro: q.giro, alto: q.alto, ...(q.antes != null ? { antes: q.antes } : {}), x: S.x, y: S.y, h: S.h }; const w = q.a || q.en; if (w) L.p = pto(w, a); capas.push(L); }
+      else if (q.haz !== 'espera') { const L = { haz: q.haz, t0: a, t1: a + d, dentro: S.dentro, plaza: S.plaza, de: q.de || S.de || p.de, que: q.que, cam: q.cam, ve: q.ve, suya: q.suya, giro: q.giro, alto: q.alto, ...(q.antes != null ? { antes: q.antes } : {}), x: S.x, y: S.y, h: S.h }; if (esGesto(q.haz)) { L.k = q.k; L.lado = q.lado; L.mano = q.mano; } const w = q.a || q.en; if (w) L.p = pto(w, a); capas.push(L); }
       else if (q.cam) capas.push({ haz: 'espera', t0: a, t1: a + d, de: q.de || S.de || p.de });
       if (!q.junto) quieta(a, a + d);
     }

@@ -8,9 +8,10 @@
 //
 // Desde otro programa:  const q = creaActua(THREE, VEH, grupo, p, G, c)  con G = ponGuion(p, c);  q.sobre(t, { veh, cabina, puertas });  q.libera()
 // Todo sale del segundo t: se puede ir adelante y atrás. Brazos y piernas se doblan solos hasta donde está el tirador, el suelo o el peldaño.
-import { taller } from './piezas_util.js?v=eaf0de44ca';
-import { viste } from './agente.js?v=eaf0de44ca';
-import { avance, suave } from './persona_guion.js?v=eaf0de44ca';
+import { taller } from './piezas_util.js?v=35e1e4330b';
+import { viste } from './agente.js?v=35e1e4330b';
+import { avance, suave } from './persona_guion.js?v=35e1e4330b';
+import { creaGestos, esGesto } from './gestos_control.js?v=35e1e4330b';
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), mez = (a, b, f) => a + (b - a) * f, mez3 = (a, b, f) => [mez(a[0], b[0], f), mez(a[1], b[1], f), mez(a[2], b[2], f)];
 const LADO = { cond: -1, tizq: -1, cop: 1, tder: 1 }, H = { zCad: 0.088, musl: 0.42, pant: 0.42, hombroY: 0.478, hombroZ: 0.178, brazo: 0.28, ante: 0.26, mano: 0.075, cuello: 0.565 };
 // K: [[f, …valores], …] → valores en f, con cada tramo suavizado
@@ -41,6 +42,7 @@ export function creaActua(THREE, VEH, G, p, g, c) {
   let malla = null; o.grupo.traverse(x => { if (x.isSkinnedMesh && !malla) malla = x; });
   const cuerpo = malla.parent, B = malla.skeleton.bones, cabeza = cuerpo.children.find(x => x.isMesh && !x.isSkinnedMesh), e = cuerpo.scale.x; malla.frustumCulled = false;
   const brazos = [{ a: B[1], b: B[2] }, { a: B[3], b: B[4] }], piernas = [{ a: B[5], b: B[6], p: B[7] }, { a: B[8], b: B[9], p: B[10] }];
+  if (p.agente) { const ag = viste(THREE, o, T, true), k = ag && ag.cabeza ? ag.cabeza.children.filter(x => x.material === T.mats.gorra) : []; if (k[0]) { k[0].scale.y = 0.5; k[0].position.y -= 0.022; } }      // uniforme genérico con chaleco, guantes y gorra (de cerca, la copa más baja)
   // cómo está de pie, quieta
   o.ponRuedas(0, 0, 0); o.grupo.updateMatrixWorld(true); const HIP = cuerpo.position.y, SUELA = 0.08 * e, ZP = 0.082 * e;
 
@@ -59,6 +61,8 @@ export function creaActua(THREE, VEH, G, p, g, c) {
   // cada cosa: dónde está en cada momento (en su sitio, en la mano, colocada)
   const obj = {}; for (const q of g.capas) if (q.haz === 'coge' || q.haz === 'coloca' || q.haz === 'v16') { const k = q.haz === 'v16' ? 'v16' : q.que; const O = obj[k] ||= { ...hazCosa(THREE, T, k, p), pasos: [] }; if (!O.pasos.length) cosas.add(O.G); O.pasos.push(q); }
 
+  const gest = p.lleva || g.capas.some(q => esGesto(q.haz)) ? creaGestos(THREE, T, p, g, c, H, cosas) : null;
+  let calva = null; if (gest && g.capas.some(q => q.haz === 'casco')) { const o2 = VEH.creaVehiculo('peaton', p.color ?? 0x5b6f8a, { modelo: p.modelo || 'adulto1' }); let m2 = null; o2.grupo.traverse(x => { if (x.isSkinnedMesh && !m2) m2 = x; }); calva = m2.parent.children.find(x => x.isMesh && !x.isSkinnedMesh); cuerpo.add(calva); calva.visible = false; }      // la cabeza sin casco
   // ---------- articulaciones ----------
   const v1 = V(), v2 = V(), v3 = V(), v4 = V(), v5 = V(), q1 = Q(), q2 = Q(), ABAJO = V(0, -1, 0), Y = V(0, 1, 0), Z = V(0, 0, 1), X = V(1, 0, 0);
   const aCuerpo = (q, dir) => { v5.set(q[0], q[1], q[2]); if (!dir) v5.sub(cuerpo.position); v5.applyQuaternion(q2.copy(cuerpo.quaternion).invert()); return dir ? v5 : v5.divideScalar(e); };
@@ -105,8 +109,10 @@ export function creaActua(THREE, VEH, G, p, g, c) {
 
     // ---------- lo que hacen las manos y la cabeza ----------
     let chal = p.chaleco ? 1 : 0; if (bulto) bulto.visible = false; if (movil) movil.visible = false;
+    const K = gest && { manos, mundo, cuerpo, e, raiz, brazos, sentada: b.tipo === 'sentada', ve: !!en || !id, gira: (a, z) => { giroCab += a; altoCab += z; }, mira: (m, k) => { mira = [m, k]; }, descubre: calva ? si => { calva.visible = si && cabeza.visible; calva.position.copy(cabeza.position); calva.rotation.copy(cabeza.rotation); if (si) cabeza.visible = false; } : null }; if (gest) gest.lleva(t, K);
     for (const q of g.capas) {
       if (q.haz === 'chaleco' && t >= q.t1) chal = 1; if (t < q.t0 || t > q.t1) continue; const f = (t - q.t0) / (q.t1 - q.t0), w = peso(q, t);
+      if (gest && esGesto(q.haz)) { gest.aplica(q, f, w, t, K); continue; }
       if (q.haz === 'mira') { const m = suave((t - q.t0) / 0.32) * suave((q.t1 - t) / 0.32); if (q.p) { const a = mundo(q.p[0], 1.1, -q.p[1]); giroCab += m * lim(Math.atan2(-(a[2] - cuerpo.position.z), a[0] - cuerpo.position.x), -1.35, 1.35); } else { giroCab += m * (q.giro || 0) * Math.PI / 180; altoCab += m * (q.alto || 0) * Math.PI / 180; } }
       else if (q.haz === 'chaleco') {      // lo coge, mete un brazo, mete el otro y lo cierra
         chal = f < 0.3 ? 0 : f < 0.72 ? 0.5 * suave((f - 0.3) / 0.42) + 0.02 : 0.52 + 0.48 * suave((f - 0.74) / 0.18); const C = (x, y, z) => { v1.set(x, y, z).multiplyScalar(e).applyQuaternion(cuerpo.quaternion).add(cuerpo.position); return v1.toArray(); }, N = q.dentro ? 0.84 : 1;
@@ -135,6 +141,7 @@ export function creaActua(THREE, VEH, G, p, g, c) {
     if (mira && cabeza) { v1.copy(aCuerpo(mira[0])); v1.y -= H.cuello + 0.12; giroCab += mira[1] * lim(Math.atan2(-v1.z, v1.x), -1.2, 1.2); altoCab += mira[1] * lim(Math.atan2(v1.y, Math.hypot(v1.x, v1.z)), -0.8, 0.5); }
     if (cabeza) { if (giroCab || altoCab) { cabeza.rotation.y += lim(giroCab, -1.4, 1.4); cabeza.rotation.z += lim(altoCab, -0.9, 0.6); } cabeza.visible = !dentroVista || !/cond|moto/.test(p.plaza || 'cond'); }
     ponCh(chal); raiz.updateMatrixWorld(true); mirada[0] = lim(giroCab, -1.4, 1.4) * 57.3; mirada[1] = lim(altoCab, -0.9, 0.6) * 57.3 * 0.6; fuera1 = !!cabina && cabina === p.de && !dentroVista; if (cabeza && fuera1 && (p.plaza || 'cond') !== 'cop') cabeza.visible = false;
+    if (gest) gest.coloca(t, K);
     // las cosas, donde toque
     cosas.visible = true;
     for (const k in obj) {
@@ -193,7 +200,7 @@ export function creaActua(THREE, VEH, G, p, g, c) {
   const ojos = () => { const m = cuerpo.matrixWorld, a = V(0.1, H.cuello + 0.15, 0).applyMatrix4(m), d = V(1, 0, 0).transformDirection(raiz.matrixWorld), y = 2 * Math.atan2(cuerpo.quaternion.y, cuerpo.quaternion.w); return { p: a.toArray(), h: Math.atan2(-d.z, d.x) + y, alto: 0 }; };
   // dónde se deja la luz: en el techo, hacia el lado de quien la pone, donde llega el brazo
   const techos = new WeakMap(); function techo(v) { let r = techos.get(v); if (r) return r; const s = LADO[p.plaza] || -1, S = sitio(v, p.plaza || 'cond', ''), z = s * (W(p.de) / 2 - 0.36), x = S.hip[0] - 0.02; v.grupo.updateWorldMatrix(true, true); const ra = new THREE.Raycaster(v1.set(x, 4.5, z).clone().applyMatrix4(v.grupo.matrixWorld), V(0, -1, 0)), L = []; for (const m of v.grupo.children) if (m.name.startsWith('modelo:')) m.traverse(o => { if (o.isMesh && !/^(espejo|haz|cono)/.test(o.name)) L.push(o); }); const q = ra.intersectObjects(L, false)[0]; r = [x, q ? v1.copy(q.point).applyMatrix4(v.grupo.matrixWorld.clone().invert()).y : 1.45, z]; techos.set(v, r); return r; }
-  return { p, g, raiz, cuerpo, cabeza, sobre, mirada, ojos, techo, v16: g.capas.find(q => q.haz === 'v16') || null, libera() { T.libera(); raiz.removeFromParent(); cosas.removeFromParent(); } };
+  return { p, g, raiz, cuerpo, cabeza, sobre, mirada, ojos, techo, ventana: gest && gest.ventana, v16: g.capas.find(q => q.haz === 'v16') || null, libera() { malla.skeleton.dispose(); T.libera(); raiz.removeFromParent(); cosas.removeFromParent(); } };
 }
 
 // ---------- Para las escenas: monta todas las personas de «actuan» y las puertas que toquen ----------
@@ -221,7 +228,7 @@ export function montaActuan(THREE, VEH, G, sim, lista, amb, creaPuertas, puertaE
   function sobre(t, q) {
     const { veh, cabina } = q; for (const id in pide) { const o = veh[id]; if (!o) continue; let h = hojas[id]; if (!h || h.v !== o.v) { if (h && h.P) h.P.libera(); h = hojas[id] = { v: o.v, P: null, pend: true }; Promise.resolve(o.v.listo).then(() => { if (hojas[id] === h && !muerto) { h.P = puertasEn(THREE, creaPuertas, o.v, [...pide[id]]); h.pend = false; } }); } if (h.P) { const a = amb.pose(id, t), b = amb.pose(id, Math.max(0, t - 0.1)), v = Math.hypot(a.x - b.x, a.y - b.y) * 10; for (const k of pide[id]) { let w = puertaEn(orden[id + ':' + k] || [], t); if (w > 0.02 && v > 0.5) w += Math.min(1, v / 8) * (0.012 + w * 0.16) * (Math.sin(t * 11) * 0.6 + Math.sin(t * 17.3) * 0.4); h.P.pon(k, w); } } }      // suelta y en marcha, golpetea
     if (!figs.length) for (const { p, g } of Ps) figs.push(creaActua(THREE, VEH, G, p, g, c)); ult = t;
-    for (const f of figs) { f.sobre(t, { veh, cabina, puertas: id => puertasDe(id) }); const V6 = f.v16, o = V6 && veh[f.p.de]; if (o) { const l = o.v.grupo.getObjectByName('v16'), P = puertasDe(f.p.de), s = f.p.plaza || 'cond', r = f.techo(o.v); if (l && t >= V6.t0) l.position.set(...r); if (P && P.ventanilla) P.ventanilla(s, suave((t - V6.t0) / 0.9) * suave((V6.t1 + 1 - t) / 0.9)); } }
+    for (const f of figs) { f.sobre(t, { veh, cabina, puertas: id => puertasDe(id) }); const V6 = f.v16, o = V6 && veh[f.p.de]; if (o) { const l = o.v.grupo.getObjectByName('v16'), P = puertasDe(f.p.de), s = f.p.plaza || 'cond', r = f.techo(o.v); if (l && t >= V6.t0) l.position.set(...r); if (P && P.ventanilla) P.ventanilla(s, suave((t - V6.t0) / 0.9) * suave((V6.t1 + 1 - t) / 0.9)); } if (f.ventana) { const P = puertasDe(f.p.de); if (P && P.ventanilla) P.ventanilla(f.p.plaza || 'cond', f.ventana(t)); } }
     // quien conduce de siempre se quita: su sitio lo ocupa la figura que actúa
     for (const id in dentro) { const o = veh[id]; if (!o) continue; let L = choferes.get(o.v); if (!L || (!L.length && Math.random() < 0.1)) { L = []; const moto = c.tipo(id) === 'moto'; o.v.grupo.traverse(x => { if (x.name === 'chofer' || moto && x.name === 'persona') L.push(x); }); choferes.set(o.v, L); } for (const x of L) x.visible = false; }
   }

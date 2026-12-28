@@ -20,15 +20,15 @@
 //  · Los árboles cercanos son mallas con hojas en tarjetas; los lejanos, carteles con la foto de esos mismos árboles
 //    sacada al arrancar (render a textura).
 import * as THREE from 'three';
-import { creaRuta } from './sim.js?v=eaf0de44ca';
-import { calculaCruce, pintaCruce, pintaDesgasteCruce, ACERA } from './suelo_cruce.js?v=eaf0de44ca';
-import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=eaf0de44ca';
-import { planCiudad, montaCiudad } from './ciudad.js?v=eaf0de44ca';
-import { cortaPlan, cortaSuelo } from './corte_suelo.js?v=eaf0de44ca';
-import { atlasPlantas, textura, comun, bosque, modeloArbol, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=eaf0de44ca';
-import { visteNieve } from './nieve.js?v=eaf0de44ca';
-import { creaSenales, placasDe, esSenal } from './senales.js?v=eaf0de44ca';
-import { guardaAcera, pintaEspecial, creaIsletasEspeciales, cadenaRamal, senalesRamal } from './glorietas_especiales.js?v=eaf0de44ca';      // glorieta partida y turboglorieta
+import { creaRuta } from './sim.js?v=35e1e4330b';
+import { calculaCruce, pintaCruce, pintaDesgasteCruce, ACERA } from './suelo_cruce.js?v=35e1e4330b';
+import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=35e1e4330b';
+import { planCiudad, montaCiudad } from './ciudad.js?v=35e1e4330b';
+import { cortaPlan, cortaSuelo } from './corte_suelo.js?v=35e1e4330b';
+import { atlasPlantas, textura, comun, bosque, modeloArbol, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=35e1e4330b';
+import { visteNieve } from './nieve.js?v=35e1e4330b';
+import { creaSenales, placasDe, esSenal } from './senales.js?v=35e1e4330b';
+import { guardaAcera, pintaEspecial, creaIsletasEspeciales, cadenaRamal, senalesRamal } from './glorietas_especiales.js?v=35e1e4330b';      // glorieta partida y turboglorieta
 
 const TAU = Math.PI * 2, RAD = Math.PI / 180;
 const LIENZO = 2048;        // lado del lienzo «plano» de depuración (userData.lienzo)

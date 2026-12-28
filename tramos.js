@@ -24,13 +24,13 @@
 //  · en poblado, con carriles delimitados, pasar por la derecha a otro no se apunta como «adelantaDerecha» (82.3);
 //  · pasos de peatones: se deja pasar al peatón (65.1).
 // Los números de física (frenada según el firme, empuje del viento) son ilustrativos, no un cálculo exacto.
-import { DT, TIPOS, AVISO, pos, esquinas, solapan, wrap, preparaRemolque } from './sim.js?v=eaf0de44ca';   // (solo se usan dentro de funciones: sim.js importa este archivo)
+import { DT, TIPOS, AVISO, pos, esquinas, solapan, wrap, preparaRemolque } from './sim.js?v=35e1e4330b';   // (solo se usan dentro de funciones: sim.js importa este archivo)
 
-import { TIPOS_ESPECIALES, DIN_ESPECIALES, LENTOS } from './tipos_especiales.js?v=eaf0de44ca';
-import { geomFrenado, preparaEstado, pasoEstado, sigueEstado, creaCargas, pasoCargas } from './malestado_sim.js?v=eaf0de44ca';      // frenos calientes, lecho de grava y carga suelta
-import { pasoFisica, apuntaFisica, ponAvisos } from './averias_sim.js?v=eaf0de44ca';      // coches con sus cuatro ruedas de verdad (averías, tracción y frenadas)
-import { curva, alturas, rumboDe, creaCintas } from './cintas.js?v=eaf0de44ca';      // calzadas sueltas: ramales, puentes y caminos (via.cintas)
-import { creaDerrame, gotea, pasoDerrape, apunta, remDe } from './derrapes_sim.js?v=eaf0de44ca';      // aceite, tijera y coletazo
+import { TIPOS_ESPECIALES, DIN_ESPECIALES, LENTOS } from './tipos_especiales.js?v=35e1e4330b';
+import { geomFrenado, preparaEstado, pasoEstado, sigueEstado, creaCargas, pasoCargas } from './malestado_sim.js?v=35e1e4330b';      // frenos calientes, lecho de grava y carga suelta
+import { pasoFisica, apuntaFisica, ponAvisos } from './averias_sim.js?v=35e1e4330b';      // coches con sus cuatro ruedas de verdad (averías, tracción y frenadas)
+import { curva, alturas, rumboDe, creaCintas } from './cintas.js?v=35e1e4330b';      // calzadas sueltas: ramales, puentes y caminos (via.cintas)
+import { creaDerrame, gotea, pasoDerrape, apunta, remDe } from './derrapes_sim.js?v=35e1e4330b';      // aceite, tijera y coletazo
 const G = 9.81, hyp = Math.hypot, PI = Math.PI;
 const lim = (x, a, b) => Math.max(a, Math.min(b, x));
 const sstep = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -754,9 +754,9 @@ export function simulaTramo(esc, variante, desf = {}) {
         if (ps.fase === 1) { ctl.vAtras = (paso.v ?? 8) / 3.6; ctl.quedan = (paso.m ?? 10) - (a.sig - ps.sig0); if (ctl.quedan <= 0.05 && Math.abs(a.v) < 0.05) { a.atras = false; evento(t, 'atrasFin', a); hecho(); continue; } }
         return;
       }
-      if (paso.haz === 'gira') {      // sale de la vía por un camino: arco de «radio» metros hacia «lado» y luego recto, «largo» metros en total
-        if (!a.gira) { empieza(); if (paso.int !== false) a.int = paso.lado === 'der' ? 'der' : 'izq'; a.gira = { u: a.u, der: a.der, r: paso.radio ?? 6, sg: paso.lado === 'der' ? 1 : -1, s: 0, largo: paso.largo ?? 24 }; }
-        if (a.gira.s > a.gira.r * PI / 2) a.int = null; if (a.gira.largo - a.gira.s < a.v * a.v / 4 + 0.2) ctl.aFija = -2; if (a.v < 0.05 && a.gira.s > 3) { a.vel = 0; hecho(); } return;
+      if (paso.haz === 'gira') {      // sale de la vía por un camino: arco de «radio» metros hacia «lado» y luego recto, «largo» metros en total. vuelta: true, media vuelta y sigue por donde venía
+        if (!a.gira) { empieza(); if (paso.int !== false) a.int = paso.lado === 'der' ? 'der' : 'izq'; a.gira = { u: a.u, der: a.der, r: paso.radio ?? 6, sg: paso.lado === 'der' ? 1 : -1, s: 0, largo: paso.largo ?? 24, arco: PI * (paso.radio ?? 6) * (paso.vuelta ? 1 : 0.5), vuelta: !!paso.vuelta }; }
+        if (a.gira.s > a.gira.arco) a.int = null; if (a.gira.largo - a.gira.s < a.v * a.v / 4 + 0.2) ctl.aFija = -2; if (a.v < 0.05 && a.gira.s > 3) { a.vel = 0; hecho(); } return;
       }
       if (paso.haz === 'ruta') {
         if (!a.ruta) { empieza(); a.ruta = creaRutaLibre(a, paso); a.int = paso.int || null; if (a.int && a.luz !== 'emerg') a.luz = null; a.q = 1; a.maniobra = false; }
@@ -1146,7 +1146,7 @@ export function simulaTramo(esc, variante, desf = {}) {
         if (a.obAnt != null && Math.abs(ob - a.obAnt) > 0.6) { a.r0 = der0 - a.dz - ob; a.q = 0; a.durLat = lim(1.4 + 0.45 * Math.abs(a.r0), 1.8, 4.5); }      // el sitio ha cambiado de golpe: va hacia él poco a poco
         a.obAnt = ob;
         a.der = ob + a.r0 * (1 - sstep(a.q)) + a.dz;
-        if (a.gira) { const Q = a.gira, L = Q.r * PI / 2; Q.s += a.v * DT; const x = Math.min(Q.s, L), z = Math.max(0, Q.s - L); a.u = Q.u + a.dir * Q.r * Math.sin(x / Q.r); a.der = Q.der + Q.sg * (Q.r * (1 - Math.cos(x / Q.r)) + z); }
+        if (a.gira) { const Q = a.gira, L = Q.arco; Q.s += a.v * DT; const x = Math.min(Q.s, L), z = Math.max(0, Q.s - L); a.u = Q.u + a.dir * (Q.r * Math.sin(x / Q.r) - (Q.vuelta ? z : 0)); a.der = Q.der + Q.sg * (Q.r * (1 - Math.cos(x / Q.r)) + (Q.vuelta ? 0 : z)); }
         if (a.ruta) { const Q = a.ruta; Q.s = Math.min(Q.len, Q.s + a.v * DT); while (Q.i < Q.S.length - 2 && Q.S[Q.i + 1] < Q.s) Q.i++; const i = Q.i, f = lim((Q.s - Q.S[i]) / Math.max(1e-9, Q.S[i + 1] - Q.S[i]), 0, 1); a.u = Q.U[i] + (Q.U[i + 1] - Q.U[i]) * f; a.der = a.dir * (Q.E[i] + (Q.E[i + 1] - Q.E[i]) * f); a.z = Q.Z[i] + (Q.Z[i + 1] - Q.Z[i]) * f; }
         if (a.sale) {                            // se va hacia fuera de la curva hasta quedarse en la cuneta, a unos metros del asfalto
           const S = a.sale, tope = S.lado > 0 ? g.pavDer(a.u, a.dir) + 2.8 : -(g.pavDer(a.u, -a.dir) + 2.8);

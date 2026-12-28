@@ -1,9 +1,9 @@
 // piezas_x_clima.js — lo que se ve en «Tiempo extremo y desvíos» y no estaba en las demás piezas. Lo llama piezas_nuevas.js. No importa three: se le pasa. Todo sale del segundo t.
 //   riada, sueltos      → flota.js (las cuentas) y agua_viva.js (el agua y lo que arrastra)
 //   lo demás (temporal.js): escalinata, pasoInferior, ventisca, calima, hojas, arbolCae, rayos, salpica, piedra, indica, puenteAlto. Cada uno se explica en ese archivo.
-import { riadaDe } from './flota.js?v=eaf0de44ca';
-import { montaRiada } from './agua_viva.js?v=eaf0de44ca';
-import { PIEZAS } from './temporal.js?v=eaf0de44ca';
+import { riadaDe } from './flota.js?v=35e1e4330b';
+import { montaRiada } from './agua_viva.js?v=35e1e4330b';
+import { PIEZAS } from './temporal.js?v=35e1e4330b';
 const de = (esc, v, k) => (v && v[k] !== undefined ? v[k] : esc && esc[k]), todo = q => q !== undefined && q !== null && q !== false;
 export const hay = (sim, esc, v) => !!riadaDe(sim, esc, v || {}) || Object.keys(PIEZAS).some(k => todo(de(esc, v, k)));      // true si esta escena usa alguna pieza de aquí
 export function monta(sim, esc, v, THREE, grupo, VEH, cuando) {

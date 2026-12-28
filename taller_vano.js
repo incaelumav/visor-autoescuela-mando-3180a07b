@@ -1,7 +1,7 @@
 // taller_vano.js — lo que hay debajo del capó, hecho por código: el vano, el motor con su tapa, la batería, los depósitos con su nivel, la varilla del aceite, los fusibles, el filtro…
 //   montaVano(C) → { partes: { nombre: Group }, centro(nombre) → Vector3, pon(e) }      e: niveles y movimientos (ver pon)
 import * as THREE from 'three';
-import { Obra, V3, lim, mez, suave, tubo, caja, cil, cono, aro, torno, tornoV, tornillo, plancha, rect, hueco, forma, poli, esfera, toro, dentada, letrero, grupo, mat } from './taller_base.js?v=eaf0de44ca';
+import { Obra, V3, lim, mez, suave, tubo, caja, cil, cono, aro, torno, tornoV, tornillo, plancha, rect, hueco, forma, poli, esfera, toro, dentada, letrero, grupo, mat } from './taller_base.js?v=35e1e4330b';
 const texto = (x, w, h, t, tam, color = '#fff', peso = 700, cx = w / 2, cy = h / 2) => { x.fillStyle = color; x.font = `${peso} ${tam}px "Segoe UI", Arial, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, cx, cy); };
 export const rotula = texto;
 // abrazadera de tornillo sin fin, alrededor de un tubo

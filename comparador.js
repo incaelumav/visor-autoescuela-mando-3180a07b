@@ -6,8 +6,8 @@
 //              cámara en todas, para comparar metros), mide: 'A:pisa' (cuenta los metros desde ese suceso), filas: true | false, textos: { inicio, '1:A:para', fin } }
 // Cómo va rápido: el suelo, los árboles, las luces y las sombras de la calle son los mismos objetos para todas; de cada versión solo se añaden sus coches y sus
 // efectos, que se encienden y se apagan antes de dibujar su franja. Las franjas van a una sola imagen y de ahí a la pantalla.
-import { ruedasEn } from './averias_sim.js?v=eaf0de44ca';
-import { creaPanelRuedas } from './panel_ruedas.js?v=eaf0de44ca';
+import { ruedasEn } from './averias_sim.js?v=35e1e4330b';
+import { creaPanelRuedas } from './panel_ruedas.js?v=35e1e4330b';
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), coma = (x, d = 1) => x.toFixed(d).replace('.', ',');
 const CSS = `#comparador{position:fixed;inset:0;z-index:4;pointer-events:none;color:#fff;font:600 15px/1.25 system-ui,'Segoe UI',sans-serif}#comparador[hidden]{display:none}
 #comparador .fr{position:absolute;overflow:hidden;box-sizing:border-box}#comparador .fr+.fr{border-top:3px solid #0b0e12}#comparador.cols .fr+.fr{border-top:0;border-left:3px solid #0b0e12}
