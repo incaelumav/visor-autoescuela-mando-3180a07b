@@ -65,7 +65,7 @@ export const ESCENAS_PERMISOS = [
     ],
   },
   {
-    id: 'PE-04', permiso: 'AM', grupo: 'permisos', corto: 'Girar a la izquierda', titulo: 'Ciclomotor en carretera: el giro a la izquierda empieza en la derecha', yo: 'A', dur: 26, urbana: false, cruce: { ...T4 },
+    id: 'PE-04', permiso: 'AM', grupo: 'permisos', corto: 'Izquierda en ciclomotor', titulo: 'Ciclomotor en carretera: el giro a la izquierda empieza en la derecha', yo: 'A', dur: 26, urbana: false, cruce: { ...T4 },
     norma: 'RGC art. 76.2', fuente: FN,
     variantes: [
       { n: 'Bien: se para a la derecha y espera', ok: true,
@@ -129,7 +129,7 @@ export const ESCENAS_PERMISOS = [
   },
   // ===== B con remolque =====
   {
-    id: 'PE-21', permiso: 'BR', grupo: 'permisos', corto: 'El latigazo', titulo: 'El remolque empieza a balancearse', yo: 'A', dur: 18, via: { clase: 'autovia', carriles: 2, vmax: 120, vista: 200, encuadre: 38 },
+    id: 'PE-21', permiso: 'BR', grupo: 'permisos', corto: 'El remolque colea', titulo: 'El remolque empieza a balancearse', yo: 'A', dur: 18, via: { clase: 'autovia', carriles: 2, vmax: 120, vista: 200, encuadre: 38 },
     norma: 'RGC arts. 14.1, 48.1.a y 45. Lo de corregir el vaivén es un consejo', fuente: FF,
     variantes: [
       { n: 'Bien: suelta el gas y sujeta recto', ok: true, cola: 4,

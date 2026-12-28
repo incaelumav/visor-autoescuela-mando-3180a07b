@@ -4,7 +4,7 @@
 // Las señales están dibujadas de nuevo a partir de las láminas acotadas del catálogo oficial de señales (Real Decreto 465/2025, de 10 de junio,
 // BOE-A-2025-12199): P-7 (lámina de la pág. 79248 del BOE), P-8 (79249), P-9a a P-9c (79250 y siguientes), P-10a a P-10c, P-11 (79256), S-5 (79416),
 // S-970 y S-980 (79224), S-13 (79426), S-28 (79453), S-47 (79473), y panel S-880 con la palabra «EXCEPTO» (apartado 2.3 de las instrucciones del catálogo).
-import { CAT, prepara, dibuja } from './senales.js?v=fead3ab5d6';
+import { CAT, prepara, dibuja } from './senales.js?v=54cf7c144e';
 export const ROJO = '#d5121b', AZUL = '#0a4fc4', VERDE = '#0b9a3c', NEGRO = '#0b0b0c';
 
 export function taller(THREE, grupo) {

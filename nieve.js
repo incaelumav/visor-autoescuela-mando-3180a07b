@@ -7,8 +7,8 @@
 // Dónde cae: en lo que mira hacia arriba (campo, arcenes, aceras, tejados, copas). La calzada lleva nieve pisada con las rodadas a medio
 // limpiar, que salen de la imagen de desgaste de cada suelo, y las marcas viales se siguen adivinando debajo.
 import * as THREE from 'three';
-import { U_TECHO, GLSL_TECHO } from './techo.js?v=fead3ab5d6';
-import { U_LUZ, GLSL_LUZ, instancias } from './luz_gotas.js?v=fead3ab5d6';
+import { U_TECHO, GLSL_TECHO } from './techo.js?v=54cf7c144e';
+import { U_LUZ, GLSL_LUZ, instancias } from './luz_gotas.js?v=54cf7c144e';
 
 // uCapa: cuánta nieve hay en la calzada (1 = la de siempre). uCota: [dirX, dirZ, desde, hasta] = la nieve empieza a lo largo de esa dirección del mundo.
 // uLimpA: [dirX, dirZ, lat menor, lat mayor] y uLimpB: [cola, frente]: franja que ha dejado limpia la quitanieves (vía recta). Los pone piezas_autopista.js.
@@ -79,7 +79,7 @@ function claseDe(m) {
   return m.alphaTest > 0 ? (m.metalness > 0.3 || m.roughness < 0.5 ? null : 'hojas') : m.transparent && !/borde/.test(s) ? null : 'todo';      // las señales no se tapan
 }
 function visteMaterial(m) {
-  if (PREPARADO.has(m)) return;
+  if (PREPARADO.has(m) || m.userData.sinNieve) return;      // sinNieve: los de los vehículos, que se comparten con su interior
   const clase = claseDe(m); if (!clase) return; PREPARADO.add(m);      // los que no llevan nieve se vuelven a mirar: puede que aún no les haya llegado la textura
   const antes = m.onBeforeCompile, clave = m.customProgramCacheKey();
   m.onBeforeCompile = function (sh, r) {
@@ -107,7 +107,7 @@ export function creaNevada(scene, op = {}) {
       vec3 p = semilla.xyz * caja + vec3( 0.55, -( 1.0 + 0.8 * w ), 0.25 ) * uT + vec3( uV, 0.0, uV * 0.45 ) + vec3( sin( uT * ( 0.8 + w ) + f ), 0.0, cos( uT * ( 0.7 + 0.8 * w ) + f * 2.0 ) ) * 0.3;
       p = mod( p - cameraPosition + caja * 0.5, caja ) - caja * 0.5 + cameraPosition;
       vec4 v = viewMatrix * vec4( p, 1.0 ); float d = length( v.xyz ), r = max( 0.011 + 0.014 * fract( w * 7.7 ), d * 0.0011 );
-      vP = position.xy; vA = smoothstep( 1.8, 3.6, d ) * ( 1.0 - smoothstep( 11.0, 17.0, d ) ) * smoothstep( 0.0, 0.2, p.y - ySuelo( p.xz ) ) * ( 1.0 - bajoTecho( p ) ) * smoothstep( uCota.z, uCota.w, dot( p.xz, uCota.xy ) ); vL = luzGota( p );
+      vP = position.xy; vA = smoothstep( 1.8, 3.6, d ) * ( 1.0 - smoothstep( 11.0, 17.0, d ) ) * smoothstep( 0.0, 0.2, p.y - ySuelo( p.xz ) ) * ( 1.0 - bajoTecho( p ) ) * ( 1.0 - bajoCoche( p ) ) * smoothstep( uCota.z, uCota.w, dot( p.xz, uCota.xy ) ); vL = luzGota( p );
       v.xy += position.xy * r; gl_Position = projectionMatrix * v;
     }`,
     fragmentShader: `uniform float uBase; varying vec2 vP; varying float vA; varying vec3 vL;

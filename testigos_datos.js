@@ -3,7 +3,7 @@
 //   { clave: { que, haz, seguir, si, esc: 'AV-01' o ['AV-01', …] } }      sin esc: se fabrica su ejemplo (escenaTestigo, en escenas_testigos.js)
 // Los textos son propios. Salen de manuales públicos de fabricantes y del RACE; el color y el dibujo pueden cambiar de un coche a otro: manda siempre el manual.
 // PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA Y POR UN MECÁNICO.
-import { TESTIGOS, TESTIGO, pintaTestigo } from './cuadro.js?v=fead3ab5d6';
+import { TESTIGOS, TESTIGO, pintaTestigo } from './cuadro.js?v=54cf7c144e';
 export { TESTIGOS, TESTIGO, pintaTestigo };
 export const COLORES = [{ id: 'rojo', nombre: 'Rojas', lema: 'Para', nota: 'Peligro para ti o para el coche. Busca un sitio seguro y para. Alguna solo avisa de algo que se arregla en el momento, como una puerta.' }, { id: 'amarillo', nombre: 'Amarillas', lema: 'Revisa', nota: 'Algo falla o falta. Puedes seguir con cuidado, pero no lo dejes. Si parpadea, es ahora.' }, { id: 'informa', nombre: 'Verdes y azules', lema: 'Informa', nota: 'Algo está encendido o funcionando. No es una avería.' }];
 export const DATOS = {
@@ -39,7 +39,7 @@ export const DATOS = {
   aire: { que: 'En camiones y autobuses: falta aire en los frenos.', haz: 'Para en sitio seguro y espera a que cargue. Si no sube, asistencia.', seguir: 'No.', si: 'Los frenos se bloquean solos, donde te pille.' },
   cabina: { que: 'La cabina del camión no está bien cerrada.', haz: 'Para y ciérrala bien.', seguir: 'No.', si: 'En un frenazo se va hacia delante contigo dentro.' },
   bloqueo: { que: 'El diferencial está bloqueado: las ruedas giran a la vez.', haz: 'Quítalo en cuanto pises suelo firme.', seguir: 'Solo por barro, nieve o arena y despacio.', si: 'En asfalto seco arrastra las ruedas y daña la transmisión.', esc: ['TR-08', 'TR-03'] },
-  nieblaTras: { que: 'Llevas puesta la antiniebla de atrás.', haz: 'Quítala en cuanto se vea bien.', seguir: 'Sí, pero solo con niebla espesa, lluvia muy fuerte, nieve o polvo.', si: 'Deslumbra al de detrás y tapa tu luz de freno.', esc: 'AV-13' },
+  nieblaTras: { que: 'Llevas puesta la antiniebla de atrás.', haz: 'Quítala en cuanto se vea bien.', seguir: 'Sí, pero solo con niebla espesa, lluvia muy fuerte, una buena nevada o mucho polvo o humo.', si: 'Deslumbra al de detrás y tapa tu luz de freno.', esc: 'AV-13' },
   emergencia: { que: 'Los cuatro intermitentes a la vez.', haz: 'Úsalos si te paras por avería o para avisar de un peligro. Y quítalos al arrancar.', seguir: 'Sí.', si: 'Con ellos puestos nadie sabe hacia dónde giras.', esc: 'AV-01' },
   intIzq: { que: 'Intermitente izquierdo puesto.', haz: 'Quítalo si no se apaga solo. Si va muy rápido, hay una bombilla fundida.', seguir: 'Sí.', si: 'Puesto sin girar, engaña a los demás.' },
   intDer: { que: 'Intermitente derecho puesto.', haz: 'Quítalo si no se apaga solo. Si va muy rápido, hay una bombilla fundida.', seguir: 'Sí.', si: 'Puesto sin girar, engaña a los demás.' },

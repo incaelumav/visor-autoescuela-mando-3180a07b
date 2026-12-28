@@ -205,7 +205,7 @@ export const ESCENAS_N_LUCES = [
     variantes: [
       { n: 'Bien: sigue recto', ok: true,
         actores: [A({ entra: SUR, cEnt: 0, cSal: 0 }, { dLin: 60, avisos: [{ t: 1.2, suceso: 'orden' }] }), M({ entra: SUR, cEnt: 1, cSal: 1 }, { dLin: 63 }), B({ entra: ESTE }, { dLin: 34 })],
-        textos: { inicio: 'Vas de examen por el carril izquierdo. A tu derecha, una moto.', 'A:orden': '«En la próxima, a la derecha.» Pero ya hay línea continua y la moto va al lado.', 'A:entra': 'A lo dice en voz alta y sigue recto por su carril.', fin: 'Equivocarse de calle no es una falta. Cruzar la continua, sí. El examinador te dará otra ruta.' } },
+        textos: { inicio: 'Vas de examen por el carril izquierdo. A tu derecha, una moto.', 'A:orden': '«En la próxima, a la derecha.» Pero ya hay línea continua y la moto va al lado.', 'A:entra': 'A lo dice en voz alta y sigue recto por su carril.', fin: 'La continua no se cruza, aunque te pidan girar. Dilo y sigue. Pero lo que te pide el examinador se hace siempre que se pueda hacer bien.' } },
       { n: 'Mal: cruza la continua por obedecer', ok: false, espera: 'A:desvia',
         actores: [A({ entra: SUR, gira: 'der', cEnt: 1, lat: [[30, -3.5], [6, 0]] }, { dLin: 60, mira: false, ignora: ['M'], avisos: [{ t: 1.2, suceso: 'orden' }] }), M({ entra: SUR, cEnt: 1, cSal: 1 }, { dLin: 63 }), B({ entra: ESTE }, { dLin: 34 })],
         textos: { inicio: 'Vas de examen por el carril izquierdo. A tu derecha, una moto.', 'A:orden': '«En la próxima, a la derecha.» Pero ya hay línea continua y la moto va al lado.', 'A:desvia': 'A se cruza por encima de la línea, sin mirar.', choque: 'Golpe a la moto.', fin: 'La orden dice adónde ir, no que valga todo para llegar.' } },

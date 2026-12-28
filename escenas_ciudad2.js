@@ -115,7 +115,7 @@ export const ESCENAS_CIUDAD2 = [
     ],
   },
   {
-    id: 'B-06', grupo: 'bicis', corto: 'Moto en ángulo muerto', titulo: 'Cambiar de carril con una moto en el ángulo muerto', yo: 'A',
+    id: 'B-06', grupo: 'bicis', corto: 'Cambiarse para girar', titulo: 'Cambiar de carril con una moto en el ángulo muerto', yo: 'A',
     cruce: { forma: 'cruz', carriles: { ns: 2, eo: 1 }, senal: CEDA_EO },
     norma: 'RGC art. 74.2', fuente: 'Norma',
     variantes: [

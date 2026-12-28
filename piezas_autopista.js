@@ -25,10 +25,10 @@
 //   cierre     { u, der0, der1 }                                    barrera de puerto cerrado, bajada
 // Las luces son superficies que brillan y destellos, nunca luces de verdad: así no se rehacen sombreadores ni pesa más la escena.
 // Medidas de paneles, flechas y pórticos: orientativas, elegidas para que se lean bien; no salen de ninguna norma.
-import { taller } from './piezas_util.js?v=fead3ab5d6';
-import { ponCota, ponCapa, ponLimpio } from './nieve.js?v=fead3ab5d6';
-import { DT } from './sim.js?v=fead3ab5d6';
-import { creaSenales, prepara, dibuja } from './senales.js?v=fead3ab5d6';
+import { taller } from './piezas_util.js?v=54cf7c144e';
+import { ponCota, ponCapa, ponLimpio } from './nieve.js?v=54cf7c144e';
+import { DT } from './sim.js?v=54cf7c144e';
+import { creaSenales, prepara, dibuja } from './senales.js?v=54cf7c144e';
 
 const AMBAR = '#ffb21a', lim = (x, a, b) => Math.max(a, Math.min(b, x)), reloj = () => performance.now() / 1000;
 let halo = null;

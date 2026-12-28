@@ -1,8 +1,8 @@
 // granizo.js — piedras que caen deprisa, rebotan en el suelo y se quedan un momento. La capa blanca que dejan la pinta nieve.js en los suelos (ponGranizo).
 //   const g = creaGranizo(scene);   g.cantidad(f, k)   f: de 0 a 1 · k: parte que se dibuja según la calidad   g.pinta(dt)   g.libera()
 import * as THREE from 'three';
-import { U_TECHO, GLSL_TECHO } from './techo.js?v=fead3ab5d6';
-import { U_LUZ, GLSL_LUZ, instancias } from './luz_gotas.js?v=fead3ab5d6';
+import { U_TECHO, GLSL_TECHO } from './techo.js?v=54cf7c144e';
+import { U_LUZ, GLSL_LUZ, instancias } from './luz_gotas.js?v=54cf7c144e';
 
 export function creaGranizo(scene, op = {}) {
   const nC = op.caen || 3600, nB = op.rebotan || 2600, u = { uT: { value: 0 }, uGordo: { value: 1 }, ...U_LUZ, ...U_TECHO };
@@ -17,7 +17,7 @@ export function creaGranizo(scene, op = {}) {
       vec3 caja = vec3( 26.0, 12.0, 26.0 ), p = semilla.xyz * caja + vec3( 0.8, -( 12.0 + 4.0 * semilla.w ), 0.3 ) * uT;
       p = mod( p - cameraPosition + caja * 0.5, caja ) - caja * 0.5 + cameraPosition;
       vec4 v = viewMatrix * vec4( p, 1.0 ); float d = length( v.xyz ), r = max( ( 0.0055 + 0.005 * fract( semilla.w * 9.7 ) ) * uGordo, d * 0.0008 );
-      vP = position.xy; vA = smoothstep( 1.6, 3.2, d ) * ( 1.0 - smoothstep( 9.0, 13.0, d ) ) * smoothstep( 0.0, 0.1, p.y - ySuelo( p.xz ) ) * ( 1.0 - bajoTecho( p ) ) * 0.85; vL = luzGota( p );
+      vP = position.xy; vA = smoothstep( 1.6, 3.2, d ) * ( 1.0 - smoothstep( 9.0, 13.0, d ) ) * smoothstep( 0.0, 0.1, p.y - ySuelo( p.xz ) ) * ( 1.0 - bajoTecho( p ) ) * ( 1.0 - bajoCoche( p ) ) * 0.85; vL = luzGota( p );
       vec2 e = ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xy; v.xy += position.xy * r + e * position.y * r * 2.2; gl_Position = projectionMatrix * v;      // un poco estirada: va a unos 14 m/s
     }`);
   // rebotes: cada piedra toca el suelo, salta dos veces, rueda y se queda quieta hasta que se la da por perdida
@@ -30,7 +30,7 @@ export function creaGranizo(scene, op = {}) {
       q += va * ( min( e, 0.26 ) / 0.26 + 0.45 * clamp( ( e - 0.26 ) / 0.14, 0.0, 1.0 ) + 0.2 * smoothstep( 0.40, 0.6, e ) );
       float r0 = ( 0.0055 + 0.005 * fract( semilla.w * 9.7 ) ) * uGordo; vec3 p = vec3( q.x, ySuelo( q ) + 0.03 + r0 + y, q.y );
       vec4 v = viewMatrix * vec4( p, 1.0 ); float d = length( v.xyz ), r = max( r0, d * 0.0007 );
-      vP = position.xy; vA = ( 1.0 - smoothstep( 0.8, 1.0, e ) ) * smoothstep( 1.0, 2.0, d ) * ( 1.0 - smoothstep( 10.0, 15.0, d ) ) * ( 1.0 - bajoTecho( p ) ) * 0.95; vL = luzGota( p + vec3( 0.0, 0.25, 0.0 ) );
+      vP = position.xy; vA = ( 1.0 - smoothstep( 0.8, 1.0, e ) ) * smoothstep( 1.0, 2.0, d ) * ( 1.0 - smoothstep( 10.0, 15.0, d ) ) * ( 1.0 - bajoTecho( p ) ) * ( 1.0 - bajoCoche( p ) ) * 0.95; vL = luzGota( p + vec3( 0.0, 0.25, 0.0 ) );
       v.xy += position.xy * r; gl_Position = projectionMatrix * v;
     }`);
   const grupo = new THREE.Group(); grupo.name = 'granizo';

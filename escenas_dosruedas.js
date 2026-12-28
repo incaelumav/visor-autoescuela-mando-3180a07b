@@ -80,7 +80,7 @@ export const ESCENAS_DOSRUEDAS = [
       { n: 'Bien: frena antes, en el asfalto', ok: true,
         actores: [motoA({ u: -52, v: 30, vel: 30, distancia: 2.6, plan: [{ cuando: { tras: 'B:frena', mas: 0.6 }, haz: 'vel', v: 12, suceso: 'afloja' }, { cuando: { u: -17 }, haz: 'carril', orilla: 0.75, int: false, cede: false, dur: 1.8, suceso: 'rodea' }, { cuando: { u: -11 }, haz: 'para', u: -2.6, hasta: { tras: 'B:sigue', mas: 1 }, suceso: 'espera' }, marca({ u: 0 }, 'recta')] }),
           B({ u: -16, v: 27, vel: 27, plan: [{ cuando: { t: 1.6 }, haz: 'para', u: 23, hasta: { t: 9 }, suceso: 'frena' }, marca({ t: 9 }, 'sigue')] })],
-        textos: { inicio: 'Llueve. Vas en moto detrás de B. Delante hay una tapa de alcantarilla y un paso de peatones.', 'B:frena': 'B frena.', 'A:afloja': 'Frenas aquí, sobre asfalto, con los dos frenos y suave.', 'A:rodea': 'Rodeas la tapa: el metal mojado apenas agarra.', 'A:espera': 'Te paras antes del paso, no encima.', 'A:recta': 'Cruzas la pintura con la moto derecha y sin frenar.', fin: 'Pintura, tapas y juntas de metal: en mojado, se pasan rectas y sin tocar el freno.' } },
+        textos: { inicio: 'Llueve. Vas en moto, sin ABS, detrás de B. Delante hay una tapa de alcantarilla y un paso de peatones.', 'B:frena': 'B frena.', 'A:afloja': 'Frenas aquí, sobre asfalto, con los dos frenos y suave.', 'A:rodea': 'Rodeas la tapa: el metal mojado apenas agarra.', 'A:espera': 'Te paras antes del paso, no encima.', 'A:recta': 'Cruzas la pintura con la moto derecha y sin frenar.', fin: 'Pintura, tapas y juntas de metal: en mojado, se pasan rectas y sin tocar el freno.' } },
       { n: 'Mal: frena sobre la pintura', ok: false, espera: 'A:saleVia', cola: 5,
         actores: [motoA({ u: -46, v: 30, vel: 30, atento: false, saleVia: { u: -0.6, lado: 'izq' }, pierde: 'caida', plan: [marca({ tras: 'B:frena', mas: 1 }, 'pegado')] }),
           B({ u: -16, v: 27, vel: 27, plan: [{ cuando: { t: 1.6 }, haz: 'para', u: 23, suceso: 'frena' }] })],
@@ -161,7 +161,7 @@ export const ESCENAS_DOSRUEDAS = [
     ],
   },
   {
-    id: 'DR-10', grupo: 'dosruedas', corto: 'Patinete de noche', titulo: 'De noche: dos en un patinete y sin luces', yo: 'A', ambiente: 'noche', dur: 22, alcances: ['A'],
+    id: 'DR-10', grupo: 'dosruedas', corto: 'Dos en un patinete', titulo: 'De noche: dos en un patinete y sin luces', yo: 'A', ambiente: 'noche', dur: 22, alcances: ['A'],
     via: { clase: 'calle', vista: 80, noche: true },
     norma: 'RGC arts. 98.1, 85.4 y 118.3; RGV anexo II (una sola plaza)', fuente: FN,
     variantes: [
@@ -190,18 +190,18 @@ export const ESCENAS_DOSRUEDAS = [
     ],
   },
   {
-    id: 'DR-12', grupo: 'dosruedas', corto: 'Frenar en mojado', titulo: 'Frenada de emergencia en moto, con el suelo mojado', yo: 'A', ambiente: 'lluvia', dur: 16,
+    id: 'DR-12', grupo: 'dosruedas', corto: 'Moto: frenar en mojado', titulo: 'Frenada de emergencia en moto, con el suelo mojado', yo: 'A', ambiente: 'lluvia', dur: 16,
     via: { clase: 'convencional', vmax: 90, firme: 'mojado', vista: 120, encuadre: 28 },
     norma: 'RGC arts. 45 y 54.1. La técnica es un consejo', fuente: FM,
     variantes: [
       { n: 'Bien: los dos frenos, de menos a más', ok: true, cola: 3,
         actores: [motoA({ u: -96, v: 60, vel: 60, distancia: 2.6, atento: false, plan: [{ cuando: { tras: 'B:frena', mas: 0.9 }, haz: 'frena', dec: 1.8, hasta: 54, suceso: 'aprieta' }, { haz: 'frena', dec: 3.9, hasta: 0, suceso: 'fuerte' }, { cuando: { parado: 'A' }, haz: 'para', ya: true }] }),
           B({ u: -46, v: 60, vel: 60, plan: [{ cuando: { t: 1.4 }, haz: 'frena', dec: 4.2, hasta: 0, suceso: 'frena' }, { haz: 'para', ya: true }] })],
-        textos: { inicio: 'Llueve y vas en moto a 60, con más distancia de la normal.', 'B:frena': 'B frena de golpe.', 'A:aprieta': 'Moto recta, vista lejos. Los dos frenos a la vez, con suavidad al principio.', 'A:fuerte': 'Al cargarse el peso delante, aprietas más.', fin: 'La rueda delantera es la que más frena, pero necesita que el peso le llegue antes. Primero aprieta suave; después, fuerte.' } },
+        textos: { inicio: 'Llueve y vas en moto a 60, sin ABS y con más distancia de la normal.', 'B:frena': 'B frena de golpe.', 'A:aprieta': 'Moto recta, vista lejos. Los dos frenos a la vez, con suavidad al principio.', 'A:fuerte': 'Al cargarse el peso delante, aprietas más.', fin: 'La rueda delantera es la que más frena, pero necesita que el peso le llegue antes. Primero aprieta suave; después, fuerte.' } },
       { n: 'Mal: solo el delantero y de golpe', ok: false, espera: 'A:saleVia', cola: 4.5,
         actores: [motoA({ u: -96, v: 60, vel: 60, atento: false, saleVia: { u: -53, lado: 'izq' }, pierde: 'caida' }),
           B({ u: -46, v: 60, vel: 60, plan: [{ cuando: { t: 1.4 }, haz: 'frena', dec: 4.2, hasta: 0, suceso: 'frena' }, { haz: 'para', ya: true }] })],
-        textos: { inicio: 'Llueve y vas en moto a 60. La moto no tiene ABS.', 'B:frena': 'B frena de golpe.', 'A:saleVia': 'Te asustas y aprietas la maneta de golpe. La rueda delantera se bloquea.', choque: 'Con la rueda bloqueada no hay equilibrio: al suelo.', fin: 'Si notas que se bloquea, suelta un instante y vuelve a apretar más suave. El ABS lo hace por ti.' } },
+        textos: { inicio: 'Llueve y vas en moto a 60. La moto no tiene ABS.', 'B:frena': 'B frena de golpe.', 'A:saleVia': 'Te asustas y aprietas la maneta de golpe. La rueda delantera se bloquea.', choque: 'Con la rueda bloqueada no hay equilibrio: al suelo.', fin: 'Si notas que se bloquea, suelta un instante y vuelve a apretar más suave. El ABS está para evitar ese bloqueo.' } },
     ],
   },
 ];

@@ -86,7 +86,7 @@ export const ESCENAS_N_PEATONES = [
     ] },
   { id: 'PC-02', doc: 'PT-07', ...g, corto: 'Plataforma única', titulo: 'Calle sin bordillos: cruza una familia y no hay paso pintado', dur: 34, limite: 20,
     cruce: { forma: 'cruz', carriles: 1, w: 3, plataforma: true }, senales: [{ tipo: 'S-47', q: SUR, d: 46 }],
-    norma: 'RGC arts. 50.1.a, 46.1.a y 121.1; señal S-47', fuente: 'Norma',
+    norma: 'RGC arts. 50.1.a, 46.1.a y 121.1; Ley de Tráfico, anexo I, punto 83; señal S-47', fuente: 'Norma',
     mirada: { t: 2.2, pista: 'una familia que va a cruzar', donde: 'M', conflicto: 'Cruzarán por aquí mismo: en esta calle no hace falta paso pintado.', falsas: ['que falte el paso de cebra', 'los árboles de la acera'], otros: ['Seguirán por la acera hasta el próximo paso de peatones pintado', 'Se apartarán al oírte llegar, porque en esta calle mandan los coches'] },
     variantes: [
       { n: 'Bien: pasan ellos primero', ok: true,

@@ -68,7 +68,7 @@ export const ESCENAS_MANDA = [
     ],
   },
   {
-    id: 'QM-05', grupo: 'manda', corto: 'Semáforo de obra', titulo: 'Tienes prioridad por la señal fija, pero el semáforo de obra está en rojo', yo: 'A', dur: 28,
+    id: 'QM-05', grupo: 'manda', corto: 'Obra contra señal fija', titulo: 'Tienes prioridad por la señal fija, pero el semáforo de obra está en rojo', yo: 'A', dur: 28,
     via: { clase: 'convencional', vmax: 60, vista: 110, encuadre: 48, obra: { u0: -15, u1: 25, lado: 1, trans: 14, semaforo: { fases: [[10, '-'], [4, '0'], [14, '+'], [4, '0']] } }, senales: [{ tipo: 'R-6', u: -62, s: 1 }, { tipo: 'R-5', u: 74, s: -1 }] },
     norma: 'RGC arts. 133.1.b, 142.1 y 60.5; anexo I, 4.2.a; señal R-6', fuente: NOR,
     variantes: [
@@ -158,7 +158,7 @@ export const ESCENAS_MANDA = [
     variantes: [
       { n: 'Bien: se para y espera a todos', ok: true,
         actores: [A({ entra: SUR }, { dLin: 58, hastaAcera: true, paraEn: [{ dLin: 2.6, hasta: 22.2 }] }), nino('N1', ROJO, 1.4, 9.8), nino('N2', NARANJA, 2.8, 10.4), nino('N3', MORADO, 4.2, 11)],
-        textos: { inicio: 'Salida del colegio. Junto al paso, una persona de la patrulla escolar levanta una paleta para que se detenga.', 'A:cedePeaton': 'A la ve de lejos y levanta el pie.', 'A:para': 'Se detiene antes del paso.', 'N1:entra': 'Los niños cruzan juntos.', 'A:entra': 'Cuando ha salido el último, A sigue.', fin: 'La patrulla escolar no es un agente, pero ayuda a cruzar: si te pide que pares, te paras y esperas a que crucen todos.' } },
+        textos: { inicio: 'Salida del colegio. Junto al paso, una persona de la patrulla escolar levanta una paleta para que se detenga.', 'A:cedePeaton': 'A la ve de lejos y levanta el pie.', 'A:para': 'Se detiene antes del paso.', 'N1:entra': 'Los niños cruzan juntos.', 'A:entra': 'Cuando ha salido el último, A sigue.', fin: 'La patrulla escolar no es un agente: te invita a parar. Pero los niños van a cruzar por su paso y van primero, así que te paras y esperas a que crucen todos.' } },
       { n: 'Mal: «no es policía, yo paso»', ok: false, espera: 'A:frenazo', dur: 12,
         actores: [A({ entra: SUR }, { dLin: 58, cedePie: false, reac: 0.9, avisos: [{ t: 2.4, suceso: 'pasa' }] }), nino('N1', ROJO, 1.4, 3, { mira: false, atento: false }), nino('N2', NARANJA, 2.8, 8.2), nino('N3', MORADO, 4.2, 9)],
         textos: { inicio: 'Salida del colegio. Junto al paso, una persona de la patrulla escolar levanta una paleta para que se detenga.', 'A:pasa': 'A piensa que solo un policía puede pararle y no afloja.', 'N1:entra': 'El primer niño se fía de la paleta y baja a la calzada.', 'A:frenazo': 'A tiene que frenar a fondo.', fin: 'No lo ha tocado por poco. Los niños cruzan porque la patrulla se lo dice: hay que parar.' } },

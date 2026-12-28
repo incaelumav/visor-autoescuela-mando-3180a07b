@@ -219,7 +219,7 @@ const AUTOPISTA = [
     ],
   },
   {
-    id: 'AU-05', grupo: 'autovia', corto: 'Carril de emergencia (2 carriles)', titulo: 'Retención en autovía de dos carriles: abrir el carril de emergencia', via: { ...AUTOVIA, vista: 110 }, yo: 'A', dur: 24,
+    id: 'AU-05', grupo: 'autovia', corto: 'Pasillo de emergencia (2 carriles)', titulo: 'Retención en autovía de dos carriles: abrir el carril de emergencia', via: { ...AUTOVIA, vista: 110 }, yo: 'A', dur: 24,
     norma: 'RGC art. 32.1 (en vigor desde el 1/10/2026)', fuente: 'Norma',
     variantes: [
       { n: 'Bien: cada fila a su lado', ok: true,
@@ -233,7 +233,7 @@ const AUTOPISTA = [
     ],
   },
   {
-    id: 'AU-06', grupo: 'autovia', corto: 'Carril de emergencia (3 carriles)', titulo: 'Con tres carriles, el pasillo va entre el izquierdo y el central', via: { ...AUTOVIA, carriles: 3, vista: 110 }, yo: 'A', dur: 24,
+    id: 'AU-06', grupo: 'autovia', corto: 'Pasillo de emergencia (3 carriles)', titulo: 'Con tres carriles, el pasillo va entre el izquierdo y el central', via: { ...AUTOVIA, carriles: 3, vista: 110 }, yo: 'A', dur: 24,
     norma: 'RGC art. 32.1 (en vigor desde el 1/10/2026)', fuente: 'Norma',
     variantes: [
       { n: 'Bien: solo el izquierdo va a la izquierda', ok: true,

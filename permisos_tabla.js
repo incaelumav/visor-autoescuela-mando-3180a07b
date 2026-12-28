@@ -6,7 +6,7 @@ export const TABLA = {
   'G-03': { AM: 'otro', A: 'otro', BR: 1, C: 1, CR: 'cabe', D: 1 },
   'G-05': { AM: 'vel', A: 'otro', BR: [0, { m: 6 }], C: 1, CR: 1, D: 1 },
   'G-11': { AM: 'vel', A: 1, BR: 1, C: 1, CR: [{ m: 6 }, 0], D: 'otro' },
-  'G-12': { AM: 'vel', A: 1, BR: 1, C: 1, CR: 'cabe', D: [{ m: -3 }, { m: 3 }] },
+  'G-12': { AM: 'vel', A: [0, 0, { m: -3 }], BR: 1, C: [0, 0, { m: -9 }], CR: 'cabe', D: [{ m: -3 }, { m: 3 }, { m: -12 }] },
   'G-14': { AM: 'vel', A: 'nogolpe', BR: 1, C: 'nogolpe', CR: 'cabe', D: 'cabe' },
   'G-18': { AM: 'vel', A: 1, BR: 1, C: 1, CR: 1, D: 1 },
   'G-19': { AM: 'vel', A: 1, BR: 1, C: 'nogolpe', CR: 'nogolpe', D: 'nogolpe' },

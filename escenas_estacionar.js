@@ -129,10 +129,10 @@ export const ESCENAS_ESTACIONAR = [
     variantes: [
       { n: 'Bien: para antes de la acera y otra vez antes de la calle', ok: true,
         actores: [A({ v0: 0, ruta: { libre: { brazo: ESTE, a: 16, b: -30, sentido: 'llega', pasos: [{ m: 3, v: 6, int: 'der' }, { m: 4, v: 5, int: 'der', mira: true, finMira: true, suceso: 'cruzaAcera' }, { m: 11.25, giro: -90, v: 12, int: 'der', mira: true, finMira: true, suceso: 'sale' }, { m: 14, v: 30 }] } } }), persona(39), B({ dLin: 190, ruta: { entra: SUR, cEnt: 0 } }), enLinea('K1', 17), enLinea('K2', 38.5, VERDE)],
-        textos: { inicio: 'A sale de un garaje. Por la acera llega una persona, que desde dentro casi no se ve.', 'P:pasa': 'A se para en la puerta: la acera es de quien va a pie.', 'A:cruzaAcera': 'La persona ya ha pasado. A cruza la acera muy despacio.', 'A:sale': 'También ha dejado pasar a B. Ahora sale.', fin: 'Son dos paradas: antes de la acera, por los peatones, y antes de la calzada, por los vehículos.' } },
+        textos: { inicio: 'A sale de un garaje. Por la acera llega una persona, que desde dentro casi no se ve.', 'P:pasa': 'A se para en la puerta: la acera es de quien va a pie.', 'A:cruzaAcera': 'La persona ya ha pasado. A cruza la acera muy despacio.', 'A:sale': 'También ha dejado pasar a B. Ahora sale.', fin: 'Aquí tocan dos paradas: viene una persona por la acera y un coche por la calle. Sin nadie, se sale igual de despacio, listo para parar en el acto.' } },
       { n: 'Mal: sale sin parar en la acera', ok: false,
         actores: [A({ v0: 0, mira: false, ruta: { libre: { brazo: ESTE, a: 16, b: -30, sentido: 'llega', quedaParado: true, pasos: [{ m: 0.25, v: 1, int: 'der' }, { m: 2.75, v: 8, int: 'der', hasta: 2.7 }, { m: 4.5, v: 10, int: 'der', suceso: 'cruzaAcera' }] } } }), persona(37), B({ dLin: 130, ruta: { entra: SUR, cEnt: 0 } }), enLinea('K1', 17), enLinea('K2', 38.5, VERDE)],
-        textos: { inicio: 'A sale del mismo garaje mirando ya si vienen coches.', choque: 'Cruza la acera sin parar.', fin: 'Pasaba una persona, y en la acera tiene prioridad siempre. Desde un garaje se la ve tarde: hay que parar en la puerta.' } },
+        textos: { inicio: 'A sale del mismo garaje mirando ya si vienen coches.', choque: 'Cruza la acera sin parar.', fin: 'Pasaba una persona, y en la acera tiene prioridad siempre. Desde un garaje se la ve tarde: sal tan despacio que puedas parar en el acto y, si no ves, párate.' } },
     ],
   },
   {

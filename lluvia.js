@@ -4,8 +4,8 @@
 //   ll.pinta(dt)         mueve la lluvia dt segundos      ll.libera()   la quita y suelta la memoria
 // De noche las gotas no se ven solas: solo las que cruzan la luz de un faro o de una farola (luz_gotas.js).
 import * as THREE from 'three';
-import { U_TECHO, GLSL_TECHO } from './techo.js?v=fead3ab5d6';
-import { U_LUZ, GLSL_LUZ, instancias } from './luz_gotas.js?v=fead3ab5d6';
+import { U_TECHO, GLSL_TECHO } from './techo.js?v=54cf7c144e';
+import { U_LUZ, GLSL_LUZ, instancias } from './luz_gotas.js?v=54cf7c144e';
 
 const AZAR = 'float azar(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }', TIRA = [-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], MAX = 1.9;
 
@@ -22,7 +22,7 @@ export function creaLluvia(scene, op = {}) {
       vec3 eje = normalize(cae), ojo = cameraPosition - p; float d = length(ojo);
       vec3 lado = cross(eje, ojo); lado /= max(length(lado), 1e-4);
       float ancho = max(0.0022, d * 0.0007) * mix(0.8, 1.0, uLargo);
-      vP = vec2(position.x, position.y); vA = smoothstep(1.6, 3.5, d) * (1.0 - smoothstep(10.0, 16.0, d)) * smoothstep(0.0, 0.15, p.y - ySuelo(p.xz)) * (1.0 - bajoTecho(p)); vL = luzGota(p);
+      vP = vec2(position.x, position.y); vA = smoothstep(1.6, 3.5, d) * (1.0 - smoothstep(10.0, 16.0, d)) * smoothstep(0.0, 0.15, p.y - ySuelo(p.xz)) * (1.0 - bajoTecho(p)) * (1.0 - bajoCoche(p)); vL = luzGota(p);
       gl_Position = projectionMatrix * viewMatrix * vec4(p + lado * position.x * ancho - eje * position.y * (0.22 + 0.2 * semilla.w) * uLargo, 1.0);
     }`, `uniform float uFuerza; uniform float uBase; uniform vec3 uColor; varying vec2 vP; varying float vA; varying vec3 vL;
     void main(){ float l = max(vL.r, vL.b), a = (1.0 - vP.x * vP.x) * sin(3.14159 * clamp(vP.y, 0.0, 1.0)) * vA * uFuerza * (0.32 * mix(0.4, 1.0, uBase) + 0.3 * min(l, 1.0)); if (a < 0.004) discard; gl_FragColor = vec4(uColor * uBase + vL * 0.9, a); }`);
@@ -34,7 +34,7 @@ export function creaLluvia(scene, op = {}) {
       p = mod(p - cameraPosition.xz + 18.0, 36.0) - 18.0 + cameraPosition.xz;
       vP = vec2(position.x, position.y * 2.0 - 1.0);
       vec3 q = vec3(p.x, ySuelo(p) + 0.035, p.y); float d = distance(q, cameraPosition);
-      vA = (1.0 - edad) * (1.0 - smoothstep(11.0, 20.0, d)) * (1.0 - bajoTecho(q)); vL = luzGota(q + vec3(0.0, 0.3, 0.0));
+      vA = (1.0 - edad) * (1.0 - smoothstep(11.0, 20.0, d)) * (1.0 - bajoTecho(q)) * (1.0 - bajoCoche(q)); vL = luzGota(q + vec3(0.0, 0.3, 0.0));
       float r = 0.012 + 0.05 * edad; q.xz += vP * r;
       gl_Position = projectionMatrix * viewMatrix * vec4(q, 1.0);
     }`, `uniform float uFuerza; uniform float uBase; uniform vec3 uColor; varying vec2 vP; varying float vA; varying vec3 vL;

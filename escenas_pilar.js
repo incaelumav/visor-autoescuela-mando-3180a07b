@@ -35,7 +35,7 @@ export const ESCENAS_PILAR = [
     ],
   },
   {
-    id: 'TP-02', grupo: 'pilar', corto: 'Bici por la derecha', titulo: 'Cruce sin señales: la bici que viene por la derecha', yo: 'A', pilar: ['A', 'C'], ventana: { de: 'A', giro: DER },
+    id: 'TP-02', grupo: 'pilar', corto: 'Bici tras el pilar', titulo: 'Cruce sin señales: la bici que viene por la derecha', yo: 'A', pilar: ['A', 'C'], ventana: { de: 'A', giro: DER },
     cruce: { forma: 'cruz', carriles: 1 }, norma: 'RGC arts. 18.1, 46.1.b y 57.1', fuente: 'Norma; Prudencia',
     variantes: [
       { n: 'Bien: afloja antes del cruce', ok: true, actores: [A({ entra: SUR }, { modelo: 'bmw_e90', dLin: 40, vel: { ...a(16), sale: 30 }, ordenes: [{ en: -20, v: 8 }, { en: 2, v: 16 }, { en: 14, v: 30 }] }), otro('C', 'ciclista', 'Ciclista', VERDE, { entra: ESTE }, { dLin: 61, vel: a(22) })], textos: { inicio: 'Cruce sin señales. Por la derecha llega una bici, y el pilar derecho del coche la tapa entera.', 'C:aparece': 'A levanta el pie antes del cruce. Al cambiar el ritmo, la bici aparece en el cristal.', 'C:entra': 'Le viene por la derecha: A la deja pasar.', 'A:entra': 'Después pasa A.', fin: 'Aflojar antes del cruce sirve para dos cosas: poder parar y ver lo que tapaba el pilar.' } },
@@ -52,7 +52,7 @@ export const ESCENAS_PILAR = [
     ],
   },
   {
-    id: 'TP-04', grupo: 'pilar', corto: 'Patinete de noche', titulo: 'De noche: el pilar tapa hasta su luz', yo: 'A', pilar: ['A', 'C'], ventana: { de: 'A', giro: IZQ }, ambiente: 'noche',
+    id: 'TP-04', grupo: 'pilar', corto: 'Luz tras el pilar', titulo: 'De noche: el pilar tapa hasta su luz', yo: 'A', pilar: ['A', 'C'], ventana: { de: 'A', giro: IZQ }, ambiente: 'noche',
     cruce: CEDA, norma: 'RGC arts. 18.1, 46.1.h, 56.5 y 155.5', fuente: 'Norma; Prudencia',
     variantes: [
       { n: 'Bien: llega más despacio', ok: true, actores: [A({ entra: SUR }, { modelo: 'corolla', dLin: 50, vel: a(28), ordenes: [{ en: -36, v: 16 }, { en: 2, v: 28 }] }), otro('C', 'patinete', 'Patinete', NARANJA, { entra: OESTE }, { dLin: 25.5, vel: a(17) })], textos: { inicio: 'De noche. Por la izquierda viene un patinete con su luz encendida. El pilar tapa al patinete y a su luz.', 'C:aparece': 'A llega más despacio y la luz sale de detrás del pilar.', 'C:entra': 'Pasa el patinete. A espera, sin prisa.', 'A:entra': 'Ya no queda nadie: A cruza.', fin: 'De noche buscamos luces, pero el pilar también las tapa. Aflojar o mover la cabeza las descubre.' } },
@@ -76,7 +76,7 @@ export const ESCENAS_PILAR = [
     ],
   },
   {
-    id: 'TP-07', grupo: 'pilar', corto: 'Girar a la izquierda', titulo: 'Girar a la izquierda: la moto que viene por la derecha', yo: 'A', pilar: ['A', 'M'], ventana: { de: 'A', giro: DER },
+    id: 'TP-07', grupo: 'pilar', corto: 'Izquierda: moto tapada', titulo: 'Girar a la izquierda: la moto que viene por la derecha', yo: 'A', pilar: ['A', 'M'], ventana: { de: 'A', giro: DER },
     cruce: CEDA, norma: 'RGC arts. 18.1, 56.5 y 74.1', fuente: 'Norma; Prudencia',
     variantes: [
       { n: 'Bien: mueve la cabeza', ok: true, actores: [A({ entra: SUR, gira: 'izq' }, { modelo: 'bmw_e90', dLin: 38, vel: { llega: 22, linea: 22, cruza: 18, giro: 18, sale: 30 }, cabeza: [{ t: 2.2, x: 0.2 }, { t: 4.4, x: 0 }] }), otro('M', 'moto', 'Moto', ROJO, { entra: ESTE }, { dLin: 58, vel: a(30) })], textos: { inicio: 'A va a girar a la izquierda en un ceda el paso. Por la derecha viene una moto, tapada por el pilar derecho.', 'M:aparece': 'A echa la cabeza hacia delante, mira por el otro lado del pilar y ve la moto.', 'M:entra': 'A llega casi parado y la moto pasa.', 'A:gira': 'Con la calle libre, A gira.', fin: 'Al girar a la izquierda se cruza la calle entera. Antes: izquierda, derecha y detrás de los dos pilares.' } },

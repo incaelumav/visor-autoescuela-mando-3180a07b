@@ -1,7 +1,8 @@
 // tranvia.js — tranvía de un solo cuerpo (20 × 2,4 m), hecho por código: para enseñar que quien va por raíles pasa antes (art. 57.1.b del Reglamento General
 // de Circulación). Delante = +X, izquierda = −Z, arriba = +Y. Lo llama vehiculos.js (creaBase). Medidas en tipos_extra.js. No es ningún modelo real concreto.
 import * as THREE from 'three';
-import { taller } from './piezas_util.js?v=fead3ab5d6';
+import { taller } from './piezas_util.js?v=54cf7c144e';
+import * as SAL from './salpicaderos.js?v=54cf7c144e';
 
 export function creaTranvia(color) {
   const G = new THREE.Group(); G.name = 'vehiculo:tranvia'; const T = taller(THREE, G), M = 10, V = [], faro = new THREE.MeshStandardMaterial({ color: 0xe8eef2, emissive: 0xfff4d8, emissiveIntensity: 0.05, roughness: 0.2 }), piloto = new THREE.MeshStandardMaterial({ color: 0x5a0c0a, emissive: 0xff2412, emissiveIntensity: 0.05, roughness: 0.3 });
@@ -24,6 +25,6 @@ export function creaTranvia(color) {
   { const g = new THREE.PlaneGeometry(1.15, 0.24); T.geos.push(g); const q = new THREE.Mesh(g, T.mats.letrero); q.position.set(9.49, 2.62, 0); q.rotation.set(0, Math.PI / 2, 0); G.add(q); } T.tubo('negro', [9.99, 1.16, 0.1], [9.72, 1.95, -0.3], 0.014, null, 6);
   const lampara = (m, x, y, z, r) => { const g = new THREE.CylinderGeometry(r, r, 0.05, 20); g.rotateZ(Math.PI / 2); T.geos.push(g); const q = new THREE.Mesh(g, m); q.position.set(x, y, z); G.add(q); }; for (const z of [-0.62, 0.62]) { lampara(faro, 9.98, 0.82, z, 0.11); lampara(piloto, -9.98, 0.82, z, 0.09); } lampara(faro, 9.56, 2.86, 0, 0.07);
   T.cierra(G, 'tranvia-'); G.traverse(o => { o.userData.sinAbollar = true; });
-  const espejos = {};
-  return { grupo: G, remolque: null, ojo: new THREE.Vector3(8.4, 2.1, 0), espejos, ponLuces(e = {}) { const al = e.pos || e.cruce || e.carretera; faro.emissiveIntensity = al ? 2.2 : 0.05; piloto.emissiveIntensity = e.freno ? 3 : al ? 0.9 : 0.05; }, ponRuedas(s = 0) { for (const w of V) w.rotation.z = -s / 0.32; }, ponInterior() {}, listo: Promise.resolve(false), modelo: 'Tranvía', clave: 'tranvia' };
+  const espejos = {}, dentro = SAL.hoja('tranvia', SAL.tranvia), fuera = [...G.children]; dentro.visible = false; G.add(dentro);      // desde dentro se ve la cabina, con su pupitre; el cuerpo, que es macizo, se esconde
+  return { grupo: G, remolque: null, ojo: new THREE.Vector3(8.4, 2.1, 0), espejos, ponLuces(e = {}) { const al = e.pos || e.cruce || e.carretera; faro.emissiveIntensity = al ? 2.2 : 0.05; piloto.emissiveIntensity = e.freno ? 3 : al ? 0.9 : 0.05; }, ponRuedas(s = 0) { for (const w of V) w.rotation.z = -s / 0.32; }, ponInterior(si) { dentro.visible = !!si; for (const o of fuera) o.visible = !si; }, cuadro: () => SAL.CUADRO.tranvia, listo: Promise.resolve(false), modelo: 'Tranvía', clave: 'tranvia' };
 }

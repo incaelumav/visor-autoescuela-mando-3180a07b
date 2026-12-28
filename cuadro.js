@@ -128,22 +128,23 @@ export const PERFILES = {
   bmw_e90: P({ motor: 'diesel', ac: '#ffb27a', aguja: '#ff5a2a', rm: 6, roja: 4.8, vm: 260, cifras: false }), corolla: P({ ac: '#e6eef7', cifras: false, vm: 220 }), duster: P({ motor: 'diesel', ac: '#e8eef5', rm: 6, roja: 4.8, vm: 220 }), ibiza_1996: P({ motor: 'viejo', ac: '#b9f0c0', aguja: '#ff6a3a', vm: 220, cifras: false }),
   megane2: P({ motor: 'diesel', ac: '#ffc58f', rm: 6, roja: 4.8, vm: 230 }), peugeot_308: P({ motor: 'diesel', ac: '#f2f5fa', rm: 6, roja: 4.8, vm: 240 }), qashqai: P({ ac: '#e6eefc' }), tucson: P({ ac: '#d9e8ff' }), turismo: P({}),
   tesla3: P({ forma: 'tesla', motor: '', W: 1024, H: 640, ac: '#f2f5fa' }), furgon: P({ motor: 'furgo', rm: 5, roja: 4.2, vm: 200 }), man_tgx: P({ forma: 'camion', motor: 'camion', rm: 2.5, roja: 2.0, vm: 125 }), bus_urbano: P({ forma: 'camion', motor: 'bus', rm: 3, roja: 2.3, vm: 125 }),
+  tranvia: P({ forma: 'electrico', motor: '', vm: 80 }), patinete: P({ forma: 'patinete', motor: '', W: 384, H: 256 }),      // eléctricos: potencia y batería, sin cuentavueltas
   bomberos: P({ forma: 'camion', motor: 'camion', rm: 2.5, roja: 2.0, vm: 125 }), tractor: P({ forma: 'tractor', motor: 'tractor', rm: 3, roja: 2.5, W: 768, H: 384 }), moto: P({ forma: 'moto', motor: 'moto', rm: 12, roja: 10.5, W: 768, H: 384 }),
 };
-const POR_TIPO = { turismo: 'turismo', furgo: 'furgon', camion: 'man_tgx', rigido: 'man_tgx', bus: 'bus_urbano', tractor: 'tractor', moto: 'moto', ambulancia: 'furgon', policia: 'turismo', bomberos: 'bomberos' };
-export function perfilDe(tipo, clave) { return PERFILES[clave] || PERFILES[POR_TIPO[tipo] || (/^(moto|ciclomotor)/.test(tipo) ? 'moto' : /^turismo/.test(tipo) ? 'turismo' : /quitanieves|especial|camion|gondola/.test(tipo) ? 'man_tgx' : /tractor|cosech/.test(tipo) ? 'tractor' : /furgo|conserv/.test(tipo) ? 'furgon' : '')] || null; }
+const POR_TIPO = { turismo: 'turismo', furgo: 'furgon', camion: 'man_tgx', rigido: 'man_tgx', bus: 'bus_urbano', tractor: 'tractor', moto: 'moto', ambulancia: 'furgon', policia: 'turismo', bomberos: 'bomberos', bus_articulado: 'bus_urbano', acompanamiento: 'furgon', tranvia: 'tranvia', patinete: 'patinete' };
+export function perfilDe(tipo, clave) { return PERFILES[clave] || PERFILES[POR_TIPO[tipo] || (/^(moto|ciclomotor)/.test(tipo) ? 'moto' : /^turismo/.test(tipo) ? 'turismo' : /quitanieves|especial|camion|gondola|pala|grua|hormigonera|^tren/.test(tipo) ? 'man_tgx' : /tractor|cosech/.test(tipo) ? 'tractor' : /furgo|conserv/.test(tipo) ? 'furgon' : '')] || null; }
 
 // ---------- Dibujo del cuadro ----------
 const A0 = 135, A1 = 405;      // de abajo a la izquierda a abajo a la derecha (grados)
 const ang = (x, m) => (A0 + (A1 - A0) * lim(x / m, 0, 1)) * TAU / 360;
-function reloj(c, cx, cy, r, m, p, { paso, num, roja, div = 2, rot, verde }) {
+function reloj(c, cx, cy, r, m, p, { paso, num, roja, div = 2, rot, verde, dice = String }) {
   const g = c.createRadialGradient(cx, cy, r * 0.2, cx, cy, r); g.addColorStop(0, '#15181d'); g.addColorStop(1, '#090b0e'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.fill();
   c.strokeStyle = '#4b525b'; c.lineWidth = r * 0.025; c.beginPath(); c.arc(cx, cy, r * 0.985, 0, TAU); c.stroke();
   if (verde) { c.strokeStyle = '#22b14c'; c.lineWidth = r * 0.06; c.beginPath(); c.arc(cx, cy, r * 0.9, ang(verde[0], m), ang(verde[1], m)); c.stroke(); }
   if (roja) { c.strokeStyle = '#e0261b'; c.lineWidth = r * 0.06; c.beginPath(); c.arc(cx, cy, r * 0.9, ang(roja, m), ang(m, m)); c.stroke(); }
   c.fillStyle = p.ac; c.strokeStyle = p.ac; c.textAlign = 'center'; c.textBaseline = 'middle';
   for (let i = 0; i <= m / paso * div + 1e-6; i++) { const x = i * paso / div, a = ang(x, m), g = i % div === 0, r0 = r * (g ? 0.82 : 0.875); c.lineWidth = r * (g ? 0.028 : 0.014); c.beginPath(); c.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); c.lineTo(cx + Math.cos(a) * r * 0.94, cy + Math.sin(a) * r * 0.94); c.stroke(); }
-  c.font = `600 ${r * (num.length > 8 ? 0.15 : 0.19)}px "Segoe UI", Arial, sans-serif`; for (const x of num) { const a = ang(x, m); c.fillText(String(x), cx + Math.cos(a) * r * 0.66, cy + Math.sin(a) * r * 0.66); }
+  c.font = `600 ${r * (num.length > 8 ? 0.15 : 0.19)}px "Segoe UI", Arial, sans-serif`; for (const x of num) { const a = ang(x, m); c.fillText(dice(x), cx + Math.cos(a) * r * 0.66, cy + Math.sin(a) * r * 0.66); }
   if (rot) { c.font = `500 ${r * 0.115}px "Segoe UI", Arial, sans-serif`; c.fillStyle = '#9aa5b1'; c.fillText(rot, cx, cy - r * 0.3); }
 }
 const nums = (m, p) => Array.from({ length: Math.floor(m / p + 1e-6) + 1 }, (_, i) => +(i * p).toFixed(1));
@@ -180,6 +181,13 @@ function pinta(c, p, e, on) {
     flechas(m - w * 0.36, m + w * 0.36, H * 0.09, 46); fila(c, luces, m, H * 0.215, w * 1.05, 42, 6); centro(c, p, e, m, H * 0.305, w * 0.92, H * 0.38, on); fila(c, av, m, H * 0.75, w * 1.1, 42, 7);
     c.fillStyle = '#9aa5b1'; c.font = `600 ${H * 0.048}px "Segoe UI", Arial, sans-serif`; c.textAlign = 'center'; c.fillText('AIRE  1   ' + (e.aire ?? 9.5).toFixed(1).replace('.', ',') + ' bar     2   ' + (e.aire ?? 9.3).toFixed(1).replace('.', ',') + ' bar', m, H * 0.88);
     barra(c, x0 - r * 0.2, y + r * 0.72, r * 0.62, 11, nivT(e.temp), p.ac, 'temperatura', false, true); barra(c, x1 - r * 0.2, y + r * 0.72, r * 0.62, 11, e.comb, p.ac, 'combustible', true);
+  } else if (p.forma === 'electrico') {      // a la izquierda, lo que tira el motor o lo que devuelve al frenar; a la derecha, la velocidad
+    const r = H * 0.47, y = H * 0.5, x0 = r + 16, x1 = W - r - 16, m = W / 2, w = x1 - x0 - 2 * r - 18;
+    reloj(c, x0, y, r, 200, p, { paso: 50, num: [0, 50, 100, 150, 200], div: 5, verde: [0, 100], rot: 'potencia %', dice: x => (x > 100 ? '+' : '') + (x - 100) }); reloj(c, x1, y, r, p.vm, p, { paso: 10, num: nums(p.vm, 10), rot: 'km/h' }); c.fillStyle = '#9aa5b1'; c.font = `500 ${r * 0.115}px "Segoe UI", Arial, sans-serif`; c.fillText(e.pot < -0.02 ? 'frena' : e.pot > 0.02 ? 'tira' : 'rueda libre', x0, y + r * 0.42);
+    flechas(m - w * 0.34, m + w * 0.34, H * 0.1, 50); fila(c, luces, m, H * 0.235, w * 1.05, 46, 5); centro(c, p, e, m, H * 0.335, w * 0.94, H * 0.43, on); fila(c, av, m, H * 0.845, w * 1.1, 44, 7);
+  } else if (p.forma === 'patinete') {
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = p.ac; c.font = `700 ${H * 0.52}px "Segoe UI", Arial, sans-serif`; c.fillText(e.kmh, W / 2, H * 0.4); c.font = `500 ${H * 0.12}px "Segoe UI", Arial, sans-serif`; c.fillStyle = '#9aa5b1'; c.fillText('km/h', W / 2, H * 0.71); fila(c, [...av, ...luces], W * 0.86, H * 0.2, W * 0.2, 44, 1);
+    for (let i = 0; i < 5; i++) { c.fillStyle = (i + 0.5) / 5 <= e.comb + 0.05 ? (e.comb < 0.15 ? '#ff3b2a' : '#2fe04a') : '#262b31'; c.fillRect(W * 0.26 + i * W * 0.1, H * 0.84, W * 0.085, H * 0.08); }
   } else if (p.forma === 'tractor') {
     const r = H * 0.47, x0 = W * 0.36; reloj(c, x0, H * 0.5, r, p.rm, p, { paso: 0.5, num: nums(p.rm, 0.5), roja: p.roja, div: 5, rot: 'vueltas ×1000' }); c.textAlign = 'center'; c.textBaseline = 'middle';
     const x = W * 0.80; c.fillStyle = p.ac; c.font = `700 ${H * 0.24}px "Segoe UI", Arial, sans-serif`; c.fillText(e.kmh, x, H * 0.36); c.font = `500 ${H * 0.06}px "Segoe UI", Arial, sans-serif`; c.fillStyle = '#9aa5b1'; c.fillText('km/h', x, H * 0.51); c.fillStyle = p.ac; c.font = `800 ${H * 0.13}px "Segoe UI", Arial, sans-serif`; c.fillText(e.encendido ? marchaTxt(p, e) : '–', x, H * 0.63);
@@ -204,6 +212,7 @@ function pinta(c, p, e, on) {
 // Las agujas, aparte: se mueven sin volver a dibujar el fondo. { x, y, l: largo, a: ángulo }
 function agujas(p, e) {
   const { W, H } = p; if (p.forma === 'coche') { const r = H * 0.47; return [{ x: r + 16, y: H * 0.5, l: r * 0.83, a: ang(e.rpm / 1000, p.rm) }, { x: W - r - 16, y: H * 0.5, l: r * 0.83, a: ang(e.kmhF, p.vm) }]; }
+  if (p.forma === 'electrico') { const r = H * 0.47; return [{ x: r + 16, y: H * 0.5, l: r * 0.83, a: ang(100 + 100 * e.potF, 200) }, { x: W - r - 16, y: H * 0.5, l: r * 0.83, a: ang(e.kmhF, p.vm) }]; }
   if (p.forma === 'camion') { const r = H * 0.46; return [{ x: r + 12, y: H * 0.5, l: r * 0.83, a: ang(e.rpm / 1000, p.rm) }, { x: W - r - 12, y: H * 0.5, l: r * 0.83, a: ang(e.kmhF, p.vm) }]; }
   if (p.forma === 'tractor' || p.forma === 'moto') return [{ x: W * (p.forma === 'moto' ? 0.33 : 0.36), y: H * 0.5, l: H * 0.39, a: ang(e.rpm / 1000, p.rm) }]; return [];
 }
@@ -216,7 +225,7 @@ export function testigosDe(d) {
   si('pos', L.pos); si('cruce', L.cruce && !L.carretera); si('carretera', L.carretera); si('nieblaDel', L.nieblaDel); si('nieblaTras', L.nieblaTras);
   si('intIzq', (d.inter === 'izq' || d.inter === 'emerg') && 'parpadea'); si('intDer', (d.inter === 'der' || d.inter === 'emerg') && 'parpadea'); si('emergencia', d.inter === 'emerg' && 'parpadea');
   si('frenoMano', d.frenoMano); si('puerta', d.puerta); si('cinturon', d.cinturon === false); si('abs', d.absRoto || (d.absActua && 'parpadea')); si('esp', d.patina && 'parpadea');
-  if (d.temp >= 115) r.temperatura = d.temp >= 122 ? 'parpadea' : 'fijo'; if (d.comb <= 0.1 && d.clase !== 'tesla') r.combustible = 'fijo';
+  if (d.temp >= 115) r.temperatura = d.temp >= 122 ? 'parpadea' : 'fijo'; if (d.comb <= 0.1 && !/tesla|electrico|patinete/.test(d.clase)) r.combustible = 'fijo';
   for (const f of [...(d.forzados || []), d.mano]) if (f) for (const k in f) { let x = f[k]; if (!TESTIGO[k]) continue; if (x && typeof x === 'object') x = d.t >= (x.desde ?? -1e9) && d.t <= (x.hasta ?? 1e9) ? x.modo || 'fijo' : undefined; if (x === true) x = 'fijo'; if (x === undefined) continue; if (!x || x === 'no') delete r[k]; else r[k] = x; }
   return r;
 }
@@ -250,7 +259,8 @@ export function creaCuadro({ THREE, contenedor, alCambiar = () => {} }) {
   function pon(d) {
     if (!d || !monta(d.v, d.tipo)) { malla.removeFromParent(); if (!d || !d.chica) { caja.style.display = 'none'; ultimo = null; } return null; }
     const m = d.encendido === false ? { rpm: 0, marcha: 0 } : d.motor ? d.motor.en(d.t) : { rpm: 0, marcha: 0 }, kF = Math.abs(d.vel) * 3.6, T = testigosDe({ ...d, clase: p.forma, mano }), on = Object.keys(T).filter(k => T[k] === 'fijo' || parp()).sort((a, b) => TESTIGOS.indexOf(TESTIGO[a]) - TESTIGOS.indexOf(TESTIGO[b]));
-    const e = { rpm: m.rpm, marcha: m.marcha, kmhF: kF, kmh: Math.round(kF), temp: d.temp ?? 90, comb: d.comb ?? 0.6, encendido: d.encendido !== false, parado: d.parado, letra: d.letra || '', mensaje: d.mensaje || '', aire: d.aire, oscuro: (d.noche || 0) > 0.5, pot: p.forma === 'tesla' ? Math.round(lim((d.acel || 0) / 3 + kF / 700, -1, 1) * 20) / 20 : 0, testigos: T, encendidos: on, perfil: p };
+    const potF = p.motor === '' && d.encendido !== false ? lim((d.acel || 0) / (p.forma === 'tesla' ? 3 : 1.4) + kF / 700, -1, 1) : 0;
+    const e = { rpm: m.rpm, marcha: m.marcha, kmhF: kF, kmh: Math.round(kF), temp: d.temp ?? 90, comb: d.comb ?? 0.6, encendido: d.encendido !== false, parado: d.parado, letra: d.letra || '', mensaje: d.mensaje || '', aire: d.aire, oscuro: (d.noche || 0) > 0.5, pot: p.motor === '' ? Math.round(potF * 20) / 20 : 0, potF, testigos: T, encendidos: on, perfil: p };
     const k = [d.v && d.v.clave, d.tipo, e.kmh, e.marcha, e.encendido, e.parado, e.letra, e.mensaje, on.join(), Math.round(nivT(e.temp) * 10), Math.round(e.comb * (p.forma === 'tesla' ? 100 : 10)), e.pot, e.aire, e.oscuro].join('|');
     if (k !== clave) { clave = k; if (lienzo.width !== p.W || lienzo.height !== p.H) { lienzo.width = p.W; lienzo.height = p.H; tex.dispose(); } pinta(ctx, p, e, on); tex.needsUpdate = true; }
     const A = agujas(p, e); U.uN.value = A.length; A.forEach((q, i) => U.uA.value[i].set(q.x, q.y, q.l, q.a)); U.uT.value.set(p.W, p.H); U.uCol.value.set(p.aguja); U.uLuz.value = p.forma === 'tesla' ? 0.8 : 1.15 * (1 - 0.5 * (d.noche || 0)); U.uR.value = p.forma === 'tesla' ? 0.035 : 0.12;

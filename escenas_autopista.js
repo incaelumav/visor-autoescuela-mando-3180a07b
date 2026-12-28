@@ -56,7 +56,7 @@ export const ESCENAS_AUTOPISTA = [
   },
   {
     id: 'IA-02', grupo: 'imprevistos', corto: 'Averiado en el arcén', titulo: 'Un coche averiado y una grúa en el arcén: dejarles sitio', via: { ...AUT, vista: 180 }, yo: 'A', dur: 22,
-    norma: 'RGC arts. 85.4, 130.2 y 130.3; señales V-16 y V-2 (Reglamento General de Vehículos, anexo XI)', fuente: NOR,
+    norma: 'RGC arts. 46.1.f, 88.1 (si además ocupa calzada), 130.2 y 130.3; señales V-16 y V-2 (Reglamento General de Vehículos, anexo XI)', fuente: NOR,
     vial: [{ que: 'rotativo', en: 'K', x: 0.6, y: 2.3, z: [-0.45, 0.45] }],
     gente: [{ t: 0, camino: [[30, 14.6], [27, 14.7]], vel: 1, modelo: 1, chaleco: true }],
     variantes: [

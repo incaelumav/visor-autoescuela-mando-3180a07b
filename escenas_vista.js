@@ -1,0 +1,56 @@
+// escenas_vista.js — «Problemas de vista» (OJ-01 a OJ-05): la misma calle con la vista corregida y sin corregir. Lo que ve quien conduce lo pinta vista_ojos.js (propiedad «vista» de cada versión, de 0 a 1).
+// Norma: Reglamento General de Conductores, RD 818/2009, anexo IV, apartado 1 (agudeza, campo visual, deslumbramiento y visión con poca luz); RGC art. 65.1.a. Cómo se ve con cada problema es una idea aproximada:
+// PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA Y POR UN ÓPTICO U OFTALMÓLOGO.
+const AZUL = 0x2f6fde, ROJO = 0xd6453a, GRIS = 0x8a8f98, NARANJA = 0xe08a1e, OSCURO = 0x22242a;
+const NORTE = 1, SUR = 3, ESTE = 0, OESTE = 2, v = k => ({ llega: k, linea: k, cruza: k, sale: k });
+const A = (dLin, x = {}) => ({ id: 'A', nombre: 'A (tú)', tipo: 'turismo', color: AZUL, dLin, ruta: { entra: SUR, cEnt: 0 }, ...x });
+const aparca = (id, color, a, sentido = 'llega') => ({ id, nombre: 'Coche aparcado', tipo: 'turismo', color, faros: 'no', ruta: { fijo: { brazo: SUR, a, b: (sentido === 'sale' ? -1 : 1) * 6.35, sentido } } });
+const pie = (hasta, x = {}, lado = 'der') => ({ id: 'P', nombre: 'Peatón', tipo: 'peaton', modelo: 'adulto3', color: OSCURO, dLin: 0.6, v0: 0, mira: false, atento: false, vel: { anda: 4.8 }, paraEn: [{ dLin: 0.3, hasta }], ruta: { cruza: SUR, lado, llega: 'frente', sigue: 'fuera', antes: 1.2, despues: 14 }, ...x });
+const BIEN = (x = {}) => A(52, { vel: v(29), hastaAcera: true, avisos: [{ t: 0.9, suceso: 've' }], ...x });
+// no lo ve hasta el segundo «ve» y entonces frena a fondo
+const TARDE = (kmh, ve, x = {}) => A(84, { atento: false, cedePie: 'nunca', vel: v(kmh), paraEn: [{ dLin: -3.3, desde: ve, hasta: 60 }], avisos: [{ t: 0.9, suceso: 'nove' }], ...x });
+const S13 = [{ tipo: 'S-13', q: SUR, d: -0.3 }, { tipo: 'S-13', q: SUR, d: -4.5, sale: true }], SEN = [{ tipo: 'R-301', texto: '30', q: SUR, d: 34 }, ...S13], LINEA = [{ tipo: 'linea', brazo: SUR, a0: 19, a1: 58 }, { tipo: 'linea', brazo: SUR, lado: 'sale', a0: 19, a1: 58 }];
+const APA = [aparca('K1', GRIS, 26), aparca('K2', NARANJA, 33), aparca('K3', GRIS, 30, 'sale')], CALLE = { forma: 'cruz', carriles: { eo: 1, ns: 2 }, flechas: false, senal: ['ceda', '', 'ceda', ''], farolas: [0, 2], pasos: [SUR] };
+const g = { grupo: 'vistas', yo: 'A', desdeDentro: true, dur: 22, cruce: CALLE, marcas: LINEA, senales: SEN, limite: 30, golpe: 'Atropello', norma: 'RD 818/2009, anexo IV, apartado 1; RGC art. 65.1.a', fuente: 'Norma; Prudencia' };
+const deFrente = { id: 'C', nombre: 'C, de frente', tipo: 'turismo', color: ROJO, dLin: 34, vel: v(28), ruta: { entra: NORTE } };
+export const GRUPOS_VISTA = [{ id: 'vistas', nombre: 'Problemas de vista' }];
+export const ESCENAS_VISTA = [
+  { id: 'OJ-01', ...g, corto: 'Astigmatismo de noche', titulo: 'Astigmatismo de noche: con gafas y sin ellas', ambiente: 'noche',
+    variantes: [
+      { n: 'Bien: con sus gafas', ok: true, vista: { astig: 0.42, eje: 0.4, gafas: true }, actores: [BIEN(), pie(2.2), ...APA],
+        textos: { inicio: 'De noche, a 30. A tiene astigmatismo y lleva puestas sus gafas.', 'A:ve': 'Las farolas y los faros son puntos de luz, sin rayas. Se ve quién espera en la acera.', 'P:entra': 'Una persona empieza a cruzar.', 'A:para': 'A la ha visto de lejos y se para sin apuros.', fin: 'Si en tu permiso pone que necesitas gafas o lentillas, llévalas siempre. De noche es cuando más se nota.' } },
+      { n: 'Mal: se las dejó en casa', ok: false, espera: 'choque', vista: { astig: 0.42, eje: 0.4 }, actores: [TARDE(46, 5.8), pie(2.2), ...APA],
+        textos: { inicio: 'La misma calle, sin las gafas: «total, es un momento».', 'A:nove': 'Cada luz se estira en una raya y los bordes salen dobles. Entre tanto brillo, la acera no se distingue.', 'P:entra': 'Una persona de oscuro empieza a cruzar.', 'A:frenazo': 'A la ve cuando ya la tiene delante.', choque: 'No le queda sitio para parar.', fin: 'El astigmatismo de noche no solo emborrona: las luces tapan lo que hay al lado.' } } ] },
+  { id: 'OJ-02', ...g, corto: 'Miope sin gafas', titulo: 'Miope y sin gafas: de lejos no se ve quién cruza', ambiente: 'dia',
+    variantes: [
+      { n: 'Bien: con sus gafas', ok: true, vista: { miopia: 0.32, gafas: true }, actores: [BIEN(), pie(2.2), ...APA],
+        textos: { inicio: 'De día, a 30. A es miope y lleva sus gafas.', 'A:ve': 'Lee la señal desde lejos y ve el paso de peatones.', 'P:entra': 'Una persona empieza a cruzar.', 'A:para': 'A se para con tiempo.', fin: 'Con gafas o sin ellas, para el permiso de coche hay que llegar al menos a 0,5 de agudeza con los dos ojos.' } },
+      { n: 'Mal: «veo bastante bien»', ok: false, espera: 'choque', vista: { miopia: 0.32 }, actores: [TARDE(46, 5.8), pie(2.2), ...APA],
+        textos: { inicio: 'La misma calle, sin gafas.', 'A:nove': 'De cerca ve bien el cuadro. De lejos, la señal es una mancha y la persona, una sombra.', 'P:entra': 'Una persona empieza a cruzar.', 'A:frenazo': 'La reconoce cuando ya está encima.', choque: 'No le queda sitio para parar.', fin: 'La miopía engaña: como de cerca se ve bien, parece que se ve bien todo.' } } ] },
+  { id: 'OJ-03', ...g, corto: 'Cataratas y faros', titulo: 'Cataratas: los faros de frente lo borran todo', ambiente: 'noche',
+    variantes: [
+      { n: 'Bien: se revisó a tiempo', ok: true, vista: { catarata: 0.06 }, actores: [BIEN(), pie(2.2), deFrente, ...APA],
+        textos: { inicio: 'De noche, a 30, con un coche de frente. A notó que los faros le molestaban cada vez más y fue al oftalmólogo.', 'A:ve': 'Ya tratado y con el visto bueno del médico: los faros brillan, pero al lado se sigue viendo.', 'P:entra': 'Una persona empieza a cruzar.', 'A:para': 'A la ve y se para.', fin: 'Si de noche los faros te molestan cada vez más, no es normal: que te miren la vista.' } },
+      { n: 'Mal: «será la edad»', ok: false, espera: 'choque', vista: { catarata: 0.62 }, actores: [TARDE(44, 5.8), pie(2.2), deFrente, ...APA],
+        textos: { inicio: 'La misma calle. A lleva meses viendo como a través de un cristal empañado.', 'A:nove': 'Los faros de frente llenan de luz toda la vista. El paso ha desaparecido.', 'P:entra': 'Una persona empieza a cruzar.', 'A:frenazo': 'Aparece de golpe, detrás del brillo.', choque: 'No le queda sitio para parar.', fin: 'Las cataratas avanzan despacio y uno se acostumbra. La norma no admite problemas importantes para recuperarse de un deslumbramiento.' } } ] },
+  { id: 'OJ-04', ...g, corto: 'Glaucoma', titulo: 'Glaucoma: se ve bien al frente y nada a los lados', ambiente: 'dia',
+    variantes: [
+      { n: 'Bien: campo de vista entero', ok: true, vista: { glaucoma: 0.08 }, actores: [BIEN(), pie(1, {}, 'izq'), ...APA],
+        textos: { inicio: 'De día, a 30. A se revisa la vista y le cogieron el glaucoma a tiempo.', 'A:ve': 'Mira al frente y, aun así, nota que alguien se mueve a la izquierda.', 'P:entra': 'Una persona empieza a cruzar.', 'A:para': 'A se para con tiempo.', fin: 'Lo que pasa a los lados avisa antes de mirarlo. Por eso el reconocimiento también mide el campo de visión.' } },
+      { n: 'Mal: no sabe que lo tiene', ok: false, espera: 'choque', vista: { glaucoma: 0.68 }, actores: [TARDE(46, 5), pie(1, {}, 'izq'), ...APA],
+        textos: { inicio: 'La misma calle. A lee bien los carteles y cree que ve perfectamente.', 'A:nove': 'Al frente, nítido. Pero a los lados no hay nada, y no se da cuenta.', 'P:entra': 'Una persona empieza a cruzar por la izquierda.', 'A:frenazo': 'Para A sale de la nada.', choque: 'No le queda sitio para parar.', fin: 'El glaucoma no duele y quita la vista de los lados poco a poco. Para conducir hace falta un campo de visión normal.' } } ] },
+  { id: 'OJ-05', ...g, corto: 'No distingue el rojo', titulo: 'Quien no distingue el rojo mira qué luz es, no su color', ambiente: 'dia', dur: 34, marcas: [], senales: [], limite: 50, golpe: 'Choque en el cruce', norma: 'RGC arts. 56.3 y 144.1; anexo I, apartado 4', fuente: 'Norma; Prudencia',
+    cruce: { forma: 'cruz', carriles: { eo: 2, ns: 1 }, flechas: false, semaforo: { ciclo: [{ dur: 13, verde: [NORTE, SUR] }, { dur: 14, verde: [ESTE, OESTE] }], ambar: 3, despeje: 2 } },
+    variantes: [
+      { n: 'Bien: mira la de arriba', ok: true, vista: { rojo: 1 }, actores: [A(24, { ruta: { entra: OESTE }, vel: v(26), avisos: [{ t: 2, suceso: 'nove' }] }), { id: 'C', nombre: 'C, autobús', tipo: 'bus', color: NARANJA, dLin: 58, vel: v(30), ruta: { entra: SUR } }],
+        textos: { inicio: 'A no distingue el rojo del verde: los ve parecidos y apagados.', 'A:nove': 'No se fía del color. Se fija en cuál está encendida: la de arriba.', 'A:para': 'Arriba es rojo: se para en la línea.', 'A:entra': 'Ahora está encendida la de abajo: verde. Sigue.', fin: 'En un semáforo vertical el rojo va siempre arriba, el amarillo en medio y el verde abajo.' } },
+      { n: 'Mal: «me ha parecido verde»', ok: false, espera: 'choque', vista: { rojo: 1 }, actores: [A(95, { ruta: { entra: OESTE }, saltaRojo: true, atento: false, cede: false, vel: v(46), avisos: [{ t: 2, suceso: 'nove' }] }), { id: 'C', nombre: 'C, autobús', tipo: 'bus', color: NARANJA, dLin: 58, vel: v(30), ruta: { entra: SUR } }],
+        textos: { inicio: 'El mismo cruce y la misma vista.', 'A:nove': 'Ve una luz apagada y sin mirar cuál es: «me ha parecido verde».', choque: 'Era la de arriba: rojo. El autobús pasaba con su luz en verde.', fin: 'Si no distingues bien los colores, no mires el color: mira el sitio de la luz.' } } ] },
+];
+export const PREGUNTAS_VISTA = {
+  'OJ-01': { p: 'Tienes astigmatismo, es de noche y te has dejado las gafas en casa. Son cinco minutos en coche. ¿Qué haces?', op: [['Conduzco despacio: es un momento', 1], ['Vuelvo a por las gafas antes de conducir', 0], ['Conduzco y pongo las largas para ver más', 1]], para: 1.5, porque: 'Sin corregir, las luces se estiran y tapan lo que hay al lado. Si tu permiso dice que necesitas gafas, son obligatorias.' },
+  'OJ-02': { p: 'Eres miope y ves bien el cuadro del coche. ¿Puedes fiarte de que ves bien la calle?', op: [['Sí: si leo el cuadro, leo todo', 1], ['Sí, mientras sea de día', 1], ['No: la miopía quita la vista de lejos', 0]], para: 1.5, porque: 'De cerca un miope ve bien. Lo que pierde es justo lo que más falta hace al conducir: ver de lejos.' },
+  'OJ-03': { p: 'Desde hace meses los faros de noche te molestan cada vez más. ¿Qué haces?', op: [['Que me miren la vista', 0], ['Nada: es la edad y nos pasa a todos', 1], ['Llevar gafas de sol de noche', 1]], para: 1.5, porque: 'Puede ser una catarata. Avanza despacio, uno se acostumbra y tiene tratamiento.' },
+  'OJ-04': { p: 'Lees los carteles sin problema. ¿Quiere eso decir que tu vista está bien para conducir?', op: [['Sí: leer de lejos es lo que cuenta', 1], ['No: también hay que ver lo que pasa a los lados', 0], ['Sí, si no me duelen los ojos', 1]], para: 1.5, porque: 'El glaucoma no duele y quita la vista de los lados. En el reconocimiento también se mide el campo de visión.' },
+  'OJ-05': { p: 'No distingues bien el rojo del verde. ¿Cómo sabes si puedes pasar un semáforo vertical?', op: [['Sigo al coche de delante', 1], ['Me fijo en si la luz es fuerte o floja', 1], ['Me fijo en qué luz está encendida: arriba, rojo; abajo, verde', 0]], para: 1.5, porque: 'El orden no cambia nunca: rojo arriba, amarillo en medio y verde abajo.' },
+};

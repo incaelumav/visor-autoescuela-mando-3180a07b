@@ -6,8 +6,9 @@
 // piezas de vehiculos_remolques.js (cantos redondeados, luces, placas sin número). Sin marcas ni rótulos de empresas.
 // Delante = +X, izquierda = −Z, arriba = +Y. Luces: las mismas claves que vehiculos.js. V-2 (ámbar): op.rotativo o la luz «rotativo».
 import * as THREE from 'three';
-import { TIPOS_ESPECIALES } from './tipos_especiales.js?v=fead3ab5d6';
-import { Obra, CUBOS, geoPiel, rectRed, montaObra, suaviza, NEGRO, GOMA, ZINC, ACERO, ALU, BLANCO, VIDRIO, ROJO, AMBAR } from './vehiculos_remolques.js?v=fead3ab5d6';
+import { TIPOS_ESPECIALES } from './tipos_especiales.js?v=54cf7c144e';
+import * as SAL from './salpicaderos.js?v=54cf7c144e';
+import { Obra, CUBOS, geoPiel, rectRed, montaObra, suaviza, NEGRO, GOMA, ZINC, ACERO, ALU, BLANCO, VIDRIO, ROJO, AMBAR } from './vehiculos_remolques.js?v=54cf7c144e';
 
 const PI = Math.PI, TAU = PI * 2, DL = THREE.DoubleSide, V3 = (x, y, z) => new THREE.Vector3(x, y, z), lim = (x, a, b) => Math.max(a, Math.min(b, x)), giro = a => Math.atan2(Math.sin(a), Math.cos(a));
 const quieta = o => { o.matrixAutoUpdate = false; o.updateMatrix(); return o; };
@@ -74,6 +75,8 @@ const doble = (x, W, r, o = {}) => { const w = 0.285, z = W / 2 - 0.03 - w / 2; 
 function ejesDe(P, xs, r, W, y = r) { for (const x of xs) { P.tubo('mate', 0x1b1d20, [x, y, -W / 2 + 0.3], [x, y, W / 2 - 0.3], 0.075, 12); for (const s of [-1, 1]) { P.caja('mate', 0x1b1d20, x + 0.02, y + 0.14, s * 0.48, 0.95, 0.09, 0.09, 0.02); P.tubo('mate', 0x141517, [x - 0.2, y + 0.1, s * 0.48], [x - 0.2, y + 0.36, s * 0.48], 0.12, 14); } } }
 const alas = (P, x, zz, r, w, color = 0x17191c) => P.guardabarros(x, zz, r, w, color);
 
+// El cuadro va en la cabina, que aquí está más adelante que en el vehículo de siempre: cuelga de su grupo
+function cuadroEn(v, base) { let cu = null; if (base.cuadro) v.cuadro = () => { const s = base.cuadro(); if (s && (!cu || cu.de !== s)) cu = { ...s, en: base.grupo, de: s }; return s ? cu : null; }; }
 // Cabeza tractora: el modelo de siempre adelantado «adel» y, si se pide, cortada por detrás de la cabina y con el techo bajado
 function cabeza(tipo, color, op, creaVehiculo, o = {}) {
   const T = TIPOS_ESPECIALES[tipo], base = creaVehiculo('camion', color, { ...op, modelo: op.maqueta ? undefined : 'man_tgx', sinNiveles: true, sinConductor: false }), g = base.grupo, grupo = new THREE.Group(); grupo.name = 'vehiculo:' + tipo; g.name = 'cabeza'; g.position.x = T.adel; grupo.add(g);
@@ -87,7 +90,7 @@ function cabeza(tipo, color, op, creaVehiculo, o = {}) {
     }
     return ok;
   });
-  const v = { ...base, grupo, remolque: null, tipo, listo, ojo: base.ojo.clone().add(V3(T.adel, 0, 0)), modelo: T.nombre, clave: tipo }; v.ponConductor = base.ponConductor; v.lejosConductor = base.lejosConductor;
+  const v = { ...base, grupo, remolque: null, tipo, listo, ojo: base.ojo.clone().add(V3(T.adel, 0, 0)), modelo: T.nombre, clave: tipo }; v.ponConductor = base.ponConductor; v.lejosConductor = base.lejosConductor; cuadroEn(v, base);
   return { v, g, semi, base };
 }
 const CORTES = new Map();
@@ -336,8 +339,7 @@ function dibRigido(P, T) {
   P.caja('laca', 0x24262a, x1 + 0.07, 0.6, 0, 0.12, 0.16, 2.44, 0.02); P.trasera(x1, 0.78, W2 - 0.05, { h: 0.12, yTri: 0.17, zTri: 0.16 }); P.marcado(ROJO, 'x', -1, -W2 + 0.1, W2 - 0.1, y0 + 0.02, x1 - 0.02);
 }
 HAZ.rigido = (color, op, creaVehiculo, T) => {
-  const { v, base } = cabeza('rigido', color, op, creaVehiculo, { corta: { x0: -0.02, xs: 0.4, ys: 1.35 } }), g = v.grupo; let cu = null;
-  if (base.cuadro) v.cuadro = () => { const s = base.cuadro(); if (s && (!cu || cu.de !== s)) cu = { ...s, en: base.grupo, de: s }; return s ? cu : null; };      // el cuadro, en la cabina (que va más adelante que en el articulado)
+  const { v } = cabeza('rigido', color, op, creaVehiculo, { corta: { x0: -0.02, xs: 0.4, ys: 1.35 } }), g = v.grupo;
   const m = monta('rigido', P => dibRigido(P, T), color, g), r = ruedasDe(g, doble(T.ejes[1], T.W, T.r)); return junta(v, [m, r]);
 };
 
@@ -374,8 +376,9 @@ const alumbra = e => !!(e.pos || e.cruce || e.carretera || e.nieblaDel || e.nieb
 function propio(tipo, T, grupo, op, o) {      // vehículo entero por código: luces con hazLuces, faros de verdad, conductor sentado, cristales y espejos
   const L = E.hazLuces(); o.luces(L); const faros = E.hazFaros(grupo, ...o.faros), vidrio = E.vidrio(), cr = o.cristales.map(g => { const m = new THREE.Mesh(g, vidrio); m.renderOrder = 2; m.name = 'cristal'; grupo.add(quieta(m)); return m; }), espejos = {};
   for (const e of o.espejos || []) { const c = new THREE.Mesh(E.plano(), E.matEspejo()); c.position.set(e.x, e.y, e.z); c.rotation.y = -PI / 2; c.scale.set(e.an, e.al, 1); c.name = 'espejo:' + e.n; grupo.add(quieta(c)); espejos[e.n] = c; }
+  const S = SAL.hoja(tipo, SAL[tipo]), cu = SAL.CUADRO[tipo]; grupo.add(quieta(S));      // salpicadero, volante y hueco del cuadro
   const p = conductor(op.ropa ?? 0x4a5a6a, o.asiento, o.volante), g = p.cuerpo; grupo.add(g); grupo.name = 'vehiculo:' + tipo;
-  return { grupo, remolque: null, tipo, modelo: T.nombre, clave: tipo, listo: Promise.resolve(false), espejos, ojo: V3(...o.ojo),
+  return { grupo, remolque: null, tipo, modelo: T.nombre, clave: tipo, listo: Promise.resolve(false), espejos, ojo: V3(...o.ojo), cuadro: () => cu,
     ponLuces(e = {}) { L.enciende('cruce', !!e.cruce); L.enciende('carretera', !!e.carretera); L.enciende('pos', alumbra(e)); for (const k of ['freno', 'intIzq', 'intDer', 'atras', 'nieblaTras']) L.enciende(k, !!e[k]); faros(!!e.cruce, !!e.carretera); },
     ponRuedas() {}, ponInterior(si) { g.visible = !si; for (const c of cr) c.material = si ? E.vidrioDentro() : vidrio; } };
 }
@@ -404,8 +407,8 @@ function dibGrua(P, T) {
     P.caja('mate', N, 4.05, 1.5, s * (W2 + 0.004), 0.16, 0.035, 0.03, 0.008); P.chapa('mate', N, rectRed(1.12, 0.95, 0.06), 'z', s, 4.08, 1.12, s * (W2 - 0.005), 0.006); P.chapa('pinta', C, rectRed(1.09, 0.92, 0.05), 'z', s, 4.08, 1.12, s * (W2 - 0.004), 0.01); P.caja('mate', N, 3.95, 0.47, s * (W2 - 0.12), 0.7, 0.05, 0.22, 0.01); }
   P.caja('mate', N, xf - 0.04, 0.98, 0, 0.08, 0.5, 1.25, 0.03); for (let i = 0; i < 5; i++) P.caja('mate', 0x33363a, xf + 0.005, 0.82 + i * 0.08, 0, 0.02, 0.03, 1.15, 0.006); P.caja('mate', N, xf - 0.06, 0.56, 0, 0.14, 0.2, T.W - 0.2, 0.05); for (const s of [-1, 1]) P.caja('mate', N, xf - 0.025, 1.06, s * 1.02, 0.07, 0.26, 0.5, 0.05);
   P.tubo('mate', N, [4.99, 1.68, -0.95], [4.93, 1.9, -0.45], 0.013, 6); P.tubo('mate', N, [4.99, 1.68, 0.2], [4.93, 1.9, 0.7], 0.013, 6);
-  // interior: salpicadero y asientos
-  P.caja('mate', 0x23262b, 4.62, 1.72, 0, 0.5, 0.28, T.W - 0.3, 0.08); for (const z of [-0.86, 0.86]) { P.caja('mate', 0x2b2f36, 3.62, 1.55, z, 0.5, 0.14, 0.5, 0.05); P.caja('mate', 0x2b2f36, 3.36, 1.92, z, 0.13, 0.7, 0.48, 0.05, [0, 0, 0.12]); } P.pon('mate', N, new THREE.TorusGeometry(0.21, 0.016, 8, 26), M(4.3, 1.92, -0.86, [0, PI / 2, -0.9])); P.tubo('mate', N, [4.5, 1.75, -0.86], [4.3, 1.92, -0.86], 0.025, 8);
+  // interior: asientos (el salpicadero, en salpicaderos.js)
+  for (const z of [-0.86, 0.86]) { P.caja('mate', 0x2b2f36, 3.62, 1.55, z, 0.5, 0.14, 0.5, 0.05); P.caja('mate', 0x2b2f36, 3.36, 1.92, z, 0.13, 0.7, 0.48, 0.05, [0, 0, 0.12]); }
   // espejos en brazo
   for (const s of [-1, 1]) { P.tubo('mate', N, [4.72, 2.55, s * (W2 - 0.05)], [4.8, 2.5, s * (W2 + 0.2)], 0.015, 7); P.caja('mate', N, 4.8, 2.28, s * (W2 + 0.2), 0.09, 0.46, 0.24, 0.04); }
   // estabilizadores recogidos y sus platos
@@ -490,7 +493,7 @@ function dibCosechadora(P, T) {
   P.tubo('pinta', C, [0.75, 3.35, -1.18], [-3.5, 3.12, -1.36], 0.17, 22); P.tubo('pinta', C, [0.75, 2.6, -1.18], [0.75, 3.4, -1.18], 0.17, 22); P.bola('pinta', C, 0.75, 3.38, -1.18, 0.175); P.tubo('mate', N, [-3.5, 3.12, -1.36], [-3.85, 2.98, -1.38], 0.185, 22);
   // cabina (los cristales van aparte): suelo, marcos, techo con luces, salpicadero y asiento
   P.caja('pinta', C, 2.75, 1.72, 0, 1.45, 0.14, 1.72, 0.05); P.sil('pinta', C, [[1.95, 3.42, 0.08], [2.0, 3.66, 0.12], [3.55, 3.66, 0.2], [3.72, 3.42, 0.06]], 1.95, 0, 0.05); for (const s of [-1, 1]) { P.tubo('mate', N, [3.42, 1.78, s * 0.84], [3.52, 3.44, s * 0.9], 0.03, 9); P.tubo('mate', N, [2.05, 1.78, s * 0.84], [2.05, 3.44, s * 0.9], 0.04, 9); for (const z of [0.35, 0.7]) P.caja('metal', 0xd8dadd, 3.69, 3.53, s * z, 0.05, 0.1, 0.17, 0.02); }
-  P.caja('mate', 0x2b2f36, 2.5, 2.28, 0, 0.5, 0.14, 0.52, 0.05); P.caja('mate', 0x2b2f36, 2.24, 2.66, 0, 0.13, 0.72, 0.5, 0.05, [0, 0, 0.1]); P.tubo('mate', N, [2.5, 1.8, 0], [2.5, 2.24, 0], 0.1, 12); P.tubo('mate', N, [3.28, 1.8, 0], [3.05, 2.5, 0], 0.045, 10); P.pon('mate', N, new THREE.TorusGeometry(0.2, 0.016, 8, 26), M(3.05, 2.5, 0, [0, PI / 2, -1.0])); P.caja('mate', 0x23262b, 2.7, 2.42, 0.42, 0.6, 0.1, 0.2, 0.03);
+  P.caja('mate', 0x2b2f36, 2.5, 2.28, 0, 0.5, 0.14, 0.52, 0.05); P.caja('mate', 0x2b2f36, 2.24, 2.66, 0, 0.13, 0.72, 0.5, 0.05, [0, 0, 0.1]); P.tubo('mate', N, [2.5, 1.8, 0], [2.5, 2.24, 0], 0.1, 12);
   // plataforma, escalera y barandilla de la izquierda
   P.caja('mate', N, 2.6, 1.68, -1.25, 1.5, 0.06, 0.75, 0.01); P.baranda(1.9, 3.3, 1.7, -1.62, 0.95, 3); for (const x of [2.95, 3.35]) P.tubo('laca', N, [x, 1.68, -1.6], [x, 0.62, -1.64], 0.02, 8); for (let i = 0; i < 4; i++) P.caja('laca', N, 3.15, 0.66 + i * 0.29, -1.62, 0.4, 0.03, 0.14, 0.008); P.caja('mate', N, 2.6, 1.68, 1.25, 1.2, 0.06, 0.6, 0.01);
   // embocadura del cabezal, ejes y portaeje de detrás
@@ -535,12 +538,12 @@ HAZ.bus_articulado = (color, op, creaVehiculo, T) => {
   base.grupo.name = 'cabeza'; atras.grupo.name = 'cola'; grupo.add(base.grupo); rem.add(atras.grupo); base.grupo.position.x = T.adel; const x0D = -T.L / 2 - T.adel, x1T = -6 + R.L, dT = R.L / 2 - x1T; atras.grupo.position.x = dT;      // delante, el autobús de x0D al morro; detrás, de la cola a x1T
   const corta = (g, k, a, b) => { for (const o of [...g.children]) { if (/^(cono|haz)/.test(o.name) || (o.isLight && k === 'tras')) { if (k === 'tras') o.visible = false, o.userData.sobra = true; continue; } const x = o.position.x, fuera = q => q < a - 0.05 || q > b + 0.05;
     if (/^(modelo|maqueta)/.test(o.name) && !o.isMesh) { corta(o, k, a, b); continue; } if (/^rueda/.test(o.name) || o.isSprite || (o.isGroup && o.position.lengthSq() > 0.01)) { if (fuera(x)) { o.userData.sobra = true; g.remove(o); } continue; } if (o.isMesh && o.geometry.attributes.position.count > 5 && !o.position.lengthSq() && o.scale.x === 1) o.geometry = parteDe(o.geometry, k, a, b, 0); else if (o.isMesh && fuera(x)) g.remove(o); } };
-  const listo = Promise.all([base.listo, atras.listo]).then(([ok]) => { corta(base.grupo, 'del', x0D, 9); corta(atras.grupo, 'tras', -9, x1T); return ok; });
+  const listo = Promise.all([base.listo, atras.listo]).then(([ok]) => { corta(base.grupo, 'del', x0D, 9); corta(atras.grupo, 'tras', -9, x1T); v.ojo.copy(base.ojo).x += T.adel; return ok; });      // el ojo, donde lo pide el modelo
   // fuelle: cada pliegue es un aro entre las dos mitades; se colocan al girar
   const alt = 2.9, bajo = 0.42, n = 13, W = T.W - 0.1, fu = new THREE.Group(), aro = geoDe('aroFuelle', () => { const f = rectRed(W, alt - bajo, 0.16), h = rectRed(W - 0.3, alt - bajo - 0.3, 0.1); f.holes.push(h); return new THREE.ExtrudeGeometry(f, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.05, bevelSegments: 1, curveSegments: 4 }).rotateY(PI / 2).translate(-0.025, 0, 0); }), mf = mat('fuelle', () => new THREE.MeshStandardMaterial({ color: 0x24272b, roughness: 0.95, side: DL })), aros = []; fu.name = 'fuelle'; grupo.add(fu);
   for (let i = 0; i < n; i++) { const o = new THREE.Mesh(aro, mf); o.castShadow = true; fu.add(o); aros.push(o); } const pone = a => { const xb = -R.eng, m = -R.del; aros.forEach((o, i) => { const u = (i + 0.5) / n * 2 - 1, q = u < 0 ? 0 : a, d = u * m; o.position.set(xb - (u < 0 ? d : Math.cos(a) * d), (alt + bajo) / 2, u < 0 ? 0 : Math.sin(a) * d); o.rotation.y = a * (u + 1) / 2; o.scale.set(1, i % 2 ? 0.965 : 1, i % 2 ? 0.95 : 1); }); }; pone(0);
   const pi = monta('plataforma', P => { P.tubo('mate', 0x1a1b1e, [-R.eng, 0.4, 0], [-R.eng, 0.48, 0], 0.62, 28); P.caja('laca', 0x24262a, -T.L / 2 + 0.02, 0.46, 0, 0.12, 0.16, 2.2, 0.02); }, 0xffffff, grupo); const pi2 = monta('plataforma2', P => P.caja('laca', 0x24262a, R.L / 2 - 0.02, 0.46, 0, 0.12, 0.16, 2.2, 0.02), 0xffffff, rem); void pi; void pi2;
-  const v = { ...base, grupo, remolque: rem, tipo: 'bus_articulado', listo, ojo: base.ojo.clone().add(V3(T.adel, 0, 0)), modelo: T.nombre, clave: 'bus_articulado' }; v.ponConductor = base.ponConductor; v.lejosConductor = base.lejosConductor;
+  const v = { ...base, grupo, remolque: rem, tipo: 'bus_articulado', listo, ojo: base.ojo.clone().add(V3(T.adel, 0, 0)), modelo: T.nombre, clave: 'bus_articulado' }; cuadroEn(v, base); v.ponConductor = base.ponConductor; v.lejosConductor = base.lejosConductor;
   const lu = base.ponLuces, ru = base.ponRuedas; v.ponLuces = e => { lu(e); atras.ponLuces(e); atras.grupo.traverse(o => { if (o.userData.sobra) o.visible = false; }); }; v.ponRuedas = (a, d, w) => { ru(a, d, w); atras.ponRuedas(a, 0, w); }; v.ponCola = (q, h) => pone(giro(q[2] - h)); rem.position.x = -R.eng + R.del - R.L / 2; return v;
 };
 

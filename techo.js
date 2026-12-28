@@ -3,7 +3,8 @@
 //   ponTecho(datos)  el que vale ahora (null = ninguno)
 //   GLSL_TECHO       float bajoTecho(vec3 p): 0 fuera … 1 dentro; junto a la boca cambia poco a poco (el agua entra unos metros)
 const N = 13;      // puntos por túnel
-export const U_TECHO = { uTecho: { value: new Float32Array(N * 3) }, uTechoAlto: { value: 0 } };      // x, z y medio ancho de cada punto; alto 0 = no hay
+const NC = 10;     // habitáculos a la vez: los más cercanos a la cámara
+export const U_TECHO = { uTecho: { value: new Float32Array(N * 3) }, uTechoAlto: { value: 0 }, uCocheA: { value: new Float32Array(NC * 4) }, uCocheB: { value: new Float32Array(NC * 4) }, uCoches: { value: 0 } };      // x, z y medio ancho de cada punto; alto 0 = no hay
 export function techoDe(g) {
   if (!g || !g.tunel) return null; const T = g.tunel, p = new Float32Array(N * 3);
   for (let i = 0; i < N; i++) {
@@ -14,6 +15,11 @@ export function techoDe(g) {
 }
 let puesto = null;
 export function ponTecho(d) { d = d || null; if (d === puesto) return; puesto = d; U_TECHO.uTechoAlto.value = d ? d.alto : 0; if (d) U_TECHO.uTecho.value.set(d.p); }
+// Dentro de un vehículo cerrado tampoco llueve ni nieva. lista: [{ x, z, h (rumbo), y (suelo), x0, x1 (de atrás adelante), w (medio ancho), alto }]
+export function ponCoches(lista, cx, cz) {
+  const l = lista.map(q => [(q.x - cx) ** 2 + (q.z - cz) ** 2, q]).filter(q => q[0] < 900).sort((a, b) => a[0] - b[0]).slice(0, NC), A = U_TECHO.uCocheA.value, B = U_TECHO.uCocheB.value; U_TECHO.uCoches.value = l.length;
+  l.forEach(([, q], i) => { A.set([q.x, q.z, Math.cos(q.h), Math.sin(q.h)], i * 4); B.set([q.x0, q.x1, q.w, q.y + q.alto], i * 4); });
+}
 export const GLSL_TECHO = `
 #ifndef CON_TECHO
 #define CON_TECHO
@@ -28,6 +34,11 @@ float bajoTecho( vec3 p ) {
 		hasta += l;
 	}
 	return dentro;
+}
+uniform vec4 uCocheA[ ${NC} ]; uniform vec4 uCocheB[ ${NC} ]; uniform int uCoches;
+float bajoCoche( vec3 p ) {      // 1 dentro de la caja de un vehículo (o justo debajo de él)
+	for ( int i = 0; i < ${NC}; i ++ ) { if ( i >= uCoches ) break; vec4 a = uCocheA[ i ], b = uCocheB[ i ]; vec2 q = p.xz - a.xy; float l = q.x * a.z - q.y * a.w, t = q.x * a.w + q.y * a.z; if ( p.y < b.w && l > b.x && l < b.y && abs( t ) < b.z ) return 1.0; }
+	return 0.0;
 }
 #endif
 `;

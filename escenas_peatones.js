@@ -50,7 +50,7 @@ export const ESCENAS_PEATONES = [
     ],
   },
   {
-    id: 'P-03', grupo: 'peatones', corto: 'Giro a la izquierda', titulo: 'Girar a la izquierda con verde: el que viene de frente y el peatón', yo: 'A',
+    id: 'P-03', grupo: 'peatones', corto: 'Izquierda y peatón', titulo: 'Girar a la izquierda con verde: el que viene de frente y el peatón', yo: 'A',
     cruce: { forma: 'cruz', carriles: 1, pasos: true, semaforo: { ciclo: [{ dur: 24, verde: [NORTE, SUR] }, { dur: 14, verde: [ESTE, OESTE] }], ambar: 3, despeje: 2 } },
     norma: 'RGC arts. 74.1 y 65.1.a y b', fuente: 'Norma',
     variantes: [

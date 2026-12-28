@@ -41,18 +41,19 @@
 // con las geometrías compartidas entre todos los vehículos del mismo tipo.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { TIPOS, VISION } from './sim.js?v=fead3ab5d6';
-import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=fead3ab5d6';
-import { UNOCHE, TAU, clamp, suave, quieta, sinRayo, QID, ABAJO, EJE_Y, BL, _f1, _f2, _f3, _f4, _f5, _fq, AC, geoEsf, geoCapsula, geoCajaRed, matrizDe, Pieza, fig, matFig, mallaFig, mechon, cap, eli, campo, piel, entre, geoHuesos, mallaHuesos, hueso } from './figuras_base.js?v=fead3ab5d6';
-import { HOM, HU, ASPECTOS, ADULTOS, turno, aspectoDe, adivina, personaje, creaPersona, tronco, planta, alcanza, alCuerpo, piernaPlana, posa, hazBrazos, HUECO, EJE_Z, llevaEnLaMano, plano, _q1, _q2, _m1 } from './gente.js?v=fead3ab5d6';      // las personas
-import { andarin, jinete, sacaBrazo } from './andares.js?v=fead3ab5d6';      // cómo se mueven
-import { conNiveles, pideSimple, numeros, suelta } from './niveles.js?v=fead3ab5d6';
-import { TIPOS_REMOLQUES } from './tipos_remolques.js?v=fead3ab5d6';
-import { creaTranvia } from './tranvia.js?v=fead3ab5d6';
-import { fichaEspejos, espejosDe, cristalSuelto, hazInterior, geoCarcasa, geoPlaca, postura, matFondo, brazoRecto, rectoR, ovalo } from './espejos_fisicos.js?v=fead3ab5d6';      // los retrovisores, con la forma de cada modelo
-import { esDeAutopista, creaDeAutopista } from './vehiculos_autopista.js?v=fead3ab5d6';      // quitanieves, conservación y transporte especial
-import { creaConRemolque, esConRemolque, ponNocheRemolques } from './vehiculos_remolques.js?v=fead3ab5d6';
-import { creaEspecial, esEspecial, ponNocheEspeciales, repartoEspeciales } from './vehiculos_especiales.js?v=fead3ab5d6';      // góndola, pala, grúa, hormigonera, cosechadora, carruaje…
+import { TIPOS, VISION } from './sim.js?v=54cf7c144e';
+import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=54cf7c144e';
+import { UNOCHE, TAU, clamp, suave, quieta, sinRayo, QID, ABAJO, EJE_Y, BL, _f1, _f2, _f3, _f4, _f5, _fq, AC, geoEsf, geoCapsula, geoCajaRed, matrizDe, Pieza, fig, matFig, mallaFig, mechon, cap, eli, campo, piel, entre, geoHuesos, mallaHuesos, hueso } from './figuras_base.js?v=54cf7c144e';
+import { HOM, HU, ASPECTOS, ADULTOS, turno, aspectoDe, adivina, personaje, creaPersona, tronco, planta, alcanza, alCuerpo, piernaPlana, posa, hazBrazos, HUECO, EJE_Z, llevaEnLaMano, plano, _q1, _q2, _m1 } from './gente.js?v=54cf7c144e';      // las personas
+import { andarin, jinete, sacaBrazo } from './andares.js?v=54cf7c144e';      // cómo se mueven
+import { conNiveles, pideSimple, numeros, suelta } from './niveles.js?v=54cf7c144e';
+import { TIPOS_REMOLQUES } from './tipos_remolques.js?v=54cf7c144e';
+import { creaTranvia } from './tranvia.js?v=54cf7c144e';
+import * as SAL from './salpicaderos.js?v=54cf7c144e';      // huecos del cuadro, volantes y pupitres hechos por código
+import { fichaEspejos, espejosDe, cristalSuelto, hazInterior, geoCarcasa, geoPlaca, postura, matFondo, brazoRecto, rectoR, ovalo } from './espejos_fisicos.js?v=54cf7c144e';      // los retrovisores, con la forma de cada modelo
+import { esDeAutopista, creaDeAutopista } from './vehiculos_autopista.js?v=54cf7c144e';      // quitanieves, conservación y transporte especial
+import { creaConRemolque, esConRemolque, ponNocheRemolques } from './vehiculos_remolques.js?v=54cf7c144e';
+import { creaEspecial, esEspecial, ponNocheEspeciales, repartoEspeciales } from './vehiculos_especiales.js?v=54cf7c144e';      // góndola, pala, grúa, hormigonera, cosechadora, carruaje…
 
 const RAD = Math.PI / 180, DL = THREE.DoubleSide;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -99,7 +100,7 @@ function unidades() {
 }
 
 const MAT = {};
-const mat = (clave, crea) => MAT[clave] || (MAT[clave] = crea());
+const mat = (clave, crea) => { let m = MAT[clave]; if (!m) { m = MAT[clave] = crea(); if (m && m.userData) m.userData.sinNieve = true; } return m; };      // sinNieve: nieve.js no los cubre (son los mismos por fuera y en el salpicadero)
 const matChapa = color => mat('chapa' + color, () => new THREE.MeshStandardMaterial({ color, roughness: 0.42, metalness: 0.2, vertexColors: true, side: DL }));
 const matDet = () => mat('det', () => new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.72, metalness: 0.1, vertexColors: true, side: DL }));
 // Plástico o tela del habitáculo: mate y con un grano fino sacado de la posición (sin texturas ni uv); de lejos el grano se funde
@@ -364,7 +365,7 @@ function volante(P, c, r, incl) {
   P.pieza('grano', 0x17181b, U.aro, new THREE.Matrix4().compose(c, q, V3(r, r, r)));
   for (const d of [e1, e1.clone().negate(), e2.clone().negate()]) P.barra('grano', 0x1e2024, en(d, r * 0.25), en(d, r * 0.96), r * 0.24, 0.022, n);
   P.pieza('grano', 0x1b1d21, U.cilZ, new THREE.Matrix4().compose(en(n, -0.012), q, V3(r * 0.37, r * 0.37, 0.05)));
-  P.pieza('det', PLATA, U.cilZ, new THREE.Matrix4().compose(en(n, 0.012), q, V3(r * 0.09, r * 0.09, 0.006)));
+  P.pieza('det', 0x4a4f56, U.cilZ, new THREE.Matrix4().compose(en(n, 0.012), q, V3(r * 0.09, r * 0.09, 0.006)));
   P.barra('det', NEGRO, en(n, -0.02), en(n, -0.42), 0.075, 0.075, e1);
   for (const s of [-1, 1]) P.barra('det', NEGRO, en(n, -0.09), en(n, -0.09).addScaledVector(e1, s * r * 1.05).addScaledVector(e2, 0.02), 0.022, 0.016, n);   // mandos de luces y limpias
 }
@@ -399,9 +400,9 @@ function retrovisor(P, e, contorno, zCarr, chapa) {
 // Los de «real», en el hueco que trae el salpicadero del modelo; los demás, en la cabina hecha por código. limpia: ese coche no lleva relojes detrás del volante
 const TIPO_CUADRO = { turismo_caravana: 'turismo', turismo_remolque: 'turismo', turismo_motos: 'turismo', policia: 'turismo', ambulancia: 'furgo', conservacion: 'furgo', quitanieves: 'camion' };
 const CUADROS = {
-  turismo: { c: [0.688, 0.928, -0.37], an: 0.275, incl: 0.12 }, furgo: { c: [1.88, 1.305, -0.45], an: 0.3, incl: 0.3, caja: true }, camion: { c: [2.74, 2.175, -0.62], an: 0.33, incl: 0.35, caja: true }, bus: { c: [5.6, 1.505, -0.7], an: 0.36, incl: 0.4, caja: true },
-  tucson: { real: true, c: [0.606, 1.066, -0.425], an: 0.26, incl: 0.32 }, duster: { real: true, c: [0.652, 1.092, -0.396], an: 0.25, incl: 0.34 }, peugeot_308: { real: true, c: [0.70, 1.046, -0.325], an: 0.36, incl: 0.24 }, qashqai: { real: true, c: [0.612, 0.96, -0.377], an: 0.3, incl: 0.42 }, bus_urbano: { real: true, c: [5.6, 1.505, -0.7], an: 0.36, incl: 0.4, caja: true },
-  tesla3: { c: [0.655, 0.91, 0], an: 0.36, incl: 0.12, gira: -0.12, caja: true, limpia: true },
+  turismo: { c: [0.688, 0.928, -0.37], an: 0.275, incl: 0.12 }, furgo: { c: [1.88, 1.305, -0.45], an: 0.3, incl: 0.3, caja: true }, camion: SAL.CUADRO.camion, bus: { c: [5.6, 1.505, -0.7], an: 0.36, incl: 0.4, caja: true },
+  tucson: { real: true, c: [0.606, 1.064, -0.452], an: 0.235, incl: 0.32 }, duster: { real: true, c: [0.652, 1.092, -0.396], an: 0.25, incl: 0.34 }, peugeot_308: { real: true, c: [0.70, 1.043, -0.325], an: 0.32, incl: 0.24 }, qashqai: { real: true, c: [0.612, 0.962, -0.377], an: 0.265, incl: 0.42 }, bus_urbano: { real: true, ...SAL.CUADRO.bus, nicho: true },      // el del bus, en una carcasa sobre el salpicadero del modelo
+  tesla3: { c: [0.655, 0.91, 0.03], an: 0.36, incl: 0.12, gira: -0.16, caja: true, limpia: true },
 };
 // ---------- Turismo ----------
 function planoTurismo(P) {
@@ -496,7 +497,7 @@ function planoFurgo(P) {
   P.cristal(A[-1].base, A[1].base, A[1].tope, A[-1].tope);
   for (const s of [-1, 1]) {
     P.cristal(A[s].base, V3(xB, cint, s * 0.965), V3(xB, hT, s * 0.905), A[s].tope);
-    P.caja('grano', INTERIOR, xB, 2.62, suelo, cint, s * 0.93, s * 0.952);
+    P.caja('grano', INTERIOR, xB, 2.62, suelo, cint, s * 0.93, s * 0.952); P.caja('grano', 0x191b1e, xB, 2.62, cint - 0.035, cint + 0.006, s * 0.9, s * (W2 + 0.006));      // remate de la ventanilla: que no asome la chapa
     P.caja('det', NEGRO, 2.2 - 0.006, 2.2 + 0.006, 0.45, cint, s * W2, s * (W2 + 0.004));
     P.caja('det', NEGRO, xB - 0.006, xB + 0.006, 0.45, alto - 0.1, s * W2, s * (W2 + 0.004));
     P.caja('det', GRIS, 0.82, 0.96, 1.02, 1.05, s * W2, s * (W2 + 0.02));
@@ -660,11 +661,10 @@ function planoCamion(P) {
   // interior de la cabina
   P.caja('grano', MOQUETA, xM, 2.74, suelo, suelo + 0.015, -1.2, 1.2);
   P.caja('grano', MOQUETA, 2.7, 2.76, suelo, 1.72, -1.2, 1.2);
-  salpicadero(P, { xf: 2.985, xc: 2.36, yt: cint + 0.035, yb: 1.68, z0: -1.2, z1: 1.2, zc: -V.ojo[1], zs: 0.02 });
+  SAL.camion(P);      // salpicadero con el cuadro en su hueco, volante y consola
   perfil(P, 'grano', 0x1f2226, [[2.42, 1.7], [2.3, 1.62], [1.7, 1.6], [1.7, suelo], [2.7, suelo]], -0.2, 0.22);                // consola entre asientos
   P.caja('grano', INTERIOR, xM, xM + 0.03, suelo, hT, -1.14, 1.14);                                                          // mampara de la litera
   perfil(P, 'grano', 0x2a2f38, [[xM + 0.03, 1.85], [xM + 0.62, 1.85], [xM + 0.66, 1.92], [xM + 0.62, 1.99], [xM + 0.03, 1.99]], -1.1, 1.1);   // colchón de la litera
-  volante(P, V3(2.62, 2.08, -V.ojo[1]), 0.23, 50);
   for (const z of [-V.ojo[1], V.ojo[1]]) { P.cilY('det', NEGRO, 2.18, (suelo + 1.74) / 2, z, 0.11, 1.74 - suelo); asiento(P, 1.93, 1.87, z, 0.52, 0.7, TAPIZ, 0.5, z > 0); }
   // retrovisores: carcasa alta con dos brazos
   for (const e of V.espejos) {
@@ -749,7 +749,7 @@ const PLANOS = {};
 //   espejo    true: el modelo viene con el volante a la derecha y se pone del revés (izquierda ↔ derecha)
 //   interior  'real': desde dentro se ve la cabina del propio modelo (lunas claras); si no, la cabina hecha por código
 //   ojo       [dx, altura, dz]: ojo del conductor de este modelo; dx y dz son lo que se aparta del de VISION (15 cm como mucho)
-//   forro     [x0, x1]: tramo del habitáculo en el que la chapa que mira al conductor se pinta como forro oscuro (modelos sin guarnecido)
+//   forro     [x0, x1, z]: tramo (z: hasta qué semiancho; si no, casi todo) del habitáculo en el que la chapa que mira al conductor se pinta como forro oscuro (modelos sin guarnecido)
 //   dentroQuita (x, y, z, material, pieza) → true: triángulos que se esconden en la vista desde dentro (lo que taparía la vista)
 //   recorta   (x, y, z) → true para tirar los triángulos de esa zona (ya en metros y en los ejes del visor)
 //   mats      { material: rol | { rol, color } }; roles: pintura, cristal, claro (tulipa transparente), rojoT (tulipa roja),
@@ -783,7 +783,7 @@ const CAT = {
       { c: 'nieblaTras', cara: 'tras', y: 0.42, z: 0.45, w: 0.12, h: 0.06, lado: -1 },
     ] },
   tucson: { archivo: 'tucson.glb', nombre: 'Hyundai Tucson', tipo: 'turismo', ancho: 1.85, pintura: ['varnish'],
-    interior: 'real', ojo: [-0.07, 1.25, 0], dentroQuita: caja(-0.5, -0.1, 1.02, 1.42, -0.62, -0.12),
+    interior: 'real', aclara: { interior: [0.4, 0.56, 0.78], panel: [0.7, 0.7, 0.72] }, ojo: [-0.07, 1.25, -0.05], dentroQuita: caja(-0.5, -0.1, 1.02, 1.42, -0.62, -0.12),
     // los antiniebla quedan detrás de una tapa de cristal oscuro: la pieza se enciende sin destello y el destello lo pone una lente por delante
     luces: LUCES_RAZOR.map(e => e.c === 'nieblaDel' ? { ...e, tam: 0 } : e), lentes: [{ c: 'nieblaDel', cara: 'del', y: 0.557, z: 0.754, w: 0.11, h: 0.08 }], nodos: [[/(front|back)lights_glass/, 'claro']] },
   tesla3: { archivo: 'tesla3.glb', nombre: 'Tesla Model 3', tipo: 'turismo', ancho: 1.849, pintura: ['CAR_PAINT'],
@@ -799,9 +799,9 @@ const CAT = {
       { c: 'nieblaTras', cara: 'tras', y: 0.361, z: 0.453, w: 0.16, h: 0.035, lado: -1 },
     ] },
   duster: { archivo: 'duster.glb', nombre: 'Dacia Duster', tipo: 'turismo', ancho: 1.771, pintura: ['varnish'], luces: LUCES_RAZOR,
-    interior: 'real', ojo: [-0.13, 1.31, 0], dentroQuita: caja(-0.62, -0.08, 0.78, 1.5, -0.62, -0.12), nodos: [[/(front|back)lights_glass/, 'claro']] },
+    interior: 'real', aclara: { interior: [0.42, 0.47, 0.52], panel: [0.35, 0.35, 0.36], black_plastic: [0.4, 0.4, 0.42] }, ojo: [-0.13, 1.31, 0], dentroQuita: caja(-0.62, -0.08, 0.78, 1.5, -0.62, -0.12), nodos: [[/(front|back)lights_glass/, 'claro']] },
   peugeot_308: { archivo: 'peugeot_308.glb', nombre: 'Peugeot 308', tipo: 'turismo', ancho: 1.804, normales: 40, pintura: ['Carro_Pintura'],
-    interior: 'real', dentroQuita: caja(-0.65, -0.2, 1.08, 1.34, -0.62, -0.12),
+    interior: 'real', aclara: { Carro_Interno: [0.36, 0.37, 0.39] }, ojo: [0, 1.18, 0.03], dentroQuita: caja(-0.65, -0.2, 1.08, 1.34, -0.62, -0.12), forro: [0.3, 0.8, 0.78],      // forro: la moldura del salpicadero venía del color de la carrocería
     lentes: [
       { c: 'int', cara: 'del', y: 0.762, z: 0.75, w: 0.08, h: 0.05 }, { c: 'cruce', cara: 'del', y: 0.739, z: 0.672, w: 0.1, h: 0.08 },
       { c: 'carretera', cara: 'del', y: 0.722, z: 0.537, w: 0.1, h: 0.07 }, { c: 'pos', cara: 'del', y: 0.74, z: 0.605, w: 0.04, h: 0.04 },
@@ -1524,7 +1524,7 @@ async function hazPlantilla(clave) {
           const c = retro.de(info.cubo, base), s = Math.sign(z), n = c.pos.length; retro.pon(c, p, t, info.color); for (let k = n + 2; k < c.pos.length; k += 3) c.pos[k] = s * Math.max(zr[4], c.pos[k] * s);      // cortada recta por donde entra el brazo
         }
       }
-      if (forro && info.cubo === 'pintura' && x > forro[0] && x < forro[1] && Math.abs(z) < W / 2 - 0.03) {
+      if (forro && info.cubo === 'pintura' && x > forro[0] && x < forro[1] && Math.abs(z) < (forro[2] || W / 2 - 0.03)) {
         // chapa del habitáculo que mira hacia el conductor (modelos sin guarnecido): va como forro oscuro mate, no del color del coche
         const ux = p.pos[a + 3] - p.pos[a], uy = p.pos[a + 4] - p.pos[a + 1], uz = p.pos[a + 5] - p.pos[a + 2], wx = p.pos[a + 6] - p.pos[a], wy = p.pos[a + 7] - p.pos[a + 1], wz = p.pos[a + 8] - p.pos[a + 2];
         if ((uy * wz - uz * wy) * (ojoM[0] - x) + (uz * wx - ux * wz) * (ojoM[1] - y) + (ux * wy - uy * wx) * (ojoM[2] - z) > 0) { cuerpo.pon(cuerpo.de('mate', { tipo: 'mate', col: true, uv: false }), p, t, FORRO); continue; }
@@ -2130,7 +2130,8 @@ function figPatinete(color, op) {
   }
   function ponLuces(e = {}) { const on = hayAlumbrado(e); L.enciende('pos', on); L.enciende('freno', !!e.freno); charco.visible = on; }
   ponRuedas(0, 0, 0); ponLuces({});
-  return figura('patinete', grupo, { ojo: ojoDe('patinete'), ponRuedas, ponLuces, ponInterior: si => { p.cabeza.visible = !si; }, modelo: 'Patinete eléctrico (' + a.nombre + ')', clave: a.clave });
+  const cuadro = { en: giro, m: G.ejeM.clone().invert().multiply(postura([0.352, 1.108, 0], [-0.36, 0.93, 0])), c: [0, 0, 0], an: 0.078, al: 0.052 }; giro.add(quieta(SAL.hoja('patinete', P => SAL.nicho(P, cuadro, { vuelo: 0.006, fondo: 0.03, borde: 0.007 }))));      // pantalla del manillar
+  return figura('patinete', grupo, { cuadro: () => cuadro, ojo: ojoDe('patinete'), ponRuedas, ponLuces, ponInterior: si => { p.cabeza.visible = !si; }, modelo: 'Patinete eléctrico (' + a.nombre + ')', clave: a.clave });
 }
 
 // ---------- Moto ----------
@@ -2238,7 +2239,7 @@ function figMoto(color, op) {
     faros(cruce, carr);
   }
   ponRuedas(0, 0, 0); ponLuces({});
-  const cuadro = { en: giro, m: G.inv.clone().multiply(postura([0.462, 1.058, 0], [-0.62, 0.78, 0])), c: [0, 0, 0], an: 0.17, caja: true };
+  const cuadro = { en: giro, m: G.inv.clone().multiply(postura([0.475, 1.075, 0], [-0.62, 0.78, 0])), c: [0, 0, 0], an: 0.165, al: 0.0825 }; giro.add(quieta(SAL.hoja('moto', P => SAL.nicho(P, cuadro, { vuelo: 0.03, fondo: 0.05, borde: 0.014 }))));
   return figura('moto', grupo, { ojo: ojoDe('moto'), espejos, cuadro: () => cuadro, ponRuedas, ponLuces, ponInterior: si => { p.cabeza.visible = !si; }, modelo: 'Motocicleta', clave: a.clave });
 }
 
@@ -2296,7 +2297,7 @@ function figCiclo(color, op) {
   function ponLuces(e = {}) { const cruce = !!e.cruce, carr = !!e.carretera; L.enciende('cruce', cruce || siempre); L.enciende('carretera', carr); L.enciende('pos', siempre || hayAlumbrado(e)); L.enciende('freno', !!e.freno); L.enciende('intIzq', !!e.intIzq); L.enciende('intDer', !!e.intDer); faros(cruce, carr); }
   ponRuedas(0, 0, 0); ponLuces({});
   // dónde va el cuadro (cuadro.js): sobre el manillar, mirando a quien conduce
-  const zC = V3(-0.5, 0.86, 0).normalize(), xC = V3(0, 1, 0).cross(zC).normalize(), cuadro = { en: giro, m: G.inv.clone().multiply(new THREE.Matrix4().makeBasis(xC, zC.clone().cross(xC), zC).setPosition(0.352, 1.042, 0)), c: [0, 0, 0], an: 0.125, caja: true };
+  const zC = V3(-0.5, 0.86, 0).normalize(), xC = V3(0, 1, 0).cross(zC).normalize(), cuadro = { en: giro, m: G.inv.clone().multiply(new THREE.Matrix4().makeBasis(xC, zC.clone().cross(xC), zC).setPosition(0.352, 1.042, 0)), c: [0, 0, 0], an: 0.125, al: 0.0625 }; giro.add(quieta(SAL.hoja('ciclomotor', P => SAL.nicho(P, cuadro, { vuelo: 0.022, fondo: 0.035, borde: 0.012 }))));
   return figura('ciclomotor', grupo, { cuadro: () => cuadro, ojo: ojoDe('ciclomotor'), espejos, ponRuedas, ponLuces, ponInterior: si => { p.cabeza.visible = !si; }, modelo: 'Ciclomotor', clave: a.clave });
 }
 
@@ -2919,7 +2920,7 @@ function figTractor(color, op) {
   }
   function ponInterior(si) { conductor.visible = !si; cristales.material = si ? matCristalDentro() : vidrio; }
   ponRuedas(0, 0); ponLuces({});
-  const cuadro = { c: [-0.02, 1.80, 0], an: 0.27, incl: 0.62, caja: true };
+  const cuadro = { c: [-0.03, 1.815, 0], an: 0.26, al: 0.13, incl: 0.66 }; grupo.add(quieta(SAL.hoja('tractor', P => SAL.nicho(P, cuadro, { vuelo: 0.06, fondo: 0.12, borde: 0.026 }))));
   return figura('tractor', grupo, { ojo: ojoDe('tractor'), espejos, cuadro: () => cuadro, ponRuedas, ponLuces, ponInterior, modelo: 'Tractor agrícola', clave: 'tractor' });
 }
 
@@ -3377,7 +3378,7 @@ function creaBase(tipo, color = 0x2f6fb5, op = {}) {
   const vInt = V.espejos.find(e => e.n === 'int'); let interiorE = null;
   if (vInt) { interiorE = hazInterior({ sitio: [vInt.pos[0], vInt.alto, 0], techo: 0.1 }); maq[0].add(interiorE.grupo); espejos.int = interiorE.cristal; carcasas.push(interiorE.grupo); }
   // Los del modelo real, para la vista desde dentro. Si la cabina es la hecha por código, se llevan enteros (con su carcasa) a donde los tiene ella
-  let grupoEsp = null;
+  let grupoEsp = null, carcasaC = null;
   let pls0 = null;
   function espejosDelModelo(p) {
     pls0 = p;
@@ -3442,7 +3443,7 @@ function creaBase(tipo, color = 0x2f6fb5, op = {}) {
       if (suya) { for (const m of r.soloFuera) m.visible = !interior; for (const m of r.soloDentro) m.visible = interior; }
     }
     if (maq[1]) maq[1].visible = !real || !real[1];
-    if (grupoEsp) grupoEsp.visible = interior;
+    if (grupoEsp) grupoEsp.visible = interior; if (carcasaC) carcasaC.visible = interior;
   }
   const listo = !clave ? Promise.resolve(false) : pideModelo(clave).then(pls => {
     ver(); if (!pls[0]) return false;
@@ -3457,6 +3458,7 @@ function creaBase(tipo, color = 0x2f6fb5, op = {}) {
     if (pls[0].faros.cruce) { foco.position.y = foco.target.position.y = pls[0].faros.cruce[0].y; brillo.sitio(pls[0].faros.cruce); }
     const co = pls[0].cfg.interior === 'real' && pls[0].cfg.ojo;      // ojo propio del modelo: [dx, altura, dz] (dx y dz, respecto al de VISION)
     if (co) ojo.set(V.ojo[0] + co[0], co[1] ?? V.alto, -V.ojo[1] + co[2]);
+    const cu = CUADROS[clave]; if (cu && cu.nicho && pls[0].cfg.interior === 'real') { carcasaC = SAL.hoja('nicho:' + clave, P => SAL.nicho(P, cu, { vuelo: 0.075, fondo: 0.16 })); grupos[0].add(fija(carcasaC)); }
     espejosDelModelo(pls[0]); if ((CUADROS[clave] || {}).limpia) for (const m of viseras) m.visible = false;
     reparte(); firma = -1; ponLuces(ultimas); ponRuedas(ultAv, ultDir);
     return true;

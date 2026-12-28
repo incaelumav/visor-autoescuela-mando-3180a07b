@@ -2,8 +2,8 @@
 // mismo que el principal. No viaja vídeo, sino lo que está puesto (escena, momento, cámara, luces, tiempo…): cada pantalla lo dibuja con toda su nitidez.
 //   repartePantallas(v, { sala, via, alCambiar(cuantas) })  en el principal → { reenvia(orden), cierra() }
 //   copiaPantalla(v, { sala, via, orden(m), estado(texto, dentro) })  en la copia
-import { abreSala, entraEnSala } from './canal_sala.js?v=fead3ab5d6';
-import { yoSoy, vale } from './aparatos.js?v=fead3ab5d6';
+import { abreSala, entraEnSala } from './canal_sala.js?v=54cf7c144e';
+import { yoSoy, vale } from './aparatos.js?v=54cf7c144e';
 const r3 = x => +(+x).toFixed(3), num = x => typeof x === 'number' && isFinite(x), CAB = m => m === 'dentro' || m === 'retro', cod = s => 'pan' + s;
 const REENVIA = new Set(['golpe', 'testigo', 'tesVolver', 'regla', 'reglaQuita']);      // lo que no cabe en la foto se repite como orden
 const taller = v => (v.taller && v.taller.activo ? v.taller : null);
@@ -11,7 +11,7 @@ const taller = v => (v.taller && v.taller.activo ? v.taller : null);
 function foto(v) {      // lo que está puesto, menos lo que cambia sin parar
   const E = v.E, ids = E.sim.actores.map(a => a.d.id), D = {}, de = {}, al = {}; for (const i of ids) { const d = v.D(i); D[i] = v.CLAVES.map(k => (d[k] ? 1 : 0)).join(''); if (E.desf[i]) de[i] = r3(E.desf[i]); if (d.alias) al[i] = d.alias; }
   const T = taller(v), e = T && T.estado();
-  return { t: 'foto', esc: E.esc.id, iv: E.iVar, perm: v.permiso, modo: E.modo, sel: E.sel, mirar: E.mirar, espejo: E.espejo, espPan: !!E.espPan, pest: !!E.pestana, cua: !!(v.cuadro && v.cuadro.abierto), hora: E.hora, tiempo: { ...E.tiempo }, cris: E.cristalMano || null,
+  return { t: 'foto', esc: E.esc.id, iv: E.iVar, perm: v.permiso, modo: E.modo, sel: E.sel, mirar: E.mirar, espejo: E.espejo, espPan: !!E.espPan, pest: !!E.pestana, cua: !!(v.cuadro && v.cuadro.abierto), hora: E.hora, tiempo: { ...E.tiempo }, cris: E.cristalMano || null, ojos: E.ojosMano || null,
     aj: { brillo: r3(v.amb.aj.brillo), niebla: r3(v.amb.aj.niebla), farolas: r3(v.amb.aj.farolas), sol: r3(v.amb.aj.sol) }, vel: E.vel, D, de, al, rx: !!(v.rayos && v.rayos.si), comp: !!(v.comparador && v.comparador.abierto), ta: e ? { g: e.guia } : null, letra: document.body.classList.contains('grande') };
 }
 function ritmo(v) {      // lo que cambia sin parar: el momento y la cámara
@@ -38,6 +38,7 @@ export function copiaPantalla(v, { sala, via, orden, estado, aps, papel }) {
     if (v.ESCENAS.some(e => e.id === f.esc) && (E.esc.id !== f.esc || E.iVar !== f.iv)) { v.montaEscena(f.esc, f.iv | 0); salto = true; }
     if (E.esc.id !== f.esc) return; const ids = E.sim.actores.map(a => a.d.id);
     if (f.hora !== E.hora) v.ponHora(f.hora); const q = {}; for (const k in E.tiempo) if (num(f.tiempo[k]) && Math.abs(f.tiempo[k] - E.tiempo[k]) > 0.005) q[k] = f.tiempo[k]; if (Object.keys(q).length) v.ponTiempo(q);
+    if (JSON.stringify(f.ojos || null) !== JSON.stringify(E.ojosMano || null)) v.ponProblemas(f.ojos || null);
     if (JSON.stringify(f.cris) !== JSON.stringify(E.cristalMano || null)) v.ponCristal(f.cris); for (const k in f.aj) if (Math.abs(f.aj[k] - v.amb.aj[k]) > 0.005) v.ponAjuste(k, f.aj[k]);
     for (const i of ids) { const d = v.D(i), s = f.D[i]; if (s && s.length === v.CLAVES.length) v.CLAVES.forEach((k, n) => { if (k !== 'sin' && !!d[k] !== (s[n] === '1')) d[k] = s[n] === '1'; }); if ((f.al[i] || '') !== (d.alias || '')) v.ponNombre(i, f.al[i] || ''); if (Math.abs((f.de[i] || 0) - (E.desf[i] || 0)) > 0.005) orden({ t: 'desf', id: i, d: -(f.de[i] || 0) }); }
     if (E.sel !== f.sel && ids.includes(f.sel)) v.elige(f.sel); const m = modoDe(f.modo); if (E.modo !== m) { v.ponModo(m, true); salto = true; }

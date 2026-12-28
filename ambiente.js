@@ -12,6 +12,7 @@
 //   amb.paraSuelo()                 → [nombre, T] para suelo.ponAmbiente(nombre, T). T: { hora, mojado, tapado, frio, lluvia, granizo, niebla, nieve }
 //   amb.altoDe = (x, z) => y        altura del suelo, para que las gotas y las piedras den en la calzada también en cuesta
 //   amb.oclusion(si)                sombra de los rincones (oclusion.js); amb.oc es el módulo
+//   amb.ponOjos(pase)               los problemas de vista (vista_ojos.js), justo antes de pasar a pantalla
 //   amb.ponCristal(pase)            la luna del coche (parabrisas.js), entre la escena y los rayos de sol
 //   amb.ponFarolas([{x, y, z}])     luminarias: una luz y un cono volumétrico por cada una
 //   amb.tamano(ancho, alto, pr)     al cambiar el tamaño de la ventana o la nitidez
@@ -26,13 +27,13 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { creaLluvia } from './lluvia.js?v=fead3ab5d6';
-import { creaGranizo } from './granizo.js?v=fead3ab5d6';
-import { recogeLuces, ponSuelo, creaHaces } from './luz_gotas.js?v=fead3ab5d6';
-import { creaCieloTiempo } from './cielo_tiempo.js?v=fead3ab5d6';
-import { creaOclusion } from './oclusion.js?v=fead3ab5d6';
-import { ponTecho } from './techo.js?v=fead3ab5d6';
-import { visteNieve, ponNieve, ponGranizo, ponTono, creaNevada } from './nieve.js?v=fead3ab5d6';
+import { creaLluvia } from './lluvia.js?v=54cf7c144e';
+import { creaGranizo } from './granizo.js?v=54cf7c144e';
+import { recogeLuces, ponSuelo, creaHaces } from './luz_gotas.js?v=54cf7c144e';
+import { creaCieloTiempo } from './cielo_tiempo.js?v=54cf7c144e';
+import { creaOclusion } from './oclusion.js?v=54cf7c144e';
+import { ponTecho, ponCoches } from './techo.js?v=54cf7c144e';
+import { visteNieve, ponNieve, ponGranizo, ponTono, creaNevada } from './nieve.js?v=54cf7c144e';
 
 const RAD = Math.PI / 180;
 // az: de dónde viene el sol en el plano de three (grados; 0 = +X, 90 = +Z). El cielo se gira para que su sol caiga ahí.
@@ -385,7 +386,7 @@ export function creaAmbiente(renderer, scene, cam) {
   scene.addEventListener('childadded', e => { if (e.child.userData.actor == null && !e.child.isLight) { visteNieve(e.child); vigila = performance.now() + 12000; vezNieve = 1; } });
   const ct = creaCieloTiempo(renderer, scene), oc = creaOclusion(renderer, scene, cam); let antesT = performance.now();
   const vSol = new THREE.Vector3(), eje = new THREE.Vector3(0, 1, 0);
-  let pCristal = null;      // la luna del coche (parabrisas.js): va justo después de la escena
+  let pOjos = null, pCristal = null;      // la luna del coche (parabrisas.js): va justo después de la escena
   const A = {
     sol, hora: 'dia', actual: 'dia', datos: { noche: 0, bruma: 0, nombre: 'Día', mojado: 0 }, comp, oc, altoDe: null, alCambiar: null, entiende, P,
     libera() { for (const k in cae) if (cae[k]) { cae[k].libera(); cae[k] = null; } ct.libera(); oc.libera(); },      // quita lo que cae y suelta su memoria
@@ -393,7 +394,9 @@ export function creaAmbiente(renderer, scene, cam) {
     paraSuelo() { return [A.hora === 'dia' ? A.actual : 'noche', { hora: A.hora, mojado: P.humedo, tapado: P.tapado, frio: A.hora === 'dia' ? 1 - P.tapado : 0, ...pesos }]; },
     tiempo(t) { let otro = false; for (const k of TIEMPOS) if (t && t[k] != null) { const v = lim01(t[k]); if (v !== meta[k]) { meta[k] = v; otro = true; } } return otro; },
     oclusion(si) { oc.pon(si); },
+    ponCoches: l => ponCoches(l, cam.position.x, cam.position.z),      // los vehículos cerrados: dentro no llueve ni nieva
     ponCristal(p) { pCristal = p; comp.insertPass(p, 1); },
+    ponOjos(p) { pOjos = p; let de = null; const r0 = pEscena.render; pEscena.render = function (r, e, l, ...x) { de = l; return r0.call(this, r, e, l, ...x); }; p.fondo = () => de; comp.insertPass(p, comp.passes.indexOf(pSalida)); },      // cómo ve el conductor (vista_ojos.js): lo último antes de pasar a pantalla
     pon(a, b, solAz) {      // ver arriba. También vale lo de antes: pon(nombre, solAz)
       if (typeof b === 'number') { solAz = b; b = undefined; }
       const q = entiende(a, b) || entiende('dia'), c = HORAS[q.hora]; A.hora = q.hora; A.solAz = solAz; Object.assign(meta, q.tiempo); Object.assign(va, q.tiempo);
@@ -448,7 +451,7 @@ export function creaAmbiente(renderer, scene, cam) {
       if (sucias > 0 && nivel > 0) { renderer.shadowMap.needsUpdate = true; sucias--; }
       if (soloAntes === true) return;
       const luna = pCristal && pCristal.enabled; pBloom.enabled = nivel > 0;      // en baja, el postproceso solo se usa si hay algo en la luna
-      if (nivel === 0 && !luna) { renderer.setRenderTarget(null); renderer.clear(); renderer.render(scene, cam); return; }
+      if (nivel === 0 && !luna && !(pOjos && pOjos.enabled)) { renderer.setRenderTarget(null); renderer.clear(); renderer.render(scene, cam); return; }
       // rayos de sol: dónde cae el sol en pantalla
       let f = 0;
       if (P.rayos > 0.002 && nivel >= 2 && A.dirSol) {

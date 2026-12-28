@@ -78,7 +78,7 @@ export const ESCENAS_FRENADA = [
     ],
   },
   {
-    id: 'V-06', grupo: 'frenada', ambiente: 'nieve', corto: 'Nieve', titulo: 'Con nieve el coche casi no frena',
+    id: 'V-06', grupo: 'frenada', ambiente: 'nieve', corto: 'Frenar con nieve', titulo: 'Con nieve el coche casi no frena',
     via: { clase: 'convencional', vmax: 50, vista: 110, encuadre: 50, firme: 'nieve', curva: { u0: -110, u1: -15, radio: 110, lado: 'izq', vision: 45 } }, yo: 'A', dur: 24,
     norma: 'RGC arts. 45, 46.1.g y 46.1.k', fuente: FIS,
     variantes: [

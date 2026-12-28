@@ -5,7 +5,7 @@
 // Medidas en tipos_extra.js (típicas aproximadas). Los llama vehiculos.js (creaBase), que pasa su creaVehiculo y sus utensilios de luces.
 // Delante = +X, izquierda = −Z, arriba = +Y. Las luces V-2 son lentes y destellos, sin luces de verdad: no obligan a rehacer sombreadores.
 import * as THREE from 'three';
-import { taller } from './piezas_util.js?v=fead3ab5d6';
+import { taller } from './piezas_util.js?v=54cf7c144e';
 
 const SUYOS = ['quitanieves', 'conservacion', 'especial'];
 export const esDeAutopista = tipo => SUYOS.includes(tipo);
@@ -53,7 +53,7 @@ export function creaDeAutopista(tipo, color, op, creaVehiculo, { hazRotativo }) 
     Tc.cierra(C, 'cuchilla-'); G.add(C); for (const z of [-0.5, 0.5]) T.tubo('gris', [2.7, 0.6, z], [3.25, 0.5, z], 0.06, null, 8);
     const alto = new THREE.Group(); alto.position.set(1.3, 3.83, 0); G.add(alto); { const g2 = new THREE.BoxGeometry(0.24, 0.05, 1.7); T.geos.push(g2); const p = new THREE.Mesh(g2, T.mats.negro); alto.add(p); } for (const z of [-0.72, 0.72]) amb(alto, [0, 0.03, z]);
     T.cierra(G, 'equipo-'); marca(G); if (base.remolque) base.remolque.visible = false;
-    const v = cola({ ...base, grupo, remolque: null, tipo, ojo: base.ojo.clone().add(new THREE.Vector3(-0.05, 0, 0)), modelo: 'Quitanieves', clave: 'quitanieves' }); v.ponConductor = base.ponConductor; v.lejosConductor = base.lejosConductor; return v;
+    const v = cola({ ...base, grupo, remolque: null, tipo, ojo: base.ojo.clone().add(new THREE.Vector3(-0.05, 0, 0)), modelo: 'Quitanieves', clave: 'quitanieves' }); let cu = null; if (base.cuadro) v.cuadro = () => (cu ||= { ...base.cuadro(), en: g }); v.ponConductor = base.ponConductor; v.lejosConductor = base.lejosConductor; return v;
   }
   // transporte especial: el semirremolque de siempre se esconde y en su grupo va la góndola con la carga
   const R = base.remolque; R.name = 'remolque:especial'; const tapa = () => { for (const o of R.children) if (o !== G) o.visible = false; }; tapa(); Promise.resolve(base.listo).then(() => { tapa(); setTimeout(tapa, 0); }); R.add(G);

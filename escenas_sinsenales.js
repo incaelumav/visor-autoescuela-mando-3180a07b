@@ -13,7 +13,7 @@ const X0 = 1.75, SALE_DER = [[X0, -24], [X0, -7.25], ...arco(X0 + 5.5, -7.25, 5.
 
 const AVISA_DER = [[5, 17, 27, 'der']];
 
-export const GRUPOS_SINSENALES = [{ id: 'sinsenales', nombre: 'Sin señales' }];
+export const GRUPOS_SINSENALES = [{ id: 'sinsenales', nombre: 'Caminos, fincas y pueblos sin señales' }];
 export const ESCENAS_SINSENALES = [
   {
     id: 'SN-01', grupo: 'sinsenales', corto: 'De tierra a la izquierda', titulo: 'Sales de un camino de tierra a la izquierda y por el asfalto viene un tractor', yo: 'A', ...CAMPO,
