@@ -3,18 +3,22 @@
 //   puertasAbiertas: [{ de: 'A', desde: 'A:salen' }]      las dos puertas de delante, abiertas desde ese suceso
 //   vacios:          [{ de: 'A', desde: 'A:salen', hasta: s }]      ese vehículo se queda sin nadie al volante en ese rato
 //   garajeAgua:      { u, ancho, d0, d1, hondo, fondo }      casa con garaje abajo, su rampa y el agua que entra (con via.hueco y via.pisos)
+//   crecida:         { u0, u1, desde: s | suceso, hacia, vel }      cauce seco que cruza la carretera y, desde ese momento, el agua que baja por él
+//   aguaCruce:       [{ brazo, a0, a1, medio }]      agua que cubre un trozo de calle, en un cruce
+//   bocaTunel:       { u, ambar: s, rojo: s, texto, antes }      dos semáforos y un panel a la entrada de un túnel (luz ámbar y roja desde esos segundos; en ellos cambia el panel)
+//   cisterna:        { de: 'K', numeros: ['33', '1203'], charco: { u, der, r } }      a ese camión le cambia el semirremolque por una cisterna con su panel naranja, y lo derramado
 //   viaducto: true   el puente, sus pilas y sus pretiles sobre el valle de via.hondo
 // Todo sale del segundo t: vale hacia atrás y a cámara lenta. No pone luces de verdad ni estorba al pulsar.
-import { DT } from './sim.js?v=02b538803d';
-import { taller } from './piezas_util.js?v=02b538803d';
+import { DT } from './sim.js?v=70ad083e74';
+import { taller } from './piezas_util.js?v=70ad083e74';
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), suave = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
 const azar = n => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 const RUIDO = `float hz(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float rz(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hz(i), hz(i + vec2(1, 0)), f.x), mix(hz(i + vec2(0, 1)), hz(i + vec2(1, 1)), f.x), f.y); }
   float rf(vec2 p){ return rz(p) * 0.55 + rz(p * 2.3 + 7.1) * 0.3 + rz(p * 5.1 + 3.7) * 0.15; }`;
 const SALIDA = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
-const CLAVES = ['humoTunel', 'puertasAbiertas', 'vacios', 'garajeAgua', 'viaducto'], de = (esc, v, k) => (v && v[k] !== undefined ? v[k] : esc && esc[k]);
-export const hay = (sim, esc, v) => sim.g.tipo === 'tramo' && CLAVES.some(k => de(esc, v, k));
+const CLAVES = ['humoTunel', 'puertasAbiertas', 'vacios', 'garajeAgua', 'viaducto', 'crecida', 'bocaTunel', 'cisterna'], EN_CRUCE = ['aguaCruce'], de = (esc, v, k) => (v && v[k] !== undefined ? v[k] : esc && esc[k]);
+export const hay = (sim, esc, v) => (sim.g.tipo === 'tramo' && CLAVES.some(k => de(esc, v, k))) || (sim.g.tipo === 'cruce' && EN_CRUCE.some(k => de(esc, v, k)));
 
 export function monta(sim, esc, v, THREE, raiz, VEH, cuando) {
   const g = sim.g, G = new THREE.Group(); G.name = 'apuros'; raiz.add(G); const T = taller(THREE, G), L = [], S = [], tira = [], uT = { value: 0 }, guarda = x => { tira.push(x); return x; };
@@ -73,6 +77,71 @@ export function monta(sim, esc, v, THREE, raiz, VEH, cuando) {
     const w = guarda(new THREE.MeshStandardMaterial({ color: 0x3f5f5c, roughness: 0.25, metalness: 0.1 })), F = []; for (let i = 0; i <= 40; i++) { const d = -150 + 300 * i / 40, m = -10 + 5 * Math.sin(d * 0.035); F.push([en(m - 6, d, -V.H - 0.08), en(m + 6, d, -V.H - 0.08)]); } T.mats.cauce = w; T.piel('cauce', F, null, null, false); T.mats.cauce.side = THREE.DoubleSide;
   }
 
+  // el agua: [a lo ancho −1…1, metros recorridos] y un frente que avanza
+  const agua = (F, C, x) => {
+    const n = F[0].length, p = [], q = [], ix = []; F.forEach((f, i) => f.forEach((w, j) => { p.push(...w); q.push(...C[i][j]); })); for (let i = 0; i < F.length - 1; i++) for (let j = 0; j < n - 1; j++) { const k = i * n + j, b = k + n; ix.push(k, b, k + 1, b, b + 1, k + 1); }
+    const geo = guarda(new THREE.BufferGeometry()); geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); geo.setAttribute('aQ', new THREE.Float32BufferAttribute(q, 2)); geo.setIndex(ix); geo.computeVertexNormals();
+    const m = guarda(new THREE.MeshPhongMaterial({ color: 0xffffff, specular: 0x4a4f52, shininess: 70, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    m.onBeforeCompile = s => { s.uniforms.uT = uT; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aQ; varying vec2 vQ;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ = aQ;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uT; varying vec2 vQ;\n' + RUIDO).replace('#include <color_fragment>', `#include <color_fragment>
+        vec2 a = vec2(vQ.x * ${x.an.toFixed(2)}, vQ.y - uT * ${x.v.toFixed(2)}); float onda = rf(a * vec2(1.6, 0.55)), fina = rf(a * vec2(5.0, 1.8) + 9.0), orilla = 1.0 - abs(vQ.x), esp = smoothstep(0.6, 0.82, onda * 0.5 + fina * 0.55) * ${x.espuma.toFixed(2)};
+        diffuseColor.rgb = mix(mix(vec3(0.36, 0.235, 0.12), vec3(0.62, 0.45, 0.26), onda), vec3(0.95, 0.86, 0.7), esp) * ${(x.tono ?? 1).toFixed(2)};
+        diffuseColor.a = (${x.alfa}) * (0.86 + 0.14 * onda) * smoothstep(0.0, 1.6, ${x.frente ? `(uT - ${x.frente[0].toFixed(1)}) * ${x.frente[1].toFixed(2)} - vQ.y + (onda - 0.5) * 2.0` : '2.0'});`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        totalEmissiveRadiance += diffuseColor.rgb * ${(x.luz ?? 0.04).toFixed(2)};`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        { vec2 b = vec2(vQ.x * ${x.an.toFixed(2)}, vQ.y - uT * ${(x.v * 0.8).toFixed(2)}) * vec2(2.4, 1.6); float e = 0.12, n0 = rf(b), nx = rf(b + vec2(e, 0.0)) - n0, ny = rf(b + vec2(0.0, e)) - n0; normal = normalize(normal + (viewMatrix * vec4(nx, 0.0, ny, 0.0)).xyz * ${x.rizo.toFixed(2)}); }`); };
+    m.customProgramCacheKey = () => 'garaje' + x.nombre + (x.tono ?? ''); const o = new THREE.Mesh(geo, m); o.name = x.nombre; o.renderOrder = 5; o.raycast = () => {}; o.receiveShadow = true; G.add(o); return o;
+  };
+  const franja = (n, m, sitio, dist) => { const F = [], C = []; for (let i = 0; i <= n; i++) { const f = [], c = []; for (let j = 0; j <= m; j++) { const w = j / m * 2 - 1; f.push(sitio(i / n, w)); c.push([w, dist(i / n)]); } F.push(f); C.push(c); } return [F, C]; };
+
+  // ---------- un cauce seco y la crecida que baja por él ----------
+  const cr = de(esc, v, 'crecida');
+  if (cr) {
+    const hacia = cr.hacia === -1 ? -1 : 1, t0 = seg(cr.desde, 1e6), W = 60, D0 = 26, um = (cr.u0 + cr.u1) / 2, r0 = (cr.u1 - cr.u0) / 2, borde = g.pavDer(um, 1) + 0.6, an = d => r0 * (1 + 0.14 * Math.sin(d * 0.17 + 1) + 0.08 * Math.sin(d * 0.41)), LEJOS = Math.min(t0, 1e5);
+    const lecho = T.lienzo(512, 512, (c, w, h) => { c.fillStyle = '#c2b397'; c.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++) { const q = 2 + 7 * azar(i + 9) ** 3, x = azar(i) * w, y = azar(i + 5000) * h; c.fillStyle = ['#8f7f68', '#c8b595', '#77695a', '#d8c8aa'][i % 4]; c.beginPath(); c.ellipse(x, y, q, q * 0.7, azar(i + 77) * 3, 0, 7); c.fill(); } }); if (lecho) lecho.wrapS = lecho.wrapT = THREE.RepeatWrapping;
+    T.mat('lecho', () => T.std(0xffffff, { map: lecho, roughness: 0.97, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide })); T.mat('canto', () => T.std(0x9a8a74, { roughness: 0.95, flatShading: true }));
+    for (const lado of [-1, 1]) { const F = []; for (let i = 0; i <= 26; i++) { const d = lado * (borde + (W - borde) * i / 26), R1 = an(d), f = []; for (let j = 0; j <= 4; j++) f.push(en(um + (j / 2 - 1) * R1, d, 0.02)); F.push(f); } T.piel('lecho', F, (i, j) => [j * r0 / 8, i * 0.55], null, lado > 0); }
+    for (let i = 0; i < 46; i++) { const l = i % 2 ? 1 : -1, d = l * (borde + 0.8 + (30 - borde) * azar(i + 31)), z = 0.14 + 0.42 * azar(i + 90) ** 2, q = new THREE.IcosahedronGeometry(z, 0), m = new THREE.Matrix4().makeRotationY(azar(i) * 6); m.setPosition(...en(um + (azar(i + 60) * 1.7 - 0.85) * an(d), d, z * 0.25)); T.mete('canto', q, m); }
+    const F = [], C = [], n = 70; for (let i = 0; i <= n; i++) { const d = -W + 2 * W * i / n, f = [], c = [], R1 = an(d) * 1.05; for (let j = 0; j <= 16; j++) { const w = j / 8 - 1; f.push(en(um + w * R1, hacia * d, 0.13 - 0.1 * w * w)); c.push([w, d + D0]); } F.push(f); C.push(c); }
+    const o = agua(F, C, { nombre: 'crecida' + LEJOS.toFixed(1), an: r0, v: 3.2, espuma: 0.55, rizo: 1.6, luz: 0.05, tono: 0.55, frente: [LEJOS, cr.vel ?? 9], alfa: 'smoothstep(0.0, 0.16, orilla + (fina - 0.5) * 0.08) * 0.96' });
+    L.push({ pon: t => { o.visible = t >= t0; o.position.y = 0.16 * suave((t - t0 - 3) / 7); } });
+  }
+
+  // ---------- agua que tapa un trozo de calle, en un cruce ----------
+  for (const q of de(esc, v, 'aguaCruce') || []) {
+    const Pq = (a, b) => { const p = [[a, b], [-b, a], [-a, -b], [b, -a]][q.brazo]; return [p[0], 0.05, -p[1]]; }, M = q.medio ?? 10, l = q.a1 - q.a0;
+    agua(...franja(40, 16, (f, w) => Pq(q.a0 + l * f + 1.1 * Math.sin(w * 3.1 + 1), w * M), f => l * f), { nombre: 'agua-calle-' + q.brazo, an: M, v: 0.5, espuma: 0.3, rizo: 0.8, luz: 0.05, tono: 0.55, alfa: `smoothstep(0.0, 2.2, vQ.y + (onda - 0.5) * 1.6) * smoothstep(0.0, 3.0, ${l.toFixed(1)} - vQ.y) * 0.95` });
+  }
+
+  // ---------- semáforos y panel a la entrada de un túnel ----------
+  const bt = de(esc, v, 'bocaTunel');
+  if (bt) {
+    const u = bt.u, d1 = g.pavDer(u, 1) + 0.9, d0 = -g.pavDer(u, -1) - 0.9, giro = (p => Math.atan2(-(p[2] - en(u, 0)[2]), p[0] - en(u, 0)[0]))(en(u - 1, 0)) + Math.PI / 2; T.mat('negro', () => T.std(0x15181b, { roughness: 0.6 })); T.mat('galva', () => T.std(0x9aa0a5, { roughness: 0.5, metalness: 0.5 }));
+    const COL = [0xff2a1c, 0xffa21a, 0x23d160], luces = [];
+    for (const d of [d0, d1]) { const p = en(u, d); T.tubo('galva', p, [p[0], 3.5, p[2]], 0.07); T.caja('negro', p[0], 3.05, p[2], 0.42, 1.2, 0.26, null, [0, giro, 0]);
+      COL.forEach((c, i) => { const m = guarda(new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0, roughness: 0.4 })), o = new THREE.Mesh(guarda(new THREE.CircleGeometry(0.155, 24)), m), q = en(u - 0.145, d); o.position.set(q[0], 3.43 - 0.38 * i, q[2]); o.rotation.y = giro; o.raycast = () => {}; G.add(o); luces.push([m, i]); }); }
+    const W = 5.2, H = 1.2, pag = (a, c) => T.lienzo(1040, 240, (x, w, h) => { x.fillStyle = '#0b0d0f'; x.fillRect(0, 0, w, h); if (!a) return; x.fillStyle = c; x.textAlign = 'center'; x.textBaseline = 'middle'; let k = 150; do { x.font = `700 ${k--}px "Segoe UI", Arial, sans-serif`; } while (x.measureText(a).width > w - 90); x.fillText(a, w / 2, h / 2 + 6); });
+    const mP = [pag(bt.antes || '', '#ffb43a'), pag(bt.texto || 'TÚNEL CERRADO', '#ff5030')].map(tx => guarda(new THREE.MeshBasicMaterial({ map: tx, toneMapped: false }))), a = en(u, d0 - 0.2), b = en(u, d1 + 0.2), c = en(u - 0.2, bt.der ?? g.w / 2); for (const p of [a, b]) T.tubo('galva', p, [p[0], 6.9, p[2]], 0.13); T.tubo('galva', [a[0], 5.7, a[2]], [b[0], 5.7, b[2]], 0.08); T.tubo('galva', [a[0], 6.8, a[2]], [b[0], 6.8, b[2]], 0.08); T.caja('negro', c[0], 6.25, c[2], W + 0.2, H + 0.2, 0.24, null, [0, giro, 0]);
+    const q = en(u - 0.34, bt.der ?? g.w / 2), o = new THREE.Mesh(guarda(new THREE.PlaneGeometry(W, H)), mP[0]); o.position.set(q[0], 6.25, q[2]); o.rotation.y = giro; o.raycast = () => {}; G.add(o);
+    L.push({ pon: t => { const i = t >= bt.rojo ? 0 : t >= bt.ambar ? 1 : 2; for (const [m, k] of luces) m.emissiveIntensity = k === i ? 3 : 0.03; o.material = mP[t >= bt.ambar ? 1 : 0]; } });
+  }
+
+  // ---------- cisterna con panel naranja y lo que ha perdido ----------
+  const ci = de(esc, v, 'cisterna');
+  if (ci) {
+    const O = new THREE.Group(), Q = taller(THREE, O), l = 13.2; O.name = 'cisterna'; O.matrixAutoUpdate = false; G.add(O);
+    Q.mat('inox', () => Q.std(0xc9ced3, { roughness: 0.28, metalness: 0.75 })); Q.mat('chasis', () => Q.std(0x23262a, { roughness: 0.7 })); Q.mat('goma', () => Q.std(0x141517, { roughness: 0.95 })); Q.mat('llanta', () => Q.std(0xa8adb2, { roughness: 0.4, metalness: 0.6 })); Q.mat('piloto', () => Q.std(0xb3161a, { roughness: 0.4, emissive: 0x6a0a0c })); Q.mat('parach', () => Q.std(0xe8e9e8, { roughness: 0.6 }));
+    const tanque = new THREE.CylinderGeometry(1.16, 1.16, l - 1, 40, 1); tanque.rotateZ(Math.PI / 2); tanque.scale(1, 0.94, 1.06); tanque.translate(0, 2.42, 0); Q.mete('inox', tanque); for (const x of [-1, 1]) { const t = new THREE.SphereGeometry(1.16, 32, 18); t.scale(0.38, 0.94, 1.06); t.translate(x * (l / 2 - 0.5), 2.42, 0); Q.mete('inox', t); }
+    for (const x of [-4.2, -1.4, 1.4, 4.2]) { const t = new THREE.TorusGeometry(1.17, 0.035, 8, 40); t.rotateY(Math.PI / 2); t.scale(1, 0.94, 1.06); t.translate(x, 2.42, 0); Q.mete('chasis', t); Q.caja('chasis', x - 0.6, 3.56, 0, 0.5, 0.14, 0.5); } Q.caja('chasis', 0, 3.54, 0.45, l - 2, 0.04, 0.4);
+    for (const z of [-0.5, 0.5]) Q.caja('chasis', -0.2, 1.16, z, l - 1, 0.24, 0.14); for (const x of [-2, -3.35, -4.7]) for (const z of [-1, 1]) { const w = new THREE.CylinderGeometry(0.52, 0.52, 0.36, 28); w.rotateX(Math.PI / 2); w.translate(x, 0.52, z * 1.06); Q.mete('goma', w); const y = new THREE.CylinderGeometry(0.29, 0.29, 0.38, 20); y.rotateX(Math.PI / 2); y.translate(x, 0.52, z * 1.06); Q.mete('llanta', y); }
+    for (const z of [-0.8, 0.8]) Q.caja('chasis', 3.2, 0.55, z, 0.14, 1.1, 0.14); Q.caja('parach', -l / 2 + 0.1, 0.72, 0, 0.12, 0.16, 2.4); for (const z of [-1, 1]) Q.caja('piloto', -l / 2 + 0.02, 0.95, z * 0.98, 0.06, 0.16, 0.36);
+    const tx = Q.lienzo(480, 360, (c, w, h) => { c.fillStyle = '#ff7a12'; c.fillRect(0, 0, w, h); c.strokeStyle = c.fillStyle = '#111'; c.lineWidth = 14; c.strokeRect(7, 7, w - 14, h - 14); c.fillRect(0, h / 2 - 7, w, 14); c.font = '700 150px Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText((ci.numeros || ['33', '1203'])[0], w / 2, 96); c.fillText((ci.numeros || ['33', '1203'])[1], w / 2, 274); });
+    Q.mat('naranja', () => Q.std(0xffffff, { map: tx, roughness: 0.5, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: 0.12 })); { const q = new THREE.PlaneGeometry(0.8, 0.6); q.rotateY(-Math.PI / 2); q.translate(-l / 2 - 0.02, 1.32, -0.55); Q.mete('naranja', q); const z = new THREE.PlaneGeometry(0.8, 0.6); z.translate(2.4, 1.3, 1.26); Q.mete('naranja', z); }
+    Q.cierra(O, 'cisterna-'); tira.push({ dispose: () => Q.libera() });
+    S.push((t, { veh }) => { const o = veh[ci.de]; O.visible = !!(o && o.v.remolque); if (!O.visible) return; const R1 = o.v.remolque; R1.updateMatrixWorld(); O.matrix.copy(R1.matrixWorld); O.matrixWorldNeedsUpdate = true; for (const x of R1.children) x.visible = false; });
+    const q = ci.charco; if (q) { const F = [], P1 = 46; for (let j = 0; j <= 6; j++) { const f = []; for (let i = 0; i <= P1; i++) { const a = i / P1 * 6.2832, k = q.r * (0.75 + 0.18 * Math.sin(a * 3 + 1) + 0.1 * Math.sin(a * 5)) * j / 6; f.push(en(q.u + Math.cos(a) * k * 1.7, q.der + Math.sin(a) * k, 0.02)); } F.push(f); }
+      T.mat('derrame', () => T.std(0x2b2a22, { roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.82, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, side: THREE.DoubleSide })); T.piel('derrame', F, null, null, true); }
+  }
+
   // ---------- la casa, la rampa y el agua ----------
   const R = de(esc, v, 'garajeAgua');
   if (R) {
@@ -100,21 +169,6 @@ export function monta(sim, esc, v, THREE, raiz, VEH, cuando) {
     for (const u of [-6.4, -2.6, 1.2]) for (const y of [4.3, 7.5]) hueco(u, y, 1.3, 1.35); hueco(6.4, 1.0, 1.5, 1.4); for (const y of [3.35, 6.55]) { hueco(6.8, y + 0.02, 2.0, 2.15); caja('muro', 4.2, 9.4, d1 - 2, d1, y - 0.16, y); caja('hierro', 4.2, 9.4, d1 - 2, d1 - 1.95, y + 0.98, y + 1.04); for (const u of [4.2, 9.36]) caja('hierro', u, u + 0.04, d1 - 2, d1, y + 0.98, y + 1.04); for (let u = 4.22; u < 9.4; u += 0.13) caja('hierro', u, u + 0.018, d1 - 1.985, d1 - 1.965, y, y + 1.0); }
     caja('marco', -6.65, -5.35, d1 - 0.08, d1, -0.1, 2.35); caja('madera', -6.55, -5.45, d1 - 0.1, d1 - 0.02, -0.08, 2.25); caja('muro', -7.1, -4.9, d1 - 1.1, d1, 2.6, 2.74);
 
-    // el agua: [a lo ancho −1…1, metros recorridos] y un frente que avanza
-    const agua = (F, C, x) => {
-      const n = F[0].length, p = [], q = [], ix = []; F.forEach((f, i) => f.forEach((w, j) => { p.push(...w); q.push(...C[i][j]); })); for (let i = 0; i < F.length - 1; i++) for (let j = 0; j < n - 1; j++) { const k = i * n + j, b = k + n; ix.push(k, b, k + 1, b, b + 1, k + 1); }
-      const geo = guarda(new THREE.BufferGeometry()); geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); geo.setAttribute('aQ', new THREE.Float32BufferAttribute(q, 2)); geo.setIndex(ix); geo.computeVertexNormals();
-      const m = guarda(new THREE.MeshPhongMaterial({ color: 0xffffff, specular: 0x4a4f52, shininess: 70, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-      m.onBeforeCompile = s => { s.uniforms.uT = uT; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aQ; varying vec2 vQ;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ = aQ;');
-        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uT; varying vec2 vQ;\n' + RUIDO).replace('#include <color_fragment>', `#include <color_fragment>
-          vec2 a = vec2(vQ.x * ${x.an.toFixed(2)}, vQ.y - uT * ${x.v.toFixed(2)}); float onda = rf(a * vec2(1.6, 0.55)), fina = rf(a * vec2(5.0, 1.8) + 9.0), orilla = 1.0 - abs(vQ.x), esp = smoothstep(0.6, 0.82, onda * 0.5 + fina * 0.55) * ${x.espuma.toFixed(2)};
-          diffuseColor.rgb = mix(mix(vec3(0.36, 0.235, 0.12), vec3(0.62, 0.45, 0.26), onda), vec3(0.95, 0.86, 0.7), esp);
-          diffuseColor.a = (${x.alfa}) * (0.86 + 0.14 * onda) * smoothstep(0.0, 1.6, ${x.frente ? `(uT - ${x.frente[0].toFixed(1)}) * ${x.frente[1].toFixed(2)} - vQ.y + (onda - 0.5) * 2.0` : '2.0'});`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-          totalEmissiveRadiance += diffuseColor.rgb * ${(x.luz ?? 0.04).toFixed(2)};`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-          { vec2 b = vec2(vQ.x * ${x.an.toFixed(2)}, vQ.y - uT * ${(x.v * 0.8).toFixed(2)}) * vec2(2.4, 1.6); float e = 0.12, n0 = rf(b), nx = rf(b + vec2(e, 0.0)) - n0, ny = rf(b + vec2(0.0, e)) - n0; normal = normalize(normal + (viewMatrix * vec4(nx, 0.0, ny, 0.0)).xyz * ${x.rizo.toFixed(2)}); }`); };
-      m.customProgramCacheKey = () => 'garaje' + x.nombre; const o = new THREE.Mesh(geo, m); o.name = x.nombre; o.renderOrder = 5; o.raycast = () => {}; o.receiveShadow = true; G.add(o); return o;
-    };
-    const franja = (n, m, sitio, dist) => { const F = [], C = []; for (let i = 0; i <= n; i++) { const f = [], c = []; for (let j = 0; j <= m; j++) { const w = j / m * 2 - 1; f.push(sitio(i / n, w)); c.push([w, dist(i / n)]); } F.push(f); C.push(c); } return [F, C]; };
     agua(...franja(50, 8, (f, w) => { const u = -40 + 80 * f; return P(u, 1.7 + 2.2 * w + 0.5 * Math.sin(u * 0.3), 0.022); }, f => 80 * f), { nombre: 'agua-calle', an: 2.2, v: 1.5, espuma: 0.3, rizo: 1.0, alfa: 'smoothstep(0.0, 0.7, orilla + (fina - 0.5) * 0.5) * 0.72' });      // la que corre por la calle
     agua(...franja(12, 14, (f, w) => { const d = 3.3 + (d0 + 0.05 - 3.3) * f, an = 7.5 + (h2 - 7.5) * suave(f); return P(w * an, d, d < 4.6 ? 0.03 - 0.08 * (d - 3.3) / 1.3 : -0.05 - 0.03 * (d - 4.6)); }, f => 3 * f), { nombre: 'agua-entrada', an: 4, v: 1.5, espuma: 0.4, rizo: 1.0, frente: [0.2, 1.6], alfa: 'smoothstep(0.0, 0.35, orilla + (fina - 0.5) * 0.3) * 0.85' });
     agua(...franja(30, 8, (f, w) => P(w * (h2 - 0.02), d0 + (d1 - d0) * f, y0 - hondo * f + D), f => 3 + 12.3 * f), { nombre: 'agua-rampa', luz: 0.3, an: h2, v: 2.6, espuma: 0.4, rizo: 1.5, frente: [0.2, 1.6], alfa: '0.94' });

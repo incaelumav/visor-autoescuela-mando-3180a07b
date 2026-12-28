@@ -1,8 +1,8 @@
 // propios_copia.js — «Hacer una copia y cambiarla»: pasa una de nuestras escenas a un caso del creador, si con sus piezas se puede montar.
 // No se da por buena sin comprobarla: la copia se simula y tiene que pasar lo mismo que en la escena (quién pasa antes, si chocan, si adelanta…).
 // Si no se puede, dice por qué, con palabras corrientes. Lo que se pierde por el camino (coches aparcados, la noche…) va en «avisos».
-import { simula, geomDe, velCalle, creaRuta } from './sim.js?v=02b538803d';
-import { SENALES_PONER, CIFRAS, MAX_PIEZAS } from './propios_piezas.js?v=02b538803d';
+import { simula, geomDe, velCalle, creaRuta } from './sim.js?v=70ad083e74';
+import { SENALES_PONER, CIFRAS, MAX_PIEZAS } from './propios_piezas.js?v=70ad083e74';
 
 const no = porque => ({ ok: false, caso: null, avisos: [], porque }), r1 = n => Math.round(n * 10) / 10, hex = n => '#' + (n >>> 0).toString(16).padStart(6, '0').slice(-6), entre = (n, a, b) => Math.max(a, Math.min(b, n));
 const DE_PIE = ['peaton', 'peaton_perro', 'silla_ruedas'], VA = { luces: 1, avisa: 1 };

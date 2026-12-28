@@ -153,7 +153,7 @@ function barra(c, x, y, w, h, k, col, clave, rojoAbajo, rojoArriba) {      // ni
 const RUTINA = new Set(['intIzq', 'intDer', 'pos', 'cruce', 'carretera', 'nieblaDel', 'nieblaTras', 'emergencia', 'luzAuto', 'cuatro4', 'listo', 'ralentizador', 'remolque', 'enchufe']);
 const ORDEN = { rojo: 0, amarillo: 1, azul: 2, verde: 3 };
 const nivT = t => lim((t - 50) / 80, 0, 1);      // 50 °C a la izquierda, 90 °C en medio, 130 °C a la derecha
-const marchaTxt = (p, e) => (e.marcha < 0 ? 'R' : p.motor === '' ? (e.parado ? 'P' : 'D') : !e.marcha ? 'N' : (MOTOR[p.motor].auto ? 'D' : '') + e.marcha);
+const marchaTxt = (p, e) => e.letra || (e.marcha < 0 ? 'R' : p.motor === '' ? (e.parado ? 'P' : 'D') : !e.marcha ? 'N' : (MOTOR[p.motor].auto ? 'D' : '') + e.marcha);
 function corta(c, s, w) { if (c.measureText(s).width <= w) return [s]; const l = []; let q = ''; for (const x of s.split(' ')) { if (c.measureText(q + ' ' + x).width > w && q) { l.push(q); q = x; } else q = q ? q + ' ' + x : x; } l.push(q); return l.slice(0, 3); }
 // Los testigos encendidos: los de siempre, cada uno en su sitio; los demás, en fila, primero los rojos
 function fila(c, l, x, y, w, tam, n = 99) { const v = l.slice(0, n), paso = Math.min(tam * 1.18, w / Math.max(1, v.length)); v.forEach((k, i) => pintaTestigo(c, k, x + (i - (v.length - 1) / 2) * paso, y, tam)); }
@@ -250,8 +250,8 @@ export function creaCuadro({ THREE, contenedor, alCambiar = () => {} }) {
   function pon(d) {
     if (!d || !monta(d.v, d.tipo)) { malla.removeFromParent(); if (!d || !d.chica) { caja.style.display = 'none'; ultimo = null; } return null; }
     const m = d.encendido === false ? { rpm: 0, marcha: 0 } : d.motor ? d.motor.en(d.t) : { rpm: 0, marcha: 0 }, kF = Math.abs(d.vel) * 3.6, T = testigosDe({ ...d, clase: p.forma, mano }), on = Object.keys(T).filter(k => T[k] === 'fijo' || parp()).sort((a, b) => TESTIGOS.indexOf(TESTIGO[a]) - TESTIGOS.indexOf(TESTIGO[b]));
-    const e = { rpm: m.rpm, marcha: m.marcha, kmhF: kF, kmh: Math.round(kF), temp: d.temp ?? 90, comb: d.comb ?? 0.6, encendido: d.encendido !== false, parado: d.parado, mensaje: d.mensaje || '', aire: d.aire, oscuro: (d.noche || 0) > 0.5, pot: p.forma === 'tesla' ? Math.round(lim((d.acel || 0) / 3 + kF / 700, -1, 1) * 20) / 20 : 0, testigos: T, encendidos: on, perfil: p };
-    const k = [d.v && d.v.clave, d.tipo, e.kmh, e.marcha, e.encendido, e.parado, e.mensaje, on.join(), Math.round(nivT(e.temp) * 10), Math.round(e.comb * (p.forma === 'tesla' ? 100 : 10)), e.pot, e.aire, e.oscuro].join('|');
+    const e = { rpm: m.rpm, marcha: m.marcha, kmhF: kF, kmh: Math.round(kF), temp: d.temp ?? 90, comb: d.comb ?? 0.6, encendido: d.encendido !== false, parado: d.parado, letra: d.letra || '', mensaje: d.mensaje || '', aire: d.aire, oscuro: (d.noche || 0) > 0.5, pot: p.forma === 'tesla' ? Math.round(lim((d.acel || 0) / 3 + kF / 700, -1, 1) * 20) / 20 : 0, testigos: T, encendidos: on, perfil: p };
+    const k = [d.v && d.v.clave, d.tipo, e.kmh, e.marcha, e.encendido, e.parado, e.letra, e.mensaje, on.join(), Math.round(nivT(e.temp) * 10), Math.round(e.comb * (p.forma === 'tesla' ? 100 : 10)), e.pot, e.aire, e.oscuro].join('|');
     if (k !== clave) { clave = k; if (lienzo.width !== p.W || lienzo.height !== p.H) { lienzo.width = p.W; lienzo.height = p.H; tex.dispose(); } pinta(ctx, p, e, on); tex.needsUpdate = true; }
     const A = agujas(p, e); U.uN.value = A.length; A.forEach((q, i) => U.uA.value[i].set(q.x, q.y, q.l, q.a)); U.uT.value.set(p.W, p.H); U.uCol.value.set(p.aguja); U.uLuz.value = p.forma === 'tesla' ? 0.8 : 1.15 * (1 - 0.5 * (d.noche || 0)); U.uR.value = p.forma === 'tesla' ? 0.035 : 0.12;
     if (d.chica) return e;

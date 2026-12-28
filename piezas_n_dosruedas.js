@@ -1,6 +1,6 @@
 // piezas_n_dosruedas.js — lo que se ve en «Bicis y motos: segunda mirada» y no estaba en las demás piezas. Lo llama piezas_nuevas.js. No importa three: se le pasa.
 // La vía ciclista de dos sentidos (cruce.biciDoble: brazo): pavimento rojo por la acera, borde blanco, línea central a trazos y un dibujo de bici con flecha en cada sentido.
-import { taller } from './piezas_util.js?v=02b538803d';
+import { taller } from './piezas_util.js?v=70ad083e74';
 export const hay = (sim, esc, v) => !!(sim.g && sim.g.biciDoble != null);      // true si esta escena usa alguna pieza de aquí
 export function monta(sim, esc, v, THREE, grupo, VEH, cuando) {
   const g = sim.g, q = g.biciDoble, G = new THREE.Group(); G.name = 'bici-doble'; grupo.add(G); const T = taller(THREE, G), a0 = g.aPaso[q] + 0.5, a1 = a0 + 3, am = (a0 + a1) / 2, LARGO = 110;
