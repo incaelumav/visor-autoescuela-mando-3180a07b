@@ -7,7 +7,7 @@
 //   ponNocheRemolques(f) → 1 noche, 0 día: fuerza de los destellos (llamarla desde ponNoche).
 // Delante = +X, izquierda = −Z, arriba = +Y. Luces con las mismas claves que vehiculos.js: pos, freno, nieblaTras, atras, intIzq, intDer.
 import * as THREE from 'three';
-import { TIPOS_REMOLQUES, REMOLQUES } from './tipos_remolques.js?v=e92088c298';
+import { TIPOS_REMOLQUES, REMOLQUES } from './tipos_remolques.js?v=b40e90f3d2';
 
 const DL = THREE.DoubleSide, V3 = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI;
 const _c = new THREE.Color();

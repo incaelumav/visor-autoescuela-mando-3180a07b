@@ -192,7 +192,7 @@ export function ponAbolladura(lista, k) {
   }
   return true;
 }
-export function liberaAbolladura(lista) { for (const x of lista) { if (x.rueda) { x.rueda.position.copy(x.p0); continue; } if (x.o.geometry === x.g1) x.o.geometry = x.g0; x.g1.dispose(); } lista.length = 0; }
+export function liberaAbolladura(lista) { for (const x of lista) { if (x.rueda) { x.rueda.position.copy(x.p0); continue; } x.g1.userData.suelta = x.g0; if (x.o.geometry === x.g1) x.o.geometry = x.g0.userData.suelta || x.g0; x.g1.dispose(); } lista.length = 0; }
 
 // La mella de un golpe que no trae las suyas (las escenas en las que los vehículos se quedan parados en el sitio): sale de la ficha.
 function deFicha(r, G) {

@@ -177,5 +177,6 @@ export function creaPuertas(THREE, v, pide) {
   }
   for (const h of H) pon(h.q, 0);
   return { pon, borde, ventanilla, hojas, hay: q => !!hojas[q], angulo: q => (hojas[q] ? hojas[q].ang : 0), tirador,
-    libera() { for (const h of H) { h.ang = 0; pon(h.q, 0); } for (const { o, g0, g1 } of tocadas) if (o.geometry === g1) o.geometry = g0; for (const x of mios) { if (x.isObject3D) x.removeFromParent(); else x.dispose(); } } };
+    libera() { for (const h of H) { h.ang = 0; pon(h.q, 0); } for (const { o, g0, g1 } of tocadas) { g1.userData.suelta = g0; if (o.userData.geoEntera === g1) o.userData.geoEntera = g0; if (o.geometry === g1) o.geometry = g0.userData.suelta || g0; }      // «suelta»: esta ya no vale, la buena es la otra (un coche abollado y con puertas)
+      for (const x of mios) { if (x.isObject3D) x.removeFromParent(); else x.dispose(); } } };
 }

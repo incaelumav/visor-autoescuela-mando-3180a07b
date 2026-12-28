@@ -20,7 +20,7 @@
 //    tengan verde o preferencia (art. 69); ellos pueden pasar en rojo o sin prioridad, pero muy despacio y solo cuando
 //    los demás se han parado o les dejan (art. 67.2). Sin señales (urgencia: false) son un vehículo más. Quien va a pie
 //    no baja a la calzada mientras se acerca uno (art. 122.5).
-import { DT, TIPOS, velCalle, avisaConTiempo, pos, rects, preparaRemolque, remolque, largoRem, medDe, esquinas, solapan } from './sim.js?v=e92088c298';
+import { DT, TIPOS, velCalle, avisaConTiempo, pos, rects, preparaRemolque, remolque, largoRem, medDe, esquinas, solapan } from './sim.js?v=b40e90f3d2';
 
 const hyp = Math.hypot;
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
@@ -767,8 +767,9 @@ export function simulaCruce(esc, variante, desf = {}) {
       else { const nec = a.v * a.v / (2 * dStop); if (nec > 1.6) a.a = Math.max(-6.5, Math.min(a.a, -nec)); }
     }
     if (d.din) a.a = Math.max(-FMAX * d.din.fr, Math.min(d.din.ac, a.a));
+    const pisa = d.pisa && t >= d.pisa.t; if (pisa) a.a = -d.pisa.F;      // frena a fondo desde ese instante (reconstruccion_cuentas.js)
     a.v = Math.max(0, a.v + a.a * DT);
-    if (limite - a.s < 0.3 && limite - a.s > 1e-4 && a.v < 0.3 && vd > 0.2) { a.v = 0.3; a.a = 0; }      // los últimos centímetros, muy despacio, hasta el punto justo
+    if (!pisa && limite - a.s < 0.3 && limite - a.s > 1e-4 && a.v < 0.3 && vd > 0.2) { a.v = 0.3; a.a = 0; }      // los últimos centímetros, muy despacio, hasta el punto justo
     a.s += a.v * DT; if (a.s >= limite) { a.s = limite; a.v = 0; }
     const una = (n, cond) => { if (cond && !a.ev[n]) { a.ev[n] = 1; evento(t, n, a); } };
     una('atras', a.atras);

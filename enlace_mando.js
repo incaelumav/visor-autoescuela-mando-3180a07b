@@ -19,12 +19,12 @@
 // La pantalla comprueba cada orden; lo que no está en esta lista no hace nada. Las órdenes de botones se hacen pulsando
 // el mismo botón de la pantalla, así el mando y el ratón hacen siempre lo mismo.
 import { abreCanal, nuevaSala, limpiaSala, salaBonita, cargaGuion } from './canal.js';
-import { yoSoy, creaPanel, vale as valeAp, NOMBRE } from './aparatos.js?v=e92088c298';
-import { creaMarco } from './marco.js?v=e92088c298';
-import { creaMenuPC } from './menu_pc.js?v=e92088c298';
-import { U, grabadora, conLienzoDeMentira, prepara, pinta as pintaLineas } from './plano_lineas.js?v=e92088c298';
+import { yoSoy, creaPanel, vale as valeAp, NOMBRE } from './aparatos.js?v=b40e90f3d2';
+import { creaMarco } from './marco.js?v=b40e90f3d2';
+import { creaMenuPC } from './menu_pc.js?v=b40e90f3d2';
+import { U, grabadora, conLienzoDeMentira, prepara, pinta as pintaLineas } from './plano_lineas.js?v=b40e90f3d2';
 
-const VERSION_MANDO = 37;   // súbelo al cambiar mando.html o mando_movil.js: va en el QR para que el móvil no use el programa guardado
+const VERSION_MANDO = 38;   // súbelo al cambiar mando.html o mando_movil.js: va en el QR para que el móvil no use el programa guardado
 // Dónde está publicada la página del mando. Vacío: la de al lado de esta página (vale si el visor está en una web; en «localhost» el móvil no llega).
 const WEB_MANDO = 'https://incaelumav.github.io/visor-autoescuela-mando-3180a07b/';   // repositorio aparte, solo con el mando (copia en Visor3D_trabajo\\github_autoescuela_mando)
 const QR_URL = 'motor/qrcode.js';
@@ -163,7 +163,7 @@ export function iniciaMando(v) {
   // Las otras pantallas: quien lee el QR y elige «Pantalla»
   let reparto = null, repSala = ''; function pantallas() {
     if (repSala === sala) return; repSala = sala; if (reparto) reparto.cierra(); reparto = null;
-    import('./copia.js?v=e92088c298').then(m => { if (repSala === sala) reparto = m.repartePantallas(v, { sala, via: VIA, alRol: asigna, aps: aparatos, alCambiar: n => { const x = $('#vMovilPant'); x.hidden = !n; x.innerHTML = '<b>' + n + (n === 1 ? ' pantalla más' : ' pantallas más') + '</b> viendo lo mismo'; } }); }).catch(e => { repSala = ''; console.warn('Pantallas:', e); });
+    import('./copia.js?v=b40e90f3d2').then(m => { if (repSala === sala) reparto = m.repartePantallas(v, { sala, via: VIA, alRol: asigna, aps: aparatos, alCambiar: n => { const x = $('#vMovilPant'); x.hidden = !n; x.innerHTML = '<b>' + n + (n === 1 ? ' pantalla más' : ' pantallas más') + '</b> viendo lo mismo'; } }); }).catch(e => { repSala = ''; console.warn('Pantallas:', e); });
   }
   function arranca() {
     localStorage.setItem(GUARDA, sala); pintaQR(); pantallas();
@@ -237,7 +237,7 @@ export function iniciaMando(v) {
       permiso: v.permiso, permisoNo: v.permisos ? v.permisos.vale(E.esc, v.permiso).por || '' : undefined,
       titulo: v.permisos ? v.permisos.diceAhora(E.esc, E.esc.titulo) : E.esc.titulo, corto: v.cortoDe(E.esc), grupo: v.grupoDe(E.esc), n: v.nDe(E.esc), norma: E.esc.norma, fuente: E.esc.fuente, ve,
       favs: Array.isArray(v.favs) ? v.favs : undefined, golpe: golpe(), clase: v.clase ? v.clase.sitio() : undefined, letra: document.body.classList.contains('grande') ? 1 : 0,
-      mia: v.clase ? v.clase.ids() : undefined, enClase: $('#clase') ? ($('#clase').hidden ? 0 : 1) : undefined, vent: v.ventanas ? v.ventanas.vistas() : undefined, metros: metros(), sen: senal(), enEsc: v.senales && v.senales.enEscena ? v.senales.enEscena().slice(0, 40).map(q => [q.cod, q.nombre]) : undefined, volver: tarjeta() && tarjeta().querySelector('.vol') ? 1 : 0, tes: v.testigos ? v.testigos.actual() : undefined, tesV: v.testigos && v.testigos.volver() ? 1 : undefined, comp: v.comparador ? v.comparador.estado() : undefined };
+      mia: v.clase ? v.clase.ids() : undefined, enClase: $('#clase') ? ($('#clase').hidden ? 0 : 1) : undefined, vent: v.ventanas ? v.ventanas.vistas() : undefined, metros: metros(), sen: senal(), enEsc: v.senales && v.senales.enEscena ? v.senales.enEscena().slice(0, 40).map(q => [q.cod, q.nombre]) : undefined, volver: tarjeta() && tarjeta().querySelector('.vol') ? 1 : 0, tes: v.testigos ? v.testigos.actual() : undefined, tesV: v.testigos && v.testigos.volver() ? 1 : undefined, comp: v.comparador ? v.comparador.estado() : undefined, rec: v.recon ? v.recon.estado() : undefined };
   }
   let ultimo = '', tAnt = -1, playAnt = null, ultPos = '', ultCam = '', mapaDe = '', mapaUrl = '';
   const r3 = x => +x.toFixed(3);
@@ -464,6 +464,7 @@ export function iniciaMando(v) {
       case 'regla': if (Array.isArray(m.a) && Array.isArray(m.b) && [m.a[0], m.a[1], m.b[0], m.b[1]].every(num)) v.ponRegla(m.a[0], m.a[1], m.b[0], m.b[1]); break;
       case 'reglaQuita': if (num(m.i)) v.quitaRegla(m.i < 0 ? -1 : m.i | 0); break;
       case 'fav': if (v.ponFav && esId(m.id) && v.ESCENAS.some(e => e.id === m.id) && typeof m.si === 'boolean') v.ponFav(m.id, m.si); break;
+      case 'recon': if (v.recon && ['empieza', 'frena', 'otro', 'cierra'].includes(m.q)) v.recon.orden(m.q); break;      // hasta cuándo se evitaba el golpe (reconstruccion.js)
       case 'golpe': if (!E.golpe) break;      // la ficha del golpe: cinturón, bulto suelto, niño, sobrecarga, abolladura, ir al instante del golpe y enseñarla en la pantalla grande
         if (typeof m.cint === 'boolean') pulsaFicha('[data-c="' + (m.cint ? 1 : 0) + '"]');
         if ([0, 10, 25].includes(m.carga)) pulsaFicha('[data-k="' + m.carga + '"]');
@@ -496,7 +497,7 @@ export function iniciaMando(v) {
 
   if (COPIA) {
     const c = document.createElement('div'); c.id = 'copiaEst'; c.className = 'caja'; c.textContent = 'Buscando la pantalla principal…'; document.body.appendChild(c); document.body.classList.add('copia', 'enlazado');
-    import('./copia.js?v=e92088c298').then(m => m.copiaPantalla(v, { sala: COPIA, via: VIA, orden: recibe, aps: l => { delCopia = l; panel.pinta(); }, papel: p => { try { window.parent.papelAutoescuela(p); } catch (e) { console.warn('Papel:', e); } }, estado: (t, si) => { c.hidden = c.style.display = ''; c.style.display = si ? 'none' : ''; c.textContent = t.replace('la sala. Mira que el código esté bien y que el profesor la tenga abierta', 'la pantalla principal. Mira que siga abierta y con el botón «Móvil» pulsado').replace('la sala', 'la pantalla principal'); } })).then(q => { suyo = q; });
+    import('./copia.js?v=b40e90f3d2').then(m => m.copiaPantalla(v, { sala: COPIA, via: VIA, orden: recibe, aps: l => { delCopia = l; panel.pinta(); }, papel: p => { try { window.parent.papelAutoescuela(p); } catch (e) { console.warn('Papel:', e); } }, estado: (t, si) => { c.hidden = c.style.display = ''; c.style.display = si ? 'none' : ''; c.textContent = t.replace('la sala. Mira que el código esté bien y que el profesor la tenga abierta', 'la pantalla principal. Mira que siga abierta y con el botón «Móvil» pulsado').replace('la sala', 'la pantalla principal'); } })).then(q => { suyo = q; });
   } else if (PROY || PAR.has('movil')) { w.classList.add('abierta'); coloca(); arranca(); }
   else if (localStorage.getItem(GUARDA)) arranca();   // si ya hubo un móvil enlazado, se le espera sin abrir la ventana: vuelve a engancharse solo
   marco.alHablar(m => { origen = 'yo'; recibe(m); }, si => { hayYo = si; enlazado = si || hayLejos; if (si) { ultimo = ''; cuenta(true); } }); if (conMenu) { const M = creaMenuPC({ marco }), va = () => { if (marco.modo !== 'mando') { marco.pon(elMenu()); M.alPoner(); } }; setTimeout(va, 600); ancho.addEventListener('change', va); }

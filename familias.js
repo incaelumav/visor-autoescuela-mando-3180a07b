@@ -26,7 +26,7 @@ const F = [
   ['accidentes', 'Accidentes', [
     ['choques', 'Los choques más habituales', 'choques'], ['ciudad', 'Típicos en ciudad', 'ciudad'], ['carretera', 'Típicos en carretera', 'carretera'], ['x_cadena', 'Encadenados y reconstrucción', 'x_cadena'], ['despues', 'Después del golpe', 'despues VI-07 VI-08 TA-10 TA-11']]],
   ['agentes', 'Agentes, urgencias y controles', [
-    ['urgencias', 'Vehículos de urgencia', 'urgencias LT-03 TA-12 CE-06'], ['x_orden', 'Señales de los agentes', 'x_orden TE-01 TE-02 QM-03 QM-11 LT-07 LT-11 LT-12'], ['x_control', 'Radares y controles', 'x_control TE-20']]],
+    ['urgencias', 'Vehículos de urgencia', 'urgencias LT-03 TA-12 CE-06 SI-01 SI-02 SI-03 SI-04 SI-05 SI-06 SI-07 SI-08 SI-09 SI-10'], ['x_orden', 'Señales de los agentes', 'x_orden TE-01 TE-02 QM-03 QM-11 LT-07 LT-11 LT-12'], ['x_control', 'Radares y controles', 'x_control TE-20']]],
   ['grandes', 'Camión, autobús y remolques', [
     ['largos', 'Vehículos largos y especiales', 'largos F-04 F-07 F-10'], ['remolques', 'Remolques y caravanas', 'remolques PE-21 PE-22'], ['m_camion', 'Llevas un camión', 'PE-31 PE-32 PE-33 PE-34 PE-41'], ['m_bus', 'Llevas un autobús', 'PE-51 PE-52 PE-53 PE-54']]],
 ];

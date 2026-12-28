@@ -16,7 +16,7 @@ import { PROBLEMAS, SANO, tiene as malVe, corregible, juicio } from "./datos_vis
 import { mini, lupa, cierraLupa } from "./minis.js?v=1";      // la miniatura animada de cada situación
 import { creaHojaModos } from "./mando_modos.js?v=4";      // los modos de clase
 import { creaHojaTaller } from "./mando_taller.js?v=2";      // el Taller
-const VERSION_MANDO = 37;                                            // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
+const VERSION_MANDO = 38;                                            // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
 { const q = document.getElementById("ver"); if (q) q.textContent = "v" + VERSION_MANDO; }      // a la vista en la cabecera: así se sabe qué programa tiene cargado el móvil
 // Un QR o un enlace del mando de OTRO visor (el del BMW): en vez de quedarse en esta página con su código (enlazaría, pero con las opciones cambiadas),
 // se abre la página de ese mando. Solo dentro de esta misma web.
@@ -244,7 +244,7 @@ function inicia() {
         lado: texto(m.lado), mirar: texto(m.mirar), espejo: texto(m.espejo), espejos: lista(m.espejos), regula: Array.isArray(m.regula) ? m.regula : null, marc: lista(m.marc), bucle: texto(m.bucle) || "no", tramo: Array.isArray(m.tramo) && m.tramo.length >= 2 ? m.tramo : null,
         fotos: lista(m.fotos), aj: { ...AJ0, ...cosa(m.aj) }, hora: texto(m.hora), tiempo: cosa(m.tiempo), cristal: m.cristal && typeof m.cristal === "object" ? m.cristal : null, visera: m.visera && typeof m.visera === "object" ? m.visera : null, suelo: typeof m.suelo === "string" ? m.suelo.slice(0, 80) : "", aviso: m.aviso ? 1 : 0, ocl: m.ocl, reglas: lista(m.reglas), frenos: lista(m.frenos).filter((f) => f && typeof f === "object"), rotulo: texto(m.rotulo), res: texto(m.res),
         clase: m.clase && typeof m.clase === "object" ? m.clase : null, favs: Array.isArray(m.favs) ? m.favs : null, golpe: m.golpe && typeof m.golpe === "object" && m.golpe.a && m.golpe.b ? m.golpe : null,
-        mia: Array.isArray(m.mia) ? m.mia : null, vent: Array.isArray(m.vent) ? m.vent : null, metros: texto(m.metros), fijos: lista(m.fijos), suelo: texto(m.suelo), sen: m.sen && typeof m.sen === "object" && typeof m.sen.cod === "string" ? m.sen : null, enEsc: lista(m.enEsc).filter((q) => Array.isArray(q) && typeof q[0] === "string"), volver: m.volver ? 1 : 0, tes: typeof m.tes === "string" ? m.tes : null, tesV: m.tesV ? 1 : 0, comp: m.comp && typeof m.comp === "object" ? m.comp : null });      // un visor antiguo no los manda: null, y no se enseñan
+        mia: Array.isArray(m.mia) ? m.mia : null, vent: Array.isArray(m.vent) ? m.vent : null, metros: texto(m.metros), fijos: lista(m.fijos), suelo: texto(m.suelo), sen: m.sen && typeof m.sen === "object" && typeof m.sen.cod === "string" ? m.sen : null, enEsc: lista(m.enEsc).filter((q) => Array.isArray(q) && typeof q[0] === "string"), volver: m.volver ? 1 : 0, tes: typeof m.tes === "string" ? m.tes : null, tesV: m.tesV ? 1 : 0, comp: m.comp && typeof m.comp === "object" ? m.comp : null, rec: m.rec && typeof m.rec === "object" ? m.rec : null });      // un visor antiguo no los manda: null, y no se enseñan
       if (S.esc !== antes) { mapa = mapaL = losa = null; cola = null; aMano = false; ajusta = true; midiendo = null; sigueV = S.suelo === "tramo"; vistaLista = false; apuntaReciente(S.esc);      // en una carretera se corren cientos de metros: el plano sigue al vehículo
         if (hojaViva === "desf") abreDesf(); else if (hojaViva === "nombres") abreNombres(); }      // otra escena: otro plano
       if (quien !== "todos" && !actor(quien)) quien = "todos";
@@ -252,7 +252,7 @@ function inicia() {
       S.permiso = texto(m.permiso); S.permisoNo = texto(m.permisoNo); { const k = S.permisoNo && S.permiso !== "B" ? S.permiso + S.esc : ""; if (k !== avisoP) { avisoP = k; if (k) tostada(S.permisoNo + " Se ve con su vehículo de siempre.", "", 5000); } }
       pintaNombre(); avisaInfo(); pintaSenal(); refrescaEnEsc();
       pintaMarcas(); pintaMitades(); botones(); rehaceFan();
-      if (hojaViva === "info") abreInfo(); else if (hojaViva === "norma") abreNorma(); else if (hojaViva === "escenas") refrescaEscenas(); else if (hojaViva === "aj") refrescaAjustes(); else if (hojaViva === "ojos") refrescaOjos(); else if (hojaViva === "tiempo") refrescaTiempo(); else if (hojaViva === "luna") refrescaLuna(); else if (hojaViva === "golpe") refrescaGolpe();
+      if (hojaViva === "info") abreInfo(); else if (hojaViva === "norma") abreNorma(); else if (hojaViva === "escenas") refrescaEscenas(); else if (hojaViva === "aj") refrescaAjustes(); else if (hojaViva === "ojos") refrescaOjos(); else if (hojaViva === "tiempo") refrescaTiempo(); else if (hojaViva === "luna") refrescaLuna(); else if (hojaViva === "golpe") refrescaGolpe(); else if (hojaViva === "recon") refrescaRecon();
       modos.refresca();
       pinta();
     }
@@ -815,6 +815,14 @@ function inicia() {
   }
   const modos = creaHojaModos({ el, pulsa, cuerpo, montaHoja, cierraHoja, S, manda: (m) => canal.manda(m), viva: () => (hoja.hidden ? "" : hojaViva) });      // «Aquí hay 5 fallos» y los demás modos de clase (mando_modos.js)
   // El golpe: lo mismo que la ficha de la pantalla grande. Las cuentas las hace el visor; aquí se escriben y se cambian sus opciones.
+  // La reconstrucción (reconstruccion.js): al abrirla, la pantalla vuelve al último instante en que frenar aún lo evitaba. Aquí, la frase y los botones.
+  let recVisto = ""; const huellaR = () => JSON.stringify(S.rec), refrescaRecon = () => { if (!S.rec) cierraHoja(); else if (huellaR() !== recVisto) pintaRecon(); };
+  function abreRecon() { if (!S.rec) return; if (!S.rec.fase) canal.manda({ t: "recon", q: "empieza" }); pintaRecon(); }
+  function pintaRecon() {
+    const r = S.rec, y = montaHoja("recon", "Reconstrucción"), q = (o) => () => canal.manda({ t: "recon", q: o }), ya = r.fase === "ahi" || r.fase === "frena"; recVisto = huellaR();
+    cuerpo.append(el("p", { className: "ahora", textContent: ya ? texto(r.frase) : r.fase ? "Volviendo atrás…" : "Vuelve hasta el último instante en que frenar lo evitaba." }));
+    cuerpo.append(el("div", { className: "fila", style: "margin-top:8px" }, ...(ya ? [pulsa(!r.evita ? "▶ Ver el golpe" : r.fase === "ahi" ? "▶ Frenar aquí" : "↻ Frenar otra vez", q("frena"))] : r.fase ? [] : [pulsa("◀◀ Reconstrucción", q("empieza"))]), ...(r.otro && (ya || !r.fase) ? [pulsa(r.mira ? "Volver a mi vista" : "Desde el otro", q("otro"), !!r.mira)] : []), ...(ya ? [pulsa("Salir", () => { canal.manda({ t: "recon", q: "cierra" }); cierraHoja(); })] : []))); cuerpo.scrollTop = y;
+  }
   const LADO_G = { delante: "por delante", detras: "por detrás", izquierda: "por su izquierda", derecha: "por su derecha" }, veces = (g) => (g >= 100 ? "más de 100" : coma(g, g >= 10 ? 0 : 1)); let golpeVisto = "";
   const huellaG = () => JSON.stringify([S.golpe, S.actores.map((a) => [a.id, a.nombre, a.color])]);
   function refrescaGolpe() { if (!S.golpe) cierraHoja(); else if (huellaG() !== golpeVisto) abreGolpe(); }      // solo si ha cambiado algo: así no se repinta con el dedo encima
@@ -1318,6 +1326,7 @@ function inicia() {
     l.push({ t: "Calidad", i: "calidad", sub: () => [["auto", "Automática"], ["2", "Alta"], ["1", "Media"], ["0", "Baja"]].map(([c, t]) => uno("cal", t, "calidad", { t: "cal", q: c }, c)).concat(S.ocl === undefined ? [] : [{ t: "Sombra en rincones", i: "zonas", puesto: !!S.ocl, h: () => { canal.manda({ t: "ocl", v: S.ocl ? 0 : 1 }); rehaceFan(); } }]) });
     l.push(MARCO === "menu" ? { t: "Plano", i: "plano", puesto: !!S.vent && S.vent.includes("planta"), h: orden({ t: "ventana", q: "planta" }) } : { t: "Plano", i: "plano", puesto: grande(), h: () => planoGrande(!grande()) });
     if (S.golpe) l.push({ t: "El golpe", i: "golpe", cierra: true, h: abreGolpe });      // solo si la escena acaba en golpe
+    if (S.rec) l.push({ t: "Reconstrucción", i: "marcaAnt", puesto: !!S.rec.fase, cierra: true, h: abreRecon });      // hasta cuándo se evitaba frenando
     l.push({ t: "Norma", i: "norma", cierra: true, h: abreNorma });
     if (!MARCO) l.push({ t: "Refrescar", i: "girar", sub: [      // volver a cargar la página (para coger la última versión) sin perder el enlace
       { t: "Pantalla grande", i: "plano", cierra: true, h: orden({ t: "recarga" }) },

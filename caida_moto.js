@@ -21,7 +21,7 @@
 //   sim.tras.moto = { frame(t), suelta, tS, lado, como, puntas }     inclina(t): lo tumbada que va antes de caer (rad, + a la derecha)
 // SUPUESTOS NUESTROS, orientativos, elegidos para que se vea bien lo que pasa; no es una reconstrucción. Sin sangre ni heridas, y sin decir qué lesiones hay.
 // PENDIENTE DE REVISAR POR UN INSTRUCTOR DE MOTO.
-import { estado, DT, wrap } from './sim.js?v=e92088c298';
+import { estado, DT, wrap } from './sim.js?v=b40e90f3d2';
 
 const G = 9.81, PASO = 1 / 300, GUARDA = 0.01, CADA = 3, hyp = Math.hypot, lim = (x, a, b) => Math.max(a, Math.min(b, x)), suave = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
 export const ROCES = { metal: 0.46, ropa: 0.62, casco: 0.4, chapa: 0.24, ropaTierra: 0.72, metalTierra: 0.6 };
@@ -233,5 +233,5 @@ export function caidaMoto(sim, esc, choca, perfil) {
   const gs = { t: tS, tipo: 'choque', id: a.d.id, con: 'suelo', fijo: 'suelo', x: F1[0], y: -F1[2] };
   const tras = { t0, fin: tQ, tipo: 'caida', v0: v0 * 3.6, inclina: Math.abs(fi0) * 180 / Math.PI, tSuelo: tS, metros: { moto: L[ult].d, persona: metros }, mellas: () => [], ...mas, golpes: [{ t0: tS, t1: tS + 0.1, a: a.d.id, b: 'suelo', x: gs.x, y: gs.y, vr: 0, dv: [0, 0], ux: ux * 3, uy: uy * 3 }], postura: (id, t) => (id === a.d.id && t >= t0 ? post(t) : null) };
   tras.estado = (b, t) => { if (b !== a && frenan[b.d.id] != null && t > t0) { const [q, k] = reloj(b, t), e = estado(sim, b, Math.min(q, (sim.nT - 2) * DT)); return k < 1 ? { ...e, v: e.v * k, freno: true } : null; } if (b !== a || t < t0) return null; const p = post(t), e = estado(sim, a, Math.min(t0, (sim.nT - 2) * DT)); return { ...e, x: p.x, y: p.y, h: p.h, v: p.v, s: e.s + Math.min(p.d, 60) * (t < tS ? 1 : 0) + (t >= tS ? Math.min(post(tS).d + 2.2 * (1 - Math.exp(-(t - tS))), 60) : 0), a: 0, volante: enL(t).vol, chocado: true, freno: false, atras: false, inter: null }; };
-  sim.eventos = [...sim.eventos.filter(e => e.t <= t0 + 1e-9 || (e.id !== a.d.id && e.con !== a.d.id && e.tipo !== 'choque')), ...nuevos, gs].sort((p, q) => p.t - q.t); sim.tras = tras; sim.dur = Math.max(t0 + 4.5, tQ + 1.5); a.choque = t0; return sim;
+  sim.eventos = [...sim.eventos.filter(e => e.t <= t0 + 1e-9 || (e.id !== a.d.id && e.con !== a.d.id && e.tipo !== 'choque')), ...nuevos, gs].sort((p, q) => p.t - q.t); sim.tras = tras; sim.dur = Math.max(t0 + 4.5, tQ + (a.d.caida.cola || 1.5)); a.choque = t0; return sim;
 }
