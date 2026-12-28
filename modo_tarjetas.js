@@ -1,12 +1,12 @@
 // modo_tarjetas.js — dos juegos cortos con la clase entera: «¿A cuánto puedo ir?» (los límites genéricos: se ve la vía y el vehículo, y se elige la señal) y
 // «Preguntas rápidas» (una situación, un dibujo y tres respuestas). Detrás se ve siempre una escena en 3D. Contestan en sus móviles o el profesor pulsa en la pantalla o en el mando.
 // Los datos y las normas, en datos_tarjetas.js. Lo cuelga modos_clase.js.
-import { VIAS, VEHICULOS, TRAMPAS, TARJETAS, TEMAS, DIBUJOS, limite, cifrasPara } from './datos_tarjetas.js?v=b1ab9f6d64';
-import { REVISIONES } from './datos_revision.js?v=b1ab9f6d64';
-import { escenaDe } from './datos_fallos.js?v=b1ab9f6d64';
-import { lienzo } from './senales.js?v=b1ab9f6d64';
-import { recuento } from './juego.js?v=b1ab9f6d64';
-import { pintaTestigo, TESTIGO, COLOR } from './cuadro.js?v=b1ab9f6d64';
+import { VIAS, VEHICULOS, TRAMPAS, TARJETAS, TEMAS, DIBUJOS, limite, cifrasPara } from './datos_tarjetas.js?v=3033a333ca';
+import { REVISIONES } from './datos_revision.js?v=3033a333ca';
+import { escenaDe } from './datos_fallos.js?v=3033a333ca';
+import { lienzo } from './senales.js?v=3033a333ca';
+import { recuento } from './juego.js?v=3033a333ca';
+import { pintaTestigo, TESTIGO, COLOR } from './cuadro.js?v=3033a333ca';
 const ESTILO = `
 #tCaja { position: absolute; left: 50%; bottom: 10vh; transform: translateX(-50%); width: min(1560px, 95vw); box-sizing: border-box; padding: 1.8vh 26px 2vh; border-radius: 20px; background: rgba(12,16,21,.92); pointer-events: auto; display: grid; grid-template-columns: auto 1fr; gap: 0 28px; align-items: center; } #tCaja[hidden] { display: none; }
 #tCaja .ve { display: grid; gap: 12px; justify-items: center; } #tCaja .ve canvas, #tCaja .ve svg { display: block; height: clamp(84px, 15vh, 190px); width: auto; } #tCaja .ve.dos canvas, #tCaja .ve.dos svg { height: clamp(64px, 11vh, 140px); }
@@ -80,7 +80,7 @@ export function creaTarjetas(K) {
   async function juega(modo, cual, lista) {
     if (!lista.length) return; const n = K.empieza({ modo }), S = K.S; K.arranca(); Object.assign(S, { cual, recibe, alumno: id => (R && !R.cerrada ? mensaje(id) : { t: 'espera', titulo: modo === 'limites' ? '¿A cuánto puedo ir?' : 'Preguntas rápidas', texto: 'Mira la pantalla.' }),
       espacio: () => { if (R && !R.cerrada) R.cierra(); else if (K.salta) K.salta(1); }, orden: (q, x) => { if (q === 'pon' && R && !R.cerrada && R.op[x]) { R.mano = +x; R.cierra(); } else if (q === 'cierra' && R && !R.cerrada) R.cierra(); else if (q === 'ver' && R && R.ver) abre(R.ver); else if (q === 'otravez') juega(modo, cual, modo === 'limites' ? mazoLimites(cual) : mazo(cual)); },
-      mando: () => (S.fin ? { lin: [S.fin], bot: [['otravez', 'Otra vez', null, 1]] } : R && !R.cerrada ? { lin: [R.p], bot: [...R.op.map((o, j) => ['pon', o.t, j]), ['cierra', 'Cerrar respuestas']] } : R && R.dicho ? { lin: ['La buena: ' + (R.op.find(o => o.bien) || {}).t + '.'], bot: [['sigue', 'Siguiente', null, 1], ...(R.ver ? [['ver', 'Verlo en una escena']] : [])] } : { lin: ['Preparando…'], bot: [] }) });
+      mando: () => (S.fin ? { lin: [S.fin], bot: [['otravez', 'Otra vez', null, 1]] } : R && !R.cerrada ? { lin: [R.p], bot: [...R.op.map((o, j) => ['pon', o.t, String(j)]), ['cierra', 'Cerrar respuestas']] } : R && R.dicho ? { lin: ['La buena: ' + (R.op.find(o => o.bien) || {}).t + '.'], bot: [['sigue', 'Siguiente', null, 1], ...(R.ver ? [['ver', 'Verlo en una escena']] : [])] } : { lin: ['Preparando…'], bot: [] }) });
     K.fichas.abre(modo); const P = Array(lista.length).fill(null); let hechas = 0;
     for (let i = 0; i < lista.length; i++) { const r = await una(n, lista[i], i, lista.length, P); if (!r) return; if (!r.salta) hechas++; }
     R = null; const bien = P.filter(q => q === true).length; S.fin = hechas ? `${bien} de ${hechas} bien.` : 'Ninguna contestada.'; K.cabeza(); K.grita(hechas ? `${bien} de ${hechas}` : 'Fin', !hechas ? '' : bien === hechas ? 'Todas bien.' : 'Las que han fallado: ' + lista.filter((q, i) => P[i] === false).slice(0, 4).map(q => tituloTarjeta(q.id)).join(' · '));

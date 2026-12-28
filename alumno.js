@@ -1,5 +1,5 @@
 // alumno.js — el móvil del alumno: entra en la sala, contesta y ve cómo va. Lo que llega de la pantalla se escribe siempre como texto.
-import { entraEnSala } from './canal_sala.js?v=b1ab9f6d64';
+import { entraEnSala } from './canal_sala.js?v=3033a333ca';
 const $ = s => document.querySelector(s), m = $('#m'), PAR = new URLSearchParams(location.search), via = PAR.get('via') === 'bc' ? 'bc' : 'peer';
 const nota = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
 const el = (t, p = {}, ...h) => { const d = document.createElement(t); for (const k in p) { if (k === 'class') d.className = p[k]; else if (k.startsWith('on')) d.addEventListener(k.slice(2), p[k]); else if (k in d) d[k] = p[k]; else d.setAttribute(k, p[k]); } d.append(...h.filter(q => q != null && q !== '')); return d; };
@@ -20,7 +20,7 @@ function portada(aviso, cambia) {
   pinta(el('h1', { textContent: cambia ? 'Cambiar el nombre' : 'Entra en la clase' }), el('p', { id: 'aviso', textContent: aviso || '', hidden: !aviso }), n, s, el('button', { class: 'centro', textContent: cambia ? 'Soy la misma persona' : 'Entrar', onclick: va }),
     cambia ? el('button', { class: 'centro otra', textContent: 'Soy otra persona', onclick: () => { if (n.value.trim()) { id = aleatorio(); if (via !== 'bc') nota('autoescuela-alumno-id', id); } va(); } }) : null, el('p', { style: 'font-size:14px', textContent: 'Tus respuestas las guarda el ordenador del profesor, para ver qué hay que repasar. No se publican en ningún sitio.' }));
 }
-const espera = (t, s) => { P = null; A = null; clearInterval(tick); $('#cambia').hidden = !(c && c.dentro()); pinta(el('h1', { textContent: t }), s && el('p', { textContent: s })); };
+const espera = (t, s) => { P = null; A = null; V = null; clearInterval(tick); $('#cambia').hidden = !(c && c.dentro()); pinta(el('h1', { textContent: t }), s && el('p', { textContent: s })); };
 
 // «¿Dónde estaba el error?»: un botón que llena la pantalla. Cuenta desde que la escena echa a andar (q.ya)
 let A = null;
@@ -28,6 +28,25 @@ function ahora(q) {
   if (!A || A.k !== q.k) { P = null; clearInterval(tick); $('#cambia').hidden = true; const b = el('button', { class: 'ahora', textContent: '¡Ahora!', onclick: () => { if (!A || A.fin) return; A.fin = true; c.manda({ t: 'ahora', k: A.k, d: A.t0 ? (performance.now() - A.t0) / 1000 : null }); vibra(60); b.disabled = true; b.textContent = 'Marcado'; } }); A = { k: q.k, t0: 0, fin: false, b }; pinta(el('p', { textContent: 'Mira la pantalla. Pulsa en el último momento en que aún se podía evitar.' }), b); vibra(60); }
   if (q.ya) A.t0 = performance.now();
 }
+
+// «Primera mirada»: ¿ves un riesgo?, ¿dónde está?, ¿qué puede pasar?, ¿qué haces? La imagen llega en trozos (t: 'foto') y se toca donde esté el riesgo.
+let F = { k: 0, l: [], url: '' }, V = null; const PUNTOS = ['Ver la pista', 'Prever qué puede pasar', 'Elegir lo seguro', 'Contestar con margen'];
+function trozo(q) { if (typeof q.d !== 'string' || !Number.isInteger(q.j) || q.j < 0 || q.j >= 60 || !(q.n > 0 && q.n <= 60)) return; if (F.k !== q.k) F = { k: q.k, l: [], url: '' }; F.l[q.j] = q.d; if (!F.url && F.l.filter(Boolean).length === q.n) { const t = F.l.join(''); if (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(t)) { F.url = t; if (V && V.k === F.k && V.vista) V.vista(); } } }
+function mirada(q) {
+  const otra = !V || V.k !== q.k || V.paso !== q.paso, cab = q.total > 1 ? el('p', { textContent: `Caso ${num(q.i)} de ${num(q.total)}` }) : null; P = A = null; antes = null; clearInterval(tick); $('#cambia').hidden = true; if (otra) vibra(60); V = { k: q.k, paso: q.paso };
+  const t0 = performance.now(), b = el('div'), barra = q.seg ? el('div', { id: 'barra' }, b) : null, pie = el('p', { textContent: q.paso === 'riesgo' ? 'Mira la pantalla.' : '' }), manda = x => { c.manda({ t: 'mirada', k: q.k, paso: q.paso, ...x }); vibra(25); pie.textContent = 'Apuntado. Puedes cambiarlo mientras quede tiempo.'; };
+  if (q.seg) tick = setInterval(() => { b.style.transform = `scaleX(${Math.max(0, 1 - (performance.now() - t0) / 1000 / num(q.seg, 1))})`; }, 100);
+  if (q.paso === 'riesgo') { const L = [['si', 'Sí, veo un riesgo', 1], ['no', 'No, puedo seguir', 0]].map(([cl, t, o]) => el('button', { class: cl + (q.mia === !!o ? ' mia' : ''), textContent: t, onclick: () => { L.forEach(z => z.classList.toggle('mia', z === L[o ? 0 : 1])); manda({ o }); } })); pinta(cab, el('h1', { textContent: '¿Ves un riesgo?' }), barra, el('div', { class: 'dos' }, ...L), pie); return; }
+  if (q.paso === 'donde') {
+    const d = el('div', { class: 'vista sin', style: 'aspect-ratio: 16 / 9' }), marca = el('i', { hidden: true }), pon = (x, y) => { marca.style.left = x * 100 + '%'; marca.style.top = y * 100 + '%'; marca.hidden = false; }; d.append(marca);
+    V.vista = () => { if (!F.url || F.k !== q.k) return; const im = new Image(); im.onload = () => { d.style.aspectRatio = `${im.width} / ${im.height}`; d.style.backgroundImage = `url(${F.url})`; d.classList.remove('sin'); }; im.src = F.url; }; V.vista();
+    d.addEventListener('click', e => { const r = d.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; pon(x, y); manda({ x, y }); }); if (Array.isArray(q.mia)) pon(num(q.mia[0]), num(q.mia[1])); pie.textContent = 'Toca justo donde veas el riesgo.'; pinta(cab, el('h1', { textContent: '¿Dónde está?' }), barra, d, pie); return;
+  }
+  if (!Array.isArray(q.op) || q.op.length > 6) return; const L = q.op.map((t, o) => el('button', { class: 'op' + (q.mia === o ? ' mia' : ''), onclick: () => { L.forEach((z, j) => z.classList.toggle('mia', j === o)); manda({ o }); } }, el('i', { textContent: LETRA[o] }), el('span', { textContent: txt(t, 110) }))); pinta(cab, el('h1', { textContent: q.paso === 'conf' ? '¿Qué puede pasar?' : txt(q.p) || '¿Qué haces?' }), barra, ...L, pie);
+}
+const cuatro = f => el('div', { class: 'ptos' }, ...PUNTOS.map((t, i) => f(t, i)).filter(Boolean));
+function miradaRes(q) { V = P = A = null; clearInterval(tick); if (!Array.isArray(q.p)) return; const n = q.p.filter(x => x === 1).length, de = q.p.filter(x => x != null).length; vibra(n === de ? 80 : [60, 60, 160]); pinta(el('h1', { textContent: `${n} de ${de} puntos` }), cuatro((t, i) => (q.p[i] == null ? null : el('div', { class: q.p[i] ? 'si' : 'no' }, t, el('b', { textContent: q.p[i] ? 'Sí' : 'No' })))), el('p', { textContent: txt(q.pista) })); }
+function miradaFin(q) { V = P = A = null; clearInterval(tick); if (!Array.isArray(q.p)) return; pinta(el('h1', { textContent: 'Tu primera mirada' }), cuatro((t, i) => { const o = Array.isArray(q.p[i]) ? q.p[i] : [0, 0]; return num(o[1]) ? el('div', { class: o[0] / o[1] >= 0.6 ? 'si' : 'no' }, t, el('b', { textContent: `${num(o[0])} de ${num(o[1])}` })) : null; }), el('p', { textContent: 'El profesor lo tiene en tu ficha.' })); }
 
 function pregunta(q) {
   const mia = (antes && antes.k === q.k ? antes.mia : null) ?? q.mia, nueva = !antes || antes.k !== q.k; antes = null; $('#cambia').hidden = true;      // al volver de un corte, lo que ya había contestado
@@ -65,6 +84,10 @@ function recibe(q) {
     case 'final': final(q); break;
     case 'conduce': pedales(q); break;
     case 'ahora': ahora(q); break;
+    case 'foto': trozo(q); break;
+    case 'mirada': mirada(q); break;
+    case 'miradaRes': miradaRes(q); break;
+    case 'miradaFin': miradaFin(q); break;
     case 'llena': espera('La sala está llena', 'Díselo al profesor.'); break;
     case 'adios': c.cierra(); c = null; if (luz) luz.release().catch(() => {}); $('#est').textContent = ''; espera('La clase ha terminado', 'Ya puedes cerrar esta página.'); verCodigo = true; m.append(el('button', { class: 'centro', textContent: 'Entrar en otra sala', onclick: () => { sala = ''; portada(); } })); break;
   }

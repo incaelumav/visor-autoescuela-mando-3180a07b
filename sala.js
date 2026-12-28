@@ -1,15 +1,15 @@
 // sala.js — la clase juega: los alumnos entran con su móvil (alumno.html), contestan, y el visor enseña lo que pasa con lo que han elegido.
 // Modos: «Una pregunta» (la escena que está puesta) y «Llegar vivos» (muchos casos seguidos, unidos por un túnel; si se quedan sin vidas, otra vez los mismos).
 // Reglas en juego.js, fichas de alumnos en fichas.js, preguntas en preguntas.js, conexión en canal_sala.js. Se carga al pulsar «Sala».
-import { abreSala, codigoSala } from './canal_sala.js?v=b1ab9f6d64';
+import { abreSala, codigoSala } from './canal_sala.js?v=3033a333ca';
 import { cargaGuion } from './canal.js?v=11';
-import { creaFichas, limpiaNombre } from './fichas.js?v=b1ab9f6d64';
-import { baraja, creaPartida, eligeAlAzar, recuento } from './juego.js?v=b1ab9f6d64';
-import { creaPaso } from './paso_tunel.js?v=b1ab9f6d64';
-import { conduce, puedeConducir, FALTAS } from './conduce.js?v=b1ab9f6d64';
-import { temaTarjeta, tituloTarjeta } from './modo_tarjetas.js?v=b1ab9f6d64';
-import { creaModos } from './modos_clase.js?v=b1ab9f6d64';      // «Aquí hay 5 fallos», «¿Dónde estaba el error?», «El mismo accidente, visto por todos» y «Fallos encadenados»
-import { PREGUNTAS } from './preguntas.js?v=b1ab9f6d64';
+import { creaFichas, limpiaNombre } from './fichas.js?v=3033a333ca';
+import { baraja, creaPartida, eligeAlAzar, recuento } from './juego.js?v=3033a333ca';
+import { creaPaso } from './paso_tunel.js?v=3033a333ca';
+import { conduce, puedeConducir, FALTAS } from './conduce.js?v=3033a333ca';
+import { temaTarjeta, tituloTarjeta } from './modo_tarjetas.js?v=3033a333ca';
+import { creaModos } from './modos_clase.js?v=3033a333ca';      // «Aquí hay 5 fallos», «¿Dónde estaba el error?», «El mismo accidente, visto por todos», «Fallos encadenados» y «Primera mirada»
+import { PREGUNTAS } from './preguntas.js?v=3033a333ca';
 const WEB = 'https://incaelumav.github.io/visor-autoescuela-mando-3180a07b/', LETRA = 'ABCDEF';
 const QR_URL = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js', QR_SRI = 'sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k';
 const PAR = new URLSearchParams(location.search), VIA = PAR.get('via') === 'bc' ? 'bc' : 'peer', EN_CASA = /^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)$/.test(location.hostname);
@@ -63,7 +63,7 @@ export function iniciaSala(v) {
     }
     const a = aula.get(q); if (!a) return;
     if (m.t === 'voto' && J && !J.cerrada && m.k === J.k && Number.isInteger(m.o) && m.o >= 0 && m.o < J.op.length && (J.resp.get(a.id) || {}).o !== m.o) { J.resp.set(a.id, { o: m.o, t: performance.now() - J.t0 }); J.cambia(); }
-    if (m.t === 'ahora' || m.t === 'voto') modos.recibe(a.id, m);
+    if (m.t === 'ahora' || m.t === 'voto' || m.t === 'mirada') modos.recibe(a.id, m);
     if (m.t === 'pedal' && manda.pedal) manda.pedal(a.id, m.g ? 1 : 0, m.f ? 1 : 0);
   }
   function abre(nuevo) { if (sala) { if (!nuevo) return; sala.cierra(); aula.clear(); } codigo = (!nuevo && PAR.get('salacod')) || codigoSala(); estado = 'Abriendo la sala…'; sala = abreSala({ sala: codigo, via: VIA, recibe, entra, sale, estado: t => { estado = t; pinta(); } }); pinta(); }
@@ -157,7 +157,7 @@ export function iniciaSala(v) {
   function empieza() { if (!jd.hidden) para(); corre++; cierraCaja(); document.body.classList.add('enJuego'); if (v.ventanas) v.ventanas.cierraTodas(); jd.hidden = false; fin.hidden = av.hidden = jp.hidden = true; cab.hidden = true; antesDe = guardaVisor();
     const p = $('#panel'); antesDe.panel = !!p && !p.classList.contains('cerrado'); if (antesDe.panel) p.classList.add('cerrado'); return corre; }      // abierto, aunque no se vea, la imagen se descentra. La barra de abajo, en cambio, sigue ocupando su sitio sin verse: así el encuadre deja libre el hueco de la pregunta
   let antesDe = null;
-  const modos = creaModos({ v, el, espera, jd, presentes, todos, aAlumno, apunta, fichas, congela, descongela, listoVisor, pon, abreSala: () => { if (!sala) abre(); }, empieza, para: () => para(), renueva: () => ++corre, corre: () => corre, auto: () => T.auto }); v.modosMando = () => modos.mando();      // lo que ve el mando del profesor
+  const modos = creaModos({ v, el, espera, jd, presentes, todos, aAlumno, apunta, fichas, congela, descongela, listoVisor, pon, abreSala: () => { if (!sala) abre(); }, empieza, para: () => para(), renueva: () => ++corre, corre: () => corre, auto: () => T.auto, seg: () => T.seg, verAlumnos: () => { tab = 'alumnos'; deQuien = null; para(); caja.hidden = false; pinta(); } }); v.modosMando = () => modos.mando();      // lo que ve el mando del profesor
   function para() { corre++; modos.sale(); if (J && J.cierra) J.cierra(); J = volante = enCurso = null; if (lee.ya) { const r = lee.ya; lee.ya = null; r(); } if (vivos.otra) { vivos.otra(false); vivos.otra = null; } fin.hidden = av.hidden = jp.hidden = true; E.play = false; paso.quita(); fund.style.opacity = 0; fichas.cierra(); document.body.classList.remove('enJuego'); jd.hidden = true; todos({ t: 'espera', titulo: 'Mira la pantalla', texto: 'Cuando salga otra pregunta, contestas aquí.' }); if (antesDe) { const s = antesDe; antesDe = null; if (s.panel) $('#panel').classList.remove('cerrado'); vuelveVisor(s); modos.saleDespues(); } pinta(); }
   async function una() {
     const id = E.esc.id; if (!preg(id)) return; const n = empieza(); fichas.abre('pregunta'); const r = await caso(n, id); if (!r || n !== corre) return; await lee(n, 7); if (n === corre) { para(); }
@@ -196,6 +196,7 @@ export function iniciaSala(v) {
   // ---------- la ventana del profesor ----------
   const caja = el('div', { id: 'vSala', class: 'caja', hidden: true }); document.body.append(caja); const cierraCaja = () => { caja.hidden = true; }; let deQuien = null, desde = 0;
   const fila = (t, pc, n, alPulsar) => { const q = el('div', { class: 'linea' }, alPulsar ? el('button', { textContent: t, onclick: alPulsar }) : el('span', { textContent: t }), el('div', { class: 'v' }, el('i', { style: `width:${pc}%` })), el('span', { class: 'n', textContent: `${pc} % de ${n}` })); return q; };
+  const deMirada = m => [el('h4', { textContent: `Primera mirada (${m.n} ${m.n === 1 ? 'caso' : 'casos'})` }), ...['Ver la pista', 'Prever qué puede pasar', 'Elegir lo seguro', 'Contestar con margen'].map((t, i) => (m.p[i][1] ? fila(t, Math.round(100 * m.p[i][0] / m.p[i][1]), m.p[i][1]) : null)).filter(Boolean)];      // los cuatro puntos
   function pinta() {
     if (caja.hidden) return; const act = caja.contains(document.activeElement) ? document.activeElement : null, foco = act && (act.id || act.textContent), escrito = act && act.type === 'number' ? act.value : null;
     const boton = (t, f, c = '') => el('button', { textContent: t, onclick: f, class: c }), casilla = (t, k) => el('label', {}, el('input', { type: 'checkbox', checked: T[k], onchange: e => { T[k] = e.target.checked; guardaT(); } }), t);
@@ -207,7 +208,7 @@ export function iniciaSala(v) {
       dibujaQR(cv);
     } else if (tab === 'jugar') {
       const LM = modos.lista(), deModo = (k, t, nota, texto) => { if (!LM[k].length) return []; const s = el('select', { id: 'sM' + k, onchange: e => { eligeM[k] = e.target.value; } }, ...LM[k].map(q => el('option', { value: q[0], textContent: q[1], selected: eligeM[k] === q[0] }))); return [el('h4', { textContent: t }), el('p', { class: 'nota', textContent: nota }), el('div', { class: 'fila' }, s, boton(texto || 'Empezar', () => modos.orden(k, s.value), 'ya'))]; };
-      C.push(...deModo('fallos', 'Aquí hay 5 fallos', 'La clase los busca en la pantalla. La lista solo la ves tú: en el mando del móvil o en la chuleta.'), ...deModo('viaje', 'Antes de un viaje', 'El mismo juego de los 5 fallos, dando la vuelta a un coche parado. Para la vuelta cuando quieras, gira tú y sigue.'), ...deModo('error', '¿Dónde estaba el error?', 'Cada uno pulsa «¡Ahora!» en el último momento en que aún se podía evitar.'), ...deModo('vistas', 'El mismo accidente, visto por todos', 'Una vista detrás de otra, desde los ojos de cada uno.'), ...deModo('cadena', 'Fallos encadenados', 'Un viaje en el que cada decisión se nota en la siguiente.'), ...deModo('limites', '¿A cuánto puedo ir?', 'Sale una vía y un vehículo. Hay que elegir el límite cuando no hay ninguna señal.'), ...deModo('tarjetas', 'Preguntas rápidas', 'Situaciones de todos los días, con tres respuestas: antes de arrancar, luces, pasajeros, moto y patinete…'));
+      C.push(...deModo('mirada', 'Primera mirada', 'Una escena desde el volante, sin título ni ayudas, que se para de golpe: ¿ves un riesgo?, ¿dónde?, ¿qué puede pasar?, ¿qué haces? A veces no pasa nada. Aquí las escenas sueltas van sin título, para no dar pistas; en tu mando sí sale.'), ...deModo('fallos', 'Aquí hay 5 fallos', 'La clase los busca en la pantalla. La lista solo la ves tú: en el mando del móvil o en la chuleta.'), ...deModo('viaje', 'Antes de un viaje', 'El mismo juego de los 5 fallos, dando la vuelta a un coche parado. Para la vuelta cuando quieras, gira tú y sigue.'), ...deModo('error', '¿Dónde estaba el error?', 'Cada uno pulsa «¡Ahora!» en el último momento en que aún se podía evitar.'), ...deModo('vistas', 'El mismo accidente, visto por todos', 'Una vista detrás de otra, desde los ojos de cada uno.'), ...deModo('cadena', 'Fallos encadenados', 'Un viaje en el que cada decisión se nota en la siguiente.'), ...deModo('limites', '¿A cuánto puedo ir?', 'Sale una vía y un vehículo. Hay que elegir el límite cuando no hay ninguna señal.'), ...deModo('tarjetas', 'Preguntas rápidas', 'Situaciones de todos los días, con tres respuestas: antes de arrancar, luces, pasajeros, moto y patinete…'));
       const hay = !!preg(E.esc.id), hoy = deHoy(), suya = E.esc.propio ? (E.esc.pregunta ? ' (caso propio, sin revisar)' : ' (caso propio, sin revisar; la pregunta se ha hecho sola)') : '';
       C.push(el('h4', { textContent: 'Una pregunta' }), el('p', { class: 'nota', textContent: hay ? 'Sobre la escena que tienes puesta: ' + E.esc.titulo + suya : 'La escena que tienes puesta no tiene pregunta.' }), hay ? boton('Preguntar esta escena', una, 'ya') : null,
         hay && conducible(E.esc.id) ? el('h4', { textContent: 'Conducir esta escena' }) : null, hay && conducible(E.esc.id) ? el('div', { class: 'fila' }, boton('Con las flechas del teclado', () => conducir(null)), ...presentes().map(q => boton(q[1].n, () => conducir(q[1].id)))) : null,
@@ -220,13 +221,13 @@ export function iniciaSala(v) {
       C.push(el('div', { class: 'fila' }, ...[['Todo', 0], ['Últimos 7 días', d7]].map(([t, f]) => boton(t, () => { desde = f; pinta(); }, (desde ? 1 : 0) === (f ? 1 : 0) ? 'on' : ''))));
       if (deQuien) {
         C.push(el('div', { class: 'cab' }, el('h3', { textContent: fichas.nombre(deQuien) }), boton('Volver', () => { deQuien = null; pinta(); })), el('p', { textContent: I.n ? `${I.ok} ${I.ok === 1 ? 'acierto' : 'aciertos'} de ${I.n} (${I.pc} %).` : 'Todavía no ha contestado nada.' }));
-        if (I.repasa.length) C.push(el('h4', { textContent: 'Necesita repasar' }), el('p', { textContent: I.repasa.map(q => q.k).join(', ') + '.' }));
+        if (I.mirada) C.push(...deMirada(I.mirada)); if (I.repasa.length) C.push(el('h4', { textContent: 'Necesita repasar' }), el('p', { textContent: I.repasa.map(q => q.k).join(', ') + '.' }));
         C.push(el('h4', { textContent: 'Por tema' }), ...I.temas.map(q => fila(q.k, q.pc, q.n))); if (I.dias.length > 1) C.push(el('h4', { textContent: 'Día a día' }), ...I.dias.map(q => fila(q.k.split('-').reverse().join('/'), q.pc, q.n)));
         if (I.pendientes.length) C.push(el('h4', { textContent: 'Casos que aún no acierta' }), ...I.pendientes.slice(0, 12).map(q => boton(q.titulo, () => { v.montaEscena(q.id, 0); })), el('div', { class: 'fila', style: 'margin-top:8px' }, boton('Ponerlos en la lista de hoy', () => { for (const q of I.pendientes) v.clase.pon(q.id, true); tab = 'jugar'; pinta(); })));
         C.push(el('div', { class: 'fila', style: 'margin-top:14px' }, boton('Borrar a este alumno', e => { if (e.target.dataset.s) { fichas.borraAlumno(deQuien); deQuien = null; pinta(); } else { e.target.dataset.s = 1; e.target.textContent = 'Pulsa otra vez para borrarlo'; } })));
       } else {
         const cl = fichas.clase(desde); C.push(el('p', { textContent: I.n ? `La clase acierta el ${I.pc} % (${I.ok} de ${I.n} respuestas).` : 'Aquí saldrá cómo va cada alumno cuando jueguen.' }));
-        if (cl.length) C.push(el('h4', { textContent: 'Alumnos, de más a menos ayuda' }), ...cl.map(q => fila(q.nombre, q.pc, q.n, () => { deQuien = q.id; pinta(); })), el('h4', { textContent: 'Temas de la clase' }), ...I.temas.map(q => fila(q.k, q.pc, q.n)), el('h4', { textContent: 'Los casos que más se fallan' }), ...I.falladas.slice(0, 8).map(q => fila(q.titulo, q.pc, q.n, () => v.montaEscena(q.k, 0))));
+        if (cl.length) C.push(el('h4', { textContent: 'Alumnos, de más a menos ayuda' }), ...cl.map(q => fila(q.nombre, q.pc, q.n, () => { deQuien = q.id; pinta(); })), ...(I.mirada ? deMirada(I.mirada) : []), el('h4', { textContent: 'Temas de la clase' }), ...I.temas.map(q => fila(q.k, q.pc, q.n)), el('h4', { textContent: 'Los casos que más se fallan' }), ...I.falladas.slice(0, 8).map(q => fila(q.titulo, q.pc, q.n, () => v.montaEscena(q.k, 0))));
         if (cl.length) C.push(el('div', { class: 'fila', style: 'margin-top:14px' }, boton('Descargar para Excel', () => { const a = el('a', { href: URL.createObjectURL(new Blob([fichas.csv()], { type: 'text/csv' })), download: 'alumnos.csv' }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }), boton('Borrar todo', e => { if (e.target.dataset.s) { fichas.borraTodo(); pinta(); } else { e.target.dataset.s = 1; e.target.textContent = 'Pulsa otra vez: se borran todos'; } })));
         C.push(el('p', { class: 'nota', textContent: fichas.lleno ? '' : 'Se guarda solo en este ordenador y en este navegador.' }));
       }

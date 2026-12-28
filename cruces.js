@@ -20,7 +20,7 @@
 //    tengan verde o preferencia (art. 69); ellos pueden pasar en rojo o sin prioridad, pero muy despacio y solo cuando
 //    los demás se han parado o les dejan (art. 67.2). Sin señales (urgencia: false) son un vehículo más. Quien va a pie
 //    no baja a la calzada mientras se acerca uno (art. 122.5).
-import { DT, TIPOS, velCalle, avisaConTiempo, pos, rects, preparaRemolque, remolque, largoRem, medDe, esquinas, solapan } from './sim.js?v=b1ab9f6d64';
+import { DT, TIPOS, velCalle, avisaConTiempo, pos, rects, preparaRemolque, remolque, largoRem, medDe, esquinas, solapan } from './sim.js?v=3033a333ca';
 
 const hyp = Math.hypot;
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
@@ -933,7 +933,7 @@ export function simulaCruce(esc, variante, desf = {}) {
           for (const q of [j.p, j.rem, j.rem?.rem]) {
             if (!q || noEntra) continue;
             const Lj = medDe(j, q).L / 2 + 0.3, Wj = medDe(j, q).W / 2 + 0.6, c = Math.cos(q[2]), sn = Math.sin(q[2]);
-            for (let m = r.sCaja0; m < s0 + a.T.L + 1.5; m += 0.5) {
+            for (let m = r.sCaja0; m < s0 + a.T.L + largoRem(a.T) + 1.5; m += 0.5) {
               const P = pos(r, m), dx = P[0] - q[0], dy = P[1] - q[1];
               if (Math.abs(dx * c + dy * sn) <= Lj && Math.abs(-dx * sn + dy * c) <= Wj) { noEntra = true; break; }
             }

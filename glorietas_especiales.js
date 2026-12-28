@@ -3,11 +3,12 @@
 //   glorieta.partida: { eje: 0 | 1 (brazos que se unen por el centro: 0 = este-oeste), via: true (lo que cruza es una plataforma de tranvía; su media
 //     anchura es «med») }. Sin «via», la avenida tiene prioridad y cada ramal un ceda (R-1) antes de ella: la ley de tráfico, en sus conceptos
 //     básicos, dice que las glorietas partidas no son glorietas propiamente dichas; manda la señal (RGC art. 56.5).
+//   glorieta.ramal: q   ramal exterior que va del brazo q al siguiente sin pisar el anillo y acaba en un ceda.
 //   glorieta.turbo: true (con carriles: 3, ent: 2, sal: 1). En cada media vuelta hay dos carriles. Los dos se abren hacia fuera a la vez: el de fuera acaba en la
 //     salida este (o la oeste) y el de dentro pasa a ser el de fuera; por dentro nace otro. Es la turboglorieta básica, simplificada: círculos con una
 //     espiral suave en vez de arcos con el centro desplazado. Medidas orientativas, no de proyecto.
 // Recorrido por la turboglorieta: el de siempre (creaRuta) con carrilTurbo(brazo de entrada, 'izq' | 'der').
-//   actor.interior: [{ ang: grados recorridos desde su entrada donde está la línea (o entrada: true, la suya; o 'linea': la de la glorieta partida), a: [ids] (les cede), hueco: segundos (2),
+//   actor.interior: [{ ang: grados recorridos desde su entrada donde está la línea (o entrada: true, la suya; o 'linea': la de la glorieta partida; o en: [x, y], el punto donde está), a: [ids] (les cede), hueco: segundos (2),
 //     verde: [[t0, t1], …] (semáforo de esa línea), cede: false (se la salta), sale: id (espera a que ese empiece a salir) }]. Sucesos: cedeDentro, rojoDentro, pasaDentro, pasaRojo.
 const RAD = Math.PI / 180, TAU = Math.PI * 2, hyp = Math.hypot;
 const ss = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
@@ -26,7 +27,7 @@ export function medidasPartida(c) {
 }
 // a cuántos metros del centro está el borde de la calzada «gr» grados antes del eje de un brazo (donde se abre la salida)
 // dónde está el bordillo de fuera en cada glorieta partida ya dibujada: para poner ahí los semáforos (piezas_n_glorietas.js)
-const ACERA = new Map(), clave = g => [g.R0, g.med, g.nEnt, g.partida.via, g.partida.eje].join();
+const ACERA = new Map(), clave = g => [g.R0, g.Rout, g.med, g.nEnt, g.partida && g.partida.via, g.partida && g.partida.eje].join();
 export const guardaAcera = (g, B) => ACERA.set(clave(g), B), aceraDe = (g, gr) => (ACERA.has(clave(g)) ? bordeEn(ACERA.get(clave(g)), gr) : g.Rout + 3.5);
 export function bordeEn(B, gr) {
   const S = B.S, c = [S.ac, -(B.bS + S.Rf)], d = polar(1, -gr); let r = hyp(...c) - S.Rf - 3;
@@ -34,12 +35,38 @@ export function bordeEn(B, gr) {
   for (; r < 60; r += 0.05) { const p = [d[0] * r, d[1] * r]; if (p[0] < S.ac ? hyp(p[0] - c[0], p[1] - c[1]) < S.Rf : p[1] < -B.bS) return r; } return r;
 }
 
+// ---------- Ramal exterior (glorieta.ramal: q) ----------
+// Quien llega por el brazo q y sale por el siguiente no pasa por el anillo: va por fuera, separado por una isleta, y acaba en un ceda a los que salen de la
+// glorieta. Un solo arco. Medidas orientativas. Pensado para carretera (urbana: false); una sola glorieta con un solo ramal.
+const RR = 40, CR = (bE, bS) => [bS + RR, bE + RR], giraQ = (p, q) => { const [x, y] = p; return q % 4 === 0 ? [x, y] : q % 4 === 1 ? [-y, x] : q % 4 === 2 ? [-x, -y] : [y, -x]; };
+const bordesG = g => [g.med + g.nEnt * g.w, g.med + g.nSal * g.w];
+export function cadenaRamal(g, q, d, A, bE, bS, cortes) {
+  const c = CR(bE, bS), P = [[A, bE - d]]; if (cortes) for (const a of cortes.filter(a => a > c[0] + 0.2 && a < A).reverse()) P.push([a, bE - d]);
+  for (let gr = 270; gr >= 180; gr -= 1) P.push([c[0] + (RR + d) * Math.cos(gr * RAD), c[1] + (RR + d) * Math.sin(gr * RAD)]);
+  if (cortes) for (const a of cortes.filter(a => a > c[1] + 0.2 && a < A)) P.push([bS - d, a]);
+  P.push([bS - d, A]); return P.map(p => giraQ(p, q));
+}
+// por dónde va quien usa el ramal: para ruta.traza
+export function trazaRamal(g) {
+  const [bE, bS] = bordesG(g), c = CR(bE, bS), r = RR + g.w / 2, P = [[c[0] + 22, bE - g.w / 2]];
+  for (let gr = 270; gr >= 180; gr -= 3) P.push([c[0] + r * Math.cos(gr * RAD), c[1] + r * Math.sin(gr * RAD)]); P.push([bS - g.w / 2, c[1] + 12]); return [P.map(p => giraQ(p, g.ramal))];
+}
+// isleta: entre el borde que tendría la glorieta sin ramal y la línea izquierda del ramal. Devuelve su contorno y dónde está el ceda (a la derecha y a la izquierda)
+export function isletaRamal(g, B) {
+  const c = CR(B.bE, B.bS), r = RR + g.w + 0.35, cad = [...B.bordeEnt(-0.35), ...arco(g.Rout + 0.35, B.E.th / RAD, 90 - B.S.th / RAD), ...B.bordeSal(-0.35).map(p => giraQ(p, 1))].filter(p => hyp(p[0] - c[0], p[1] - c[1]) > r + 0.45 && p[0] < c[0] && p[1] < c[1]);
+  const an = p => Math.atan2(p[1] - c[1], p[0] - c[0]) / RAD + 360, a = an(cad[cad.length - 1]) % 360, b = an(cad[0]) % 360, L = []; for (let gr = a + 0.5; gr < b; gr += 1) L.push([c[0] + r * Math.cos(gr * RAD), c[1] + r * Math.sin(gr * RAD)]);
+  const G = a + 1.2, en = R => giraQ([c[0] + R * Math.cos(G * RAD), c[1] + R * Math.sin(G * RAD)], g.ramal);
+  return { pts: [...cad, ...L].map(p => giraQ(p, g.ramal)), ceda: [en(RR + 0.2), en(RR + g.w)], en, hacia: giraQ([-Math.sin(G * RAD), Math.cos(G * RAD)], g.ramal), G };      // hacia: de cara a quien llega
+}
+export const cedaRamal = (g, B) => { const I = isletaRamal(g, B); return [(I.ceda[0][0] + I.ceda[1][0]) / 2, (I.ceda[0][1] + I.ceda[1][1]) / 2]; };
+export const senalesRamal = (g, B) => { const I = isletaRamal(g, B); return [{ p: I.en(RR - 1.5), hacia: I.hacia, y: 0 }]; };
+
 // ---------- Turboglorieta ----------
 // Media vuelta de abajo: de 180° (oeste) a 360°; la de arriba, de 0° a 180°. x: por dónde va de su media vuelta (0 a 1). k: 0 borde de dentro, 1 separador, 2 borde de fuera.
 const media = gr => ((((gr % 180) + 180) % 180) / 180);
 export const radioTurbo = (g, k, gr) => g.R0 + g.w * (k + ss(media(gr)));
-const GIROS = (entra, k0) => { const x = media(entra * 90), L = [{ en: -x * 180, a: k0 + 1, dur: 180, cede: false }]; if (k0 === 0) L.push({ en: 180 - x * 180, a: 2, dur: 180, cede: false }); return L; };
-export const carrilTurbo = (entra, lado) => ({ entra, cEnt: lado === 'der' ? 1 : 0, anillo: lado === 'der' ? 1 : 0, cambios: GIROS(entra, lado === 'der' ? 1 : 0), intCambios: false });
+const GIROS = (entra, k0) => { const x = media(entra * 90), L = [{ en: -x * 180, a: k0 + 1, dur: 180, cede: false, sigue: true }]; if (k0 === 0) L.push({ en: 180 - x * 180, a: 2, dur: 180, cede: false, sigue: true }); return L; };
+export const carrilTurbo = (entra, lado) => ({ entra, cEnt: lado === 'der' ? 1 : 0, anillo: lado === 'der' ? 1 : 0, cambios: GIROS(entra, lado === 'der' ? 1 : 0) });
 export const SEPARA = [[42, 91], [132, 176], [222, 271], [312, 356]];      // dónde hay bordillo separador (grados): se abre delante de cada entrada, para que el carril izquierdo llegue adentro
 // pico que separa el carril que se va del que sigue, delante del brazo este (o del oeste): cierra el paso a otra vuelta
 export const pico = g => { const r = g.R0 + 2 * g.w, F = g.Rout + 0.55; return [[r - 0.25, -2.4], [r + 0.5, -2.2], [r + 2.2, -1.2], [F, -0.85], [F, 0.95], [r + 1.4, 0.95], [r + 0.2, 0.5], [r - 0.25, -0.4]]; };
@@ -72,6 +99,10 @@ export const vale = (q, lado, s) => { const ultima = (q % 2 ? 1 : 2) + (lado ===
 // ---------- Marcas en el suelo ----------
 export function pintaEspecial(g, B, { linea, relleno, creaRuta, marca, ctx, plano }) {
   const { R0, Rout } = g;
+  if (g.ramal != null) {
+    const I = isletaRamal(g, B); if (plano) relleno(I.pts, '#7d7f78'); linea(I.pts, 0.15, null, true); linea(I.ceda, 0.4, [0.8, 0.4]); if (ctx) ctx.fillStyle = marca;
+    const m = cedaRamal(g, B), h = I.hacia, n = [-h[1], h[0]], en = (a, b) => [m[0] + h[0] * a + n[0] * b, m[1] + h[1] * a + n[1] * b]; ctx.lineJoin = 'miter'; linea([en(5.2, 0), en(1.6, 0.6), en(1.6, -0.6)], 0.2, null, true); ctx.lineJoin = 'round'; return;
+  }
   if (g.partida) {
     const P = g.partida, eG = P.eje ? p => [-p[1], p[0]] : p => p;
     for (const L of P.trozos(R0 + 0.28, P.borde - 0.1)) linea(L, 0.15, null, true);
@@ -100,6 +131,7 @@ export function pintaEspecial(g, B, { linea, relleno, creaRuta, marca, ctx, plan
 // ---------- Isletas levantadas ----------
 export function creaIsletasEspeciales(THREE, g, B, M, malla, creaRuta) {
   const alza = (lista, alto, mats, nombre, y0 = 0, bisel = 0.03) => { const geo = new THREE.ExtrudeGeometry(lista.map(pl => new THREE.Shape(pl.map(p => new THREE.Vector2(p[0], p[1])))), { depth: alto - bisel, bevelEnabled: bisel > 0, bevelThickness: bisel, bevelSize: bisel, bevelOffset: -bisel, bevelSegments: 1, curveSegments: 1 }); geo.rotateX(-Math.PI / 2); if (y0) geo.translate(0, y0, 0); malla(geo, mats, nombre, true); };
+  if (g.ramal != null) { const c = isletaRamal(g, B).pts; alza([c], 0.14, [M.cesped, M.bordillo], 'isleta-ramal'); return; }
   if (g.partida) {
     const P = g.partida, { R0 } = g, eG = P.eje ? p => [-p[1], p[0]] : p => p;
     alza(P.trozos(R0), 0.16, [M.adoquin, M.bordillo], 'isleta-partida'); alza(P.trozos(R0 - 1.4, P.h + 1.1), 0.12, [M.cesped, M.cesped], 'cesped-partida', 0.1, 0);
@@ -114,7 +146,8 @@ export function creaIsletasEspeciales(THREE, g, B, M, malla, creaRuta) {
 const lineaDe = (g, entra) => { const k = (((g.partida.eje - entra) % 2) + 2) % 2 || 2; return k * 90 - g.partida.linea; };      // la primera línea que se encuentra en el anillo
 export function preparaInterior(A, { pos, g }) {
   for (const a of A) if (a.d.interior) a.interior = a.d.interior.map(q => {
-    const sp = q.entrada ? a.sStop : a.ru.sDeTau((q.ang === 'linea' ? lineaDe(g, a.d.ruta.entra) : q.ang) * RAD) - a.T.L / 2 - 0.5, cruza = [];
+    const cerca = p => { let m = 1e9, s0 = 0; for (let s = 0; s < a.ru.len; s += 0.25) { const o = pos(a.ru, s), d = hyp(o[0] - p[0], o[1] - p[1]); if (d < m) { m = d; s0 = s; } } return s0; };
+    const sp = q.en ? cerca(q.en) - a.T.L / 2 - 0.5 : q.entrada ? a.sStop : a.ru.sDeTau((q.ang === 'linea' ? lineaDe(g, a.d.ruta.entra) : q.ang) * RAD) - a.T.L / 2 - 0.5, cruza = [];
     for (const id of q.a || []) {      // dónde se tocan los dos recorridos, pasada la línea
       const j = A.find(x => x.d.id === id); if (!j) continue; let z = null; const m = (a.T.W + j.T.W) / 2 + 0.7;
       for (let s = sp; s < Math.min(a.ru.len, sp + 40); s += 0.5) { const p = pos(a.ru, s); for (let u = 0; u < j.ru.len; u += 0.5) { const o = pos(j.ru, u); if (hyp(p[0] - o[0], p[1] - o[1]) > m) continue; z ||= { a0: s, a1: s, b0: u, b1: u }; z.a1 = Math.max(z.a1, s); z.b0 = Math.min(z.b0, u); z.b1 = Math.max(z.b1, u); } }

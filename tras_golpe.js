@@ -21,8 +21,8 @@
 //    mover un cuerpo rígido con su ancho de vía, su centro de gravedad y el agarre del suelo (seccion). En llano y sobre asfalto, un turismo patina
 //    y no vuelca; con las ruedas clavadas en la tierra, sí. prueba_choques.mjs lo comprueba.  pierde: 'recto' = se sale sin volantazo.
 // PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA.
-import { estado, pos, TIPOS, DT, wrap } from './sim.js?v=b1ab9f6d64';
-import { MASAS, FIJOS, hundido } from './choque.js?v=b1ab9f6d64';
+import { estado, pos, TIPOS, DT, wrap } from './sim.js?v=3033a333ca';
+import { MASAS, FIJOS, hundido } from './choque.js?v=3033a333ca';
 
 const G = 9.81, hyp = Math.hypot, lim = (x, a, b) => Math.max(a, Math.min(b, x)), suave = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
 const PASO = 0.005, GUARDA = 0.01;            // paso de la cuenta y cada cuánto se guarda (en segundos)
@@ -134,10 +134,10 @@ export function bordes(g, rutas = []) {
   if (g.tipo === 'glorieta') {
     const bE = g.med + g.nEnt * g.w + 0.5, bS = g.med + g.nSal * g.w + 0.5, Re = g.Rout + 0.5, Ri = g.R0 - 0.3, mi = Math.max(0.3, g.med - 0.3);
     return (x, y) => {
-      const r = hyp(x, y) || 1e-6; if (r < Ri + 1) return [Ri - r, x / r, y / r, 0]; let m = [r - Re, -x / r, -y / r, 0]; if (m[0] <= 0) return m;
+      const r = hyp(x, y) || 1e-6; let m = [r - Re, -x / r, -y / r, 0]; if (r < Ri + 1) { m = [Ri - r, x / r, y / r, 0]; if (!g.partida || m[0] <= 0) return m; } else if (m[0] <= 0) return m;      // glorieta partida: por el centro pasa una avenida o un tranvía, y también es calzada
       const k = Math.round(Math.atan2(y, x) / (Math.PI / 2)), c = Math.round(Math.cos(k * Math.PI / 2)), s = Math.round(Math.sin(k * Math.PI / 2)), a = x * c + y * s, b = -x * s + y * c, sg = b < 0 ? -1 : 1, d = Math.abs(b) - (b > 0 ? bE : bS);
       if (a > g.Rout + 1.2 && Math.abs(b) < mi) return [mi - Math.abs(b), -s * sg, c * sg, 0];      // la isleta que separa la entrada de la salida
-      if (d < m[0]) m = [d, s * sg, -c * sg, 0]; if (m[0] <= 0) return m;
+      if (r >= Ri + 1 && d < m[0]) m = [d, s * sg, -c * sg, 0]; if (m[0] <= 0) return m;
       for (const ru of rutas) for (let i = 0; i < ru.nS; i += 4) { const u = ru.X[i] - x, v = ru.Y[i] - y, z = hyp(u, v); if (z - 1.9 < m[0]) m = [z - 1.9, u / (z || 1), v / (z || 1), 0]; }      // la boca se abre en curva: por donde pasa alguien hay asfalto
       return m;
     };

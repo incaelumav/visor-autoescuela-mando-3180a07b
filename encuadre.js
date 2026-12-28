@@ -2,6 +2,7 @@
 //   guion({ sim, estado, rects, yo, rotulos, choque, modo, aspecto, hueco, fov, alto, est, tapa }) → { en(t) → { p: [x, y, z], q: [x, y, z] }, az, el, nota, claves }
 //     La cámara mira toda la escena en la misma dirección y se va moviendo con la acción: en cada instante encierra al protagonista, lo que tiene delante, los que
 //     van a cruzarse con él y su señal, semáforo, agente o barrera, siempre que él no salga demasiado pequeño. en(t) solo depende de t: vale igual hacia atrás.
+//     o.hacia: grados del plano hacia los que mira la cámara (0 este, 90 norte), si la escena lo pide con camaraHacia (algo largo taparía al protagonista entre dos textos)
 //   seguimiento(o) → { en(t) → { p, q, lado } }: lo mismo, pero yendo con el vehículo por una carretera (por detrás mientras se vea lo que pasa; si no, se va moviendo)
 //   En los dos, a quien nombra el texto, a quien va a chocar y al tren se les mete en cuadro a su hora (aQuien).
 // modo: 'libre' (se elige el giro y la altura) o 'planta' (desde arriba, con el norte arriba). hueco: { i, d, s, b }, la fracción de la pantalla que tapan los
@@ -158,6 +159,7 @@ export function guion(o) {
     // rayos con los que se mira si un edificio llena la imagen: en pantallas estrechas, solo por la parte que se ve
     const rx = estr ? [0.06, 0.28, 0.5, 0.72, 0.94].map(k => -1 + 2 * H.i + 2 * lx * k) : [-0.85, -0.45, 0, 0.45, 0.85], ry = estr ? [0.1, 0.5, 0.9].map(k => -1 + 2 * H.b + 2 * ly * k) : [-0.75, 0, 0.6];
     for (const el of estr ? [26, 34, 43, 52] : [26, 34, 43]) for (let k = 0; k < 24; k++) {
+      if (o.hacia != null && Math.cos(h0 + k * 15 * RAD - o.hacia * RAD) < 0.84) continue;      // la escena pide desde qué lado se mira (camaraHacia): a menos de 33°
       const D = eje(h0 + k * 15 * RAD, el * RAD), giro = Math.abs(((k * 15 + 180) % 360) - 180); let n = 0, W = 0, peor = 1; const cams = {};
       mira.forEach((i, j) => {
         const m = camara(i, D), C = mundo(m.C, D), w = pesoDe(i), l = ver[j]; cams[i] = C; let x = m.falta * 0.5; if (i || !o.choque) peor = Math.min(peor, m.tam);

@@ -5,8 +5,8 @@
 //   garajeAgua:      { u, ancho, d0, d1, hondo, fondo }      casa con garaje abajo, su rampa y el agua que entra (con via.hueco y via.pisos)
 //   viaducto: true   el puente, sus pilas y sus pretiles sobre el valle de via.hondo
 // Todo sale del segundo t: vale hacia atrás y a cámara lenta. No pone luces de verdad ni estorba al pulsar.
-import { DT } from './sim.js?v=b1ab9f6d64';
-import { taller } from './piezas_util.js?v=b1ab9f6d64';
+import { DT } from './sim.js?v=3033a333ca';
+import { taller } from './piezas_util.js?v=3033a333ca';
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), suave = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
 const azar = n => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 const RUIDO = `float hz(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }

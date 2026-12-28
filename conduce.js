@@ -3,10 +3,10 @@
 //   puedeConducir(esc, i)                                   ¿hay algo que decidir? (a fondo sale mal y frenando a tiempo no)
 //   creaPedales({ esc, i, desde })                          → { pisa(t, g, f), sim(hasta), falta(sim, hasta) }      sin pantalla: se prueba en Node
 //   conduce({ v, i, desde, entrada, sigue, alCambiar })     → promesa { fin: 'llega' | 'choque' | 'tiempo' | 'fuera', faltas, t }
-import { ahora } from './permisos.js?v=b1ab9f6d64';      // con el vehículo del permiso elegido
-import { simula, estado, DT } from './sim.js?v=b1ab9f6d64';
-import { FRENO as AGARRE } from './cruces.js?v=b1ab9f6d64';
-import { trasGolpe } from './tras_golpe.js?v=b1ab9f6d64';
+import { ahora } from './permisos.js?v=3033a333ca';      // con el vehículo del permiso elegido
+import { simula, estado, DT } from './sim.js?v=3033a333ca';
+import { FRENO as AGARRE } from './cruces.js?v=3033a333ca';
+import { trasGolpe } from './tras_golpe.js?v=3033a333ca';
 export const FALTAS = { pasaRojo: 'te has saltado el semáforo', saltaStop: 'no has hecho el stop', saltaAgente: 'no has hecho caso al agente', noCedePeaton: 'no has dejado pasar al peatón', pisaContinua: 'has pisado la línea continua', exceso: 'ibas demasiado deprisa', corta: 'has hecho frenar fuerte a otro' };
 const GAS = 2.6, FRENO = -7, SUELTA = -0.7;
 export function creaPedales({ esc, i, desde }) {

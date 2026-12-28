@@ -3,17 +3,21 @@
 //   'circular'  { verde: [[t0, t1], …] }                      tres luces en un poste (anexo I, 4.2); tras el verde, 3 s de ámbar
 //   'franja'    { luz: [[t, 'h' | 'v' | 'vi'], …], vuela: m }   franja blanca del tranvía (4.4.2): horizontal no pasa, vertical pasa, vertical intermitente se acaba. vuela: metros que
 //                                                              sobresale el báculo hacia la izquierda de quien lo mira (0: en el propio poste)
+//   'bici'      { verde: [[t0, t1], …] }                      dos luces con la silueta de un ciclo, roja y verde (4.4.1)
 //   'dosRojos'  { de: [t0, t1] }                              dos rojos que se encienden por turnos (4.2.b), con su rótulo
 //   'carril'    { luces: [[m, 'verde' | 'aspa'], …], hasta }     pórtico: m = metros a la izquierda del poste, vistos por quien llega (4.3)
 // Medidas de cajas, postes y luces: orientativas.
-import { taller } from './piezas_util.js?v=b1ab9f6d64';
-import { luzInterior } from './glorietas_especiales.js?v=b1ab9f6d64';
+import { taller } from './piezas_util.js?v=3033a333ca';
+import { luzInterior } from './glorietas_especiales.js?v=3033a333ca';
 
 const COLOR = { rojo: '#ff2a1a', ambar: '#ffb21a', verde: '#1dff6a', blanco: '#f4f8ff' };
 function dibujo(c, w, que) {
   c.fillStyle = '#050607'; c.fillRect(0, 0, w, w); c.save(); c.translate(w / 2, w / 2); c.scale(w / 256, w / 256); c.lineCap = 'round'; c.lineJoin = 'round';
   if (que === 'h' || que === 'v') { c.fillStyle = COLOR.blanco; if (que === 'h') c.fillRect(-92, -21, 184, 42); else c.fillRect(-21, -92, 42, 184); }
-  else if (que === 'aspa') { c.strokeStyle = COLOR.rojo; c.lineWidth = 34; c.beginPath(); c.moveTo(-74, -74); c.lineTo(74, 74); c.moveTo(74, -74); c.lineTo(-74, 74); c.stroke(); }
+  else if (que === 'biciR' || que === 'biciV') {      // silueta de un ciclo
+    c.strokeStyle = c.fillStyle = que === 'biciR' ? COLOR.rojo : COLOR.verde; c.lineWidth = 13; for (const x of [-52, 52]) { c.beginPath(); c.arc(x, 34, 38, 0, 7); c.stroke(); }
+    c.beginPath(); c.moveTo(-52, 34); c.lineTo(-22, -22); c.lineTo(34, -22); c.lineTo(0, 34); c.closePath(); c.moveTo(0, 34); c.lineTo(-30, -40); c.moveTo(-48, -42); c.lineTo(-14, -42); c.moveTo(52, 34); c.lineTo(28, -48); c.lineTo(52, -56); c.stroke();
+  } else if (que === 'aspa') { c.strokeStyle = COLOR.rojo; c.lineWidth = 34; c.beginPath(); c.moveTo(-74, -74); c.lineTo(74, 74); c.moveTo(74, -74); c.lineTo(-74, 74); c.stroke(); }
   else if (que === 'abajo') { c.strokeStyle = COLOR.verde; c.lineWidth = 34; c.beginPath(); c.moveTo(0, -88); c.lineTo(0, 70); c.moveTo(-62, 20); c.lineTo(0, 84); c.lineTo(62, 20); c.stroke(); }
   else { c.fillStyle = COLOR[que]; c.beginPath(); c.arc(0, 0, 122, 0, 7); c.fill(); }
   c.restore();
@@ -33,6 +37,10 @@ export function creaSemaforos(THREE, G, lista) {
       T.tubo('verdeP', en(0, 0, base - 0.1), en(0, 0, base + 3.62), 0.07, null, 12, 0.06); T.caja('caja', ...en(0.17, 0, base + 3.04), 0.34, 1.0, 0.24, null, [0, giro, 0]);
       const m = {}; [['rojo', 3.34], ['ambar', 3.04], ['verde', 2.74]].forEach(([k, y]) => { m[k] = lente(k, 0.115, ...en(0.3, 0, base + y), giro); });
       L.push(t => { const e = luzInterior(s.verde, t); for (const k in m) m[k].emissiveIntensity = k === e ? 1.7 : 0.03; });
+    } else if (s.tipo === 'bici') {
+      T.tubo('verdeP', en(0, 0, base - 0.1), en(0, 0, base + 2.75), 0.055, null, 12, 0.05); T.caja('caja', ...en(0.14, 0, base + 2.35), 0.3, 0.6, 0.2, null, [0, giro, 0]);
+      const r = lente('biciR', 0.115, ...en(0.25, 0, base + 2.49), giro), g = lente('biciV', 0.115, ...en(0.25, 0, base + 2.21), giro);
+      L.push(t => { const e = luzInterior(s.verde, t, 0) === 'verde'; r.emissiveIntensity = e ? 0.03 : 1.9; g.emissiveIntensity = e ? 1.9 : 0.03; });
     } else if (s.tipo === 'franja') {
       const Y = s.vuela ? 4.75 : 3.05, i = s.vuela || 0, d = s.vuela ? 0.02 : 0.17;
       T.tubo('verdeP', en(0, 0, base - 0.1), en(0, 0, base + Y + 0.55), 0.08, null, 12, 0.065); if (s.vuela) T.tubo('verdeP', en(0, 0, base + Y + 0.5), en(0, i + 0.2, base + Y + 0.62), 0.05, null, 12, 0.04);

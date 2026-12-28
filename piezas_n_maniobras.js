@@ -1,7 +1,7 @@
 // piezas_n_maniobras.js — lo que se ve en «Maniobras y coches automáticos» y no estaba en las demás piezas. Lo llama piezas_nuevas.js. No importa three: se le pasa.
 //   barre: ['A', …] (escena o versión, en un cruce)      en el suelo, lo que va barriendo el morro de ese vehículo mientras da marcha atrás: en naranja lo ya barrido y,
 //                                                        más claro, lo que le queda. Todo sale del segundo t: vale hacia atrás y a saltos.
-import { estado, DT } from './sim.js?v=b1ab9f6d64';
+import { estado, DT } from './sim.js?v=3033a333ca';
 const de = (esc, v, k) => (v && v[k]) || (esc && esc[k]);
 export const hay = (sim, esc, v) => !!(de(esc, v, 'barre') && sim.g.tipo === 'cruce');
 export function monta(sim, esc, v, THREE, grupo) {

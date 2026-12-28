@@ -31,7 +31,7 @@ export const ESCENAS_N_ENLACES = [
 
   { id: 'EN-02', doc: 'EN-02', ...g, corto: 'Te quitan el hueco', titulo: 'Incorporarse: el hueco desaparece a mitad del carril', via: { ...AUTO, aceleracion: { u0: -90, u1: 110, cuna: 70 } }, dur: 28,
     norma: 'RGC arts. 72.1, 72.4 y 74.2', fuente: 'Norma',
-    mirada: { t: 4.4, pista: 'el intermitente derecho del coche del carril izquierdo', donde: 'C', conflicto: 'C se cambia al carril derecho y ocupa el hueco que habías elegido.', falsas: ['el coche que va delante por el derecho', 'el ceda el paso del ramal'] },
+    mirada: { t: 6.5, pista: 'el intermitente derecho del coche del carril izquierdo', donde: 'C', conflicto: 'C se cambia al carril derecho y ocupa el hueco que habías elegido.', falsas: ['el coche que va delante por el derecho', 'el ceda el paso del ramal'] },
     variantes: [
       { n: 'Bien: busca el hueco de detrás', ok: true, cola: 4,
         actores: [A({ carril: 'acel', u: -176, v: 72, vel: 72, plan: [{ cuando: { u: -120 }, haz: 'vel', v: 92, suceso: 'elige' }, { cuando: { tras: 'C:ocupa', mas: 0.7 }, haz: 'vel', v: 74, suceso: 'suelta2' }, { cuando: { pasa: 'D' }, haz: 'vel', v: 96 }, { haz: 'carril', a: 1, suceso: 'entra' }] }), B({ u: -150, v: 92, vel: 92 }), D({ u: -238, v: 92, vel: 92 }), C({ carril: 2, u: -190, v: 94, vel: 94, plan: [{ cuando: { t: 4.6 }, haz: 'carril', a: 1, cede: false, suceso: 'ocupa' }, { haz: 'vel', v: 92 }] })],

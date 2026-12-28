@@ -20,14 +20,14 @@
 //  · Los árboles cercanos son mallas con hojas en tarjetas; los lejanos, carteles con la foto de esos mismos árboles
 //    sacada al arrancar (render a textura).
 import * as THREE from 'three';
-import { creaRuta } from './sim.js?v=b1ab9f6d64';
-import { calculaCruce, pintaCruce, pintaDesgasteCruce, ACERA } from './suelo_cruce.js?v=b1ab9f6d64';
-import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=b1ab9f6d64';
-import { planCiudad, montaCiudad } from './ciudad.js?v=b1ab9f6d64';
-import { atlasPlantas, textura, comun, bosque, modeloArbol, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=b1ab9f6d64';
-import { visteNieve } from './nieve.js?v=b1ab9f6d64';
-import { creaSenales, placasDe, esSenal } from './senales.js?v=b1ab9f6d64';
-import { guardaAcera, pintaEspecial, creaIsletasEspeciales } from './glorietas_especiales.js?v=b1ab9f6d64';      // glorieta partida y turboglorieta
+import { creaRuta } from './sim.js?v=3033a333ca';
+import { calculaCruce, pintaCruce, pintaDesgasteCruce, ACERA } from './suelo_cruce.js?v=3033a333ca';
+import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=3033a333ca';
+import { planCiudad, montaCiudad } from './ciudad.js?v=3033a333ca';
+import { atlasPlantas, textura, comun, bosque, modeloArbol, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=3033a333ca';
+import { visteNieve } from './nieve.js?v=3033a333ca';
+import { creaSenales, placasDe, esSenal } from './senales.js?v=3033a333ca';
+import { guardaAcera, pintaEspecial, creaIsletasEspeciales, cadenaRamal, senalesRamal } from './glorietas_especiales.js?v=3033a333ca';      // glorieta partida y turboglorieta
 
 const TAU = Math.PI * 2, RAD = Math.PI / 180;
 const LIENZO = 2048;        // lado del lienzo «plano» de depuración (userData.lienzo)
@@ -191,7 +191,7 @@ function calcula(g) {
   const bordeEnt = d => [[aFin, bE - d], [E.ac, bE - d], ...arcoPts(E.ac, bE + E.Rf, E.Rf + d, -Math.PI / 2, -Math.PI + E.th)];
   const bordeSal = d => [...arcoPts(S.ac, -(bS + S.Rf), S.Rf + d, Math.PI - S.th, Math.PI / 2), [S.ac, -(bS - d)], [aFin, -(bS - d)]];
   // cadena de borde de un cuadrante: entrada del brazo q, arco del anillo y salida del brazo q+1
-  const cadena = (q, d) => [
+  const cadena = (q, d) => q === g.ramal ? cadenaRamal(g, q, d, aFin, bE, bS) : [
     ...bordeEnt(d).map(p => gira(p, q)),
     ...arcoPts(0, 0, Rout - d, q * Math.PI / 2 + E.th, (q + 1) * Math.PI / 2 - S.th),
     ...bordeSal(d).map(p => gira(p, q + 1)),
@@ -239,7 +239,7 @@ function pinta(ctx, g, B, lado, ppm, ox, oy, plano) {
   // 3. marcas viales
   ctx.strokeStyle = ctx.fillStyle = marca;
   // 3a. anillo: borde interior continuo, separación de carriles discontinua, borde exterior continuo (se abre en las bocas)
-  const especial = !!(g.partida || g.turbo); if (especial) pintaEspecial(g, B, { linea, relleno, creaRuta, marca, ctx, plano });
+  const especial = !!(g.partida || g.turbo); if (especial || g.ramal != null) pintaEspecial(g, B, { linea, relleno, creaRuta, marca, ctx, plano });
   if (!especial) linea(circulo(R0 + 0.28), 0.15, null, true);
   if (!g.turbo) for (let k = 1; k < N; k++) linea(circulo(R0 + k * w), 0.15, TRAZO_ANILLO, true);
   for (let q = 0; q < 4; q++) linea(B.cadena(q, SEMI), 0.15);
@@ -605,7 +605,7 @@ export function provisionales(M, guarda) {
 export function creaSuelo(g, renderer, op = {}) {
   const tIni = performance.now(), X = g.tipo === 'cruce';     // cruce de dos calles en vez de glorieta
   const { N, w, R0, Rout, med, nEnt, nSal } = g;
-  const B = X ? calculaCruce(g) : calcula(g), pintaSuelo = X ? pintaCruce : pinta; if (g.partida) guardaAcera(g, B);
+  const B = X ? calculaCruce(g) : calcula(g), pintaSuelo = X ? pintaCruce : pinta; if (!X) guardaAcera(g, B);
   const alta = op.calidad !== 'media' && op.calidad !== 'baja';
   const CI = op.ciudad === false ? null : planCiudad(g, op.esc);        // null en el campo
   const maxTex = renderer?.capabilities?.maxTextureSize || 4096;
@@ -690,6 +690,7 @@ export function creaSuelo(g, renderer, op = {}) {
   const rFin = CI ? CI.radio : B.aRecta + 18, cortes = [0, 1.2, 2.5, 3.8, 5].map(d => rFin + d);
   const cadena = (q, d, A, conCortes) => {
     if (X) return B.cadena(q, d, A, conCortes ? cortes : null);
+    if (q === g.ramal) return cadenaRamal(g, q, d, A, B.bE, B.bS, conCortes ? cortes : null);
     const e = B.bordeEnt(d).map(p => [p[0], p[1]]), s = B.bordeSal(d).map(p => [p[0], p[1]]);
     e[0][0] = A; s[s.length - 1][0] = A;
     if (conCortes) {
@@ -784,7 +785,7 @@ export function creaSuelo(g, renderer, op = {}) {
   // 3a. isletas separadoras, levantadas 15 cm: adoquín arriba y bordillo de hormigón en el canto
   const isletas = [];
   if (!X) for (let q = 0; q < 4; q++) if (!(g.partida && g.partida.via && q % 2 === g.partida.eje)) isletas.push(B.isleta.map(p => gira(p, q)));
-  if (g.partida || g.turbo) creaIsletasEspeciales(THREE, g, B, M, malla, creaRuta);
+  if (g.partida || g.turbo || g.ramal != null) creaIsletasEspeciales(THREE, g, B, M, malla, creaRuta);
   if (!X) {
     const formas = isletas.map(pl => new THREE.Shape(pl.map(p => new THREE.Vector2(p[0], p[1]))));
     const geo = new THREE.ExtrudeGeometry(formas, { depth: ALTO_ISLETA - 0.03, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelOffset: -0.03, bevelSegments: 1, curveSegments: 1 });
@@ -841,6 +842,7 @@ export function creaSuelo(g, renderer, op = {}) {
       const bp = med + nEnt * w / 2, rp = R0 - 1.7, ap = Math.sqrt(Math.max(1, rp * rp - bp * bp)), p3 = gira([ap, bp], q);
       senal(p3[0], p3[1], u, [{ t: 'panel', y: 0.95 }], [[-0.55, 1.1], [0.55, 1.1]], domo(rp));
     }
+    if (g.ramal != null) for (const z of senalesRamal(g, B)) oficial(z.p, z.hacia, [{ tipo: 'R-1' }], z.y);
     if (g.partida) for (const z of g.partida.senales(g, B)) oficial(z.p, z.hacia, [{ tipo: 'R-1' }], z.y);      // el ceda de cada ramal ante la vía que atraviesa
     // las que pide la escena: senales: [{ tipo, q: brazo, d: metros antes de la línea, sale, izq, texto, panel }] (ver senales.js)
     for (const sn of (op.esc && op.esc.senales) || []) {

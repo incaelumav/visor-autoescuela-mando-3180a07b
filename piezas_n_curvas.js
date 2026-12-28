@@ -3,7 +3,7 @@
 //   perfil:  { de: 'A', a: 'C', u0, u1, desde }  (escena, con via.vaguada) la carretera vista de lado, en un recuadro, con lo que «de» no ve; y ese mismo trozo, en rojo, en el suelo.
 //            «desde»: a partir de qué segundo sale (después de la pregunta, para no chivar la respuesta).
 //            Lo que no se ve sale de g.seVen, lo mismo que usa la simulación: no es un dibujo aparte.
-import { DT } from './sim.js?v=b1ab9f6d64';
+import { DT } from './sim.js?v=3033a333ca';
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), hex = c => '#' + (c ?? 0x888888).toString(16).padStart(6, '0');
 const conCuneta = g => g.tipo === 'tramo' && g.curvas.some(q => q.cuneta);
 export const hay = (sim, esc, v) => sim.g.tipo === 'tramo' && (conCuneta(sim.g) || !!(sim.g.vaguada && esc.perfil));

@@ -6,9 +6,9 @@
 //   rx.traccion = 'delantera' | 'trasera' | 'total';  rx.bloqueo = false | true | 'central' | 'trasero' | 'delantero'      cambia los árboles que se ven; el diferencial bloqueado se pone naranja y gira en bloque
 //   rx.partes, rx.centro(nombre) → Vector3 del mundo;  rx.quita()
 import * as THREE from 'three';
-import { Obra, V3, TAU, lim, mez, caja, cil, cono, aro, torno, tornoV, tornillo, plancha, rect, hueco, forma, poli, toro, dentada, muelle, tubo, mat } from './taller_base.js?v=b1ab9f6d64';
-import { creaMotor, fantasma } from './taller_motor.js?v=b1ab9f6d64';
-import { freno } from './taller_piezas.js?v=b1ab9f6d64';
+import { Obra, V3, TAU, lim, mez, caja, cil, cono, aro, torno, tornoV, tornillo, plancha, rect, hueco, forma, poli, toro, dentada, muelle, tubo, mat } from './taller_base.js?v=3033a333ca';
+import { creaMotor, fantasma } from './taller_motor.js?v=3033a333ca';
+import { freno } from './taller_piezas.js?v=3033a333ca';
 // Qué lleva cada modelo del visor (de su clase, no del coche exacto)
 export const MECANICA = {
   base: { motor: 'linea4', pos: 'delante', atravesado: true, traccion: 'delantera' }, bmw_e90: { motor: 'linea4', pos: 'delante', atravesado: false, traccion: 'trasera' }, tesla3: { motor: 'electrico', pos: 'electrico', atravesado: true, traccion: 'trasera' },
