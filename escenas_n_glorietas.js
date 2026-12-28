@@ -1,7 +1,7 @@
 // escenas_n_glorietas.js — «Glorietas especiales» (GE-01…). Casos nuevos del 28/12/2026. PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA.
 // Turboglorieta, glorieta partida y líneas de dentro del anillo (interior): glorietas_especiales.js. Semáforos (semGlorieta): piezas_n_glorietas.js.
 // Quien cruza el centro (avenida o tranvía) lleva atraviesa: true y un recorrido recto (cruza).
-import { carrilTurbo, trazaRamal } from './glorietas_especiales.js?v=03a4bb36e0';
+import { carrilTurbo, trazaRamal } from './glorietas_especiales.js?v=1956771b19';
 const AZUL = 0x2f6fde, ROJO = 0xd6453a, VERDE = 0x3aa655, BLANCO = 0xe9e9ee, NARANJA = 0xe08a1e;
 const ESTE = 0, NORTE = 1, OESTE = 2, SUR = 3, NOR = 'Norma';
 const A = (ruta, x = {}) => ({ id: 'A', nombre: 'A (tú)', tipo: 'turismo', color: AZUL, ruta, ...x });

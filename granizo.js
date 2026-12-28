@@ -1,8 +1,8 @@
 // granizo.js — piedras que caen deprisa, rebotan en el suelo y se quedan un momento. La capa blanca que dejan la pinta nieve.js en los suelos (ponGranizo).
 //   const g = creaGranizo(scene);   g.cantidad(f, k)   f: de 0 a 1 · k: parte que se dibuja según la calidad   g.pinta(dt)   g.libera()
 import * as THREE from 'three';
-import { U_TECHO, GLSL_TECHO } from './techo.js?v=03a4bb36e0';
-import { U_LUZ, GLSL_LUZ, instancias } from './luz_gotas.js?v=03a4bb36e0';
+import { U_TECHO, GLSL_TECHO } from './techo.js?v=1956771b19';
+import { U_LUZ, GLSL_LUZ, instancias } from './luz_gotas.js?v=1956771b19';
 
 export function creaGranizo(scene, op = {}) {
   const nC = op.caen || 3600, nB = op.rebotan || 2600, u = { uT: { value: 0 }, uGordo: { value: 1 }, ...U_LUZ, ...U_TECHO };

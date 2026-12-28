@@ -10,8 +10,8 @@
 //   sinPretil: 1 | -1   con viaducto, sin el pretil de ese lado (el que se deforma lo pone barreras.js)
 //   viaducto: true   el puente, sus pilas y sus pretiles sobre el valle de via.hondo
 // Todo sale del segundo t: vale hacia atrás y a cámara lenta. No pone luces de verdad ni estorba al pulsar.
-import { DT } from './sim.js?v=03a4bb36e0';
-import { taller } from './piezas_util.js?v=03a4bb36e0';
+import { DT } from './sim.js?v=1956771b19';
+import { taller } from './piezas_util.js?v=1956771b19';
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), suave = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
 const azar = n => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 const RUIDO = `float hz(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -52,7 +52,7 @@ export function monta(sim, esc, v, THREE, raiz, VEH, cuando) {
   for (const q of de(esc, v, 'puertasAbiertas') || []) {
     const a = sim.actores.find(x => x.d.id === q.de), t0 = seg(q.desde, 0); if (!a || !(t0 < 1e8)) continue;
     const C = new THREE.Group(), W2 = a.T.W / 2, hojas = [], K = taller(THREE, C); C.name = 'puertas'; G.add(C); K.mat('chapa', () => K.std(a.d.color, { roughness: 0.35, metalness: 0.2 })); K.mat('oscuro', () => K.std(0x24272b)); K.mat('luna', () => K.std(0xbfd6e0, { roughness: 0.1, transparent: true, opacity: 0.28, depthWrite: false }));
-    for (const s of [1, -1]) {
+    for (const s of q.lados || [1, -1]) {      // lados: [-1] = solo la de quien conduce
       K.caja('oscuro', 0.31, 0.58, s * (W2 - 0.008), 0.96, 0.52, 0.03); K.cierra(C, 'hueco-');
       const h = new THREE.Group(); h.position.set(0.82, 0, s * W2); C.add(h);
       K.caja('chapa', -0.51, 0.57, 0, 1.02, 0.6, 0.07); K.caja('oscuro', -0.51, 0.57, -s * 0.045, 0.88, 0.48, 0.03); K.caja('chapa', -0.995, 1.1, 0, 0.05, 0.48, 0.04); K.caja('chapa', -0.4, 1.1, 0, 0.05, 0.48, 0.04); K.caja('chapa', -0.7, 1.33, 0, 0.64, 0.05, 0.04); K.caja('luna', -0.7, 1.1, 0, 0.55, 0.43, 0.012); K.cierra(h, 'puerta-'); hojas.push([h, s]);

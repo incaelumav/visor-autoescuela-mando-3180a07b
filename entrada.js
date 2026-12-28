@@ -1,7 +1,7 @@
 // entrada.js — en qué segundo se abre una situación: cerca de lo que pasa, no desde que salen los vehículos. El principio no se quita: sigue en la línea de tiempo.
 //   entradaDe(esc, iVar) → segundos.   Con golpe (o frenazo de los que salvan el golpe) en la mala, unos segundos antes; en la buena, el mismo sitio, sin comerse lo primero que hace.
 //   Sin golpe, justo antes de lo primero que se cuenta.
-import { simula, conCambio } from './sim.js?v=03a4bb36e0';
+import { simula, conCambio } from './sim.js?v=1956771b19';
 const ANTES = 5, LEE = 2.5, guardado = new WeakMap();
 function cuenta(esc) {
   const V = esc.variantes.map(v => {

@@ -1,14 +1,14 @@
 // sim.js — motor de escenas de la línea autoescuela. Sin three.js: sirve igual en el navegador y en Node.
 // Plano: x al este, y al norte, en metros. Ángulos en radianes, positivos en sentido contrario a las agujas del reloj.
 // Las escenas de glorieta (esc.glorieta) se resuelven aquí; las de cruce (esc.cruce), en cruces.js. geomDe() y simula() valen para las dos.
-import { geomCruce, simulaCruce, creaRutaTraza, ordenesDe, velOrden, paraOrden, FRENO } from './cruces.js?v=03a4bb36e0';
-import { geomTramo, simulaTramo } from './tramos.js?v=03a4bb36e0';
-import { apuntaPilar } from './pilar.js?v=03a4bb36e0';
-import { medidasPartida, preparaInterior, miraInterior } from './glorietas_especiales.js?v=03a4bb36e0';      // glorieta partida, turboglorieta y líneas de dentro del anillo
-import { derrapaDespues, estadoSuelto } from './derrapes_sim.js?v=03a4bb36e0';
-import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=03a4bb36e0';
-import { TIPOS_REMOLQUES, creaVisionRemolques } from './tipos_remolques.js?v=03a4bb36e0';
-import { TIPOS_ESPECIALES, creaVisionEspeciales } from './tipos_especiales.js?v=03a4bb36e0';
+import { geomCruce, simulaCruce, creaRutaTraza, ordenesDe, velOrden, paraOrden, FRENO } from './cruces.js?v=1956771b19';
+import { geomTramo, simulaTramo } from './tramos.js?v=1956771b19';
+import { apuntaPilar } from './pilar.js?v=1956771b19';
+import { medidasPartida, preparaInterior, miraInterior } from './glorietas_especiales.js?v=1956771b19';      // glorieta partida, turboglorieta y líneas de dentro del anillo
+import { derrapaDespues, estadoSuelto } from './derrapes_sim.js?v=1956771b19';
+import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=1956771b19';
+import { TIPOS_REMOLQUES, creaVisionRemolques } from './tipos_remolques.js?v=1956771b19';
+import { TIPOS_ESPECIALES, creaVisionEspeciales } from './tipos_especiales.js?v=1956771b19';
 export const DT = 0.05;
 // Segundos que el intermitente va encendido antes de empezar a moverse. El art. 109.1 del Reglamento General de Circulación pide «antelación suficiente»,
 // sin dar una cifra: tres segundos es criterio nuestro (PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA).
@@ -494,6 +494,7 @@ function cabezaDe(L, t) {
 }
 
 // Estado de un actor en el instante t (interpolado). luces y v16: ver farosDe. cab: ver cabezaDe.
+const altoRuta = (a, k, f, v) => { const m = Math.max(0, k - 4), n = Math.min(a.Z.length - 1, k + 5), d = a.SG[n] - a.SG[m], z = a.Z[k] + (a.Z[k + 1] - a.Z[k]) * f; return { z, cz: d > 0.05 ? Math.atan((a.Z[n] - a.Z[m]) / d) * (v < 0 ? -1 : 1) : a.cz0 ?? 0 }; };      // va por un paso «ruta» con altura (un puente): a qué altura y cuánto levanta el morro
 export function estado(sim, a, t) {
   const k = Math.max(0, Math.min(sim.nT - 2, Math.floor(t / DT))), f = Math.max(0, Math.min(1, t / DT - k));
   const s = a.S[k] + (a.S[k + 1] - a.S[k]) * f, v = a.V[k] + (a.V[k + 1] - a.V[k]) * f, ac = a.AC[k];
@@ -506,7 +507,7 @@ export function estado(sim, a, t) {
   const solo = !!(a.fijo || a.inmovil || a.d.sinConductor || (a.d.parado && /^(aparca|arcen)$/.test(a.d.carril)) || (a.d.motorApagado && yaPaso(sim, a.d.motorApagado, t)) || (a.d.arranca && !yaPaso(sim, a.d.arranca, t)));      // arranca: 'A:monta', aparcado y sin nadie hasta ese suceso (sus faros, con «faros: ['no', ['A:monta', 'cruce']]»)
   const suelto = a.fis ? estadoSuelto(a, t, DT) : null;      // patinando: el sitio exacto, las ruedas y el volante los da derrapes_sim.js
   if (suelto) return { ...suelto, s, v, a: ac, freno: !chocado && !solo && (suelto.freno || Math.abs(v) < 0.2), atras: false, inter, chocado, luces: farosDe(sim, a.d, t), cab: cabezaDe(a.d.cabeza, t), sin: a.d.sinEspejo || null, v16: !!a.d.v16 && (a.d.v16 === true || yaPaso(sim, a.d.v16, t)) };
-  return { x: p[0], y: p[1], h: p[2], s, v, a: ac, freno: !chocado && !solo && (ac < -0.6 || Math.abs(v) < 0.2), atras: v < -0.05, inter, chocado,
+  return { ...(a.Z ? altoRuta(a, k, f, v) : null), x: p[0], y: p[1], h: p[2], s, v, a: ac, freno: !chocado && !solo && (ac < -0.6 || Math.abs(v) < 0.2), atras: v < -0.05, inter, chocado,
     luces: farosDe(sim, a.d, t), cab: cabezaDe(a.d.cabeza, t), sin: a.d.sinEspejo || null, v16: !!a.d.v16 && (a.d.v16 === true || yaPaso(sim, a.d.v16, t)),
     rem: a.T.rem ? remolque(a.ru, a.T.rem, s, p) : null };
 }

@@ -2,9 +2,9 @@
 // zanja y la isleta; y del golpe, las chispas, el polvo, los trozos, las rodadas y los arañazos. No importa three: se le pasa. Lo monta piezas_x_bordes.js.
 //   dibujaContencion(sim, lista, bordes, THREE, padre) → { ponTiempo(t), sobre(t, { veh }), libera() }
 // Todo sale del segundo t, sin memoria: la línea de tiempo puede ir hacia atrás o a cámara lenta. No pone luces de verdad ni estorba al pulsar.
-import { creaMedida, creaContencion, NODO, alturaBorde } from './barreras.js?v=03a4bb36e0';
-import { perfil } from './tras_golpe.js?v=03a4bb36e0';
-import { taller } from './piezas_util.js?v=03a4bb36e0';
+import { creaMedida, creaContencion, NODO, alturaBorde } from './barreras.js?v=1956771b19';
+import { perfil } from './tras_golpe.js?v=1956771b19';
+import { taller } from './piezas_util.js?v=1956771b19';
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), suave = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); }, azar = n => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 // secciones de la chapa: [hacia el tráfico, alto]
 const ONDA2 = [[-0.083, -0.157], [-0.07, -0.15], [0, -0.108], [0, -0.062], [-0.078, -0.014], [-0.078, 0.014], [0, 0.062], [0, 0.108], [-0.07, 0.15], [-0.083, 0.157]];

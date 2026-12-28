@@ -9,7 +9,7 @@
 //   'pasoIzq' y 'pasoDer'   f) «cualquier otra indicación» hecha de forma clara: el brazo barre hacia el carril al que hay que irse (izquierda o derecha
 //                  de quien llega, con el agente de cara a él).
 // Prendas de colores llamativos y retrorreflectantes (art. 141). Uniforme genérico: sin escudos, nombres ni siglas.
-import { taller } from './piezas_util.js?v=03a4bb36e0';
+import { taller } from './piezas_util.js?v=1956771b19';
 
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), suave = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
 

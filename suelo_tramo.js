@@ -1,7 +1,7 @@
 // suelo_tramo.js — el suelo de los tramos de carretera (escenas con esc.via): calzada, arcenes, líneas, mediana, ramales,
 // cunetas, señales, hitos, barreras, terreno y árboles. Hermano de suelo.js (glorietas y cruces): devuelve lo mismo.
 //
-//   import { creaSueloTramo } from './suelo_tramo.js?v=03a4bb36e0';
+//   import { creaSueloTramo } from './suelo_tramo.js?v=1956771b19';
 //   const s = creaSueloTramo(geomTramo(esc.via), renderer, { calidad: 'alta' });     // g = geomTramo() de ./tramos.js
 //   escena.add(s.grupo);  await s.listo;  s.ponAmbiente('noche');  s.libera();
 //
@@ -19,14 +19,14 @@
 //
 // Las utilidades marcadas como «copia de suelo.js» son las mismas funciones de ese archivo, que no las exporta.
 import * as THREE from 'three';
-import { bandasTramo, marcasTramo } from './tramos.js?v=03a4bb36e0';
-import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=03a4bb36e0';
-import { U_TECHO, GLSL_TECHO, techoDe } from './techo.js?v=03a4bb36e0';
-import { planCiudad, montaCiudad } from './ciudad.js?v=03a4bb36e0';
-import { atlasPlantas, textura, comun, bosque, siembra, modeloArbol, geoMata, sombreaHojas, materialSombraCopas } from './plantas.js?v=03a4bb36e0';
-import { visteNieve } from './nieve.js?v=03a4bb36e0';
-import { CAT, creaSenales, placasDe, esSenal } from './senales.js?v=03a4bb36e0';
-import { alturaBorde } from './barreras.js?v=03a4bb36e0';
+import { bandasTramo, marcasTramo } from './tramos.js?v=1956771b19';
+import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=1956771b19';
+import { U_TECHO, GLSL_TECHO, techoDe } from './techo.js?v=1956771b19';
+import { planCiudad, montaCiudad } from './ciudad.js?v=1956771b19';
+import { atlasPlantas, textura, comun, bosque, siembra, modeloArbol, geoMata, sombreaHojas, materialSombraCopas } from './plantas.js?v=1956771b19';
+import { visteNieve } from './nieve.js?v=1956771b19';
+import { CAT, creaSenales, placasDe, esSenal } from './senales.js?v=1956771b19';
+import { alturaBorde } from './barreras.js?v=1956771b19';
 
 const TAU = Math.PI * 2;
 const LIENZO = 2048;        // lado del lienzo «plano» (userData.lienzo), el que usa el mando del móvil
@@ -491,7 +491,7 @@ export function creaSueloTramo(g, renderer, op = {}) {
   const ramales = g.ramales.map(r => {
     const e = r.e, acel = e.tipo === 'acel', uN = acel ? e.u0 : e.u1;                         // uN = la nariz
     return {
-      e, acel, uN, r, u0: acel ? Math.max(-LV, r.u0 - EXT) : r.u0, u1: acel ? r.u1 : Math.min(LV, r.u1 + EXT),
+      e, acel, uN, r, u0: acel ? Math.max(-LV, r.u0 - (e.tope ? 0 : EXT)) : r.u0, u1: acel ? r.u1 : Math.min(LV, r.u1 + (e.tope ? 0 : EXT)),
       fuera: u => g.derExtra(e, u) + e.w / 2 + 1 + 1.5 * (1 - sstep(Math.abs(u - uN) / 40)),   // borde de fuera del asfalto del ramal (metros a la derecha del eje)
       dentro: u => Math.max(g.derExtra(e, u) - e.w / 2 - 0.6, g.bordeDer(u, 1) - 0.1),         // borde de dentro
       // dónde empieza la tierra entre la vía y el ramal: hasta que se han separado 2 m todo es asfalto (ahí va el cebreado)
@@ -750,7 +750,7 @@ export function creaSueloTramo(g, renderer, op = {}) {
     // 5c. hitos de arista cada 50 m (fuera de poblado): blancos con franja negra; captafaros ámbar de cara a su sentido y blanco por detrás
     const A = new Acu(true), BLANCO = [0.9, 0.9, 0.88], NEGRO = [0.02, 0.02, 0.02], AMBAR = [0.9, 0.42, 0.02], CLARO = [0.95, 0.95, 0.95], VERDE = [0.02, 0.2, 0.06];
     const pieza = (p, giro, dx, dy, dz, sx, sy, sz, c, base) => { A.c = c; const co = Math.cos(giro), si = Math.sin(giro); caja(A, p[0] + dx * co + dz * si, base + dy, -p[1] - dx * si + dz * co, sx, sy, sz, giro); };
-    if (!urb) for (let u = -Math.floor(L / 50) * 50; u <= L; u += 50) for (const s of [1, -1]) {
+    if (!urb && !g.sinHitos) for (let u = -Math.floor(L / 50) * 50; u <= L; u += 50) for (const s of [1, -1]) {
       if ((g.bordes || []).some(q => q.tipo === 'losa' && u > q.u0 && u < q.u1) || conObstaculo(u, s, 22) || g.curvas.some(q => q.cuneta && s === (q.lado === 'izq' ? 1 : -1) && u > q.u0 - 30 && u < q.u1 + 30)) continue; const d = 0.5, p = g.xy(u, -s * (fuera(u, s) + d)), base = altoFranja(u, s, d) - 0.05;
       // giro: la cara de delante (z local positiva) mira a quien llega en el sentido s
       const hx = -s * Math.cos(p[2]), hy = -s * Math.sin(p[2]), giro = Math.atan2(hx, -hy);
