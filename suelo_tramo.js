@@ -1,7 +1,7 @@
 // suelo_tramo.js — el suelo de los tramos de carretera (escenas con esc.via): calzada, arcenes, líneas, mediana, ramales,
 // cunetas, señales, hitos, barreras, terreno y árboles. Hermano de suelo.js (glorietas y cruces): devuelve lo mismo.
 //
-//   import { creaSueloTramo } from './suelo_tramo.js?v=b40e90f3d2';
+//   import { creaSueloTramo } from './suelo_tramo.js?v=543d695c9e';
 //   const s = creaSueloTramo(geomTramo(esc.via), renderer, { calidad: 'alta' });     // g = geomTramo() de ./tramos.js
 //   escena.add(s.grupo);  await s.listo;  s.ponAmbiente('noche');  s.libera();
 //
@@ -19,14 +19,14 @@
 //
 // Las utilidades marcadas como «copia de suelo.js» son las mismas funciones de ese archivo, que no las exporta.
 import * as THREE from 'three';
-import { bandasTramo, marcasTramo } from './tramos.js?v=b40e90f3d2';
-import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=b40e90f3d2';
-import { U_TECHO, GLSL_TECHO, techoDe } from './techo.js?v=b40e90f3d2';
-import { planCiudad, montaCiudad } from './ciudad.js?v=b40e90f3d2';
-import { atlasPlantas, textura, comun, bosque, siembra, modeloArbol, geoMata, sombreaHojas, materialSombraCopas } from './plantas.js?v=b40e90f3d2';
-import { visteNieve } from './nieve.js?v=b40e90f3d2';
-import { CAT, creaSenales, placasDe, esSenal } from './senales.js?v=b40e90f3d2';
-import { alturaBorde } from './barreras.js?v=b40e90f3d2';
+import { bandasTramo, marcasTramo } from './tramos.js?v=543d695c9e';
+import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=543d695c9e';
+import { U_TECHO, GLSL_TECHO, techoDe } from './techo.js?v=543d695c9e';
+import { planCiudad, montaCiudad } from './ciudad.js?v=543d695c9e';
+import { atlasPlantas, textura, comun, bosque, siembra, modeloArbol, geoMata, sombreaHojas, materialSombraCopas } from './plantas.js?v=543d695c9e';
+import { visteNieve } from './nieve.js?v=543d695c9e';
+import { CAT, creaSenales, placasDe, esSenal } from './senales.js?v=543d695c9e';
+import { alturaBorde } from './barreras.js?v=543d695c9e';
 
 const TAU = Math.PI * 2;
 const LIENZO = 2048;        // lado del lienzo «plano» (userData.lienzo), el que usa el mando del móvil
@@ -1157,7 +1157,7 @@ export function creaSueloTramo(g, renderer, op = {}) {
         o.geometry.userData.subida = true;
         // cada vértice sube lo que toca en su sitio y su normal se inclina con la cuesta (así la luz casa en la rampa y en la loma).
         // El terreno general, de celdas grandes, va unos centímetros más bajo: entre dos vértices no llega a asomar por encima de la vía.
-        const N = o.geometry.attributes.normal, baja = o.name === 'terreno' ? (alta ? 0.05 : 0.14) : 0;
+        const N = o.geometry.attributes.normal, VG = g.vaguada, honda = VG ? VG.hondo / VG.ancho ** 2 * CELDA * CELDA / 4 : 0, baja = o.name === 'terreno' ? (alta ? 0.05 : 0.14) + (honda > 0.3 ? honda * 1.1 : 0) : 0;      // honda: en una hondonada muy cerrada la cuerda entre dos vértices del terreno taparía la vía
         for (let i = 0; i < Q.count; i++) {
           const r = FR && o.name === 'terreno' ? [g.alturaBase(Q.getX(i), -Q.getZ(i)) - 0.1, 0, 0] : g.relieveEn(Q.getX(i), -Q.getZ(i)); Q.setY(i, Q.getY(i) + r[0] - baja);
           if (N) { const ny = N.getY(i), nx = N.getX(i) - r[1] * ny, nz = N.getZ(i) + r[2] * ny, l = Math.hypot(nx, ny, nz) || 1; N.setXYZ(i, nx / l, ny / l, nz / l); }

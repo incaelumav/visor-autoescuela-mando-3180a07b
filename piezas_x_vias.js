@@ -1,10 +1,10 @@
 // piezas_x_vias.js — lo que se ve en «Caminos de tierra y fincas», «Peajes» y «Túneles, vías de servicio y cambios de sentido» y no estaba en las demás piezas.
 // Lo llama piezas_nuevas.js. No importa three: se le pasa. Cada campo (de la escena o de la versión) lo explica el archivo que lo dibuja:
 //   peaje, portico, brazos  → playa_peaje.js      separador, isletas, postes → via_servicio.js      via.cintas, discos → enlace_puente.js      tierra, polvo, rastro, cancela → tierra.js
-import { montaSeparador, montaIsletas, montaPostes } from './via_servicio.js?v=b40e90f3d2';
-import { montaEnlace, montaDiscos } from './enlace_puente.js?v=b40e90f3d2';
-import { montaTierra, montaPolvo, montaRastro, montaCancela } from './tierra.js?v=b40e90f3d2';
-import { montaPeaje, montaPortico, montaBrazos } from './playa_peaje.js?v=b40e90f3d2';
+import { montaSeparador, montaIsletas, montaPostes } from './via_servicio.js?v=543d695c9e';
+import { montaEnlace, montaDiscos } from './enlace_puente.js?v=543d695c9e';
+import { montaTierra, montaPolvo, montaRastro, montaCancela } from './tierra.js?v=543d695c9e';
+import { montaPeaje, montaPortico, montaBrazos } from './playa_peaje.js?v=543d695c9e';
 const HAZ = { peaje: montaPeaje, portico: montaPortico, brazos: montaBrazos, separador: montaSeparador, isletas: montaIsletas, postes: montaPostes, discos: montaDiscos, polvo: montaPolvo, rastro: montaRastro, cancela: montaCancela };
 const de = (esc, v, k) => { const a = esc[k], b = v && v[k]; return a && b && typeof a === 'object' && !Array.isArray(a) ? { ...a, ...b } : b !== undefined ? b : a; };
 export const hay = (sim, esc, v) => sim.g.tipo === 'tramo' && !!sim.g.cintas || sim.g.tipo === 'tramo' && Object.keys(HAZ).some(k => de(esc, v, k)) || !!esc.tierra;      // true si esta escena usa alguna pieza de aquí

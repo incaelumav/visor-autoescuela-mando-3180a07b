@@ -2,8 +2,8 @@
 // colores), la sepiolita, las gotas que va soltando un vehículo, la huella sucia de quien lo pisa, las marcas de goma y el humo o el agua de una rueda bloqueada.
 //   hayDerrapes(sim), montaDerrapes(sim, esc, THREE, grupo) → { ponTiempo(t), libera() }. Lo llama piezas_temario.js. Todo sale de sim.derrame y de a.fis
 // (derrapes_sim.js) y del segundo t: la línea de tiempo puede ir hacia atrás o saltar. No pone luces ni sombras.
-import { DT, estado } from './sim.js?v=b40e90f3d2';
-import { borde } from './derrapes_sim.js?v=b40e90f3d2';
+import { DT, estado } from './sim.js?v=543d695c9e';
+import { borde } from './derrapes_sim.js?v=543d695c9e';
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), azar = n => { const x = Math.sin(n * 91.7 + 3.1) * 24634.6345; return x - Math.floor(x); };
 export const hayDerrapes = sim => !!sim.derrame;
 
@@ -38,7 +38,7 @@ export function montaDerrapes(sim, esc, THREE, grupo) {
 
   // ---- manchas: abanico con el mismo borde que usa la cuenta ----
   const deTipo = { aceite: [], polvo: [] };
-  for (const m of D.manchas) deTipo[m.tipo === 'sepiolita' ? 'polvo' : 'aceite'].push(m);
+  for (const m of D.manchas) if (!m.oculta) deTipo[m.tipo === 'sepiolita' ? 'polvo' : 'aceite'].push(m);
   const abanico = (L, mat, nombre, orden) => { if (!L.length) return; const P = [], Q = [], DD = [], MM = [], ix = [], N = 96, AN = [0, 0.25, 0.5, 0.75, 0.9, 1.04];
     for (const m of L) { const o = P.length / 3; for (const k of AN) for (let i = 0; i <= N; i++) { const th = i / N * 2 * Math.PI, b = borde(m, th) * k, p = Math.cos(th) * b * m.la, q = Math.sin(th) * b * m.lb, x = m.x + p * m.c - q * m.s, y = m.y + p * m.s + q * m.c; P.push(x, 0.022 + alto(x, y), -y); Q.push(Math.cos(th) * k, Math.sin(th) * k); DD.push(-9, m.tipo === 'gasoil' ? 1 : 0, 1); MM.push(p + (m.semilla || 1) * 13, q); }
       for (let a = 0; a < AN.length - 1; a++) for (let i = 0; i < N; i++) { const c = o + a * (N + 1) + i, d = c + N + 1; ix.push(c, d, c + 1, c + 1, d, d + 1); } }

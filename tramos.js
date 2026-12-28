@@ -24,13 +24,13 @@
 //  · en poblado, con carriles delimitados, pasar por la derecha a otro no se apunta como «adelantaDerecha» (82.3);
 //  · pasos de peatones: se deja pasar al peatón (65.1).
 // Los números de física (frenada según el firme, empuje del viento) son ilustrativos, no un cálculo exacto.
-import { DT, TIPOS, AVISO, pos, esquinas, solapan, wrap, preparaRemolque } from './sim.js?v=b40e90f3d2';   // (solo se usan dentro de funciones: sim.js importa este archivo)
+import { DT, TIPOS, AVISO, pos, esquinas, solapan, wrap, preparaRemolque } from './sim.js?v=543d695c9e';   // (solo se usan dentro de funciones: sim.js importa este archivo)
 
-import { TIPOS_ESPECIALES, DIN_ESPECIALES, LENTOS } from './tipos_especiales.js?v=b40e90f3d2';
-import { geomFrenado, preparaEstado, pasoEstado, sigueEstado, creaCargas, pasoCargas } from './malestado_sim.js?v=b40e90f3d2';      // frenos calientes, lecho de grava y carga suelta
-import { pasoFisica, apuntaFisica, ponAvisos } from './averias_sim.js?v=b40e90f3d2';      // coches con sus cuatro ruedas de verdad (averías, tracción y frenadas)
-import { curva, alturas, rumboDe, creaCintas } from './cintas.js?v=b40e90f3d2';      // calzadas sueltas: ramales, puentes y caminos (via.cintas)
-import { creaDerrame, gotea, pasoDerrape, apunta, remDe } from './derrapes_sim.js?v=b40e90f3d2';      // aceite, tijera y coletazo
+import { TIPOS_ESPECIALES, DIN_ESPECIALES, LENTOS } from './tipos_especiales.js?v=543d695c9e';
+import { geomFrenado, preparaEstado, pasoEstado, sigueEstado, creaCargas, pasoCargas } from './malestado_sim.js?v=543d695c9e';      // frenos calientes, lecho de grava y carga suelta
+import { pasoFisica, apuntaFisica, ponAvisos } from './averias_sim.js?v=543d695c9e';      // coches con sus cuatro ruedas de verdad (averías, tracción y frenadas)
+import { curva, alturas, rumboDe, creaCintas } from './cintas.js?v=543d695c9e';      // calzadas sueltas: ramales, puentes y caminos (via.cintas)
+import { creaDerrame, gotea, pasoDerrape, apunta, remDe } from './derrapes_sim.js?v=543d695c9e';      // aceite, tijera y coletazo
 const G = 9.81, hyp = Math.hypot, PI = Math.PI;
 const lim = (x, a, b) => Math.max(a, Math.min(b, x));
 const sstep = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -358,7 +358,7 @@ export function geomTramo(c = {}) {
 
   const mitad = Math.max(pavDer(0, 1), pavDer(0, -1));
   // --- obstáculos fijos junto a la vía (o en ella, con «lat»): se dibujan y se puede chocar contra ellos ---
-  const MED_OBS = { farola: [0.3, 0.3, 0.9], muro: [8, 0.4, 1.2], bolardo: [0.25, 0.25, 0.3], quitamiedos: [16, 0.3, 0.6], arbol: [0.5, 0.5, 1.8], roca: [0.9, 0.8, 0.6] };   // largo, ancho y a cuánto del borde, si la escena no lo dice
+  const MED_OBS = { farola: [0.3, 0.3, 0.9], muro: [8, 0.4, 1.2], bolardo: [0.25, 0.25, 0.3], quitamiedos: [16, 0.3, 0.6], arbol: [0.5, 0.5, 1.8], tronco: [0.6, 7.5, 0], roca: [0.9, 0.8, 0.6] };   // largo, ancho y a cuánto del borde, si la escena no lo dice
   const obstaculos = (c.obstaculos || []).map((o, i) => {
     const tipo = MED_OBS[o.tipo] ? o.tipo : 'bolardo', m = MED_OBS[tipo], sO = o.lado === -1 || o.lado === 'izq' ? -1 : 1;
     const largo = o.largo ?? m[0], ancho = o.ancho ?? m[1], nP = Math.max(1, Math.ceil(largo / 4)), Lp = largo / nP, piezas = [];

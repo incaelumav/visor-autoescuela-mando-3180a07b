@@ -1,14 +1,15 @@
 // sim.js — motor de escenas de la línea autoescuela. Sin three.js: sirve igual en el navegador y en Node.
 // Plano: x al este, y al norte, en metros. Ángulos en radianes, positivos en sentido contrario a las agujas del reloj.
 // Las escenas de glorieta (esc.glorieta) se resuelven aquí; las de cruce (esc.cruce), en cruces.js. geomDe() y simula() valen para las dos.
-import { geomCruce, simulaCruce, creaRutaTraza, ordenesDe, velOrden, paraOrden, frenoDe } from './cruces.js?v=b40e90f3d2';
-import { geomTramo, simulaTramo } from './tramos.js?v=b40e90f3d2';
-import { apuntaPilar } from './pilar.js?v=b40e90f3d2';
-import { medidasPartida, preparaInterior, miraInterior } from './glorietas_especiales.js?v=b40e90f3d2';      // glorieta partida, turboglorieta y líneas de dentro del anillo
-import { derrapaDespues, estadoSuelto } from './derrapes_sim.js?v=b40e90f3d2';
-import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=b40e90f3d2';
-import { TIPOS_REMOLQUES, creaVisionRemolques } from './tipos_remolques.js?v=b40e90f3d2';
-import { TIPOS_ESPECIALES, creaVisionEspeciales } from './tipos_especiales.js?v=b40e90f3d2';
+import { geomCruce, simulaCruce, creaRutaTraza, ordenesDe, velOrden, paraOrden, frenoDe } from './cruces.js?v=543d695c9e';
+import { geomTramo, simulaTramo } from './tramos.js?v=543d695c9e';
+import { apuntaPilar } from './pilar.js?v=543d695c9e';
+import { conCorte } from './corte_suelo.js?v=543d695c9e';
+import { medidasPartida, preparaInterior, miraInterior } from './glorietas_especiales.js?v=543d695c9e';      // glorieta partida, turboglorieta y líneas de dentro del anillo
+import { derrapaDespues, estadoSuelto } from './derrapes_sim.js?v=543d695c9e';
+import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=543d695c9e';
+import { TIPOS_REMOLQUES, creaVisionRemolques } from './tipos_remolques.js?v=543d695c9e';
+import { TIPOS_ESPECIALES, creaVisionEspeciales } from './tipos_especiales.js?v=543d695c9e';
 export const DT = 0.05;
 // Segundos que el intermitente va encendido antes de empezar a moverse. El art. 109.1 del Reglamento General de Circulación pide «antelación suficiente»,
 // sin dar una cifra: tres segundos es criterio nuestro (PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA).
@@ -61,7 +62,7 @@ export function geom(c) {
 }
 
 // Geometría de una escena, sea del tipo que sea. Siempre trae tipo ('glorieta' | 'cruce'), Rout y R0 (radios de la zona de interés).
-export function geomDe(esc) { return esc.via ? geomTramo(esc.via) : esc.cruce ? geomCruce(esc.cruce) : geom(esc.glorieta); }
+export function geomDe(esc) { return esc.via ? geomTramo(esc.via) : conCorte(esc.cruce ? geomCruce(esc.cruce) : geom(esc.glorieta), esc.cruce || esc.glorieta); }
 // Dos escenas con la misma clave comparten suelo (no hace falta volver a crearlo al pasar de una a otra).
 export function claveSuelo(esc) { return esc.via ? 'via:' + JSON.stringify(esc.via) : esc.cruce ? 'cruce:' + JSON.stringify(esc.cruce) : 'glorieta:' + JSON.stringify(esc.glorieta); }
 
@@ -269,7 +270,7 @@ export function simula(esc, variante, desf = {}) {
 function simulaSin(esc, variante, desf) {
   if (esc.via) return simulaTramo(esc, variante, desf);
   if (esc.cruce) return simulaCruce(esc, variante, desf);
-  const g = geom(esc.glorieta), FMAX = frenoDe(esc) ?? 6.5, b = Math.min(2.0, FMAX * 0.6), LEJOS = FMAX < 6.5 ? 130 : 40, VE = FMAX < 3 ? 80 : 45, nT = Math.round((esc.dur || 60) / DT) + 1;
+  const g = conCorte(geom(esc.glorieta), esc.glorieta), FMAX = frenoDe(esc) ?? 6.5, b = Math.min(2.0, FMAX * 0.6), LEJOS = FMAX < 6.5 ? 130 : 40, VE = FMAX < 3 ? 80 : 45, nT = Math.round((esc.dur || 60) / DT) + 1;
   const A = variante.actores.map(d => {
     const T = TIPOS[d.tipo], ru = d.ruta.traza ? creaRutaTraza(g, d.ruta, d.tipo) : creaRuta(g, d.ruta);      // (traza: recorrido dibujado a mano, ver cruces.js)
     if (T.rem) preparaRemolque(ru, T.rem);
@@ -367,7 +368,8 @@ function simulaSin(esc, variante, desf) {
     for (const a of A) { a.p = pos(a.ru, a.s); a.rem = a.T.rem ? remolque(a.ru, a.T.rem, a.s, a.p) : null; }
     // choques
     for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) {
-      const a = A[i], c = A[j]; if (a.fin || c.fin || (a.choque >= 0 && c.choque >= 0)) continue;
+      const a = A[i], c = A[j]; if (!a.d.bajo !== !c.d.bajo) continue;      // uno va por el túnel y el otro por encima
+      if (a.fin || c.fin || (a.choque >= 0 && c.choque >= 0)) continue;
       const ra = rects(a.d.tipo, { x: a.p[0], y: a.p[1], h: a.p[2], rem: a.rem }), rc = rects(c.d.tipo, { x: c.p[0], y: c.p[1], h: c.p[2], rem: c.rem });
       let toca = false;
       for (const p of ra) for (const q of rc) if (solapan(esquinas(p.x, p.y, p.h, p.L, p.W), esquinas(q.x, q.y, q.h, q.L, q.W))) toca = true;

@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { Pass } from 'three/addons/postprocessing/Pass.js';
 
-import { ESTADOS, LIMPIO, LUNAS, PERIODO, lunaDe, segundoDe, valorEn, vueltas } from './parabrisas_cuentas.js?v=b40e90f3d2';
+import { ESTADOS, LIMPIO, LUNAS, PERIODO, lunaDe, segundoDe, valorEn, vueltas } from './parabrisas_cuentas.js?v=543d695c9e';
 export { ESTADOS, LIMPIO, lunaDe, segundoDe, valorEn };
 
 const AZAR = `
@@ -44,6 +44,7 @@ export function creaParabrisas({ renderer, scene, cam, sol }) {
     tC: { value: null }, tProf: { value: null }, tM: { value: rM.texture }, tL: { value: rL.texture }, tD: { value: rD.texture }, tS: { value: null }, tN: { value: null }, tSomb: { value: null },
     uAlCoche: { value: new THREE.Matrix4() }, uAPant: { value: new THREE.Matrix4() }, uASomb: { value: new THREE.Matrix4() }, uP2: { value: v4() }, uL: { value: v4() }, uL2: { value: v4() }, uCint: { value: 0.3 },
     uEst: { value: v4() }, uEst2: { value: v4() }, uEst3: { value: v4() },      // agua, sucio, película, escarcha · vaho, nieve, cortina, desgaste · hueco, cuánto barren, vuelta, periodo
+    uGrieta: { value: v4() },      // dónde dio la piedra (metros, desde el centro y desde el pie), cuánto ha crecido la grieta (0…1) y semilla
     uEje1: { value: v4() }, uEje2: { value: v4() }, uT: { value: 0 }, uDesde: { value: 99 }, uCorre: { value: v2(0, 0) }, uVel: { value: 0 }, uSolD: { value: new THREE.Vector3(1, 0, 0) }, uSolC: { value: new THREE.Vector3() }, uSolS: { value: 0 }, uNoche: { value: 0 }, uPx: { value: v2(1, 1) }, uCielo: { value: 0 }, uAire: { value: new THREE.Color() },
   };
   const mat = (vertexShader, fragmentShader, mas) => new THREE.ShaderMaterial({ uniforms: U, vertexShader, fragmentShader, depthTest: false, depthWrite: false, fog: false, toneMapped: false, ...mas });
@@ -77,7 +78,7 @@ export function creaParabrisas({ renderer, scene, cam, sol }) {
   // ---------- 3. la luna ----------
   const mLuna = mat(VSD, `${PROF}${CORTE}${AZAR}
     #include <packing>
-    uniform sampler2D tC; uniform sampler2D tM; uniform sampler2D tD; uniform sampler2D tS; uniform sampler2D tN; uniform sampler2D tSomb; uniform mat4 uASomb; uniform vec4 uEst; uniform vec4 uEst2; uniform vec4 uEst3; uniform vec4 uEje1; uniform vec4 uEje2;
+    uniform sampler2D tC; uniform sampler2D tM; uniform sampler2D tD; uniform sampler2D tS; uniform sampler2D tN; uniform sampler2D tSomb; uniform mat4 uASomb; uniform vec4 uEst; uniform vec4 uEst2; uniform vec4 uEst3; uniform vec4 uGrieta; uniform vec4 uEje1; uniform vec4 uEje2;
     uniform float uT; uniform float uDesde; uniform vec2 uCorre; uniform float uVel; uniform vec3 uSolD; uniform vec3 uSolC; uniform float uSolS; uniform float uNoche; uniform vec2 uPx; uniform float uCielo; varying vec2 vUv;
     #define PI 3.14159265
     vec4 difu( vec2 uv, float l ) { vec2 o = uPx * exp2( l ); return 0.25 * ( textureLod( tM, uv + o, l ) + textureLod( tM, uv - o, l ) + textureLod( tM, uv + vec2( o.x, - o.y ), l ) + textureLod( tM, uv + vec2( - o.x, o.y ), l ) ); }
@@ -103,6 +104,18 @@ export function creaParabrisas({ renderer, scene, cam, sol }) {
       float yy = y / 0.42 + h.z * 7.0, tr = fract( yy * s ), cola = tr; vec4 z = az4( vec2( floor( yy * s ), col + sem ) ); if ( z.x > hay ) return;      // tr: 0 en la cola, 1 en la cabeza
       float w = ( 0.05 + 0.10 * z.y ) * smoothstep( 0.0, 0.7, cola ) * smoothstep( 1.0, 0.985, cola ) * ( 0.8 + 0.3 * sin( p.y * 160.0 + h.x * 50.0 ) ); if ( hace < 0.25 + 0.4 * h.z || w < 0.004 ) return;
       float d = x / w; if ( abs( d ) >= 1.0 ) return; float m = smoothstep( 1.0, 0.6, abs( d ) ); N.xy = mix( N.xy, vec2( d, 0.15 * sin( p.y * 90.0 ) ), m ); N.z = max( N.z, m ); bri = max( bri, m * smoothstep( 0.3, 0.95, abs( d ) ) * 0.8 );
+    }
+    // ---- la grieta: el impacto (ojo de buey), patas que se abren y se alargan y una larga que cruza la luna. x: raya, y: halo, z: el agujerito ----
+    vec3 grieta( vec2 p, out vec2 dobla ) {
+      vec2 q = p - uGrieta.xy; float r = length( q ), k = uGrieta.z, a = atan( q.y, q.x ), ray = 0.0, halo = 0.0; dobla = vec2( 0.0 ); if ( r > 0.2 + 1.3 * k ) return vec3( 0.0 );
+      for ( int i = 0; i < 11; i ++ ) {
+        vec4 h = az4( vec2( float( i ), uGrieta.w ) ); bool larga = i < 3; float th = larga ? ( i == 0 ? 0.10 : i == 1 ? 3.02 : -1.15 ) + ( h.x - 0.5 ) * 0.3 : ( float( i ) + h.x * 0.8 ) * 0.785, L = larga ? ( 0.04 + 0.78 * k * k * ( i == 2 ? 0.5 : 1.0 ) ) : ( 0.02 + 0.03 * h.y + 0.17 * k * h.z );
+        vec2 u = vec2( cos( th ), sin( th ) ); float x = dot( q, u ), y = dot( q, vec2( - u.y, u.x ) ); if ( x < 0.0 || x > L ) continue;
+        y += ( sin( x * 21.0 + h.w * 9.0 ) - sin( h.w * 9.0 ) ) * 0.010 * min( 1.0, x * 9.0 ) + ( sin( x * 67.0 + h.y * 9.0 ) - sin( h.y * 9.0 ) ) * 0.0022 + ( abs( fract( x * 13.0 + h.z ) - 0.5 ) - 0.25 ) * 0.006 * min( 1.0, x * 20.0 );
+        float w = 0.0019 * ( 0.45 + 0.75 * smoothstep( L, L * 0.3, x ) ), s = smoothstep( w * 1.8, w * 0.5, abs( y ) ) * smoothstep( L, L - 0.012, x ); ray = max( ray, s * ( 0.65 + 0.35 * sin( x * 160.0 + h.x * 30.0 ) ) ); halo = max( halo, exp( - abs( y ) * 420.0 ) * smoothstep( L, L * 0.6, x ) ); dobla += vec2( - u.y, u.x ) * sign( y ) * exp( - abs( y ) * 260.0 ) * 0.5 * smoothstep( L, L * 0.6, x );
+      }
+      for ( int j = 0; j < 2; j ++ ) { float R = j == 0 ? 0.017 : 0.036 * smoothstep( 0.15, 0.5, k ), g = sin( a * ( 3.0 + float( j ) ) + 1.7 * float( j ) ) > -0.25 ? 1.0 : 0.0; if ( R > 0.005 ) ray = max( ray, g * 0.75 * smoothstep( 0.0014, 0.0004, abs( r - R * ( 1.0 + 0.10 * sin( a * 5.0 ) ) ) ) ); }
+      return vec3( ray, halo, smoothstep( 0.0075, 0.0045, r * ( 1.0 + 0.2 * sin( a * 7.0 ) ) ) );
     }
     void main() {
       vec4 base = texture2D( tC, vUv ); float dep = hondo( vUv ); gl_FragColor = vec4( base.rgb, uCielo > 0.5 ? step( 0.99999, dep ) : 1.0 );
@@ -156,6 +169,7 @@ export function creaParabrisas({ renderer, scene, cam, sol }) {
       if ( uEst.y > 0.004 ) {
         float q = uEst.y, lim = front && length( p - uEje1.xy ) < uEje1.w || front && uEje2.w > 0.0 && length( p - uEje2.xy ) < uEje2.w ? 1.0 : 0.0, bor = lim > 0.5 ? 0.5 : 1.0; vec2 a = p - ( p.x < uEje2.x ? uEje1.xy : uEje2.xy );
         float arco = lim > 0.5 ? 0.75 + 0.5 * az2( vec2( floor( length( a ) * 170.0 ), 1.0 ) ).x : 1.0, pol = q * S.r * bor * arco, bar = smoothstep( 1.02 - 0.75 * q, 1.12 - 0.62 * q, S.g ) * ( lim > 0.5 ? 0.72 : 1.0 ), k = clamp( pol * 0.8 + bar * 0.93, 0.0, 0.97 );
+        if ( lim > 0.5 && uEst2.w > 0.5 && q > 0.5 && uEst3.y > 0.5 ) k = max( k, smoothstep( 0.5, 0.95, q ) * ( 0.50 + 0.42 * smoothstep( 0.30, 0.62, 0.55 * arco + 0.5 * S.r - 0.2 ) ) );      // escobilla seca sobre barro: lo unta en arcos
         vec3 lu = am * 0.55 + difu( vUv, 5.0 ).rgb * 0.35 + dst * 0.22 + solL * ( 0.10 + 0.5 * fase * ( 1.0 - 0.7 * bar ) ), tono = mix( vec3( 0.52, 0.44, 0.34 ), vec3( 0.13, 0.095, 0.06 ), bar ); c = mix( c, lu * tono * 1.25, k ); c += solL * fase * pol * 0.9 + dst * pol * 0.35;
       }
       if ( uEst.w > 0.004 ) {
@@ -166,6 +180,10 @@ export function creaParabrisas({ renderer, scene, cam, sol }) {
       // ---- la escobilla, por fuera del agua ----
       if ( front && uEst.w < 0.6 && uEst2.y < 0.5 ) c = mix( c, am * 0.02 + vec3( 0.004 ) + solL * 0.02, hoja * 0.96 );
       if ( uEst2.y > 0.004 && front ) { float al = p.y / uL2.w, li = 1.06 - uEst2.y * 1.25 + 0.05 * ( S.r - 0.5 ) + 0.03 * sin( p.x * 11.0 ) + 0.07 * ( S.a - 0.5 ), k = smoothstep( li - 0.004, li + 0.012, al ); vec3 v = am * ( 0.42 + 0.3 * S.r ) * vec3( 0.93, 0.97, 1.06 ) + solL * 0.12 + dst * 0.05; v *= 0.75 + 0.25 * smoothstep( li, li + 0.16, al ); c = mix( c, v, k ); }
+      if ( front && uGrieta.z > 0.002 ) {
+        vec2 du; vec3 g = grieta( p, du ); vec3 lu = am * 1.7 + dst * 0.5 + solL * 0.25; if ( g.y > 0.01 ) c = mix( c, texture2D( tC, vUv + du * 0.010 * asp ).rgb * 0.55, min( 1.0, g.y ) * 0.8 );
+        c = mix( c, lu, g.x * 0.92 ); c = mix( c, am * 0.55, 0.35 * smoothstep( 0.030, 0.012, length( p - uGrieta.xy ) ) ); c = mix( c, lu * 1.15, g.z );
+      }
       gl_FragColor.rgb = max( c, vec3( 0.0 ) );
     }`);
 
@@ -223,7 +241,7 @@ export function creaParabrisas({ renderer, scene, cam, sol }) {
       U.uL.value.set(s, co, s * L.d, L.w); U.uCint.value = L.cint; U.uL2.value.set(pie, o.ojo.z, L === LUNAS.turismo ? -1.75 : -2.6, largo);
       M.copy(o.grupo.matrixWorld).invert().multiply(cam.matrixWorld); const el = M.elements; el[12] = el[13] = el[14] = 0; U.uAlCoche.value.multiplyMatrices(M, cam.projectionMatrixInverse); U.uAPant.value.copy(U.uAlCoche.value).invert();
       const P = cam.projectionMatrix.elements; U.uP2.value.set(P[10], P[14], cam.far, 0);
-      U.uEst.value.set(a.agua, a.sucio, a.pelicula, a.escarcha); U.uEst2.value.set(a.vaho, a.nieve, a.cortina, a.desgaste);
+      U.uEst.value.set(a.agua, a.sucio, a.pelicula, a.escarcha); U.uEst2.value.set(a.vaho, a.nieve, a.cortina, a.desgaste); { const G = c.grietaEn || [0.16, 0.52, 4]; U.uGrieta.value.set(G[0], G[1], a.grieta, G[2] ?? 4); }
       const fr = W.n - Math.floor(W.n), ang = 0.03 + (1.70 - 0.03) * (W.k ? 0.5 - 0.5 * Math.cos(2 * Math.PI * fr) : 0); U.uEst3.value.set(a.hueco ? 1 : 0, W.k ? 1 + fr : 0, ang, PERIODO[W.k]); U.uDesde.value = W.desde == null ? 0 : o.t - W.desde;
       L.ejes.forEach(([x, r], i) => (i ? U.uEje2 : U.uEje1).value.set(x, -0.02, r * 0.22, r)); if (L.ejes.length < 2) U.uEje2.value.set(9, 0, 0, 0);
       const [co1, fl] = corrido({ ...o, L }); U.uCorre.value.set(co1, fl); U.uVel.value = o.v * 3.6; U.uT.value = o.t; U.uNoche.value = o.noche;

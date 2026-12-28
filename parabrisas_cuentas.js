@@ -1,6 +1,6 @@
 // parabrisas_cuentas.js — las cuentas de la luna del coche, sin nada de dibujo: qué luna lleva cada vehículo y cuánta agua, barro o escarcha hay en cada segundo. Las usan parabrisas.js y prueba_cristal.mjs.
-export const ESTADOS = ['agua', 'sucio', 'pelicula', 'escarcha', 'vaho', 'nieve', 'cortina', 'desgaste'];
-export const LIMPIO = { agua: 0, sucio: 0, pelicula: 0, escarcha: 0, hueco: false, vaho: 0, nieve: 0, cortina: 0, limpia: 0, desgaste: 0 };
+export const ESTADOS = ['agua', 'sucio', 'pelicula', 'escarcha', 'vaho', 'nieve', 'cortina', 'desgaste', 'grieta'];
+export const LIMPIO = { agua: 0, sucio: 0, pelicula: 0, escarcha: 0, hueco: false, vaho: 0, nieve: 0, cortina: 0, limpia: 0, desgaste: 0, grieta: 0 };
 // La luna de cada clase de vehículo, respecto al ojo: d = metros por delante a la altura del ojo; inc = grados desde la horizontal; w = media anchura; cint = cuánto baja del ojo el borde de las ventanillas; baja = metros de luna por debajo del ojo;
 // sube = por encima; ejes = dónde giran las escobillas (metros desde el centro; - = izquierda) y cuánto barren (metros). peso: con cuánto aire empieza el agua a subir en vez de caer.
 export const LUNAS = {

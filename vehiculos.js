@@ -41,19 +41,19 @@
 // con las geometrías compartidas entre todos los vehículos del mismo tipo.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { TIPOS, VISION } from './sim.js?v=b40e90f3d2';
-import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=b40e90f3d2';
-import { UNOCHE, TAU, clamp, suave, quieta, sinRayo, QID, ABAJO, EJE_Y, BL, _f1, _f2, _f3, _f4, _f5, _fq, AC, geoEsf, geoCapsula, geoCajaRed, matrizDe, Pieza, fig, matFig, mallaFig, mechon, cap, eli, campo, piel, entre, geoHuesos, mallaHuesos, hueso } from './figuras_base.js?v=b40e90f3d2';
-import { HOM, HU, ASPECTOS, ADULTOS, turno, aspectoDe, adivina, personaje, creaPersona, tronco, planta, alcanza, alCuerpo, piernaPlana, posa, hazBrazos, HUECO, EJE_Z, llevaEnLaMano, plano, _q1, _q2, _m1 } from './gente.js?v=b40e90f3d2';      // las personas
-import { andarin, jinete, sacaBrazo } from './andares.js?v=b40e90f3d2';      // cómo se mueven
-import { conNiveles, pideSimple, numeros, suelta } from './niveles.js?v=b40e90f3d2';
-import { TIPOS_REMOLQUES } from './tipos_remolques.js?v=b40e90f3d2';
-import { creaTranvia } from './tranvia.js?v=b40e90f3d2';
-import * as SAL from './salpicaderos.js?v=b40e90f3d2';      // huecos del cuadro, volantes y pupitres hechos por código
-import { fichaEspejos, espejosDe, cristalSuelto, hazInterior, geoCarcasa, geoPlaca, postura, matFondo, brazoRecto, rectoR, ovalo } from './espejos_fisicos.js?v=b40e90f3d2';      // los retrovisores, con la forma de cada modelo
-import { esDeAutopista, creaDeAutopista } from './vehiculos_autopista.js?v=b40e90f3d2';      // quitanieves, conservación y transporte especial
-import { creaConRemolque, esConRemolque, ponNocheRemolques } from './vehiculos_remolques.js?v=b40e90f3d2';
-import { creaEspecial, esEspecial, ponNocheEspeciales, repartoEspeciales } from './vehiculos_especiales.js?v=b40e90f3d2';      // góndola, pala, grúa, hormigonera, cosechadora, carruaje…
+import { TIPOS, VISION } from './sim.js?v=543d695c9e';
+import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=543d695c9e';
+import { UNOCHE, TAU, clamp, suave, quieta, sinRayo, QID, ABAJO, EJE_Y, BL, _f1, _f2, _f3, _f4, _f5, _fq, AC, geoEsf, geoCapsula, geoCajaRed, matrizDe, Pieza, fig, matFig, mallaFig, mechon, cap, eli, campo, piel, entre, geoHuesos, mallaHuesos, hueso } from './figuras_base.js?v=543d695c9e';
+import { HOM, HU, ASPECTOS, ADULTOS, turno, aspectoDe, adivina, personaje, creaPersona, tronco, planta, alcanza, alCuerpo, piernaPlana, posa, hazBrazos, HUECO, EJE_Z, llevaEnLaMano, plano, _q1, _q2, _m1 } from './gente.js?v=543d695c9e';      // las personas
+import { andarin, jinete, sacaBrazo } from './andares.js?v=543d695c9e';      // cómo se mueven
+import { conNiveles, pideSimple, numeros, suelta } from './niveles.js?v=543d695c9e';
+import { TIPOS_REMOLQUES } from './tipos_remolques.js?v=543d695c9e';
+import { creaTranvia } from './tranvia.js?v=543d695c9e';
+import * as SAL from './salpicaderos.js?v=543d695c9e';      // huecos del cuadro, volantes y pupitres hechos por código
+import { fichaEspejos, espejosDe, cristalSuelto, hazInterior, geoCarcasa, geoPlaca, postura, matFondo, brazoRecto, rectoR, ovalo } from './espejos_fisicos.js?v=543d695c9e';      // los retrovisores, con la forma de cada modelo
+import { esDeAutopista, creaDeAutopista } from './vehiculos_autopista.js?v=543d695c9e';      // quitanieves, conservación y transporte especial
+import { creaConRemolque, esConRemolque, ponNocheRemolques } from './vehiculos_remolques.js?v=543d695c9e';
+import { creaEspecial, esEspecial, ponNocheEspeciales, repartoEspeciales } from './vehiculos_especiales.js?v=543d695c9e';      // góndola, pala, grúa, hormigonera, cosechadora, carruaje…
 
 const RAD = Math.PI / 180, DL = THREE.DoubleSide;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);

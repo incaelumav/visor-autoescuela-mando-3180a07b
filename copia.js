@@ -2,8 +2,8 @@
 // mismo que el principal. No viaja vídeo, sino lo que está puesto (escena, momento, cámara, luces, tiempo…): cada pantalla lo dibuja con toda su nitidez.
 //   repartePantallas(v, { sala, via, alCambiar(cuantas) })  en el principal → { reenvia(orden), cierra() }
 //   copiaPantalla(v, { sala, via, orden(m), estado(texto, dentro) })  en la copia
-import { abreSala, entraEnSala } from './canal_sala.js?v=b40e90f3d2';
-import { yoSoy, vale } from './aparatos.js?v=b40e90f3d2';
+import { abreSala, entraEnSala } from './canal_sala.js?v=543d695c9e';
+import { yoSoy, vale } from './aparatos.js?v=543d695c9e';
 const r3 = x => +(+x).toFixed(3), num = x => typeof x === 'number' && isFinite(x), CAB = m => m === 'dentro' || m === 'retro', cod = s => 'pan' + s;
 const REENVIA = new Set(['golpe', 'testigo', 'tesVolver', 'regla', 'reglaQuita']);      // lo que no cabe en la foto se repite como orden
 const taller = v => (v.taller && v.taller.activo ? v.taller : null);

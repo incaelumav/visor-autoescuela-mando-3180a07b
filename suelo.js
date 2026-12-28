@@ -20,14 +20,15 @@
 //  · Los árboles cercanos son mallas con hojas en tarjetas; los lejanos, carteles con la foto de esos mismos árboles
 //    sacada al arrancar (render a textura).
 import * as THREE from 'three';
-import { creaRuta } from './sim.js?v=b40e90f3d2';
-import { calculaCruce, pintaCruce, pintaDesgasteCruce, ACERA } from './suelo_cruce.js?v=b40e90f3d2';
-import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=b40e90f3d2';
-import { planCiudad, montaCiudad } from './ciudad.js?v=b40e90f3d2';
-import { atlasPlantas, textura, comun, bosque, modeloArbol, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=b40e90f3d2';
-import { visteNieve } from './nieve.js?v=b40e90f3d2';
-import { creaSenales, placasDe, esSenal } from './senales.js?v=b40e90f3d2';
-import { guardaAcera, pintaEspecial, creaIsletasEspeciales, cadenaRamal, senalesRamal } from './glorietas_especiales.js?v=b40e90f3d2';      // glorieta partida y turboglorieta
+import { creaRuta } from './sim.js?v=543d695c9e';
+import { calculaCruce, pintaCruce, pintaDesgasteCruce, ACERA } from './suelo_cruce.js?v=543d695c9e';
+import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=543d695c9e';
+import { planCiudad, montaCiudad } from './ciudad.js?v=543d695c9e';
+import { cortaPlan, cortaSuelo } from './corte_suelo.js?v=543d695c9e';
+import { atlasPlantas, textura, comun, bosque, modeloArbol, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=543d695c9e';
+import { visteNieve } from './nieve.js?v=543d695c9e';
+import { creaSenales, placasDe, esSenal } from './senales.js?v=543d695c9e';
+import { guardaAcera, pintaEspecial, creaIsletasEspeciales, cadenaRamal, senalesRamal } from './glorietas_especiales.js?v=543d695c9e';      // glorieta partida y turboglorieta
 
 const TAU = Math.PI * 2, RAD = Math.PI / 180;
 const LIENZO = 2048;        // lado del lienzo «plano» de depuración (userData.lienzo)
@@ -607,7 +608,7 @@ export function creaSuelo(g, renderer, op = {}) {
   const { N, w, R0, Rout, med, nEnt, nSal } = g;
   const B = X ? calculaCruce(g) : calcula(g), pintaSuelo = X ? pintaCruce : pinta; if (!X) guardaAcera(g, B);
   const alta = op.calidad !== 'media' && op.calidad !== 'baja';
-  const CI = op.ciudad === false ? null : planCiudad(g, op.esc);        // null en el campo
+  const CI = op.ciudad === false ? null : cortaPlan(planCiudad(g, op.esc));        // null en el campo
   const maxTex = renderer?.capabilities?.maxTextureSize || 4096;
   const lado = 2 * (B.aRecta + 26 + PERIODO), medio = lado / 2;
   const PXM = Math.min(op.px || (alta ? 8192 : 4096), maxTex);
@@ -1261,6 +1262,7 @@ export function creaSuelo(g, renderer, op = {}) {
     lzTesela.width = lzTesela.height = 0;
     grupo.removeFromParent(); grupo.clear(); grupo.userData = {};
   }
+  if (g.corte) { cortaSuelo(grupo, g.corte); listo.then(() => liberado || cortaSuelo(grupo, g.corte)); }      // sitio para una raqueta, una diagonal o un túnel (corte_suelo.js)
   visteNieve(grupo);      // antes de que se preparen los sombreadores: si se hace al nevar, hay que prepararlos todos otra vez
   return { grupo, libera, ponAmbiente, ponTiempo, listo };
 }

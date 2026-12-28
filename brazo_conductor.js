@@ -8,10 +8,10 @@
 //           'atras'    horizontal, palma hacia atrás: marcha atrás (109.2.b)                    'frena'  de arriba abajo, corto y rápido: va a frenar o a pararse (109.2.c)
 //           'pasa'     de atrás adelante, con el dorso hacia atrás: «puedes adelantarme» (86.1)   'panuelo'  agita un pañuelo blanco (70.1)       'bandera'  la sostiene en alto
 // Marco del vehículo: x delante, y arriba, z a su derecha. Todo sale del segundo t: vale hacia delante y hacia atrás.
-import { creaActua } from './persona_actua.js?v=b40e90f3d2';
-import { ponGuion, suave } from './persona_guion.js?v=b40e90f3d2';
-import { creaPuertas, puertasDe } from './puertas.js?v=b40e90f3d2';
-import { taller } from './piezas_util.js?v=b40e90f3d2';
+import { creaActua } from './persona_actua.js?v=543d695c9e';
+import { ponGuion, suave } from './persona_guion.js?v=543d695c9e';
+import { creaPuertas, puertasDe } from './puertas.js?v=543d695c9e';
+import { taller } from './piezas_util.js?v=543d695c9e';
 
 export const GESTOS = ['izq', 'der', 'atras', 'frena', 'pasa', 'panuelo', 'bandera'];
 const LADO = { cond: -1, cop: 1 }, H = { brazo: 0.28, ante: 0.26, hombroY: 0.478, hombroZ: 0.178 };

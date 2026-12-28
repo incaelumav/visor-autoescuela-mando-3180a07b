@@ -5,9 +5,9 @@
 //  · el medidor de agarre: un círculo junto a la moto. El borde es lo que da la goma; el punto, lo que se le pide (a los lados, girar; arriba, gas; abajo, freno);
 //  · lo que hay en el suelo (esc.motos.suelo): junta o raíl, zanja de obra, grietas selladas y parche.
 // Todo sale del segundo t: la línea de tiempo puede ir hacia atrás o saltar.
-import { estado, DT, wrap } from './sim.js?v=b40e90f3d2';
-import { instante } from './caida_moto.js?v=b40e90f3d2';
-import { taller } from './piezas_util.js?v=b40e90f3d2';
+import { estado, DT, wrap } from './sim.js?v=543d695c9e';
+import { instante } from './caida_moto.js?v=543d695c9e';
+import { taller } from './piezas_util.js?v=543d695c9e';
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), suave = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); }, azar = n => { const x = Math.sin(n * 91.7 + 3.1) * 24634.6345; return x - Math.floor(x); }, hyp = Math.hypot, G = 9.81;
 const H = { zCad: 0.088, hombroY: 0.478, hombroZ: 0.178, cuelloY: 0.565, cintura: 0.1 };
 const deEsc = (esc, v) => ({ ...(esc.motos || {}), ...((v && v.motos) || {}), suelo: [...((esc.motos && esc.motos.suelo) || []), ...((v && v.motos && v.motos.suelo) || [])] });
@@ -57,7 +57,7 @@ function pintaCuerpo({ T, THREE }) {
 // ---------- MT-17: con equipo o en camiseta, y qué roza el suelo ----------
 function vestido(D, ropa) {
   const { T, THREE, g, guarda } = D; if (typeof document === 'undefined') return {}; const malo = ropa === 'camiseta'; let geo = null, vieja = null, malla = null;
-  if (malo) import('./gente.js?v=b40e90f3d2').then(M => { geo = M.geosPersona({ ...M.ASPECTOS.adulto1, clave: 'mt17', ropa: 'camiseta', piernas: 'vaquero', pant: 0x3f5674, zap: 0xb9bcc0 }, 'moto', 0xd9d6cc, undefined, { agarra: true }).cuerpo; }).catch(() => {});
+  if (malo) import('./gente.js?v=543d695c9e').then(M => { geo = M.geosPersona({ ...M.ASPECTOS.adulto1, clave: 'mt17', ropa: 'camiseta', piernas: 'vaquero', pant: 0x3f5674, zap: 0xb9bcc0 }, 'moto', 0xd9d6cc, undefined, { agarra: true }).cuerpo; }).catch(() => {});
   const NOM = { manIzq: 'mano', manDer: 'mano', codIzq: 'codo', codDer: 'codo', cadIzq: 'cadera', cadDer: 'cadera', rodIzq: 'rodilla', rodDer: 'rodilla', cabeza: 'cabeza' }, QUE = malo ? { mano: 'piel', codo: 'piel', cadera: 'vaquero', rodilla: 'vaquero', cabeza: 'casco' } : { mano: 'guante', codo: 'chaqueta', cadera: 'pantalón', rodilla: 'pantalón', cabeza: 'casco' }, COL = { piel: '#ff4b3e', vaquero: '#ffb02e' };
   const F = []; for (const q of T.toques) { const n = q.que === 'suelo' && NOM[q.parte]; if (n && !F.some(f => f.n === n)) F.push({ n, t: q.t }); } F.sort((a, b) => a.t - b.t);
   const c = document.createElement('canvas'); c.width = 320; c.height = 300; const x = c.getContext('2d'), tex = guarda(new THREE.CanvasTexture(c)); tex.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(guarda(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, toneMapped: false }))); s.scale.set(1.7, 1.6, 1); s.center.set(0.5, 0); s.renderOrder = 40; s.raycast = () => {}; s.visible = false; g.add(s); let ult = -1;
