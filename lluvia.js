@@ -4,8 +4,8 @@
 //   ll.pinta(dt)         mueve la lluvia dt segundos      ll.libera()   la quita y suelta la memoria
 // De noche las gotas no se ven solas: solo las que cruzan la luz de un faro o de una farola (luz_gotas.js).
 import * as THREE from 'three';
-import { U_TECHO, GLSL_TECHO } from './techo.js?v=d354d7f03d';
-import { U_LUZ, GLSL_LUZ, instancias } from './luz_gotas.js?v=d354d7f03d';
+import { U_TECHO, GLSL_TECHO } from './techo.js?v=9b09d381bc';
+import { U_LUZ, GLSL_LUZ, instancias } from './luz_gotas.js?v=9b09d381bc';
 
 const AZAR = 'float azar(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }', TIRA = [-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], MAX = 1.9;
 

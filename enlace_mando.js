@@ -19,7 +19,7 @@
 // La pantalla comprueba cada orden; lo que no está en esta lista no hace nada. Las órdenes de botones se hacen pulsando
 // el mismo botón de la pantalla, así el mando y el ratón hacen siempre lo mismo.
 import { abreCanal, nuevaSala, limpiaSala, salaBonita, cargaGuion } from './canal.js';
-import { U, grabadora, conLienzoDeMentira, prepara, pinta as pintaLineas } from './plano_lineas.js?v=d354d7f03d';
+import { U, grabadora, conLienzoDeMentira, prepara, pinta as pintaLineas } from './plano_lineas.js?v=9b09d381bc';
 
 const VERSION_MANDO = 32;   // súbelo al cambiar mando.html o mando_movil.js: va en el QR para que el móvil no use el programa guardado
 // Dónde está publicada la página del mando. Vacío: la de al lado de esta página (vale si el visor está en una web; en «localhost» el móvil no llega).
@@ -28,7 +28,7 @@ const QR_URL = 'motor/qrcode.js';
 const QR_SRI = 'sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k';
 const GUARDA = 'autoescuela-mando-sala', GUARDA_WEB = 'autoescuela-mando-web';
 const PAR = new URLSearchParams(location.search);
-const PROY = PAR.has('proyeccion');           // solo el 3D y el QR: para el proyector del aula
+const VISOR = PAR.has('visor'), PROY = PAR.has('proyeccion') || VISOR;           // solo el 3D y el QR: para el proyector del aula
 const VIA = PAR.get('via') === 'bc' ? 'bc' : 'peer';
 const LOCAL = PAR.has('mandolocal');     // usa la página del mando de al lado en vez de la publicada: para probar en dos pestañas
 const EN_CASA = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
@@ -52,12 +52,18 @@ body.proy #panel, body.proy #arriba, body.proy #mira { display: none !important;
 body.proy #abajo { right: 10px; }
 body.proy #vMovil { display: block; left: auto; right: 14px; top: 14px; }
 body.proy.enlazado #vMovil { display: none; }
+body.vis #abajo, body.vis #vMovil h4, body.vis #vMovil .fila, body.vis #arranca { display: none !important; }
+body.vis #vMovil { width: auto; height: auto; max-width: none; max-height: none; right: 0; left: 0; bottom: 0 !important; top: 0 !important; border: 0; border-radius: 0; background: rgba(8,11,16,.55); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 14px; }
+body.vis #vMovil canvas { width: min(74vw, 52vh); flex: none; } body.vis #vMovil .lado { max-width: 420px; text-align: center; }
+body.vis #vMovil .lado p { margin: 0 0 8px; font-size: 17px; line-height: 1.35; } body.vis #vMovil .lado button { font-size: 17px; padding: 11px 18px; margin-top: 10px; background: var(--marca); border-color: var(--marca); color: #fff; }
+@media (orientation: landscape) { body.vis #vMovil { flex-direction: row; gap: 26px; } body.vis #vMovil canvas { width: min(82vh, 42vw); } }
+#bLlena { position: fixed; right: 12px; bottom: 12px; z-index: 9; font-size: 16px; padding: 10px 14px; background: rgba(18,22,30,.86); display: none; } body.vis.enlazado #bLlena.si { display: block; }
 `;
 
 export function iniciaMando(v) {
   const $ = s => document.querySelector(s), E = v.E;
   const st = document.createElement('style'); st.textContent = ESTILO; document.head.appendChild(st);
-  if (PROY) document.body.classList.add('proy');
+  if (PROY) document.body.classList.add('proy'); if (VISOR) document.body.classList.add('vis');
 
   const AMBS = [...document.querySelectorAll('#ambiente [data-a]')].map(x => x.dataset.a);      // los ambientes que ofrece el panel: si mañana hay uno más, el mando lo enseña solo
 
@@ -70,6 +76,18 @@ export function iniciaMando(v) {
     <div class="fila"><button id="vMovilCopia">Copiar enlace</button><button id="vMovilNuevo" title="Cambia el código: el móvil enlazado deja de mandar">Código nuevo</button><button id="vMovilCierra">Cerrar</button></div>`;
   document.body.appendChild(w);
   const cv = w.querySelector('canvas'), est = w.querySelector('.est');
+  if (VISOR) pantallaMovil(); else if (matchMedia('(pointer: coarse)').matches && !PROY) { const f = document.createElement('div'); f.className = 'fila'; f.innerHTML = '<button id="vMovilPantalla">Usar este móvil como pantalla</button>'; w.appendChild(f); f.firstChild.onclick = () => { location.href = '?visor&e=' + encodeURIComponent(E.esc.id); }; }
+  // ?visor: este móvil (o tableta) es la pantalla y otro hace de mando. Solo se ve la calle; el QR se quita al enlazar.
+  function pantallaMovil() {
+    const L = document.createElement('div'), D = document.documentElement, pide = D.requestFullscreen || D.webkitRequestFullscreen, llena = () => !!(document.fullscreenElement || document.webkitFullscreenElement), suelta = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
+    L.className = 'lado'; L.innerHTML = '<p>Este móvil es la <b>pantalla</b>.<br>Lee el código con la cámara del <b>otro móvil</b>: será el mando.</p>'; cv.after(L); L.append(w.querySelector('.cod'), est, w.querySelector('#vMovilNota'));
+    const B = document.createElement('button'); B.id = 'bLlena'; B.textContent = 'Pantalla completa'; document.body.appendChild(B); let tB = 0; const asoma = () => { B.classList.toggle('si', !llena() && !!pide && !suelta); clearTimeout(tB); tB = setTimeout(() => B.classList.remove('si'), 6000); };
+    let luz = null; const despierto = async () => { try { if (navigator.wakeLock && !document.hidden) luz = await navigator.wakeLock.request('screen'); } catch (e) { /* sin permiso se apaga como siempre */ } };
+    const va = async () => { despierto(); try { if (pide && !llena()) await pide.call(D, { navigationUI: 'hide' }); } catch (e) { /* el navegador no quiere */ } try { await screen.orientation.lock('landscape'); } catch (e) { /* en iPhone no se puede */ } B.classList.remove('si'); };
+    if (pide && !suelta) { const b1 = document.createElement('button'); b1.id = 'vMovilLlena'; b1.textContent = 'Pantalla completa'; b1.onclick = va; L.appendChild(b1); }
+    else if (!suelta) { const p = document.createElement('div'); p.className = 'nota'; p.textContent = 'Para verlo sin barras en iPhone: Compartir, «Añadir a pantalla de inicio» y ábrelo desde ese icono.'; L.appendChild(p); }
+    B.onclick = va; addEventListener('pointerdown', e => { if (e.target !== B) asoma(); }); document.addEventListener('visibilitychange', despierto); despierto(); let ya = false; new MutationObserver(() => { const si = document.body.classList.contains('enlazado'); if (si && !ya) asoma(); ya = si; }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  }
   // Aviso de «mando equivocado»: el teléfono ha enlazado con la página del mando del otro visor (el del BMW), que entiende el código pero no las opciones de aquí.
   const otro = document.createElement('div'); otro.id = 'vMovilOtro'; document.body.appendChild(otro);
   otro.innerHTML = '<b>Ese no es el mando de educación vial.</b> El teléfono ha enlazado con el mando del otro visor (el del BMW): mueve la vista, pero no trae las opciones de aquí. En el teléfono, cierra esa aplicación y <b>lee este QR con la cámara normal</b> (no con «Escanear el QR» de la aplicación Mando). Arriba tiene que poner «Mando v' + VERSION_MANDO + '».';
@@ -96,7 +114,7 @@ export function iniciaMando(v) {
     const u = enlace(), sinPaso = EN_CASA && !(localStorage.getItem(GUARDA_WEB) || WEB_MANDO) && !LOCAL;
     $('#vMovilNota').innerHTML = sinPaso
       ? 'Esta página está abierta en «localhost» y el móvil no puede entrar ahí: falta publicar la página del mando en una web. Para probarlo en este ordenador: <a href="' + u.replace(/"/g, '') + '" target="_blank">abrir el mando en otra pestaña</a>.'
-      : 'Lee el código con la cámara del móvil. El móvil y este ordenador tienen que estar en <b>la misma wifi</b>.';
+      : VISOR ? 'Los dos móviles en <b>la misma wifi</b>. Sin wifi: que uno comparta internet y el otro se conecte a él.' : 'Lee el código con la cámara del móvil. El móvil y este ordenador tienen que estar en <b>la misma wifi</b>.';
     try {
       await cargaGuion(QR_URL, QR_SRI); const q = window.qrcode(0, 'M'); q.addData(u); q.make();
       const n = q.getModuleCount(), m = 4, px = 6; cv.width = cv.height = (n + m * 2) * px;

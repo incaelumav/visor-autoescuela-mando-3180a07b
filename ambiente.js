@@ -26,13 +26,13 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { creaLluvia } from './lluvia.js?v=d354d7f03d';
-import { creaGranizo } from './granizo.js?v=d354d7f03d';
-import { recogeLuces, ponSuelo, creaHaces } from './luz_gotas.js?v=d354d7f03d';
-import { creaCieloTiempo } from './cielo_tiempo.js?v=d354d7f03d';
-import { creaOclusion } from './oclusion.js?v=d354d7f03d';
-import { ponTecho } from './techo.js?v=d354d7f03d';
-import { visteNieve, ponNieve, ponGranizo, ponTono, creaNevada } from './nieve.js?v=d354d7f03d';
+import { creaLluvia } from './lluvia.js?v=9b09d381bc';
+import { creaGranizo } from './granizo.js?v=9b09d381bc';
+import { recogeLuces, ponSuelo, creaHaces } from './luz_gotas.js?v=9b09d381bc';
+import { creaCieloTiempo } from './cielo_tiempo.js?v=9b09d381bc';
+import { creaOclusion } from './oclusion.js?v=9b09d381bc';
+import { ponTecho } from './techo.js?v=9b09d381bc';
+import { visteNieve, ponNieve, ponGranizo, ponTono, creaNevada } from './nieve.js?v=9b09d381bc';
 
 const RAD = Math.PI / 180;
 // az: de dónde viene el sol en el plano de three (grados; 0 = +X, 90 = +Z). El cielo se gira para que su sol caiga ahí.
@@ -240,7 +240,7 @@ export function creaAmbiente(renderer, scene, cam) {
     }
     return new Promise((si, no) => { pedidos[++nPedido] = [si, no]; obrero.postMessage({ id: nPedido, jpg, hdr, frio }); });
   }
-  let pmListo = false; const bajados = {}, rutas = n => [...['_4k.jpg', '_1k.hdr'].map(f => new URL('./cielos/' + n.split('#')[0] + f, import.meta.url).href), n.includes('#')], baja = n => bajados[n] || (bajados[n] = enOtroHilo(...rutas(n)));
+  let pmListo = false; const bajados = {}, rutas = n => [...['_4k.jpg', '_1k.hdr'].map(f => (window.MENOR || (u => u))(new URL('./cielos/' + n.split('#')[0] + f, import.meta.url).href)), n.includes('#')], baja = n => bajados[n] || (bajados[n] = enOtroHilo(...rutas(n)));
   function cielo(nombre) {
     if (cielos[nombre]) return cielos[nombre];
     const [jpg, hd, frio] = rutas(nombre), k = baja(nombre); delete bajados[nombre];

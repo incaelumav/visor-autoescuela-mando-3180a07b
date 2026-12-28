@@ -1,15 +1,15 @@
 // sala.js — la clase juega: los alumnos entran con su móvil (alumno.html), contestan, y el visor enseña lo que pasa con lo que han elegido.
 // Modos: «Una pregunta» (la escena que está puesta) y «Llegar vivos» (muchos casos seguidos, unidos por un túnel; si se quedan sin vidas, otra vez los mismos).
 // Reglas en juego.js, fichas de alumnos en fichas.js, preguntas en preguntas.js, conexión en canal_sala.js. Se carga al pulsar «Sala».
-import { abreSala, codigoSala } from './canal_sala.js?v=d354d7f03d';
+import { abreSala, codigoSala } from './canal_sala.js?v=9b09d381bc';
 import { cargaGuion } from './canal.js?v=12';
-import { creaFichas, limpiaNombre } from './fichas.js?v=d354d7f03d';
-import { baraja, creaPartida, eligeAlAzar, recuento } from './juego.js?v=d354d7f03d';
-import { creaPaso } from './paso_tunel.js?v=d354d7f03d';
-import { conduce, puedeConducir, FALTAS } from './conduce.js?v=d354d7f03d';
-import { temaTarjeta, tituloTarjeta } from './modo_tarjetas.js?v=d354d7f03d';
-import { creaModos } from './modos_clase.js?v=d354d7f03d';      // «Aquí hay 5 fallos», «¿Dónde estaba el error?», «El mismo accidente, visto por todos», «Fallos encadenados» y «Primera mirada»
-import { PREGUNTAS } from './preguntas.js?v=d354d7f03d';
+import { creaFichas, limpiaNombre } from './fichas.js?v=9b09d381bc';
+import { baraja, creaPartida, eligeAlAzar, recuento } from './juego.js?v=9b09d381bc';
+import { creaPaso } from './paso_tunel.js?v=9b09d381bc';
+import { conduce, puedeConducir, FALTAS } from './conduce.js?v=9b09d381bc';
+import { temaTarjeta, tituloTarjeta } from './modo_tarjetas.js?v=9b09d381bc';
+import { creaModos } from './modos_clase.js?v=9b09d381bc';      // «Aquí hay 5 fallos», «¿Dónde estaba el error?», «El mismo accidente, visto por todos», «Fallos encadenados» y «Primera mirada»
+import { PREGUNTAS } from './preguntas.js?v=9b09d381bc';
 const WEB = 'https://incaelumav.github.io/visor-autoescuela-mando-3180a07b/', LETRA = 'ABCDEF';
 const QR_URL = 'motor/qrcode.js', QR_SRI = 'sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k';
 const PAR = new URLSearchParams(location.search), VIA = PAR.get('via') === 'bc' ? 'bc' : 'peer', EN_CASA = /^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)$/.test(location.hostname);

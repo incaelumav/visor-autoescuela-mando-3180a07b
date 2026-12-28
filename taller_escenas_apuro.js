@@ -1,12 +1,12 @@
 // taller_escenas_apuro.js — apuros: arrancar con pinzas o con arrancador, la grúa, enganchar un remolque y el coche que se calienta.
 import * as THREE from 'three';
-import { Obra, V3, TAU, lim, mez, suave, caja, cil, aro, torno, tornoV, tubo, toro, esfera, curva, plancha, rect, hueco, forma, muelle, tornillo, mat, letrero } from './taller_base.js?v=d354d7f03d';
-import { creaCoche, corta, CORTES } from './taller_coche.js?v=d354d7f03d';
-import { montaVano, rotula } from './taller_vano.js?v=d354d7f03d';
-import { pinza, cable, flecha, vapor, rueda, calzo } from './taller_piezas.js?v=d354d7f03d';
-import { sombraContacto } from './taller_sitio.js?v=d354d7f03d';
-import { EU, en } from './taller_escenas_rueda.js?v=d354d7f03d';
-import { abrirCapo } from './taller_escenas_capo.js?v=d354d7f03d';
+import { Obra, V3, TAU, lim, mez, suave, caja, cil, aro, torno, tornoV, tubo, toro, esfera, curva, plancha, rect, hueco, forma, muelle, tornillo, mat, letrero } from './taller_base.js?v=9b09d381bc';
+import { creaCoche, corta, CORTES } from './taller_coche.js?v=9b09d381bc';
+import { montaVano, rotula } from './taller_vano.js?v=9b09d381bc';
+import { pinza, cable, flecha, vapor, rueda, calzo } from './taller_piezas.js?v=9b09d381bc';
+import { sombraContacto } from './taller_sitio.js?v=9b09d381bc';
+import { EU, en } from './taller_escenas_rueda.js?v=9b09d381bc';
+import { abrirCapo } from './taller_escenas_capo.js?v=9b09d381bc';
 const luzM = (c, o = 1) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, toneMapped: false, depthWrite: false, blending: THREE.AdditiveBlending });
 let _h = null; export const halo = (c, s = 0.3) => { if (!_h) { const k = document.createElement('canvas'); k.width = k.height = 64; const x = k.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.3, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); _h = new THREE.CanvasTexture(k); } const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: _h, color: c, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false })); m.scale.setScalar(s); m.renderOrder = 9; m.userData.comun = true; return m; };
 // chispas: rayitas que saltan de un punto; salen de t
