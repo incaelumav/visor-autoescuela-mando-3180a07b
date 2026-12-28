@@ -12,7 +12,8 @@
 //   { haz: 'chaleco' }  se lo pone (sentada o de pie)       { haz: 'v16' }  baja la ventanilla y la pone en el techo sin salir (se enciende con v16: suceso del actor)
 //   { haz: 'baja', puerta }  de sentada a de pie fuera      { haz: 'sube', puerta }  al revés
 //   { haz: 'anda', a: [punto, …], vel }                     { haz: 'gira', hacia: punto o grados }                { haz: 'salta', a: punto }  pasa por encima de la barrera
-//   { haz: 'coge', que, en: punto, alto }                   { haz: 'coloca', que, en: punto, alto (0, en el suelo) }      que: 'triangulo' | 'plegado' | 'bolsa' | 'caja' | 'cono' | 'maletin'
+//   { haz: 'coge', que, en: punto, alto, antes: segundos antes que se ve }                   { haz: 'coloca', que, en: punto, alto (0, en el suelo) }      que: 'triangulo' | 'plegado' | 'bolsa' | 'caja' | 'cono' | 'maletin' | 'garrafa'
+//   { haz: 'cinturon', dur }  se lo abrocha (cinturon: true en la persona: ya lo lleva)       { haz: 'adelante', dur }  sin cinturón, el frenazo le echa hacia delante
 //   { haz: 'telefono', dur }                                { haz: 'agacha', dur, a: punto }  mira de cerca        { haz: 'senala', a: punto, dur }     { haz: 'empuja', a: punto, dur }
 // Punto: { de: 'A', p: [delante, derecha] } (metros desde el centro de ese vehículo, donde esté entonces) · [u, der] en carretera · [x, y] en cruces y glorietas.
 export const DURA = { espera: 1, mira: 1.1, abre: 0.95, cierra: 0.55, chaleco: 4.2, v16: 4, baja: 3, sube: 3, salta: 2.8, coge: 1.5, coloca: 2.4, telefono: 6, agacha: 3, senala: 2.2, empuja: 2, gira: 0.7 };
@@ -69,7 +70,7 @@ export function ponGuion(p, c) {
     } else if (q.haz === 'salta') { const w = pto(q.a, a), h = Math.atan2(w[1] - S.y, w[0] - S.x); S.h += menor(h - S.h); base.push({ tipo: 'salta', t0: a, t1: a + d, x0: S.x, y0: S.y, x1: w[0], y1: w[1], h: S.h, alto: q.alto ?? 0.76 }); S.x = w[0]; S.y = w[1]; }
     else {
       if (q.haz === 'abre' || q.haz === 'cierra') { const id = q.de || S.de || p.de, k = id + ':' + q.puerta, k0 = S.puerta[k] ?? (q.haz === 'abre' ? 0 : 1), k1 = q.haz === 'abre' ? q.k ?? 1 : 0; S.puerta[k] = k1; const ma = q.sola ? 0 : S.dentro || q.puerta === 'porton' ? 0.35 : 0.3; puertas.push({ de: id, puerta: q.puerta, t0: a + ma, t1: a + ma + d, k0, k1, seco: q.haz === 'cierra' }); d += ma + 0.2; capas.push({ haz: q.haz, t0: a, t1: a + d, puerta: q.puerta, de: id, dentro: S.dentro, cam: q.cam, ve: q.ve, suya: q.suya, sola: q.sola, s: LADO[q.puerta] || 0, plaza: S.plaza, abre: q.haz === 'abre' }); }
-      else if (q.haz !== 'espera') { const L = { haz: q.haz, t0: a, t1: a + d, dentro: S.dentro, plaza: S.plaza, de: q.de || S.de || p.de, que: q.que, cam: q.cam, ve: q.ve, suya: q.suya, giro: q.giro, alto: q.alto, x: S.x, y: S.y, h: S.h }; const w = q.a || q.en; if (w) L.p = pto(w, a); capas.push(L); }
+      else if (q.haz !== 'espera') { const L = { haz: q.haz, t0: a, t1: a + d, dentro: S.dentro, plaza: S.plaza, de: q.de || S.de || p.de, que: q.que, cam: q.cam, ve: q.ve, suya: q.suya, giro: q.giro, alto: q.alto, ...(q.antes != null ? { antes: q.antes } : {}), x: S.x, y: S.y, h: S.h }; const w = q.a || q.en; if (w) L.p = pto(w, a); capas.push(L); }
       else if (q.cam) capas.push({ haz: 'espera', t0: a, t1: a + d, de: q.de || S.de || p.de });
       if (!q.junto) quieta(a, a + d);
     }

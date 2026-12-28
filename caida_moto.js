@@ -21,7 +21,7 @@
 //   sim.tras.moto = { frame(t), suelta, tS, lado, como, puntas }     inclina(t): lo tumbada que va antes de caer (rad, + a la derecha)
 // SUPUESTOS NUESTROS, orientativos, elegidos para que se vea bien lo que pasa; no es una reconstrucción. Sin sangre ni heridas, y sin decir qué lesiones hay.
 // PENDIENTE DE REVISAR POR UN INSTRUCTOR DE MOTO.
-import { estado, DT, wrap } from './sim.js?v=543d695c9e';
+import { estado, DT, wrap } from './sim.js?v=eaf0de44ca';
 
 const G = 9.81, PASO = 1 / 300, GUARDA = 0.01, CADA = 3, hyp = Math.hypot, lim = (x, a, b) => Math.max(a, Math.min(b, x)), suave = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
 export const ROCES = { metal: 0.46, ropa: 0.62, casco: 0.4, chapa: 0.24, ropaTierra: 0.72, metalTierra: 0.6 };

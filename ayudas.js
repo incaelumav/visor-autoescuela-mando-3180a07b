@@ -11,8 +11,8 @@
 //   reaccion:  { peligro: 'B:frena', atento: 1 }      dónde frenaría alguien atento y dónde ha frenado A
 // Los momentos: un segundo o 'A:suceso', con '+1.5' o '-2' detrás. Nada guarda memoria de un fotograma a otro. Las escenas que no lo piden no crean nada.
 // Sin three.js: se le pasa. Los metros sin mirar y la reacción salen de la simulación; los alcances de los sensores son ejemplos.
-import { DT, pos, estado } from './sim.js?v=543d695c9e';
-import { miradas, sinMirar, cabeza, parpados, reaccion, anguloMuerto, radar, estadoEn, valorEn, segundoDe, metrosDesde, ZONA } from './ayudas_cuentas.js?v=543d695c9e';
+import { DT, pos, estado } from './sim.js?v=eaf0de44ca';
+import { miradas, sinMirar, cabeza, parpados, reaccion, anguloMuerto, radar, estadoEn, valorEn, segundoDe, metrosDesde, ZONA } from './ayudas_cuentas.js?v=eaf0de44ca';
 
 const VERDE = 0x37c26a, ROJO = 0xe5342b, AMBAR = 0xffb020, AZUL = 0x2f8dff, hex = c => '#' + c.toString(16).padStart(6, '0'), coma = (x, n = 1) => x.toFixed(n).replace('.', ',');
 const CAPA = 9, AN = 640, AL = 400;      // tamaño de la pantalla del coche

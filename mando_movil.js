@@ -16,7 +16,7 @@ import { PROBLEMAS, SANO, tiene as malVe, corregible, juicio } from "./datos_vis
 import { mini, lupa, cierraLupa } from "./minis.js?v=1";      // la miniatura animada de cada situación
 import { creaHojaModos } from "./mando_modos.js?v=4";      // los modos de clase
 import { creaHojaTaller } from "./mando_taller.js?v=2";      // el Taller
-const VERSION_MANDO = 38;                                            // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
+const VERSION_MANDO = 39;                                            // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
 { const q = document.getElementById("ver"); if (q) q.textContent = "v" + VERSION_MANDO; }      // a la vista en la cabecera: así se sabe qué programa tiene cargado el móvil
 // Un QR o un enlace del mando de OTRO visor (el del BMW): en vez de quedarse en esta página con su código (enlazaría, pero con las opciones cambiadas),
 // se abre la página de ese mando. Solo dentro de esta misma web.
@@ -787,7 +787,7 @@ function inicia() {
     if (!l.length) senCaja.append(el("p", { textContent: "Ninguna señal con «" + senQ.trim() + "»." })); chips.scrollLeft = xC; cuerpo.scrollTop = y;
   }
   // Testigos: las luces del cuadro por colores, con buscador; la ficha se lee en el teléfono y el ejemplo se ve en la pantalla. Los datos y los dibujos los trae el propio teléfono (testigos_datos.js).
-  let tesMod = null, tesCaja = null; const traeTes = () => (tesMod ||= import("./testigos_datos.js?v=1")), dibTes = (M, k, px) => el("img", { alt: "", src: M.dibujoTestigo(k, px).toDataURL() });
+  let tesMod = null, tesCaja = null; const traeTes = () => (tesMod ||= import("./testigos_datos.js?v=2")), dibTes = (M, k, px) => el("img", { alt: "", src: M.dibujoTestigo(k, px).toDataURL() });
   function abreTestigos(k) {
     montaHoja("testigos", "Testigos del cuadro"); cuerpo.append(el("p", { textContent: "Cargando…" })); const pide = tesCaja = el("div");
     traeTes().then((M) => {

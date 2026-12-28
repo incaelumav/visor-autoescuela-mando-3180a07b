@@ -3,8 +3,8 @@
 //        pasan los carriles y ramales de la vía (via.aceleracion, via.deceleracion). La vía de servicio es asfalto de más: via.ensancha.
 //   esc.isletas:   [[[u, der], …], …]     polígonos convexos de hierba con bordillo ({ p: […], alto: 0.9 }: de hormigón)
 // servicio(op) → { ensancha, marcas }: la vía de servicio pegada por la derecha, de doble sentido (doble: true) o de sentido único.
-import { taller } from './piezas_util.js?v=543d695c9e';
-import { creaSenales } from './senales.js?v=543d695c9e';
+import { taller } from './piezas_util.js?v=eaf0de44ca';
+import { creaSenales } from './senales.js?v=eaf0de44ca';
 export const SER = { d0: 12.3, d1: 19.2, izq: 19.9, der: 26.9, medio: 23.4, mas: 25.15, menos: 21.65, una: 24.4 };      // «mas»: el carril de quien va como la autovía; «menos»: el del otro sentido; «una»: el centro si solo hay uno
 export function servicio({ doble, cortes = [], cortesD = [], extra = [], mas = [] } = {}) {      // cortes y cortesD: dónde se interrumpen la línea izquierda y la derecha
   const M = [...mas], S = SER, trozos = (cortes, x, lat) => { let T = [[-420, 420]]; for (const [p, q] of cortes) T = T.flatMap(([m, n]) => (q <= m || p >= n ? [[m, n]] : [...(p > m ? [[m, p]] : []), ...(q < n ? [[q, n]] : [])])); for (const [m, n] of T) M.push({ k: 'linea', lat, u0: m, u1: n, an: 0.15, ...x }); };

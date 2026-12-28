@@ -7,8 +7,8 @@
 //   actor.tumbada: 1 | -1      moto que ya está en el suelo, sobre su derecha o su izquierda
 //   actor.baja:  suceso en que se baja quien conduce (bajaMas: segundos después)
 //   actor.bota:   { tras: suceso o segundo, amp: 0.07, dura: segundos que tarda en calmarse }      la carrocería, botando
-import { taller } from './piezas_util.js?v=543d695c9e';
-import { sitioRueda } from './piezas_carretera_real.js?v=543d695c9e';
+import { taller } from './piezas_util.js?v=eaf0de44ca';
+import { sitioRueda } from './piezas_carretera_real.js?v=eaf0de44ca';
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), suave = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); }, azar = n => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 
 export function montaPegado({ sim, g, G, THREE, VEH, cuando, alto, nacen, L, S, T, estado }) {
