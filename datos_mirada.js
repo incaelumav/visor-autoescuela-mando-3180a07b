@@ -95,7 +95,8 @@ export const MIRADAS = {
   'PE-42': [5.15,1, 'B', 'Un coche delante', 'Que un coche frene y le dé por detrás', 'Que alguien venga de frente por mi carril', 'Que una bici me adelante por la derecha'],
 };
 // Ratos en los que no pasa nada y lo correcto es seguir: segundo de la versión buena en que se para.
-export const NO_VALEN = ['TA-02', 'TA-03', 'TA-04', 'TA-05', 'TA-06'];      // traen su «mirada», pero desde el asiento la pista no se ve o el caso no es de conducir. Al arreglar una, se quita de aquí
+export const NO_VALEN = ['PC-14', 'PC-15', 'BM-06', 'BM-11', 'BM-12', 'EN-12', 'CV-10', 'CV-14', 'MA-13', 'TA-02', 'TA-04', 'TA-05', 'TA-06', 'TA-10', 'TA-13'];      // traen su «mirada», pero desde el asiento la pista no se ve o el caso no es de conducir. Al arreglar una, se quita de aquí
 export const TRANQUILAS = {
   'AN-05': 19.5, 'AU-01': 7.5, 'AU-02': 19.5, 'CA-05': 6.5, 'CA-06': 6.5, 'CA-09': 11.5, 'DG-09': 6.5, 'E-01': 12.5, 'E-04': 18.5, 'I-06': 10.5, 'ME-06': 3.5, 'PE-01': 3.5, 'PE-03': 6.5, 'RC-01': 8.5, 'RC-03': 14.5, 'TE-05': 9.5, 'VI-06': 21.5, 'VL-03': 11.5,
+  'SO-06': 19, 'SO-05': 16, 'TE-19': 18, 'LT-10': 16, 'RU-03': 24.5, 'BM-06': 24, 'PC-04': 22, 'PC-09': 24, 'GI-08': 5,      // en ciudad, ya pasado el cruce
 };

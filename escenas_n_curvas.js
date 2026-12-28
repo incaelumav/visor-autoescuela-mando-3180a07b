@@ -29,7 +29,7 @@ export const ESCENAS_N_CURVAS = [
   { id: 'CV-01', doc: 'CV-04', ...g, corto: 'Se abre hacia ti', titulo: 'En una curva, el que viene de frente pisa la línea central', dur: 18,
     via: { clase: 'convencional', vmax: 60, w: 3.3, arcen: 0.6, vista: 130, encuadre: 40, linea: [[Infinity, 'continua']], curva: { u0: -70, u1: 70, radio: 85, lado: 'izq', vision: 78, cuneta: true } }, real: [{ que: 'talud', u0: -75, u1: 75, lado: -1, alto: 6, fuera: 1.6 }],
     norma: 'RGC arts. 17.1, 29.1, 45 y 46.1.i', fuente: 'Norma; consejo habitual de conducción',
-    mirada: { t: 4.2, pista: 'las ruedas de B sobre la línea', donde: 'B', conflicto: 'Si sigues igual, os rozáis en mitad de la curva.', falsas: ['la pared de roca', 'la cuneta'] },
+    mirada: { t: 4.2, pista: 'las ruedas de B sobre la línea', donde: 'B', conflicto: 'Si sigues igual, os rozáis en mitad de la curva.', falsas: ['la pared de roca', 'la cuneta'], otros: ['B se para en mitad de la curva y no puede seguir', 'B se sale de la vía por el lado de fuera de la curva'] },
     variantes: [
       { n: 'Bien: afloja y se pega a su derecha', ok: true, cola: 4, admite: ['deFrente', 'pisaContinua'],
         actores: [A({ u: -95, v: 54, vel: 54, plan: [{ cuando: { cerca: ['B', 74] }, haz: 'vel', v: 30, suceso: 've' }, { cuando: { cerca: ['B', 50] }, haz: 'carril', orilla: 0.5, dur: 1.6, int: false, cede: false, suceso: 'pega' }, { cuando: { pasa: 'B' }, haz: 'carril', orilla: 0, int: false, cede: false, suceso: 'cruzado' }, { haz: 'vel', v: 50 }] }), B({ sentido: -1, u: 102, v: 60, vel: 60, orilla: 0, atento: false, plan: [{ cuando: { t: 1 }, haz: 'carril', orilla: -1.05, dur: 2, int: false, cede: false, suceso: 'abre' }, { cuando: { pasa: 'A' }, haz: 'carril', orilla: 0, int: false, cede: false }] })],
@@ -44,7 +44,7 @@ export const ESCENAS_N_CURVAS = [
   { id: 'CV-02', doc: 'CV-05', ...g, corto: 'Recta con vaguada', titulo: 'La recta parece vacía, pero hay una vaguada en medio', dur: 37,
     via: { ...CONV, vista: 240, vaguada: { u: 75, hondo: 6, ancho: 65 }, linea: [[-140, 'discontinua'], [-85, 'preaviso'], [112, 'continua'], [1e9, 'discontinua']] }, perfil: { de: 'A', a: 'C', u0: -240, u1: 260, desde: 3 }, sinRotulo: { C: [2.4, 'C:asoma'] },
     norma: 'RGC arts. 84.1, 85.2 y 87.1.a', fuente: 'Norma',
-    mirada: { t: 2.2, pista: 'un coche lejano que se hunde en la carretera', donde: 'C', conflicto: 'Entre tú y el horizonte hay una hondonada, y dentro viene un coche.', falsas: ['la furgoneta de delante', 'los árboles del fondo'] },
+    mirada: { t: 2.2, pista: 'un coche lejano que se hunde en la carretera', donde: 'C', conflicto: 'Entre tú y el horizonte hay una hondonada, y dentro viene un coche.', falsas: ['la furgoneta de delante', 'los árboles del fondo'], otros: ['El coche lejano se ha parado en la calzada, y te lo encuentras al bajar la cuesta.', 'La carretera se acaba en esa hondonada, y hay que girar para poder seguir.'] },
     variantes: [
       { n: 'Bien: espera a ver todo el tramo', ok: true, cola: 3,
         actores: [A({ u: -232, orilla: -0.45, v: 62, vel: 90, plan: [{ cuando: { t: 4.4 }, haz: 'adelanta', a: 'F', vel: 90, suceso: 'sale2' }], hueco0: 4 }), { id: 'F', nombre: 'Furgoneta', tipo: 'furgo', color: BLANCO, u: -196, orilla: 0.3, v: 62, vel: 62, plan: [marca({ t: 2 }, 'hunde')] }, C({ sentido: -1, u: 176, v: 84, vel: 84, plan: [marca({ u: 21 }, 'asoma')] })],
@@ -55,7 +55,7 @@ export const ESCENAS_N_CURVAS = [
 
   { id: 'CV-03', doc: 'RA-01', ...g, corto: 'El que adelanta desiste', titulo: 'Te adelantan y se arrepiente: déjale volver detrás de ti', via: { ...CONV, vista: 230 }, dur: 24,
     norma: 'RGC arts. 85.2, 86.1 y 86.2', fuente: 'Norma',
-    mirada: { t: 6.6, pista: 'un coche de frente, a lo lejos', donde: 'C', conflicto: 'B va por el carril contrario y va a necesitar un hueco, detrás o delante de ti.', falsas: ['el arcén de la derecha', 'la señal de velocidad'] },
+    mirada: { t: 6.6, pista: 'un coche de frente, a lo lejos', donde: 'C', conflicto: 'B va por el carril contrario y va a necesitar un hueco, detrás o delante de ti.', falsas: ['el arcén de la derecha', 'la señal de velocidad'], otros: ['C va a girar a la izquierda antes de llegar y te deja el carril libre para ti.', 'B va a frenar y a volver detrás de ti, porque ya no le da tiempo a pasar.'] },
     variantes: [
       { n: 'Bien: mantiene la marcha y B vuelve', ok: true, cola: 4, admite: ['desiste'],
         actores: [A({ u: -170, v: 72, vel: 72 }), B({ u: -200, v: 74, vel: 90, plan: [{ cuando: { t: 0.6 }, haz: 'adelanta', a: 'A', mira: false, reintenta: false, vel: 88 }] }), C({ sentido: -1, u: 545, v: 84, vel: 84, atento: false })],
@@ -70,7 +70,7 @@ export const ESCENAS_N_CURVAS = [
   { id: 'CV-04', doc: 'RA-03', ...g, corto: 'El tractor se abre', titulo: 'Un tractor se arrima a la derecha: va a girar a la izquierda', dur: 28,
     via: { ...CONV, vmax: 70, linea: [[8, 'continua'], [34, 'discontinua'], [1e9, 'continua']], obstaculos: [...naranjos(-60, 6, 11, 29), ...naranjos(36, 96, 11, 29)], sinPlantas: [[-70, 105, 5, 60]] }, real: [{ que: 'camino', u: 21, lado: -1, ancho: 6, largo: 60, radio: 7 }],
     norma: 'RGC arts. 84.1, 86.1 y 88.2', fuente: 'Norma; consejo de seguridad',
-    mirada: { t: 4.5, pista: 'un camino a la izquierda, entre los naranjos', donde: { u: 21, der: -6 }, conflicto: 'El tractor se abre para girar a la izquierda, justo por donde ibas a pasar.', falsas: ['el hueco que deja a su izquierda', 'la línea continua'] },
+    mirada: { t: 4.5, pista: 'un camino a la izquierda, entre los naranjos', donde: { u: 21, der: -6 }, conflicto: 'El tractor se abre para girar a la izquierda, justo por donde ibas a pasar.', falsas: ['el hueco que deja a su izquierda', 'la línea continua'], otros: ['Un coche sale del camino a la derecha, justo cuando estás adelantando', 'El tractor se aparta a la derecha para dejarte pasar cuanto antes'] },
     variantes: [
       { n: 'Bien: espera a saber qué hace', ok: true, cola: 3,
         actores: [A({ u: -130, v: 62, vel: 62, distancia: 2, plan: [marca({ tras: 'T:arrima', mas: 1.4 }, 'duda'), { haz: 'para', u: -8, b: 1.6, hasta: { tras: 'T:gira', mas: 7.5 } }, { haz: 'vel', v: 60, suceso: 'sigue2' }] }), T({ u: -50, v: 24, vel: 24, plan: [{ cuando: { t: 2.2 }, haz: 'carril', orilla: 0.75, dur: 2.6, int: false, cede: false, sigue: true, suceso: 'arrima' }, { haz: 'vel', v: 13 }, luces({ u: 0.5 }, 'izq', 'avisa2'), { cuando: { u: 13.2 }, haz: 'gira', lado: 'izq', radio: 9, largo: 46, suceso: 'gira' }] })],
@@ -82,7 +82,7 @@ export const ESCENAS_N_CURVAS = [
   { id: 'CV-05', doc: 'RA-08', ...g, corto: 'Señas del camión', titulo: 'Un camión te hace señas para que pases, y hay una curva', dur: 32,
     via: { ...CONV, vista: 240, curva: { u0: -130, u1: 0, radio: 220, lado: 'izq', vision: 135 }, linea: [[-190, 'discontinua'], [-150, 'preaviso'], [2, 'continua'], [1e9, 'discontinua']] }, real: [{ que: 'talud', u0: -115, u1: 5, lado: -1, alto: 5, fuera: 2.4 }],
     norma: 'RGC arts. 84.1, 86.1, 86.3 y 87.1.a', fuente: 'Norma',
-    mirada: { t: 4, pista: 'la curva detrás del camión', donde: { u: -60, der: 0 }, conflicto: 'El camionero no te garantiza que no venga nadie: la curva lo tapa.', falsas: ['el intermitente derecho del camión', 'el arcén'] },
+    mirada: { t: 4, pista: 'la curva detrás del camión', donde: { u: -60, der: 0 }, conflicto: 'El camionero no te garantiza que no venga nadie: la curva lo tapa.', falsas: ['el intermitente derecho del camión', 'el arcén'], otros: ['El camión frena de golpe al salir de la curva y te lo encuentras.', 'El camionero se ha equivocado de intermitente y va a girar.'] },
     variantes: [
       { n: 'Bien: da las gracias y mira él', ok: true, cola: 3,
         actores: [A({ u: -232, v: 58, vel: 88, distancia: 1.8, plan: [marca({ tras: 'K:cede2', mas: 2 }, 'gracias'), { cuando: { u: -8 }, haz: 'adelanta', a: 'K', vel: 88, suceso: 'sale2' }] }), K({ u: -196, v: 58, vel: 58, plan: [{ cuando: { t: 1.6 }, haz: 'vel', v: 42 }, luces({ t: 1.8 }, 'der', 'cede2'), marca({ t: 7 }, 'quita')] }), C({ sentido: -1, u: 150, v: 70, vel: 70, plan: [marca({ pasa: 'K' }, 'pasa2')] })],
@@ -94,7 +94,7 @@ export const ESCENAS_N_CURVAS = [
   { id: 'CV-06', doc: 'OB-01', ...g, corto: 'Verde y aún sale', titulo: 'Semáforo de obra en verde, pero el último camión sigue dentro', dur: 34,
     via: { ...CONV, vmax: 60, vista: 170, linea: [[Infinity, 'continua']], obra: { u0: -20, u1: 62, lado: 1, trans: 14, semaforo: { fases: [[6, '-'], [3, '0'], [40, '+'], [5, '0']] } }, curva: { u0: 45, u1: 150, radio: 90, lado: 'izq', vision: 62 } }, real: [{ que: 'talud', u0: 42, u1: 150, lado: -1, alto: 5, fuera: 2.6 }],
     norma: 'RGC arts. 45, 46.1.h y 60.1', fuente: 'Norma',
-    mirada: { t: 9.4, pista: 'la caja del camión, aún entre los conos', donde: 'K', conflicto: 'El semáforo ya está verde, pero el paso no está libre.', falsas: ['la luz verde', 'el montón de tierra'] },
+    mirada: { t: 9.4, pista: 'la caja del camión, aún entre los conos', donde: 'K', conflicto: 'El semáforo ya está verde, pero el paso no está libre.', falsas: ['la luz verde', 'el montón de tierra'], otros: ['El semáforo se va a poner rojo antes de que puedas llegar', 'El camión pierde la carga justo encima de los conos'] },
     variantes: [
       { n: 'Bien: espera a que salga entero', ok: true, cola: 3.5,
         actores: [A({ u: -120, v: 50, vel: 50, plan: [marca({ t: 9.2 }, 'verde'), { cuando: { u: -36 }, haz: 'vel', v: 28 }, { cuando: { u: 74 }, haz: 'vel', v: 45 }] }), K({ sentido: -1, u: 84, v: 26, vel: 26, plan: [{ cuando: { u: -56 }, haz: 'vel', v: 40 }] })],
@@ -109,7 +109,7 @@ export const ESCENAS_N_CURVAS = [
   { id: 'CV-07', doc: 'CV-01', ...g, corto: 'La curva se cierra', titulo: 'Una curva que empieza suave y se cierra a mitad', dur: 22,
     via: { clase: 'convencional', vmax: 80, w: 3.4, arcen: 0.8, vista: 150, encuadre: 45, linea: [[Infinity, 'continua']], curvas: [{ u0: -95, u1: 25, radio: 150, lado: 'der', vision: 62, clot: 25 }, { u0: -5, u1: 75, radio: 62, lado: 'der', vision: 50, clot: 22, senal: false }] }, real: [{ que: 'talud', u0: -90, u1: 80, lado: 1, alto: 6, fuera: 1.8 }],
     norma: 'RGC arts. 29.1, 45 y 46.1.i', fuente: 'Norma; consejo habitual de conducción',
-    mirada: { t: 3.6, pista: 'la barrera del fondo gira más de la cuenta', donde: { u: 30, der: -4.6 }, conflicto: 'No ves la salida de la curva: puede cerrarse, y puede venir alguien.', falsas: ['la pared de la derecha', 'la línea del borde'] },
+    mirada: { t: 3.6, pista: 'la barrera del fondo gira más de la cuenta', donde: { u: 30, der: -4.6 }, conflicto: 'No ves la salida de la curva: puede cerrarse, y puede venir alguien.', falsas: ['la pared de la derecha', 'la línea del borde'], otros: ['El de detrás se acerca demasiado y te adelanta en plena curva.', 'La barrera está rota y no te para si te sales de la calzada.'] },
     variantes: [
       { n: 'Bien: entra como si se cerrara', ok: true, cola: 4,
         actores: [A({ u: -130, v: 66, vel: 66, plan: [{ cuando: { u: -112 }, haz: 'vel', v: 46, suceso: 'frena1' }, marca({ u: 6 }, 'cierra'), { cuando: { u: 74 }, haz: 'vel', v: 66, suceso: 'sale2' }] }), C({ sentido: -1, u: 162, v: 46, vel: 46 })],
@@ -121,7 +121,7 @@ export const ESCENAS_N_CURVAS = [
   { id: 'CV-08', doc: 'CV-03', ...g, corto: 'Dos curvas seguidas', titulo: 'Curvas en S: la primera sale bien y la segunda es al revés', dur: 22,
     via: { clase: 'convencional', vmax: 80, w: 3.3, arcen: 0.6, vista: 150, encuadre: 45, linea: [[Infinity, 'continua']], curvas: [{ u0: -80, u1: -8, radio: 62, lado: 'der', clot: 22, senal: false, cuneta: true }, { u0: 22, u1: 92, radio: 44, lado: 'izq', clot: 18, senal: false, cuneta: true }], senales: [{ tipo: 'P-14a', u: -132, s: 1 }, { tipo: 'P-14a', u: 150, s: -1 }] },
     norma: 'RGC arts. 45 y 46.1.i', fuente: 'Norma; consejo habitual de conducción',
-    mirada: { t: 2, pista: 'la señal anuncia curvas, en plural', donde: { u: -132, der: 5.5 }, conflicto: 'Al salir de la primera ya estás entrando en la segunda.', falsas: ['la cuneta', 'el tramo recto del medio'] },
+    mirada: { t: 1.2, pista: 'la señal anuncia curvas, en plural', donde: { u: -132, der: 5.5, de: 1.6, alto: 2.9 }, conflicto: 'Al salir de la primera ya estás entrando en la segunda.', falsas: ['la cuneta', 'el tramo recto del medio'], otros: ['Hay una obra en la primera curva y tendrás que parar', 'Viene un camión de frente que ocupa los dos carriles'] },
     variantes: [
       { n: 'Bien: mantiene la velocidad entre las dos', ok: true, cola: 4,
         actores: [A({ u: -165, v: 56, vel: 56, plan: [marca({ u: -140 }, 'lee2'), { cuando: { u: -112 }, haz: 'vel', v: 44, suceso: 'frena1' }, marca({ u: 0 }, 'medio'), { cuando: { u: 88 }, haz: 'vel', v: 56, suceso: 'sale2' }] })],
@@ -133,7 +133,7 @@ export const ESCENAS_N_CURVAS = [
   { id: 'CV-09', doc: 'CV-06', ...g, corto: 'Puente tras la curva', titulo: 'Detrás de la curva hay un puente donde solo cabe uno', dur: 34,
     via: { clase: 'convencional', vmax: 60, w: 3.3, arcen: 0.7, vista: 130, encuadre: 42, curva: { u0: -120, u1: -30, radio: 90, lado: 'der', vision: 72 }, estrecho: { u0: 0, u1: 36, ancho: 3.6, trans: 14, prioridad: 0, puente: true } },
     norma: 'RGC arts. 45, 46.1 y 60.1', fuente: 'Norma',
-    mirada: { t: 6, pista: 'un autobús que ya está entrando en el puente', donde: 'K', conflicto: 'En el puente solo cabe uno, y él ha llegado primero.', falsas: ['los pretiles', 'el río'] },
+    mirada: { t: 6, pista: 'un autobús que ya está entrando en el puente', donde: 'K', conflicto: 'En el puente solo cabe uno, y él ha llegado primero.', falsas: ['los pretiles', 'el río'], otros: ['El autobús se para en la entrada para dejarte pasar a ti primero.', 'El puente está cortado y el autobús va a tener que dar la vuelta.'] },
     variantes: [
       { n: 'Bien: espera antes del puente', ok: true, cola: 4,
         actores: [A({ u: -150, v: 56, vel: 56, plan: [{ cuando: { u: -132 }, haz: 'vel', v: 38, suceso: 'frena1' }, { cuando: { u: -52 }, haz: 'para', u: -24, b: 2, hasta: { pasa: 'K' }, suceso: 've' }, { haz: 'vel', v: 40, suceso: 'entra1' }] }), K({ id: 'K', nombre: 'Autobús', tipo: 'bus', sentido: -1, u: 122, v: 34, vel: 34 })],
@@ -145,7 +145,7 @@ export const ESCENAS_N_CURVAS = [
   { id: 'CV-10', doc: 'CV-09', ...g, corto: 'Los árboles engañan', titulo: 'De noche, los árboles siguen rectos y la carretera gira', dur: 20, ambiente: 'noche', luces: 'largas',
     via: { clase: 'convencional', vmax: 80, w: 3.4, arcen: 0.8, vista: 190, encuadre: 45, linea: [[Infinity, 'continua']], curva: { u0: 0, u1: 120, radio: 85, lado: 'izq', clot: 14, cuneta: true }, obstaculos: ARBOLES_RECTOS, sinPlantas: [[-120, 130, 5, 60]] }, caminoRecto: { u: 14, radio: 85, der: 0.8, ancho: 6, largo: 74 },
     norma: 'RGC arts. 45, 46.1.i y 100', fuente: 'Norma; consejo habitual de conducción',
-    mirada: { t: 3, pista: 'los paneles azules con flechas', donde: { u: 30, der: 6 }, conflicto: 'La carretera gira a la izquierda. Lo que sigue recto es un camino de tierra.', falsas: ['la fila de troncos', 'el camino claro del fondo'] },
+    mirada: { t: 3, pista: 'los paneles azules con flechas', donde: { u: 30, der: 6 }, conflicto: 'La carretera gira a la izquierda. Lo que sigue recto es un camino de tierra.', falsas: ['la fila de troncos', 'el camino claro del fondo'], otros: ['Un coche sale del camino de tierra y se mete en tu carril, sin mirar siquiera.', 'Hay obras en la carretera. Los paneles te mandan por el camino de tierra.'] },
     variantes: [
       { n: 'Bien: sigue la línea y los paneles', ok: true, cola: 4,
         actores: [A({ u: -125, v: 72, vel: 72, luz: 'largas', plan: [marca({ u: -84 }, 'duda'), { cuando: { u: -62 }, haz: 'vel', v: 48, suceso: 'mira2' }, { cuando: { u: 100 }, haz: 'vel', v: 66, suceso: 'sale2' }] })],
@@ -157,7 +157,7 @@ export const ESCENAS_N_CURVAS = [
   { id: 'CV-11', doc: 'RA-02', ...g, corto: 'El apero barre atrás', titulo: 'El tractor gira y lo que lleva detrás se abre hacia ti', dur: 26,
     via: { ...CONV, vmax: 70, linea: [[8, 'continua'], [36, 'discontinua'], [1e9, 'continua']], obstaculos: [...naranjos(-60, 10, -29, -11), ...naranjos(40, 96, -29, -11)], sinPlantas: [[-70, 105, 5, 60]] }, real: [{ que: 'camino', u: 25, lado: 1, ancho: 6, largo: 60, radio: 8 }],
     norma: 'RGC arts. 54.1, 74.1 y 84.1', fuente: 'Norma; consejo de seguridad',
-    mirada: { t: 6.4, pista: 'los hierros que sobresalen detrás del tractor', donde: 'T', conflicto: 'Cuando el tractor gira a la derecha, la punta de atrás se va a la izquierda.', falsas: ['las ruedas que ya salen de la carretera', 'los naranjos'] },
+    mirada: { t: 6.4, pista: 'los hierros que sobresalen detrás del tractor', donde: 'T', conflicto: 'Cuando el tractor gira a la derecha, la punta de atrás se va a la izquierda.', falsas: ['las ruedas que ya salen de la carretera', 'los naranjos'], otros: ['El tractor frena de golpe y los hierros se sueltan y caen a la calzada.', 'Los hierros son demasiado largos y el tractor no podrá girar a la derecha.'] },
     variantes: [
       { n: 'Bien: espera a que salga entero', ok: true, cola: 4,
         actores: [A({ u: -150, v: 62, vel: 62, distancia: 1.8, plan: [{ cuando: { t: 3.6 }, haz: 'vel', v: 34, suceso: 've' }, { cuando: { u: -34 }, haz: 'para', u: -1, b: 1.8, hasta: { tras: 'T:gira', mas: 6.5 }, suceso: 'espera2' }, { haz: 'vel', v: 60, suceso: 'pasa2' }] }), TA({ u: -50, v: 24, vel: 24, plan: [luces({ t: 2.4 }, 'der', 'avisa2'), { cuando: { u: 2 }, haz: 'vel', v: 11 }, { cuando: { u: 18.4 }, haz: 'gira', lado: 'der', radio: 6.6, largo: 50, suceso: 'gira' }] })],
@@ -169,7 +169,7 @@ export const ESCENAS_N_CURVAS = [
   { id: 'CV-12', doc: 'RA-06', ...g, corto: 'Barro en la curva', titulo: 'Barro de las ruedas de un tractor justo antes de una curva', dur: 20,
     via: { clase: 'convencional', vmax: 70, w: 3.4, arcen: 0.8, vista: 150, encuadre: 42, linea: [[Infinity, 'continua']], curva: { u0: 0, u1: 90, radio: 80, lado: 'izq', clot: 18, cuneta: true } }, barro: { u0: -42, u1: 40, der: 1.7 }, real: [{ que: 'camino', u: -46, lado: 1, ancho: 5, largo: 60, radio: 6 }],
     norma: 'RGC arts. 5.1, 45 y 46.1', fuente: 'Norma; consejo habitual de conducción',
-    mirada: { t: 2.2, pista: 'rodadas marrones que salen de un camino', donde: { u: -36, der: 1.75 }, conflicto: 'El barro agarra mucho menos que el asfalto, y la curva empieza ahí.', falsas: ['la cuneta', 'el camino de tierra'] },
+    mirada: { t: 3, pista: 'rodadas marrones que salen de un camino', donde: { u: -36, der: 1.75 }, conflicto: 'El barro agarra mucho menos que el asfalto, y la curva empieza ahí.', falsas: ['la cuneta', 'el camino de tierra'], otros: ['Un tractor sale del camino sin mirar y se para en mitad de la curva', 'El asfalto está levantado y el coche se queda sin una rueda ahí'] },
     variantes: [
       { n: 'Bien: frena antes del barro', ok: true, cola: 4,
         actores: [A({ u: -128, v: 66, vel: 66, plan: [{ cuando: { t: 1.4 }, haz: 'vel', v: 38, suceso: 've' }, marca({ u: -38 }, 'pisa2'), { cuando: { u: 82 }, haz: 'vel', v: 62, suceso: 'sale2' }] })],
@@ -181,7 +181,7 @@ export const ESCENAS_N_CURVAS = [
   { id: 'CV-13', doc: 'RA-07', ...g, corto: 'Entras en la finca', titulo: 'Giras hacia una finca y alguien camina por el arcén', dur: 30,
     via: { ...CONV, vmax: 70, vista: 140, arcen: 1.6, linea: [[1e9, 'discontinua']], obstaculos: [...naranjos(-60, 14, -29, -11), ...naranjos(44, 96, -29, -11)], sinPlantas: [[-70, 105, 5, 60]] }, real: [{ que: 'camino', u: 30, lado: 1, ancho: 5.5, largo: 60, radio: 7 }],
     norma: 'RGC arts. 65.1.c, 74.1 y 122.1', fuente: 'Norma',
-    mirada: { t: 5, pista: 'alguien andando por el arcén, hacia ti', donde: 'P', conflicto: 'Vas a cruzarle el camino justo cuando llegue a la entrada.', falsas: ['el coche de detrás', 'los naranjos'] },
+    mirada: { t: 6, pista: 'alguien andando por el arcén, hacia ti', donde: 'P', conflicto: 'Vas a cruzarle el camino justo cuando llegue a la entrada.', falsas: ['el coche de detrás', 'los naranjos'], otros: ['Se parará a hacerte una señal para que lo lleves en coche', 'Va a cruzar la carretera corriendo hacia la otra entrada'] },
     variantes: [
       { n: 'Bien: le deja pasar y entra', ok: true, cola: 4,
         actores: [A({ u: -110, v: 62, vel: 62, plan: [luces({ u: -62 }, 'der', 'avisa2'), { cuando: { u: -48 }, haz: 'vel', v: 20, suceso: 'frena1' }, { cuando: { u: 4 }, haz: 'para', u: 20.5, b: 1.8, luz: 'der', hasta: { tras: 'A:cede', mas: 14 }, suceso: 'cede' }, { haz: 'vel', v: 14 }, { haz: 'gira', lado: 'der', radio: 7.4, largo: 40, suceso: 'gira' }] }), D13({}), PF()],
@@ -196,7 +196,7 @@ export const ESCENAS_N_CURVAS = [
   { id: 'CV-14', doc: 'PR-01', ...g, corto: 'La segunda entrega', titulo: 'Has descargado media furgoneta: lo que queda ya no está sujeto', dur: 24, cerca: 30, cargaLado: { de: 'A', mu: 0.35, hueco: 0.6, desde: 1 },
     via: { clase: 'calle', carriles: 1, vista: 70, encuadre: 26, aparca: [{ u0: -58, u1: -16 }] },
     norma: 'RGC art. 14.1', fuente: 'Norma; consejo de seguridad laboral',
-    mirada: { t: 2, pista: 'una caja de herramientas suelta, con hueco delante', donde: 'A', conflicto: 'Al primer frenazo se va hacia delante.', falsas: ['el coche aparcado', 'el semáforo del fondo'] },
+    mirada: { t: 2, pista: 'una caja de herramientas suelta, con hueco delante', donde: 'A', conflicto: 'Al primer frenazo se va hacia delante.', falsas: ['el coche aparcado', 'el semáforo del fondo'], otros: ['Se abre al girar y cae todo', 'Pesa mucho y no podrás arrancar'] },
     variantes: [
       { n: 'Bien: la sujeta antes de arrancar', ok: true, cola: 4, admite: ['frenazo'], cargaLado: { atada: true },
         actores: [FU({ u: -46, carril: 'aparca', v: 0, vel: 0, plan: [marca({ t: 2.6 }, 'sujeta'), luces({ t: 5 }, 'izq'), { cuando: { t: 8 }, haz: 'vel', v: 30, suceso: 'sale2' }, { haz: 'carril', a: 1, cede: false, avisa: 0 }, { cuando: { u: 6 }, haz: 'frena', dec: 5.2, hasta: 0, suceso: 'frena1' }, { haz: 'para', ya: true, seg: 2 }, { haz: 'vel', v: 28 }] }), NINO(), B14([])],

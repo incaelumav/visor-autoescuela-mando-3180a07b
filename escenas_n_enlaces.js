@@ -30,7 +30,7 @@ export const GRUPOS_N_ENLACES = [{ id: 'n_enlaces', nombre: 'Enlaces y retencion
 export const ESCENAS_N_ENLACES = [
   { id: 'EN-01', doc: 'EN-01', ...g, corto: 'Tú sales, él entra', titulo: 'Carril de trenzado: tú sales y él entra, a la misma altura', via: { ...AUTO, vmax: 100, trenzado: { u0: -70, u1: 150, ramal: 300 } }, dur: 26,
     norma: 'RGC arts. 74.1, 74.2, 77 y 109.1', fuente: 'Norma',
-    mirada: { t: 4, pista: 'un coche en el ramal, a tu altura', donde: 'B', conflicto: 'Los dos vais a cambiar de carril en el mismo sitio y a la vez.', falsas: ['el coche que te sigue por tu carril', 'la furgoneta del carril izquierdo'] },
+    mirada: { t: 4, pista: 'un coche en el ramal, a tu altura', donde: 'B', conflicto: 'Los dos vais a cambiar de carril en el mismo sitio y a la vez.', falsas: ['el coche que te sigue por tu carril', 'la furgoneta del carril izquierdo'], otros: ['El del ramal frena y se queda parado al final del carril', 'El que te sigue te adelanta por la derecha al salir'] },
     variantes: [
       { n: 'Bien: hace sitio pronto y sale detrás', ok: true, cola: 4,
         actores: [A({ u: -205, v: 88, vel: 88, plan: [{ cuando: { t: 3 }, haz: 'vel', v: 68, suceso: 'afloja2' }, luces({ u: -78 }, 'der', 'avisa2'), { cuando: { tras: 'B:mete', mas: 1.6 }, haz: 'carril', a: 'trenza', suceso: 'sale2' }, { haz: 'vel', v: 60 }] }), B({ carril: 'trenza', u: -203, v: 84, vel: 84, plan: [{ cuando: { u: -110 }, haz: 'vel', v: 95 }, { cuando: { u: -62 }, haz: 'carril', a: 1, suceso: 'mete' }] }), C({ u: -262, v: 84, vel: 84, distancia: 1.6 }), F({ carril: 2, u: -170, v: 90, vel: 90 })],
@@ -44,7 +44,7 @@ export const ESCENAS_N_ENLACES = [
 
   { id: 'EN-02', doc: 'EN-02', ...g, corto: 'Te quitan el hueco', titulo: 'Incorporarse: el hueco desaparece a mitad del carril', via: { ...AUTO, aceleracion: { u0: -90, u1: 110, cuna: 70 } }, dur: 28,
     norma: 'RGC arts. 72.1, 72.4 y 74.2', fuente: 'Norma',
-    mirada: { t: 6.5, pista: 'el intermitente derecho del coche del carril izquierdo', donde: 'C', conflicto: 'C se cambia al carril derecho y ocupa el hueco que habías elegido.', falsas: ['el coche que va delante por el derecho', 'el ceda el paso del ramal'] },
+    mirada: { t: 6.5, pista: 'el intermitente derecho del coche del carril izquierdo', donde: 'C', conflicto: 'C se cambia al carril derecho y ocupa el hueco que habías elegido.', falsas: ['el coche que va delante por el derecho', 'el ceda el paso del ramal'], otros: ['C frena de golpe en el carril izquierdo y el de detrás le da', 'C sigue por la izquierda y te deja el hueco para que entres'] },
     variantes: [
       { n: 'Bien: busca el hueco de detrás', ok: true, cola: 4,
         actores: [A({ carril: 'acel', u: -176, v: 72, vel: 72, plan: [{ cuando: { u: -120 }, haz: 'vel', v: 92, suceso: 'elige' }, { cuando: { tras: 'C:ocupa', mas: 0.7 }, haz: 'vel', v: 74, suceso: 'suelta2' }, { cuando: { pasa: 'D' }, haz: 'vel', v: 96 }, { haz: 'carril', a: 1, suceso: 'entra' }] }), B({ u: -150, v: 92, vel: 92 }), D({ u: -238, v: 92, vel: 92 }), C({ carril: 2, u: -190, v: 94, vel: 94, plan: [{ cuando: { t: 4.6 }, haz: 'carril', a: 1, cede: false, suceso: 'ocupa' }, { haz: 'vel', v: 92 }] })],
@@ -58,7 +58,7 @@ export const ESCENAS_N_ENLACES = [
 
   { id: 'EN-03', doc: 'EN-03', ...g, corto: 'El carril sigue contigo', titulo: 'El ramal no se acaba: se queda como un carril más', via: { ...AUTO, vista: 260, aceleracion: { u0: -200, u1: 230, cuna: 90, sigue: true } }, dur: 22,
     norma: 'RGC arts. 74.2 y 82.1; marcas M-1.1 y M-5.4 (anexo I)', fuente: 'Norma',
-    mirada: { t: 5, pista: 'línea normal entre carriles y ninguna flecha', donde: { u: -110, der: 9.5 }, conflicto: 'Si te cambias sin necesidad, te metes entre dos camiones.', falsas: ['el final del ramal', 'el camión que va delante'] },
+    mirada: { t: 5, pista: 'línea normal entre carriles y ninguna flecha', donde: { u: -110, der: 9.5 }, conflicto: 'Si te cambias sin necesidad, te metes entre dos camiones.', falsas: ['el final del ramal', 'el camión que va delante'], nada: true, otros: ['Tu carril se acaba enseguida y tienes que cambiarte ya', 'El camión de delante va a salir por el siguiente ramal', 'El camión de la izquierda se va a meter en tu carril'] },
     variantes: [
       { n: 'Bien: lee las líneas y sigue por él', ok: true, cola: 4,
         actores: [A({ carril: 'acel', u: -330, v: 74, vel: 74, plan: [{ cuando: { t: 3 }, haz: 'vel', v: 80, suceso: 'lee' }, marca({ u: -120 }, 'sigue2'), marca({ u: -30 }, 'pasan')] }), K('K1', { u: -262, v: 84, vel: 84 }), K('K2', { u: -334, v: 84, vel: 84 }), K('K3', { u: -388, v: 84, vel: 84 })],
@@ -72,7 +72,7 @@ export const ESCENAS_N_ENLACES = [
 
   { id: 'EN-04', doc: 'AS-01', ...g, corto: 'El guía se aparta', titulo: 'Control de crucero adaptativo: el de delante se aparta y hay una cola parada', via: { ...AUTO, vista: 200 }, dur: 20, ayudas: { radar: { m: 80 } },
     norma: 'RGC arts. 18.1, 45 y 54.1', fuente: 'Norma; consejo habitual de conducción',
-    mirada: { t: 6.4, pista: 'luces de emergencia más allá del coche de delante', donde: 'C', conflicto: 'La cola está parada en tu carril y tu coche aún no frena.', falsas: ['el coche del carril izquierdo', 'el coche que se cambia de carril'] },
+    mirada: { t: 6.4, pista: 'luces de emergencia más allá del coche de delante', donde: 'C', conflicto: 'La cola está parada en tu carril y tu coche aún no frena.', falsas: ['el coche del carril izquierdo', 'el coche que se cambia de carril'], otros: ['El coche de delante va a salir de la autovía por el arcén', 'Una ambulancia viene por detrás y te pide que te apartes'] },
     variantes: [
       { n: 'Bien: frena él, sin esperar al coche', ok: true, cola: 4, admite: ['frenazo'],
         actores: [A({ u: -190, v: 100, vel: 100, atento: false, plan: [{ cuando: { tras: 'B:aparta', mas: 1 }, haz: 'para', u: 90, suceso: 'frena2' }] }), B({ u: -112, v: 100, vel: 100, margen: 0, atento: false, plan: [{ cuando: { t: 2.6 }, haz: 'carril', a: 2, cede: false, dur: 2, suceso: 'aparta' }] }), F({ carril: 2, u: -196, v: 104, vel: 104, atento: false }), C({ u: 100, parado: true, luz: 'emerg' }), D({ u: 107, parado: true, luz: 'emerg' }), K('K', { u: 127, parado: true })],
@@ -86,7 +86,7 @@ export const ESCENAS_N_ENLACES = [
 
   { id: 'EN-05', doc: 'EN-04', ...g, corto: 'Entra una furgoneta', titulo: 'Una furgoneta se incorpora y a tu izquierda va una moto', via: { ...AUTO, aceleracion: { u0: -90, u1: 110, cuna: 70 } }, dur: 22,
     norma: 'RGC arts. 72.4 y 74.2', fuente: 'Norma; consejo habitual de conducción',
-    mirada: { t: 1.6, pista: 'una moto por la izquierda, casi a tu altura', donde: 'M', conflicto: 'Si te apartas para hacer hueco a la furgoneta, le cierras el paso a la moto.', falsas: ['el coche que va lejos por la derecha', 'la señal del ramal'] },
+    mirada: { t: 2, pista: 'una moto por la izquierda, casi a tu altura', donde: { u: -167.91, der: 6.75, de: 0.91, alto: 1.09, r: 0.1 }, conflicto: 'Si te apartas para hacer hueco a la furgoneta, le cierras el paso a la moto.', falsas: ['el coche que va lejos por la derecha', 'la señal del ramal'], otros: ['La furgoneta frena en el carril de entrada y se queda parada sin poder salir', 'La moto se mete delante de ti y frena para coger la siguiente salida'] },
     variantes: [
       { n: 'Bien: afloja y le deja sitio', ok: true, cola: 4,
         actores: [A({ u: -222, v: 96, vel: 96, plan: [{ cuando: { t: 2.6 }, haz: 'vel', v: 80, suceso: 'afloja2' }] }), M({ carril: 2, u: -236, v: 102, vel: 102 }), F({ carril: 'acel', u: -178, v: 72, vel: 72, plan: [{ cuando: { u: -110 }, haz: 'vel', v: 90 }, { cuando: { u: -82 }, haz: 'carril', a: 1, suceso: 'mete' }] }), B({ u: -120, v: 100, vel: 100 })],
@@ -97,7 +97,7 @@ export const ESCENAS_N_ENLACES = [
 
   { id: 'EN-06', doc: 'EN-05', ...g, corto: 'Cola en la salida', titulo: 'La fila de la salida llega hasta la autovía y tú vas por el centro', via: { ...AUTO, carriles: 3, vista: 330, deceleracion: { u0: 40, u1: 200, cuna: 60, ramal: 200 } }, dur: 24,
     norma: 'RGC arts. 77 y 74.2', fuente: 'Norma',
-    mirada: { t: 3, pista: 'coches parados en el carril derecho', donde: 'Q9', conflicto: 'Si te paras en el centro para colarte, los de detrás no se lo esperan.', falsas: ['el coche del carril izquierdo', 'el cartel de la salida'] },
+    mirada: { t: 3, pista: 'coches parados en el carril derecho', donde: 'Q9', conflicto: 'Si te paras en el centro para colarte, los de detrás no se lo esperan.', falsas: ['el coche del carril izquierdo', 'el cartel de la salida'], otros: ['Los coches parados arrancan a la vez y se meten todos en tu carril', 'El carril derecho está cortado y hay que seguir por el centro'] },
     variantes: [
       { n: 'Bien: sigue hasta la próxima salida', ok: true, cola: 3,
         actores: [A({ carril: 2, u: -290, v: 95, vel: 95, plan: [{ cuando: { t: 2.6 }, haz: 'vel', v: 80, suceso: 've' }, marca({ u: 30 }, 'sigue2')] }), D({ carril: 2, u: -324, v: 95, vel: 95 }), C({ carril: 3, u: -310, v: 112, vel: 112 }), ...COLA_SALIDA()],
@@ -111,7 +111,7 @@ export const ESCENAS_N_ENLACES = [
 
   { id: 'EN-07', doc: 'EN-06', ...g, corto: 'Se acaba el atasco', titulo: 'La retención se deshace: vuelve la regla de siempre', via: { ...AUTO, vista: 460, encuadre: 70 }, dur: 36,
     norma: 'RGC arts. 82.1 y 83.2', fuente: 'Norma',
-    mirada: { t: 9, pista: 'huecos grandes entre los coches', donde: 'B', conflicto: 'B va más despacio por la izquierda. Pasarlo por la derecha ya es adelantar por donde no se debe.', falsas: ['el coche que llevas detrás', 'la mediana'] },
+    mirada: { t: 9, pista: 'huecos grandes entre los coches', donde: 'B', conflicto: 'B va más despacio por la izquierda. Pasarlo por la derecha ya es adelantar por donde no se debe.', falsas: ['el coche que llevas detrás', 'la mediana'], otros: ['B acelera y ya no puedes ponerte detrás. Tendrás que seguir por el carril derecho hasta salir.', 'El de delante frena de golpe. Con huecos tan grandes nadie se espera una cola en la autovía.'] },
     variantes: [
       { n: 'Bien: espera y pasa por la izquierda', ok: true, cola: 3,
         actores: [A({ u: -164, v: 24, vel: 24, distancia: 1.2, plan: [marca({ t: 2.4 }, 'atasco'), { cuando: { t: 6 }, haz: 'vel', v: 96, suceso: 'abre2' }, { cuando: { cerca: ['B', 44], t: 8.6 }, haz: 'vel', v: 76, suceso: 'espera2' }, { cuando: { tras: 'B:aparta', mas: 3.4 }, haz: 'carril', a: 2, suceso: 'izq2' }, { haz: 'vel', v: 108 }] }), ...ATASCO, B({ carril: 2, u: -118, v: 18, vel: 18, distancia: 1.2, plan: [{ cuando: { t: 6 }, haz: 'vel', v: 78 }, { cuando: { t: 15 }, haz: 'carril', a: 1, suceso: 'aparta' }] })],
@@ -122,7 +122,7 @@ export const ESCENAS_N_ENLACES = [
 
   { id: 'EN-08', doc: 'EN-08', ...g, corto: 'Frena dos más allá', titulo: 'Las luces de freno se encienden dos coches más allá', via: { ...AUTO, vista: 260 }, dur: 18, cerca: 22,
     norma: 'RGC arts. 18.1 y 54.1', fuente: 'Norma; consejo habitual de conducción',
-    mirada: { t: 3.4, pista: 'luces rojas a través de los cristales de B', donde: 'C', conflicto: 'B aún no frena, pero va a tener que hacerlo de golpe.', falsas: ['la furgoneta de detrás', 'el coche del carril izquierdo'] },
+    mirada: { t: 3.4, pista: 'luces rojas a través de los cristales de B', donde: 'C', conflicto: 'B aún no frena, pero va a tener que hacerlo de golpe.', falsas: ['la furgoneta de detrás', 'el coche del carril izquierdo'], otros: ['B va a cambiar de carril para dejarte pasar a ti primero', 'C lleva las luces antiniebla puestas y no está frenando'] },
     variantes: [
       { n: 'Bien: afloja ya, sin esperar a B', ok: true, cola: 4, admite: ['frenazo'],
         actores: [A({ u: -170, v: 104, vel: 104, distancia: 1.6, plan: [{ cuando: { tras: 'C:frena2', mas: 0.7 }, haz: 'vel', v: 60, suceso: 'suelta2' }, marca({ tras: 'B:clava', mas: 1.4 }, 'sobra')] }), B({ u: -124, v: 104, vel: 104, atento: false, plan: [{ cuando: { tras: 'C:frena2', mas: 1.9 }, haz: 'frena', dec: 7, hasta: 30, suceso: 'clava' }, { haz: 'vel', v: 30 }] }), C({ u: -82, v: 104, vel: 104, atento: false, plan: [{ cuando: { t: 3 }, haz: 'frena', dec: 4.4, hasta: 30, suceso: 'frena2' }, { haz: 'vel', v: 30 }] }), F({ u: -214, v: 104, vel: 104, distancia: 1.4 }), D({ carril: 2, u: -190, v: 112, vel: 112 })],
@@ -133,7 +133,7 @@ export const ESCENAS_N_ENLACES = [
 
   { id: 'EN-09', doc: 'EN-09', ...g, corto: 'Tu carril se va', titulo: 'La autovía sigue recta, pero tu carril se va por el ramal', via: { ...AUTO, vista: 330, trenzado: { u0: -430, u1: 60, ramal: 300 }, senales: [{ tipo: 'S-235a', u: -215, s: 1 }] }, dur: 24,
     norma: 'RGC art. 74.2; marcas M-1.7 y M-7.2 (anexo I)', fuente: 'Norma',
-    mirada: { t: 2.4, pista: 'una línea más ancha y con trazos más cortos', donde: { u: -120, der: 9.5 }, conflicto: 'Esa línea separa el carril que se va. Si no te cambias antes, acabas en el ramal.', falsas: ['la recta que se ve al fondo', 'el coche de delante'] },
+    mirada: { t: 2.4, pista: 'una línea más ancha y con trazos más cortos', donde: { u: -120, der: 9.5 }, conflicto: 'Esa línea separa el carril que se va. Si no te cambias antes, acabas en el ramal.', falsas: ['la recta que se ve al fondo', 'el coche de delante'], otros: ['Esa línea marca un carril lento. Si te quedas en él, irás detrás de los camiones.', 'Esa línea avisa de un tramo de obras. Hay que frenar antes de llegar a los conos.'] },
     variantes: [
       { n: 'Bien: se da cuenta tarde y sigue el ramal', ok: true, cola: 5,
         actores: [A({ carril: 'trenza', u: -230, v: 92, vel: 92, plan: [marca({ t: 3 }, 'recta'), marca({ u: -20 }, 'tarde2'), { cuando: { u: 40 }, haz: 'vel', v: 68, suceso: 'ramal2' }] }), D({ u: -253, v: 96, vel: 96 }), C({ u: -170, v: 96, vel: 96 }), F({ carril: 2, u: -262, v: 104, vel: 104 })],
@@ -147,7 +147,7 @@ export const ESCENAS_N_ENLACES = [
 
   { id: 'EN-10', doc: 'LI-09', ...g, corto: 'El 60, del ramal', titulo: 'Señal de 60 con una flecha: solo vale para la salida', via: { ...AUTO, vista: 300, deceleracion: { u0: -70, u1: 90, cuna: 60, ramal: 300 }, senales: [{ tipo: 'R-301', texto: '60', panel: 'S-870a', u: 62, s: 1 }] }, dur: 22,
     norma: 'RGC arts. 45 y 53.1; panel S-870 del catálogo de señales', fuente: 'Norma',
-    mirada: { t: 5.2, pista: 'una flecha debajo del 60', donde: { u: 62, der: 14.5 }, conflicto: 'Si frenas a 60 en la autovía, el de detrás no se lo espera.', falsas: ['el número de la señal', 'el coche que sale'] },
+    mirada: { t: 5.6, pista: 'una flecha debajo del 60', donde: { u: 62, der: 14.5, de: 2, alto: 5 }, conflicto: 'Si frenas a 60 en la autovía, el de detrás no se lo espera.', falsas: ['el número de la señal', 'el coche que sale'], otros: ['Hay un radar justo detrás de la señal y te multan por ir a 105', 'La autovía se corta y todos tienen que salir por el ramal'] },
     variantes: [
       { n: 'Bien: sigue por la autovía a su ritmo', ok: true, cola: 3,
         actores: [A({ u: -190, v: 108, vel: 108, distancia: 1.8, plan: [marca({ t: 5 }, 'lee2'), marca({ u: 66 }, 'pasa2')] }), C({ u: -246, v: 108, vel: 108, distancia: 1.6 }), B({ u: -128, v: 92, vel: 92, plan: [{ cuando: { u: -64 }, haz: 'carril', a: 'decel', cede: false, avisa: 0, dur: 2.4 }, { haz: 'frena', dec: 3.4, hasta: 54 }, { haz: 'vel', v: 54 }], luz: 'der' })],
@@ -161,7 +161,7 @@ export const ESCENAS_N_ENLACES = [
 
   { id: 'EN-11', doc: 'EM-05', ...g, corto: 'Accidente enfrente', titulo: 'Un accidente al otro lado de la mediana', via: { ...AUTO, vista: 260 }, dur: 24, cerca: 45,
     norma: 'RGC arts. 129.1, 129.3 y 90.1', fuente: 'Norma; consejo de la DGT',
-    mirada: { t: 3, pista: 'dos coches cruzados en la otra calzada', donde: 'X', conflicto: 'Si te paras en el lado de la mediana, dejas medio coche en el carril izquierdo.', falsas: ['el coche que llevas delante', 'la barrera de la mediana'] },
+    mirada: { t: 3, pista: 'dos coches cruzados en la otra calzada', donde: 'X', conflicto: 'Si te paras en el lado de la mediana, dejas medio coche en el carril izquierdo.', falsas: ['el coche que llevas delante', 'la barrera de la mediana'], otros: ['Uno de los coches salta la mediana y acaba en tu carril, justo delante de ti', 'Los de delante se paran a mirar y se forma una cola en tu lado de la autovía'] },
     variantes: [
       { n: 'Bien: sigue, y llama tu acompañante', ok: true, cola: 3,
         actores: [A({ u: -230, v: 106, vel: 106, plan: [{ cuando: { t: 2.6 }, haz: 'vel', v: 92, suceso: 've' }, marca({ t: 5.4 }, 'llama2'), marca({ u: 70 }, 'dice')] }), D({ carril: 2, u: -300, v: 108, vel: 108 }), B({ u: -150, v: 96, vel: 96 }), ...ENFRENTE], gente: HERIDO,
@@ -172,7 +172,7 @@ export const ESCENAS_N_ENLACES = [
 
   { id: 'EN-12', doc: 'EM-07', ...g, corto: 'Se cae tu caja', titulo: 'La caja que ha caído en la autovía es tuya', via: { ...AUTO, vista: 260 }, dur: 24,
     norma: 'RGC arts. 5.1, 5.3, 14.1 y 130', fuente: 'Norma',
-    mirada: { t: 4.4, pista: 'una caja en el suelo, en el espejo', donde: { u: -60, der: 4.2 }, conflicto: 'El siguiente que venga por la izquierda se la encuentra a 100.', falsas: ['el coche de delante', 'el arcén de la derecha'] },
+    mirada: { t: 4.4, pista: 'una caja en el suelo, en el espejo', donde: { u: -60, der: 4.2 }, conflicto: 'El siguiente que venga por la izquierda se la encuentra a 100.', falsas: ['el coche de delante', 'el arcén de la derecha'], otros: ['La caja sale volando con el aire y te da en la luna de atrás', 'El coche que llevas detrás frena y se queda parado en el arcén'] },
     variantes: [
       { n: 'Bien: al arcén y llama', ok: true, cola: 4,
         actores: [A({ u: -160, v: 100, vel: 100, v16: 'A:para', carga: [CAJA({ vuela: { t: 3, vz: 3, aire: 0.05 } })], plan: [{ cuando: { tras: 'A:cargaSuelta', mas: 1.2 }, haz: 'luces', que: 'emerg', suceso: 'espejo' }, { cuando: { tras: 'A:espejo', mas: 0.8 }, haz: 'vel', v: 70 }, { haz: 'carril', a: 'arcen', orilla: 0.5, cede: false, int: false, dur: 3, suceso: 'aparta' }, { haz: 'para', u: 150, b: 2.6 }, marca({ tras: 'A:para', mas: 2 }, 'llama2')] }), B({ u: -90, v: 104, vel: 104 }), ...DETRAS],
@@ -183,7 +183,7 @@ export const ESCENAS_N_ENLACES = [
 
   { id: 'EN-13', doc: 'AG-10', ...g, corto: 'Se paran los limpias', titulo: 'Los limpiaparabrisas se paran en plena lluvia', via: { ...AUTO, vista: 300, firme: 'mojado', deceleracion: { u0: -60, u1: 100, cuna: 60, ramal: 260 }, senales: [{ tipo: 'S-271', u: -150, s: 1 }] }, dur: 32, ambiente: { hora: 'dia', tiempo: { lluvia: 1 } }, cristal: { agua: 1, limpia: [[0, 2], [3, 0]] },
     norma: 'RGC arts. 19.1, 45, 46.1 y 130', fuente: 'Norma; consejo habitual de conducción',
-    mirada: { t: 3.6, pista: 'el cristal se llena de agua', donde: { u: -60, der: 11 }, conflicto: 'En dos segundos no ves al camión de delante.', falsas: ['las luces del camión', 'el coche de la izquierda'] },
+    mirada: { t: 3.6, pista: 'el cristal se llena de agua', donde: { u: -60, der: 11 }, conflicto: 'En dos segundos no ves al camión de delante.', falsas: ['las luces del camión', 'el coche de la izquierda'], otros: ['El camión de delante se para en el arcén', 'El motor se moja y se para de golpe'] },
     variantes: [
       { n: 'Bien: afloja y entra en el área', ok: true, cola: 4,
         actores: [A({ u: -226, v: 84, vel: 84, distancia: 2.2, plan: [{ cuando: { t: 3.8 }, haz: 'vel', v: 58, suceso: 'para1' }, luces({ u: -96 }, 'der', 'avisa2'), { cuando: { u: -52 }, haz: 'carril', a: 'decel', cede: false, avisa: 0, dur: 3.2, suceso: 'sale2' }, { haz: 'vel', v: 32 }, { cuando: { u: 96 }, haz: 'para', u: 132, b: 1.6 }] }), K('K', { u: -164, v: 82, vel: 82, plan: [{ cuando: { t: 9 }, haz: 'vel', v: 40, suceso: 'frena1' }] }), D({ carril: 2, u: -266, v: 96, vel: 96 })],
@@ -194,7 +194,7 @@ export const ESCENAS_N_ENLACES = [
 
   { id: 'EN-14', doc: 'HU-08', ...g, corto: 'Se suelta el cinturón', titulo: 'Un niño se desabrocha detrás para coger un juguete', via: { clase: 'convencional', vmax: 90, vista: 200, encuadre: 50, apartadero: { u0: 34, u1: 106, w: 3.6, cuna: 18 } }, dur: 40,
     norma: 'RGC arts. 18.1 y 117.1', fuente: 'Norma; consejo habitual de conducción',
-    mirada: { t: 3.2, pista: 'el testigo rojo del cinturón', donde: 'A', conflicto: 'Si te giras a abrocharlo, nadie mira la carretera, y B va a frenar.', falsas: ['la línea del centro', 'el coche que viene de frente'] },
+    mirada: { t: 3.2, pista: 'el testigo rojo del cinturón', donde: { u: -132.03, der: 1.38, de: 0.71, alto: 0.89, r: 0.1 }, conflicto: 'Si te giras a abrocharlo, nadie mira la carretera, y B va a frenar.', falsas: ['la línea del centro', 'el coche que viene de frente'], otros: ['El coche se para solo si el cinturón no está abrochado al arrancar', 'El cinturón se bloquea y ya no se puede abrochar hasta que pares'] },
     variantes: [
       { n: 'Bien: para y lo abrocha', ok: true, cola: 4, testigos: { cinturon: { modo: 'fijo', desde: 2.4, hasta: 24 } },
         actores: [A({ u: -197, v: 72, vel: 72, plan: [marca({ t: 2.4 }, 'suena'), { cuando: { t: 4 }, haz: 'vel', v: 46, suceso: 'voz' }, { cuando: { u: -14 }, haz: 'carril', a: 'apartadero', cede: false, dur: 2.8, suceso: 'sale2' }, { haz: 'para', u: 92, b: 2.6, hasta: { tras: 'A:para', mas: 6 }, suceso: 'frena1' }, { haz: 'carril', a: 1, suceso: 'vuelve2' }, { haz: 'vel', v: 70 }] }), BGIRA(), C({ sentido: -1, u: 190, v: 72, vel: 72 })],

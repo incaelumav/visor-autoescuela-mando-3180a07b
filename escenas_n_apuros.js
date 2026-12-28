@@ -66,7 +66,7 @@ const P14 = { id: 'P', nombre: 'Peatón', tipo: 'peaton', modelo: 'adulto4', col
 
 export const ESCENAS_N_APUROS = [
   { id: 'TA-01', doc: 'TN-01', ...g, corto: 'Fuego en el túnel', titulo: 'Parados en el túnel: por megafonía mandan salir', via: TUNEL, dur: 44, faros: 1, humoTunel: { u: 84, der: 1.75, t0: -14, v: 1.9, hasta: -30 },
-    norma: 'RGC arts. 95.7 y 97.3', fuente: 'Norma', mirada: { t: 7.4, pista: 'Humo oscuro bajo el techo, al fondo', donde: { u: 60, der: 1.75 }, conflicto: 'Hay fuego delante: la retención deja de ser una retención', falsas: ['Las luces de emergencia de los de delante', 'La puerta verde de la pared'] },
+    norma: 'RGC arts. 95.7 y 97.3', fuente: 'Norma', mirada: { t: 7.4, pista: 'Humo oscuro bajo el techo, al fondo', donde: { u: 60, der: 1.75 }, conflicto: 'Hay fuego delante: la retención deja de ser una retención', falsas: ['Las luces de emergencia de los de delante', 'La puerta verde de la pared'], otros: ['Hay una avería delante: el túnel se vacía en un par de minutos', 'Es humo de los coches parados: con las ventanillas cerradas, basta'] },
     variantes: [
       { n: 'Bien: a la derecha, motor apagado y al refugio', ok: true, cola: 14.5,
         actores: [A({ u: -112, v: 60, vel: 60, faros: ['cruce', ['A:apaga', 'posicion']], motorApagado: 'A:apaga', plan: [...LLEGA, { haz: 'vel', v: 0 }, marca(tras('A:para', 1.7), 'megafonia', 'emerg'), { cuando: tras('A:megafonia', 2.2), haz: 'vel', v: 8, suceso: 'arrima' }, { haz: 'carril', a: 1, orilla: 0.6, dur: 3, int: false, cede: false, sigue: true }, { haz: 'para', u: 8, seg: 0.6 }, { haz: 'vel', v: 0 }, marca(tras('A:arrima', 5), 'apaga', 'emerg'), marca(tras('A:apaga', 2.2), 'salen', 'emerg')] }), ...COLA],
@@ -78,7 +78,7 @@ export const ESCENAS_N_APUROS = [
         textos: { inicio: 'Dentro del túnel la fila está parada. Al fondo se ve humo.', 'A:avisa': 'Emergencias para avisar a los de detrás, y se para lejos de B.', 'A:megafonia': 'Por megafonía: hay un incendio delante, salgan del túnel.', 'A:sigue': 'A se acuerda de que en una retención no se baja nadie, y se queda. Los demás ya van andando.', 'A:humo': 'El humo avanza pegado al techo y ya está encima del coche.', 'A:tarde': 'Ahora sí salen, pero tarde: con humo y sin ver bien la puerta.', fin: 'La regla de quedarse dentro vale para una retención. Con fuego, o cuando lo mandan, hay que salir enseguida. En un túnel el humo corre más que el fuego.' } },
     ] },
   { id: 'TA-02', doc: 'TN-03', ...g, corto: 'Calado en la vía', titulo: 'El coche se cala encima de la vía del tren', via: { ...VIA, pasoNivel: CALA }, dur: 42,
-    norma: 'RGC art. 97.1', fuente: 'Norma', mirada: { t: 11, pista: 'El coche parado entre los raíles', donde: 'A', conflicto: 'Puede venir un tren y necesita cientos de metros para parar', falsas: ['La barrera levantada', 'Que no se vea ningún tren'] },
+    norma: 'RGC art. 97.1', fuente: 'Norma', mirada: { t: 11, pista: 'El coche parado entre los raíles', donde: 'A', conflicto: 'Puede venir un tren y necesita cientos de metros para parar', falsas: ['La barrera levantada', 'Que no se vea ningún tren'], otros: ['La barrera puede bajar y dar en el techo del coche al cerrarse', 'Puede llegar otro coche por detrás y empujarlo fuera de la vía'] },
     variantes: [
       { n: 'Bien: primero, todos fuera y lejos', ok: true, cola: 17.5,
         actores: [A({ u: -34, v: 40, vel: 40, bloquea: true, saltaVia: true, plan: [...aLaVia, marca(tras('A:cala', 4.2), 'salen', 'emerg'), marca({ t: 20.5 }, 'avisan', 'emerg')] })],
@@ -90,7 +90,7 @@ export const ESCENAS_N_APUROS = [
         textos: { inicio: 'A cruza un paso a nivel con dos pasajeros. No viene ningún tren.', 'A:cala': 'El motor se cala y el coche se queda encima de la vía.', 'A:intenta': 'A le da al arranque una y otra vez. Los demás esperan sentados.', 'tren:luces': 'Luces rojas: viene un tren. A cree que a la próxima arranca.', 'A:dentro': 'El tren ya frena. Siguen los tres dentro y nadie ha avisado.', 'A:fuera': 'Salen corriendo, con el tren a la vista.', 'tren:quieto': 'Ha parado a unos metros. Ha sido cosa del tren, no de A.', fin: 'El coche se puede perder; las personas, no. Si se queda en la vía y no arranca a la primera, todos fuera y lejos.' } },
     ] },
   { id: 'TA-03', doc: 'TN-04', ...g, corto: 'El segundo tren', titulo: 'Paso a nivel de dos vías: ya ha pasado un tren', via: { ...VIA, pasoNivel: DOBLE }, dur: 46,
-    norma: 'RGC arts. 95.2 y 96.1; anexo I, 4.2.b', fuente: 'Norma', mirada: { t: 18.4, pista: 'Las luces rojas siguen encendidas', donde: { u: 32, der: 6 }, conflicto: 'Viene otro tren por la segunda vía, tapado por el primero', falsas: ['El último vagón, que se aleja', 'El carril de enfrente, vacío'] },
+    norma: 'RGC arts. 95.2 y 96.1; anexo I, 4.2.b', fuente: 'Norma', mirada: { t: 12.9, pista: 'La barrera sigue bajada tras el tren', donde: { u: 36, der: 1.75, de: 0.7, alto: 1.4, r: 1.8 }, conflicto: 'Viene otro tren por la segunda vía, tapado por el primero', falsas: ['El último vagón, que se aleja', 'El carril de enfrente, vacío'], otros: ['El tren que ha pasado puede volver marcha atrás por la vía', 'La barrera está averiada y las luces ya no se van a apagar'] },
     variantes: [
       { n: 'Bien: con las luces rojas, no se mueve', ok: true, cola: 15,
         actores: [A({ u: -84, v: 50, vel: 50, plan: [marca({ t: 18.6 }, 'sigueRojo'), marca({ t: 22.2 }, 'otro')] }), C({ sentido: -1, u: 128, v: 45, vel: 45 })],
@@ -100,7 +100,7 @@ export const ESCENAS_N_APUROS = [
         textos: { inicio: 'Paso a nivel con dos vías y media barrera. A se acerca despacio.', 'tren:luces': 'Luces rojas. A no quiere pararse: cuenta con pasar detrás del tren.', 'A:rodea': 'Se va al otro carril para rodear la media barrera.', 'tren:llega': 'Pasa el tren. En cuanto deje libre la vía, A piensa cruzar.', 'A:frenazo2': '¡Viene otro por la segunda vía! A clava el freno.', fin: 'Las luces rojas eran por los dos trenes. Rodear la media barrera está prohibido, aunque acabe de pasar uno.' } },
     ] },
   { id: 'TA-04', doc: 'AG-02', ...g, corto: 'Agua en el garaje', titulo: 'Entra agua en el garaje y tu coche está abajo', via: SOLAR, dur: 30, ambiente: 'lluvia', garajeAgua: RAMPA,
-    norma: 'Autoprotección, no norma de tráfico: Protección Civil pide no bajar a garajes ni sótanos', fuente: 'Protección Civil', mirada: { t: 3.4, pista: 'Agua bajando por la rampa', donde: { u: 0, der: 9 }, conflicto: 'El garaje se llena y la salida es por donde entra el agua', falsas: ['La lluvia en la calle', 'El coche que pasa despacio'] },
+    norma: 'Autoprotección, no norma de tráfico: Protección Civil pide no bajar a garajes ni sótanos', fuente: 'Protección Civil', mirada: { t: 3.4, pista: 'Agua bajando por la rampa', donde: { u: 0, der: 9 }, conflicto: 'El garaje se llena y la salida es por donde entra el agua', falsas: ['La lluvia en la calle', 'El coche que pasa despacio'], otros: ['El agua se queda en la puerta y el garaje sigue seco', 'La rampa resbala y el coche no puede subir a la calle'] },
     variantes: [
       { n: 'Bien: se queda arriba y avisa', ok: true, cola: 6,
         actores: [COCHE({ plan: [marca({ t: 2.6 }, 'entra'), marca({ t: 8 }, 'arriba'), marca({ t: 13 }, 'llama'), marca({ t: 18.6 }, 'sube')] }), PASAN],
@@ -112,7 +112,7 @@ export const ESCENAS_N_APUROS = [
         textos: { inicio: 'Llueve mucho. Estás en casa, en el primer piso, y tienes el coche en el garaje.', 'A:entra': 'El agua de la calle empieza a bajar por la rampa.', 'A:baja': '«Me da tiempo a sacarlo.» Baja a la calle.', 'A:tira': 'En la rampa el agua le llega al tobillo y ya empuja. Abajo se está llenando.', 'A:vuelve': 'Se da la vuelta sin entrar. Es lo mejor que ha hecho.', fin: 'La rampa por la que quieres salir es por donde entra el agua. Con poca altura ya no se puede andar ni abrir una puerta. Por un coche no se baja.' } },
     ] },
   { id: 'TA-05', doc: 'EM-02', ...g, corto: 'Avería en el viaducto', titulo: 'Avería en un viaducto: detrás de la barrera no hay suelo', via: ALTO, dur: 26, viaducto: true,
-    norma: 'RGC art. 130.3 y 130.4', fuente: 'Norma', mirada: { t: 1.2, pista: 'Detrás de la barrera no hay suelo', donde: { u: -20, der: 14 }, conflicto: 'Saltar la barrera, como en otros sitios, aquí es caer', falsas: ['La barrera, que parece un sitio seguro', 'El coche que cambia de carril'] },
+    norma: 'RGC art. 130.3 y 130.4', fuente: 'Norma', mirada: { t: 1.2, pista: 'Detrás de la barrera no hay suelo', donde: { u: -20, der: 14 }, conflicto: 'Saltar la barrera, como en otros sitios, aquí es caer', falsas: ['La barrera, que parece un sitio seguro', 'El coche que cambia de carril'], otros: ['La barrera está floja y no aguanta a quien se apoye', 'Un coche se acerca al arcén y no deja abrir la puerta'] },
     variantes: [
       { n: 'Bien: dentro, con el cinturón puesto', ok: true, cola: 6,
         actores: [A({ u: -20, carril: 'arcen', orilla: 0.3, parado: true, averiado: true, luz: 'emerg', faros: 'posicion', v16: 'A:baliza', plan: [marca({ t: 3 }, 'mira', 'emerg'), marca({ t: 7 }, 'baliza', 'emerg'), marca({ t: 11.4 }, 'llama', 'emerg')] }), ...PASO],
@@ -127,7 +127,7 @@ export const ESCENAS_N_APUROS = [
         textos: { inicio: 'La misma avería, pero el coche todavía anda un poco.', 'A:anda': 'Por el arcén, despacio y con las emergencias, A busca un sitio mejor para parar.', 'A:para': 'Se acabó el viaducto: a la derecha ya hay terreno.', 'A:salen': 'Emergencias, V-16 y chaleco. Aquí sí: salen por la derecha y se alejan de la calzada.', fin: 'Con un lugar seguro al lado, fuera del coche y lejos de la calzada. Sin él, dentro y con cinturón.' } },
     ] },
   { id: 'TA-06', doc: 'HU-01', ...g, corto: 'La mañana siguiente', titulo: 'Ocho de la mañana, después de la fiesta', via: CALLE, dur: 34, vacios: [{ de: 'A', hasta: 8.8 }], ambiente: 'amanecer', limite: 30,
-    norma: 'RGC arts. 17.1, 18.1 y 20', fuente: 'Norma y DGT (el alcohol tarda horas en irse; ni el café ni la ducha lo aceleran)', mirada: { t: 2.2, pista: 'Vienes de una fiesta y has dormido poco', donde: { u: -19, der: 6.6 }, conflicto: 'Puede quedar alcohol, y sueño, seguro', falsas: ['Que ya sea de día', 'Encontrarse despejado'] },
+    norma: 'RGC arts. 17.1, 18.1 y 20', fuente: 'Norma y DGT (el alcohol tarda horas en irse; ni el café ni la ducha lo aceleran)', mirada: { t: 2.2, pista: 'Vienes de una fiesta y has dormido poco', donde: { u: -19, der: 6.6 }, conflicto: 'Puede quedar alcohol, y sueño, seguro', falsas: ['Que ya sea de día', 'Encontrarse despejado'], otros: ['Puede hacer frío y el coche no arranca', 'Puede haber mucho tráfico a esa hora'] },
     variantes: [
       { n: 'Bien: conduce quien no bebió y ha dormido', ok: true, cola: 4,
         actores: [A({ nombre: 'A (tu coche)', arranca: 'A:monta', faros: ['no', ['A:monta', 'cruce']], avisos: [{ t: 11.6, suceso: 'monta' }], u: -20, carril: 'aparca', v: 0, vel: 28, plan: [marca({ t: 2 }, 'duda'), marca({ t: 6 }, 'cambia'), { cuando: { t: 13 }, haz: 'carril', a: 1, dur: 3.2, avisa: 2.4, suceso: 'sale' }] , ordenes: [{ u: -20, seg: 14.6 }] }), ...FILA, CRUZA],
@@ -140,7 +140,7 @@ export const ESCENAS_N_APUROS = [
     ] },
   // ----- el túnel que se cierra -----
   { id: 'TA-07', doc: 'TN-05', ...g, corto: 'Rojo antes del túnel', titulo: 'El semáforo del túnel se pone rojo y dentro no se ve nada raro', via: BOCA, dur: 30, limite: 70, bocaTunel: { u: 40, ambar: 2.4, rojo: 5.4, texto: 'TÚNEL CERRADO' },
-    norma: 'RGC arts. 96.3 y 133.1; anexo I, 4.2', fuente: 'Norma', mirada: { t: 3.4, pista: 'El semáforo de la entrada cambia', donde: { u: 40, der: 3.4 }, conflicto: 'Dentro hay un peligro que desde fuera no se ve', falsas: ['El carril despejado', 'El coche de delante, que entra'] },
+    norma: 'RGC arts. 96.3 y 133.1; anexo I, 4.2', fuente: 'Norma', mirada: { t: 6, pista: 'El semáforo de la entrada cambia', donde: { u: 40, der: 3.4, de: 2, alto: 3.6 }, conflicto: 'Dentro hay un peligro que desde fuera no se ve', falsas: ['El carril despejado', 'El coche de delante, que entra'], otros: ['El semáforo está averiado y se puede entrar despacio', 'Va a salir un convoy y hay que dejarle el paso libre'] },
     variantes: [
       { n: 'Bien: se para antes de la entrada', ok: true, cola: 5,
         actores: [A({ u: -176, v: 64, vel: 64, plan: [marca({ t: 2.6 }, 've'), { cuando: { t: 3.4 }, haz: 'vel', v: 50 }, { haz: 'para', u: 32, seg: 1.4 }, { haz: 'vel', v: 0 }] }), ...DENTRO],
@@ -154,7 +154,7 @@ export const ESCENAS_N_APUROS = [
     ] },
   // ----- el agua que viene de otro sitio -----
   { id: 'TA-08', doc: 'AG-03', ...g, corto: 'Barranco seco, aviso activo', titulo: 'Aquí hace sol, pero la lluvia cae río arriba', via: RAMBLA, dur: 30, limite: 60, crecida: { u0: 38, u1: 52, desde: 11.8, hacia: 1, vel: 9 }, vial: [{ que: 'panel', u: -112, ancho: 5.6, paginas: [{ luz: ['peligro'], texto: ['AVISO: CRECIDA', 'NO CRUCE EL', 'BARRANCO'] }] }],
-    norma: 'RGC arts. 45, 46.1 y 133.1', fuente: 'Norma; Protección Civil, inundaciones', mirada: { t: 1.9, pista: 'El panel avisa de una crecida', donde: { u: -112, der: 2 }, conflicto: 'El agua puede llegar por el barranco aunque aquí no llueva', falsas: ['El cielo despejado', 'El cauce seco'] },
+    norma: 'RGC arts. 45, 46.1 y 133.1', fuente: 'Norma; Protección Civil, inundaciones', mirada: { t: 2.4, pista: 'El panel avisa de una crecida', donde: { u: -112, der: 1.75, de: 5.5, alto: 7, r: 1.6 }, conflicto: 'El agua puede llegar por el barranco aunque aquí no llueva', falsas: ['El cielo despejado', 'El cauce seco'], otros: ['Va a llover muy fuerte dentro de poco y no se verá la carretera', 'La carretera está cortada por obras y hay que dar la vuelta aquí'] },
     variantes: [
       { n: 'Bien: se para antes de bajar al cauce', ok: true, cola: 8,
         actores: [A({ u: -176, v: 56, vel: 56, plan: [marca({ t: 1.8 }, 'aviso'), { cuando: { u: -112 }, haz: 'vel', v: 40 }, { cuando: { u: -86 }, haz: 'carril', a: 'apartadero', dur: 3, avisa: 1.4, suceso: 'aparta' }, { haz: 'para', u: -12, seg: 1 }, { haz: 'vel', v: 0 }], avisos: [{ t: 15, suceso: 'baja' }] })],
@@ -164,7 +164,7 @@ export const ESCENAS_N_APUROS = [
         textos: { inicio: 'Hace sol. El camino más corto cruza el cauce seco de un barranco.', 'A:aviso': 'Hay aviso de crecida. «Pero si no cae ni una gota.»', 'A:sigue': 'Pasa de largo el apartadero y sigue hacia el cauce.', 'A:agua': 'El agua llega de golpe. Frena a pocos metros.', 'A:recula': 'Marcha atrás, para alejarse.', fin: 'Dos segundos antes le habría pillado dentro. El aviso no hablaba de este cielo: hablaba del agua que venía de camino.' } },
     ] },
   { id: 'TA-09', doc: 'AG-04', ...g, corto: 'El navegador insiste', titulo: 'Calle cortada por el agua y el navegador propone rodearla', cruce: CORTADA, dur: 26, limite: 30, aguaCruce: [{ brazo: NORTE, a0: 19, a1: 70 }, { brazo: ESTE, a0: 37, a1: 78 }], pintadas: [{ que: 'valla', brazo: NORTE, pts: [[13.4, -7.2], [13.4, 6.8]] }], senales: [{ tipo: 'R-100', q: NORTE, d: 7.4, sale: true }, { tipo: 'R-100', q: NORTE, d: 7.4, sale: true, izq: true }],
-    norma: 'RGC arts. 45 y 133.1; señal R-100', fuente: 'Norma; Protección Civil, inundaciones', mirada: { t: 3, pista: 'La valla y el agua detrás', donde: { x: 0, y: 20 }, conflicto: 'La lateral lleva a la misma zona inundada', falsas: ['La voz del navegador', 'La calle de la derecha, que está vacía'] },
+    norma: 'RGC arts. 45 y 133.1; señal R-100', fuente: 'Norma; Protección Civil, inundaciones', mirada: { t: 4, pista: 'La valla y el agua detrás', donde: { x: 0, y: 20 }, conflicto: 'La lateral lleva a la misma zona inundada', falsas: ['La voz del navegador', 'La calle de la derecha, que está vacía'], otros: ['Hay obras y la lateral te devuelve a la calle', 'El agua se va enseguida: basta con esperar'] },
     variantes: [
       { n: 'Bien: se aleja del agua', ok: true, ayudas: { navegador: [[0, { flecha: 'recto', m: 200, texto: 'Siga recto' }], ['A:ve', { flecha: 'der', m: 30, texto: 'Gire a la derecha' }], ['A:entra', { flecha: 'vuelta', texto: 'Recalculando…' }]] },
         actores: [A({ dLin: 54, vel: { llega: 28, sale: 28 }, ruta: { entra: SUR, gira: 'izq', cEnt: 0 }, avisos: [{ t: 1.8, suceso: 've' }] })],
@@ -175,7 +175,7 @@ export const ESCENAS_N_APUROS = [
     ] },
   // ----- pedir ayuda -----
   { id: 'TA-10', doc: 'EM-03', ...g, corto: 'Voz tras el golpe', titulo: 'El coche ha llamado solo a emergencias y te hablan', via: { ...AUTO, vista: 200 }, dur: 34, limite: 120,
-    norma: 'RGC art. 129.2', fuente: 'Norma; DGT, eCall', mirada: { t: 1.6, pista: 'El coche ha hecho una llamada SOS', donde: 'A', conflicto: 'Al otro lado hay una persona que necesita datos', falsas: ['Que suene como una grabación', 'La abolladura'] },
+    norma: 'RGC art. 129.2', fuente: 'Norma; DGT, eCall', mirada: { t: 1.6, pista: 'El coche ha hecho una llamada SOS', donde: 'A', conflicto: 'Al otro lado hay una persona que necesita datos', falsas: ['Que suene como una grabación', 'La abolladura'], otros: ['Va a venir una grúa y ya no hace falta hacer nada', 'Es un aviso del taller por una avería del coche'] },
     variantes: [
       { n: 'Bien: contesta y luego sale', ok: true, cola: 4, tarjeta: { de: 'A', pasos: [[0, 'SOS', 'Llamando a emergencias', 'rojo'], ['A:voz', 'SOS', '«¿Cuántas personas van?»', 'verde'], ['A:datos', 'SOS', '«Dos. Ningún otro coche.»', 'verde'], ['A:sale', 'SOS', 'Ayuda en camino', 'verde']] }, vacios: [{ de: 'A', desde: 'A:sale' }],
         actores: [GOLPE([marca({ t: 2.4 }, 'voz'), marca({ t: 5.6 }, 'datos'), marca({ t: 10 }, 'sale')]), AMBU(-540), PASA],
@@ -187,7 +187,7 @@ export const ESCENAS_N_APUROS = [
         textos: { inicio: 'A ha perdido el control y ha acabado en el arcén, con el morro roto. El coche llama solo a emergencias.', 'A:voz': 'Suena una voz por los altavoces.', 'A:cuelga': '«Una grabación.» Y cuelga.', 'A:sale': 'Salen y tienen que llamar ellos al 112, desde el principio.', 'U:llega': 'La ayuda llega, pero más tarde.', fin: 'Emergencias sabía dónde, pero no cuántos ni cómo. Era una persona preguntando: contesta si puedes hacerlo sin peligro.' } },
     ] },
   { id: 'TA-11', doc: 'EM-08', ...g, corto: 'Cisterna que gotea', titulo: 'Una cisterna con panel naranja y un charco debajo', via: SECUND, dur: 32, limite: 90, cisterna: { de: 'K', numeros: ['33', '1203'], charco: { u: 30, der: 4.6, r: 2.3 } },
-    norma: 'RGC art. 129.2', fuente: 'Norma; Protección Civil, mercancías peligrosas', mirada: { t: 3.4, pista: 'El panel naranja y el charco', donde: 'K', conflicto: 'Lo que pierde puede arder o dar gases', falsas: ['Los números, que hay que leer de cerca', 'La gente con el móvil'] },
+    norma: 'RGC art. 129.2', fuente: 'Norma; Protección Civil, mercancías peligrosas', mirada: { t: 4, pista: 'El panel naranja y el charco', donde: 'K', conflicto: 'Lo que pierde puede arder o dar gases', falsas: ['Los números, que hay que leer de cerca', 'La gente con el móvil'], otros: ['Lleva agua y la carretera resbala un poco', 'El camión va a arrancar y salpicará'] },
     variantes: [
       { n: 'Bien: se queda lejos y llama', ok: true, cola: 4, vacios: [{ de: 'A', desde: 'A:baja' }],
         actores: [A({ motorApagado: 'A:baja', u: -122, v: 66, vel: 66, plan: [marca({ t: 1.4 }, 've'), { cuando: { t: 2.4 }, haz: 'luces', que: 'emerg' }, { haz: 'para', u: -34, seg: 1 }, { haz: 'vel', v: 0 }, marca(tras('A:para', 0.8), 'baja', 'emerg'), marca(tras('A:para', 6), 'llama', 'emerg')] }), CISTER],
@@ -199,7 +199,7 @@ export const ESCENAS_N_APUROS = [
         textos: { inicio: 'Un camión cisterna se ha salido un poco. Lleva un panel naranja y algo gotea.', 'A:ve': '«El 112 querrá saber los números.»', 'A:baja': 'Para cerca y va a pie hacia la cisterna.', 'A:cerca': 'Lee el panel desde el borde del charco. Huele fuerte y se marea.', fin: 'Ahora hay una persona más a la que sacar de ahí. No sabes qué es ni si arde: se llama desde lejos.' } },
     ] },
   { id: 'TA-12', doc: 'EM-09', ...g, corto: 'Sirena y sin hueco', titulo: 'La ambulancia va detrás y no hay dónde apartarse', cruce: { forma: 'cruz', carriles: { ns: 2, eo: 1 }, semaforo: { ciclo: [{ dur: 26, verde: [ESTE, OESTE] }, { dur: 24, verde: [NORTE, SUR] }], ambar: 3, despeje: 2, t0: 9 } }, dur: 30, limite: 50,
-    norma: 'RGC arts. 69 y 152', fuente: 'Norma', mirada: { t: 6, pista: 'Coches delante y al lado, todos parados', donde: 'D', conflicto: 'No hay hueco: cualquier invento pone a otro en peligro', falsas: ['La acera, que parece libre', 'El semáforo, por si cambia'] },
+    norma: 'RGC arts. 69 y 152', fuente: 'Norma', mirada: { t: 6, pista: 'Coches delante y al lado, todos parados', donde: 'D', conflicto: 'No hay hueco: cualquier invento pone a otro en peligro', falsas: ['La acera, que parece libre', 'El semáforo, por si cambia'], otros: ['El de al lado te va a dejar sitio para que pases delante', 'Por el arcén se puede salir de la cola sin molestar', 'Los de delante van a arrancar y no hace falta esperar'] },
     variantes: [
       { n: 'Bien: espera y abre paso en cuanto puede', ok: true,
         actores: [A({ dLin: 38.5, v0: 30, vel: { llega: 30, sale: 15 }, ruta: { entra: SUR, cEnt: 1, lat: [[-12, 0], [-24, 0.9]] }, avisos: [{ t: 6.4, suceso: 'mira' }] }), ...SIN_HUECO, URG({ lat: [[-14, 0], [-30, -3.2]] }), ANDA],
@@ -210,7 +210,7 @@ export const ESCENAS_N_APUROS = [
     ] },
   // ----- la cabeza en otro sitio -----
   { id: 'TA-13', doc: 'AS-08', ...g, corto: 'Él tiene flecha', titulo: 'El coche al que sigues gira con flecha verde y tu luz sigue roja', cruce: { forma: 'cruz', carriles: 1, semaforo: { ciclo: [{ dur: 24, verde: [ESTE, OESTE] }, { dur: 20, verde: [NORTE, SUR] }], ambar: 3, despeje: 2, t0: 0, flecha: [{ brazo: SUR, gira: 'der', verde: [[8, 19]] }] } }, dur: 32, limite: 30,
-    norma: 'RGC anexo I, 4.2.a y 4.2.g; arts. 17.1 y 18.1', fuente: 'Norma; manual del control de crucero adaptativo', mirada: { t: 9.4, pista: 'Flecha verde, pero la luz redonda sigue roja', donde: { x: 4, y: -8 }, conflicto: 'La flecha es para quien gira; tú sigues recto', falsas: ['Que el de delante ya se mueva', 'El aviso de «reanudar»'] },
+    norma: 'RGC anexo I, 4.2.a y 4.2.g; arts. 17.1 y 18.1', fuente: 'Norma; manual del control de crucero adaptativo', mirada: { t: 9.4, pista: 'Flecha verde, pero la luz redonda sigue roja', donde: { x: 4, y: -8 }, conflicto: 'La flecha es para quien gira; tú sigues recto', falsas: ['Que el de delante ya se mueva', 'El aviso de «reanudar»'], otros: ['La flecha verde vale para todos los carriles', 'El de delante se ha despistado y no arranca'] },
     variantes: [
       { n: 'Bien: mira su luz y espera', ok: true, ayudas: { radar: { m: 18 } }, tarjeta: { de: 'A', pasos: [[0, 'Crucero activo', 'Sigue a B'], ['B:entra', 'Sin coche delante', '¿Reanudar?', 'ambar'], ['A:sujeta', 'Freno pisado', 'Luz roja', 'verde'], ['A:entra', 'Crucero activo', '30 km/h', 'verde']] },
         actores: [A({ dLin: 38, vel: { llega: 28, sale: 28 }, ruta: { entra: SUR }, avisos: [{ t: 13.4, suceso: 'sujeta' }] }), GIRA13, CRUZA13],
@@ -220,7 +220,7 @@ export const ESCENAS_N_APUROS = [
         textos: { inicio: 'A lleva puesto el control de crucero, que sigue al coche de delante. Rojo: los dos se paran.', 'B:entra': 'Flecha verde a la derecha. B gira y se va.', 'A:reanuda': 'A pulsa «reanudar» y el coche arranca recto. Su luz sigue roja.', 'C:frenazo': 'C, que tenía verde, clava el freno.', fin: 'La flecha era para el que giraba. Antes de reanudar, mira tu luz, no la espalda del coche de delante.' } },
     ] },
   { id: 'TA-14', doc: 'HU-03', ...g, corto: 'La llamada que absorbe', titulo: 'Manos libres, sí, pero la cabeza está en las cifras', via: { clase: 'calle', carriles: 1, vmax: 30, vista: 90, encuadre: 34, pasos: [30] }, dur: 26, limite: 30,
-    norma: 'RGC arts. 18.1 y 65.1.a', fuente: 'Norma; DGT, distracciones', mirada: { t: 7, pista: 'Alguien llega al paso por la izquierda', donde: 'P', conflicto: 'Repetir cifras se lleva la atención, aunque mires al frente', falsas: ['Tener las dos manos en el volante', 'La voz del teléfono'] },
+    norma: 'RGC arts. 18.1 y 65.1.a', fuente: 'Norma; DGT, distracciones', mirada: { t: 8.4, pista: 'Alguien llega al paso por la izquierda', donde: 'P', conflicto: 'Repetir cifras se lleva la atención, aunque mires al frente', falsas: ['Tener las dos manos en el volante', 'La voz del teléfono'], otros: ['Quien llama se enfada si no se le contesta en el momento', 'El de detrás te adelanta por no arrancar lo bastante pronto'] },
     variantes: [
       { n: 'Bien: corta la conversación', ok: true, cola: 4, tarjeta: { de: 'A', pasos: [[0, 'Llamada', '«Apunta: 6, 1, 4…»', 'ambar'], ['A:corta', 'Llamada en pausa', '«Luego te llamo»', 'verde']] },
         actores: [A({ u: -72, v: 29, vel: 29, plan: [marca({ t: 1.6 }, 'cifras'), marca({ t: 4.4 }, 'corta'), { cuando: { u: -14 }, haz: 'vel', v: 20 }] }), P14],

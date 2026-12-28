@@ -40,7 +40,7 @@ export const ESCENAS_N_LUCES = [
   {
     id: 'LT-01', doc: 'LU-01', grupo: 'n_luces', corto: 'Flecha abajo y stop', titulo: 'Flecha verde sobre tu carril y un stop en el cruce: el stop se hace', yo: 'A',
     cruce: DOS, semCruce: [PORTICO], norma: 'RGC anexo I, 4.3.b (semáforos de carril); señal R-2; art. 56.5. Con semáforo circular: anexo I, 4.2.e, y art. 133', fuente: NOR,
-    mirada: { t: 1.4, pista: 'La flecha apunta al carril; el stop, al cruce', donde: { x: 8.6, y: -14 }, conflicto: 'B cruza por la calle preferente', falsas: ['El aspa roja de la izquierda', 'La calle ancha y vacía'] },
+    mirada: { t: 1.4, pista: 'La flecha apunta al carril; el stop, al cruce', donde: { x: 8.6, y: -14 }, conflicto: 'B cruza por la calle preferente', falsas: ['El aspa roja de la izquierda', 'La calle ancha y vacía'], otros: ['C frena delante de ti en la avenida', 'Un peatón cruza por mitad de la calle'] },
     variantes: [
       { n: 'Bien: usa el carril y hace el stop', ok: true,
         actores: [A({ entra: SUR, cEnt: 1, cSal: 1 }, { dLin: 62, vel: { llega: 45 } }), B({ entra: OESTE }, { dLin: 37 })],
@@ -59,7 +59,7 @@ export const ESCENAS_N_LUCES = [
     cruce: TRAM, dur: 26, camaraHacia: 160, semCruce: [{ tipo: 'franja', brazo: SUR, a: 11.6, b: 8.2, vuela: 6.45, luz: BARRA }, { tipo: 'franja', brazo: NORTE, a: 12.6, b: -8.2, vuela: 6.45, luz: BARRA, fondo: true }], norma: 'RGC anexo I, 4.4.2 (franja blanca) y 4.2.a; art. 56.3', fuente: NOR,
     pintadas: [{ que: 'railes', brazo: NORTE, a0: -150, a1: 150, b: [-1.75, 1.75], catenaria: true, postes: [-120, -90, -60, -30, 30, 60, 90, 120], borde: 8.1 },
       ...[NORTE, SUR].flatMap(brazo => [{ que: 'linea', brazo, pts: [[9.2, 3.5], [140, 3.5]], ancho: 0.15 }, { que: 'linea', brazo, pts: [[4, -3.5], [140, -3.5]], ancho: 0.15 }, { que: 'flecha', brazo, en: [17, 5.25], mov: ['recto', 'izq', 'der'] }])],
-    mirada: { t: 8, pista: 'Barra blanca para el tranvía; tu semáforo, rojo', donde: { x: 1.75, y: 12.6, de: 4.6, alto: 6 }, conflicto: 'Giras por delante del tranvía', falsas: ['B, parado en la otra calle', 'La catenaria'] },
+    mirada: { t: 8, pista: 'Barra blanca para el tranvía; tu semáforo, rojo', donde: { x: 1.75, y: 12.6, de: 4.6, alto: 6 }, conflicto: 'Giras por delante del tranvía', falsas: ['B, parado en la otra calle', 'La catenaria'], otros: ['B sale en verde y te corta el paso', 'El de detrás arranca y te da'] },
     variantes: [
       { n: 'Bien: espera su verde', ok: true,
         actores: [A({ entra: SUR, gira: 'izq', cEnt: 1 }, { dLin: 44 }), T({ entra: SUR, cEnt: 0, cSal: 0 }, { dLin: 10.8, v0: 0, saltaRojo: true, vel: v(22), paraEn: [{ dLin: 10.7, hasta: 7.6 }], avisos: [{ t: 7, suceso: 'barra' }] }), B({ entra: ESTE }, { dLin: 30 })],
@@ -73,7 +73,7 @@ export const ESCENAS_N_LUCES = [
     id: 'LT-03', doc: 'LU-06', grupo: 'n_luces', corto: 'Salida de bomberos', titulo: 'Dos luces rojas que se turnan junto a un parque de bomberos', yo: 'A',
     cruce: { forma: 'T', falta: SUR, carriles: 1, flechas: false }, parque: { brazo: NORTE, a: 15.5, puerta: 1.75 }, semCruce: [...ROJOS(OESTE), ...ROJOS(ESTE)], norma: 'RGC anexo I, 4.2.b (rojo intermitente o dos rojos alternos) y 4.2.d (ámbar); art. 69', fuente: NOR,
     pintadas: [{ que: 'cuadricula', brazo: OESTE, pts: [[-3.4, 3.4], [3.4, 3.4], [3.4, -3.4], [-3.4, -3.4]], paso: 1.4 }, ...[OESTE, ESTE].map(brazo => ({ que: 'linea', brazo, pts: [[8.9, 0.1], [8.9, 3.35]], ancho: 0.4 }))],
-    mirada: { t: 3, pista: 'Dos rojos que se encienden por turnos', donde: { x: -9.6, y: -5.4, de: 2, alto: 3.4 }, conflicto: 'Sale un camión de bomberos', falsas: ['La otra cochera, cerrada', 'B, que viene de frente'] },
+    mirada: { t: 3, pista: 'Dos rojos que se encienden por turnos', donde: { x: -9.6, y: -5.4, de: 2, alto: 3.4 }, conflicto: 'Sale un camión de bomberos', falsas: ['La otra cochera, cerrada', 'B, que viene de frente'], otros: ['B se mete en tu carril de frente', 'Un peatón cruza entre dos coches'] },
     variantes: [
       { n: 'Bien: se para y espera', ok: true,
         actores: [A({ entra: OESTE }, { dLin: 50, ...PARA }), K({ entra: NORTE, gira: 'izq' }, { dLin: 18.4, v0: 0, vel: { llega: 17, giro: 14 }, paraEn: [{ dLin: 18.3, hasta: 3.6 }] }), B({ entra: ESTE }, { dLin: 58, ...PARA })],
@@ -86,7 +86,7 @@ export const ESCENAS_N_LUCES = [
   {
     id: 'LT-04', doc: 'EX-05', grupo: 'n_luces', corto: 'Un ceda vacío', titulo: 'Ceda el paso sin nadie: no hace falta pararse', yo: 'A',
     cruce: { forma: 'cruz', carriles: 1, senal: ['', 'ceda', '', 'ceda'] }, norma: 'Señales R-1 y R-2; RGC arts. 56.5, 58.1 y 49.1', fuente: NOR,
-    mirada: { t: 4.4, pista: 'La calle que cruzas, vacía a los dos lados', donde: { x: 0, y: 0 }, conflicto: 'Si paras sin motivo, C se te echa encima', falsas: ['El ceda te obliga a parar siempre', 'C, detrás, tiene prisa'] },
+    mirada: { t: 4.4, pista: 'La calle que cruzas, vacía a los dos lados', donde: { x: 0, y: 0 }, conflicto: 'Si paras sin motivo, C se te echa encima', falsas: ['El ceda te obliga a parar siempre', 'C, detrás, tiene prisa'], nada: true, otros: ['Un coche sale por la derecha sin mirar', 'Un peatón cruza por la calle vacía', 'El de delante frena en el cruce'] },
     variantes: [
       { n: 'Bien: afloja, mira y sigue', ok: true,
         actores: [A({ entra: SUR }, { dLin: 52, avisos: [{ t: 3.6, suceso: 'mira' }] }), C({ entra: SUR }, { dLin: 66 })],
@@ -102,7 +102,7 @@ export const ESCENAS_N_LUCES = [
   {
     id: 'LT-05', doc: 'LU-03', grupo: 'n_luces', corto: 'Verde para la bici', titulo: 'Se pone verde la bicicleta: el coche sigue en rojo', yo: 'A', dur: 26,
     cruce: CON_BICI, semCruce: [{ tipo: 'bici', brazo: SUR, a: 8.1, b: 5.75, verde: [VBICI] }, { tipo: 'bici', brazo: NORTE, a: 9.6, b: -5.6, verde: [VBICI], fondo: true }], norma: 'RGC anexo I, 4.4.1 (silueta de un ciclo) y 4.2.a; arts. 56.3 y 64', fuente: NOR,
-    mirada: { t: 7, pista: 'La luz verde tiene forma de bicicleta', donde: 'C', conflicto: 'Giras por delante de la bici', falsas: ['B, parado en la otra calle', 'La calle a la que vas, vacía'] },
+    mirada: { t: 7, pista: 'La luz verde tiene forma de bicicleta', donde: { x: 5.6, y: 9.6, de: 1.6, alto: 2.6 }, conflicto: 'Giras por delante de la bici', falsas: ['B, parado en la otra calle', 'La calle a la que vas, vacía'], otros: ['Se te cruza un coche de frente', 'El de detrás te da al arrancar'] },
     variantes: [
       { n: 'Bien: espera su luz', ok: true,
         actores: [A({ entra: SUR, gira: 'der' }, { dLin: 34 }), C({ entra: SUR, cEnt: 'bici' }, { ...CICLISTA, dLin: 1.4, v0: 0, saltaRojo: true, paraEn: [{ dLin: 1.35, hasta: 6.6 }] }), B({ entra: ESTE }, { dLin: 34 })],
@@ -118,7 +118,7 @@ export const ESCENAS_N_LUCES = [
   {
     id: 'LT-06', doc: 'LU-05', grupo: 'n_luces', corto: 'Atrapado en el cruce', titulo: 'Te quedas parado dentro del cruce y se abre el otro verde', yo: 'A', dur: 26,
     cruce: { forma: 'cruz', carriles: { eo: 1, ns: 2 }, semaforo: { ciclo: [{ dur: 11, verde: [NORTE, SUR] }, { dur: 24, verde: [ESTE, OESTE] }], ambar: 3, despeje: 2 } }, norma: 'RGC art. 59.2 (salir del cruce sin esperar a tu verde); art. 59.1', fuente: NOR,
-    mirada: { t: 13, pista: 'El carril izquierdo ya está libre', donde: { x: 1.75, y: 14 }, conflicto: 'B ya tiene verde y no puede pasar', falsas: ['Tu semáforo, que queda detrás', 'K, con las luces puestas'] },
+    mirada: { t: 13, pista: 'El carril izquierdo ya está libre', donde: { x: 1.75, y: 14 }, conflicto: 'B ya tiene verde y no puede pasar', falsas: ['Tu semáforo, que queda detrás', 'K, con las luces puestas'], otros: ['B se cambia al carril libre sin avisar', 'El tranvía vuelve marcha atrás'] },
     variantes: [
       { n: 'Bien: sale en cuanto puede', ok: true,
         actores: [A({ entra: SUR, cEnt: 1, cSal: 1, lat: SALE_IZQ }, { dLin: 28, vel: v(30), bloquea: true, ignora: ['K'], paraEn: [{ dLin: -7, hasta: 13.6 }], avisos: [{ t: 7.6, suceso: 'averia' }] }), AVERIADO, ...PASAN, B({ entra: ESTE }, { dLin: 40, reac: 1 })],
@@ -131,7 +131,7 @@ export const ESCENAS_N_LUCES = [
   {
     id: 'LT-07', doc: 'LU-09', grupo: 'n_luces', corto: 'Baja los brazos', titulo: 'El agente baja los brazos, pero la orden sigue', yo: 'A', dur: 28,
     cruce: { forma: 'cruz', carriles: 1, w: 3.7, senal: ['', '', '', ''], agente: { fases: [{ t: 0, gesto: 'brazos', eje: 'EO', mira: SUR, baja: 6 }, { t: 16, gesto: 'brazos', eje: 'NS', mira: ESTE }] } }, norma: 'RGC anexo I, 1.1.b; arts. 56.2 y 133.1', fuente: NOR,
-    mirada: { t: 7.5, pista: 'Ha bajado los brazos sin moverse del sitio', donde: { x: 0, y: 0 }, conflicto: 'B y C tienen paso', falsas: ['Brazos abajo: ya puedes', 'La calle de enfrente, vacía'] },
+    mirada: { t: 7.5, pista: 'Ha bajado los brazos sin moverse del sitio', donde: { x: 0, y: 0 }, conflicto: 'B y C tienen paso', falsas: ['Brazos abajo: ya puedes', 'La calle de enfrente, vacía'], otros: ['El agente te manda acelerar', 'Se enciende el semáforo en rojo'] },
     variantes: [
       { n: 'Bien: sigue parado', ok: true,
         actores: [A({ entra: SUR }, { dLin: 34, avisos: [{ t: 6.3, suceso: 'baja' }, { t: 16.2, suceso: 'gesto' }] }), B({ entra: OESTE }, { dLin: 80 }), C({ entra: ESTE }, { dLin: 95 })],
@@ -146,7 +146,7 @@ export const ESCENAS_N_LUCES = [
     cruce: { forma: 'cruz', carriles: 1, semaforo: { ciclo: [{ dur: 30, verde: [NORTE, SUR] }, { dur: 15, verde: [ESTE, OESTE] }] } }, norma: 'RGC anexo I, 4.2.a (rojo: antes del semáforo o de su línea); arts. 56.3 y 65.1', fuente: NOR,
     semCruce: [{ tipo: 'circular', brazo: ESTE, a: 24.6, b: -4.6, fondo: true, verde: [V_PASO] }, { tipo: 'circular', brazo: ESTE, a: 32, b: 4.6, verde: [V_PASO] }],
     pintadas: [...cebra(ESTE, 28.3, 3.3), { que: 'linea', brazo: ESTE, pts: [[24.9, -0.15], [24.9, -3.35]], ancho: 0.4 }, { que: 'linea', brazo: ESTE, pts: [[31.7, 0.15], [31.7, 3.35]], ancho: 0.4 }],
-    mirada: { t: 6.6, pista: 'Otro rojo de cara a ti, con línea', donde: { x: 24.6, y: -4.6 }, conflicto: 'Una persona empieza a cruzar', falsas: ['El verde que ya has pasado', 'B, que viene de frente'] },
+    mirada: { t: 6.6, pista: 'Otro rojo de cara a ti, con línea', donde: { x: 24.6, y: -4.6 }, conflicto: 'Una persona empieza a cruzar', falsas: ['El verde que ya has pasado', 'B, que viene de frente'], otros: ['Un coche sale marcha atrás', 'El de delante frena de golpe'] },
     variantes: [
       { n: 'Bien: se para otra vez', ok: true,
         actores: [A({ entra: SUR, gira: 'der' }, { dLin: 24, paraEn: [{ dLin: LINEA2, hasta: V_PASO[0] + 0.5 }] }), PEATON8, B({ entra: ESTE }, { dLin: 60, paraEn: [{ dLin: 27.8, hasta: V_PASO[0] + 0.8 }] })],
@@ -159,7 +159,7 @@ export const ESCENAS_N_LUCES = [
   {
     id: 'LT-09', doc: 'TN-08', grupo: 'n_luces', corto: 'El morro del tranvía', titulo: 'Parar junto a la vía en curva: el tranvía ocupa más que los raíles', yo: 'A', dur: 24,
     via: { clase: 'calle', carriles: [2, 1], w: 3.2, vista: 80, encuadre: 34, curva: { u0: -22, u1: 26, radio: 30, lado: 'izq', clot: 8 }, linea: [[9999, 'continua']], separa: [[9999, 'continua']] }, norma: 'RGC art. 94.1.e (prohibido parar junto a los raíles si estorbas); art. 57.1.b', fuente: NOR,
-    pintadas: VIA9, barrido: { de: 'T' }, mirada: { t: 4.5, pista: 'En curva, el morro se sale de la vía', donde: 'T', conflicto: 'El tranvía no puede esquivarte', falsas: ['El raíl queda a un metro', 'El otro sentido, vacío'] },
+    pintadas: VIA9, barrido: { de: 'T' }, mirada: { t: 3.5, pista: 'La zona pintada que ocupa el tranvía', donde: { x: -5.2, y: -23.6, alto: 0.3, r: 2.5 }, conflicto: 'El tranvía no puede esquivarte', falsas: ['El raíl queda a un metro', 'El otro sentido, vacío'], otros: ['El tranvía frena y se queda parado', 'Un peatón baja del tranvía'] },
     variantes: [
       { n: 'Bien: busca sitio más adelante', ok: true,
         actores: [Av({ u: -62, carril: 1, orilla: 0.35, vel: 30, plan: [{ cuando: { u: -20 }, haz: 'vel', v: 24, suceso: 'duda' }, { cuando: { u: 24 }, haz: 'para', u: 52 }] }), { ...TRANVIA9, plan: [marcaT({ u: 70 }, 'pasa')] }],
@@ -173,7 +173,7 @@ export const ESCENAS_N_LUCES = [
     id: 'LT-10', doc: 'TN-09', grupo: 'n_luces', corto: 'No cabe la caravana', titulo: 'Tras la vía cabe el coche, pero no la caravana', yo: 'A', dur: 30,
     cruce: { forma: 'cruz', carriles: 1, flechas: false, semaforo: { ciclo: [{ dur: 21, verde: [NORTE, SUR] }, { dur: 14, verde: [ESTE, OESTE] }], ambar: 3, despeje: 2, sinPoste: [ESTE, OESTE] } }, norma: 'RGC arts. 59.1 y 57.1.b; anexo I, 4.2.e y 4.4.2', fuente: NOR,
     semCruce: [{ tipo: 'franja', brazo: OESTE, a: 9.6, b: 4.8, luz: [[0, 'h'], [21, 'v'], [32, 'h']] }, { tipo: 'franja', brazo: ESTE, a: 9.6, b: 4.8, luz: [[0, 'h']] }],
-    pintadas: [{ que: 'railes', brazo: ESTE, a0: -150, a1: 150, b: [-1.75, 1.75], catenaria: true, postes: [-120, -90, -60, -30, 30, 60, 90, 120], borde: 4.4 }], mirada: { t: 5, pista: 'Al otro lado hay sitio para uno', donde: { x: 1.75, y: 12 }, conflicto: 'La caravana, sobre los raíles', falsas: ['Está verde: pasa', 'El tranvía aún está lejos'] },
+    pintadas: [{ que: 'railes', brazo: ESTE, a0: -150, a1: 150, b: [-1.75, 1.75], catenaria: true, postes: [-120, -90, -60, -30, 30, 60, 90, 120], borde: 4.4 }], mirada: { t: 5, pista: 'Al otro lado hay sitio para uno', donde: { x: 1.75, y: 12 }, conflicto: 'La caravana, sobre los raíles', falsas: ['Está verde: pasa', 'El tranvía aún está lejos'], otros: ['El de delante, marcha atrás', 'La barrera baja sobre ti'] },
     variantes: [
       { n: 'Bien: espera a caber entero', ok: true,
         actores: [A({ entra: SUR }, { tipo: 'turismo_caravana', dLin: 34 }), ...COLA10(11), T({ entra: OESTE }, { dLin: 158, vel: v(28) })],
@@ -187,7 +187,7 @@ export const ESCENAS_N_LUCES = [
     id: 'LT-11', doc: 'OB-02', grupo: 'n_luces', corto: 'Te para el operario', titulo: 'Semáforo en verde, pero el operario enseña el stop', yo: 'A', dur: 30,
     cruce: { forma: 'cruz', carriles: 1, semaforo: { ciclo: [{ dur: 40, verde: [NORTE, SUR] }, { dur: 15, verde: [ESTE, OESTE] }] } }, norma: 'RGC arts. 133.1 y 141.4; señal R-2 en la paleta', fuente: NOR,
     pintadas: [{ que: 'operario', brazo: SUR, en: [13.2, 4.6], mira: 0, cara: [[0, 'paso'], [2.6, 'stop'], [15.5, 'paso']] }, { que: 'operario', brazo: ESTE, en: [12.5, 4.7], mira: 0, cara: [[0, 'stop'], [6.4, 'paso'], [15, 'stop']] }], senales: [{ tipo: 'P-18', q: SUR, d: 34 }],
-    mirada: { t: 3.6, pista: 'La paleta enseña un stop', donde: { x: 4.6, y: -13.2 }, conflicto: 'Va a salir un camión de la obra', falsas: ['Tu semáforo, en verde', 'C, que ya ha pasado'] },
+    mirada: { t: 3.6, pista: 'La paleta enseña un stop', donde: { x: 4.6, y: -13.2 }, conflicto: 'Va a salir un camión de la obra', falsas: ['Tu semáforo, en verde', 'C, que ya ha pasado'], otros: ['Un peatón va a cruzar la calle', 'El coche de detrás te adelanta'] },
     variantes: [
       { n: 'Bien: obedece la paleta', ok: true,
         actores: [A({ entra: SUR }, { dLin: 45, paraEn: [{ dLin: 5.6, hasta: 16.2 }], avisos: [{ t: 2.9, suceso: 'paleta' }] }), C({ entra: SUR }, { dLin: 18 }), K({ entra: ESTE }, { ...OBRA, dLin: 5.2, v0: 0, saltaRojo: true, paraEn: [{ dLin: 5.1, hasta: 7 }] })],
@@ -201,7 +201,7 @@ export const ESCENAS_N_LUCES = [
     id: 'LT-12', doc: 'EX-01', grupo: 'n_luces', corto: 'La orden llega tarde', titulo: 'Examen: «la próxima a la derecha», con línea continua', yo: 'A', dur: 24,
     cruce: { forma: 'cruz', carriles: { ns: 2, eo: 1 }, senal: ['ceda', '', 'ceda', ''], flechas: false }, norma: 'RGC anexo I, marca M-2.1 (línea continua); arts. 74.1, 74.2 y 75', fuente: 'Norma y criterio de examen',
     pintadas: [{ que: 'linea', brazo: SUR, pts: [[9.6, 3.5], [44, 3.5]], ancho: 0.16 }, ...[15, 30].flatMap(a => [{ que: 'flecha', brazo: SUR, en: [a, 1.75], mov: ['recto'] }, { que: 'flecha', brazo: SUR, en: [a, 5.25], mov: ['recto', 'der'] }])],
-    mirada: { t: 3.2, pista: 'Una continua te separa del carril de giro', donde: { x: 3.5, y: -24 }, conflicto: 'M va a tu derecha', falsas: ['El examinador manda: hay que girar', 'B espera en su ceda'] },
+    mirada: { t: 2, pista: 'Una continua te separa del carril de giro', donde: { x: 3.5, y: -22, alto: 0.4 }, conflicto: 'M va a tu derecha', falsas: ['El examinador manda: hay que girar', 'B espera en su ceda'], otros: ['M frena justo delante', 'Un peatón cruza la calle'] },
     variantes: [
       { n: 'Bien: sigue recto', ok: true,
         actores: [A({ entra: SUR, cEnt: 0, cSal: 0 }, { dLin: 60, avisos: [{ t: 1.2, suceso: 'orden' }] }), M({ entra: SUR, cEnt: 1, cSal: 1 }, { dLin: 63 }), B({ entra: ESTE }, { dLin: 34 })],
@@ -217,7 +217,7 @@ export const ESCENAS_N_LUCES = [
   {
     id: 'LT-13', doc: 'EX-03', grupo: 'n_luces', corto: 'Se cala girando', titulo: 'Se te cala el coche en mitad del giro', yo: 'A', dur: 26,
     cruce: { forma: 'cruz', carriles: 1, senal: ['ceda', '', 'ceda', ''] }, norma: 'RGC arts. 74.1, 75.1 y 58.1', fuente: 'Norma y prudencia',
-    mirada: { t: 8, pista: 'B viene ya por el otro carril', donde: 'B', conflicto: 'Tu hueco se ha cerrado', falsas: ['El cuadro, con sus testigos', 'La calle a la que vas, libre'] },
+    mirada: { t: 8, pista: 'B viene ya por el otro carril', donde: 'B', conflicto: 'Tu hueco se ha cerrado', falsas: ['El cuadro, con sus testigos', 'La calle a la que vas, libre'], otros: ['B se para para dejarte pasar', 'El de detrás te empuja'] },
     variantes: [
       { n: 'Bien: arranca y vuelve a mirar', ok: true,
         actores: [A({ entra: SUR, gira: 'izq' }, { dLin: 26, paraEn: [{ dLin: -4.2, hasta: 12.6 }], avisos: [{ t: 5.6, suceso: 'cala' }, { t: 7.8, suceso: 'arranca' }] }), B({ entra: NORTE }, { dLin: 70, ignora: ['A'] })],
@@ -230,7 +230,7 @@ export const ESCENAS_N_LUCES = [
   {
     id: 'LT-14', doc: 'EX-07', grupo: 'n_luces', corto: 'Titubea en el ceda', titulo: 'El de delante arranca y se vuelve a parar', yo: 'A', dur: 26,
     cruce: { forma: 'cruz', carriles: 1, senal: ['', 'ceda', '', 'ceda'] }, norma: 'RGC arts. 54.1 y 58.1; señal R-1', fuente: NOR,
-    mirada: { t: 9.6, pista: 'B se ha vuelto a parar delante de ti', donde: 'B', conflicto: 'Le das por detrás', falsas: ['El hueco de la izquierda', 'La calle de enfrente'] },
+    mirada: { t: 9.6, pista: 'B se ha vuelto a parar delante de ti', donde: 'B', conflicto: 'Le das por detrás', falsas: ['El hueco de la izquierda', 'La calle de enfrente'], otros: ['El de detrás te da a ti', 'B da marcha atrás'] },
     variantes: [
       { n: 'Bien: primero B, luego el hueco', ok: true,
         actores: [A({ entra: SUR }, { dLin: 32, paraEn: [{ dLin: 12.2, hasta: 14 }] }), BTITUBEA, C({ entra: OESTE }, { dLin: 92 })],

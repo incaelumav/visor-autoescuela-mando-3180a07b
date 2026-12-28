@@ -4,8 +4,8 @@
 //   montaFlecha    flecha verde de giro junto al semáforo de un brazo del cruce (sim.g.flechaVerde, cruces.js): anexo I, 4.2.g.
 //   montaCebra     paso de peatones pintado en un brazo de la glorieta, con sus señales S-13 (sim.g.cebra, sim.js): marca M-4.3.
 // Medidas del pórtico, de las cajas y de las flechas: orientativas, elegidas para que se vean bien; no salen de ninguna norma.
-import { taller } from './piezas_util.js?v=70ad083e74';
-import { calculaCruce } from './suelo_cruce.js?v=70ad083e74';      // el sitio del semáforo es el mismo que usa suelo.js
+import { taller } from './piezas_util.js?v=c878b34a08';
+import { calculaCruce } from './suelo_cruce.js?v=c878b34a08';      // el sitio del semáforo es el mismo que usa suelo.js
 
 // símbolo de luz pintado en una textura de 256 × 256: 'aspa' | 'verde' (hacia abajo) | 'der' | 'izq' (oblicua, hacia abajo) | 'giroDer' | 'giroIzq'
 const COLOR = { aspa: '#ff2a1a', verde: '#1dff6a', der: '#ffc21a', izq: '#ffc21a', giroDer: '#1dff6a', giroIzq: '#1dff6a' }, GIRO = { verde: 0, der: -Math.PI / 4, izq: Math.PI / 4, giroDer: -Math.PI / 2, giroIzq: Math.PI / 2 };

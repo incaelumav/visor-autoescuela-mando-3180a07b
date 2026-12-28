@@ -44,7 +44,7 @@ export const ESCENAS_N_DOSRUEDAS = [
     cruce: { forma: 'cruz', carriles: 1, rc: 3, senal: ['ceda', '', 'ceda', ''], biciDoble: ESTE }, senales: [{ tipo: 'R-301', texto: '30', q: SUR, d: 34 }, { tipo: 'S-45', q: ESTE, d: -0.3 }, { tipo: 'S-45', q: ESTE, d: -4.5, sale: true }],
     pintadas: [{ que: 'seto', brazo: NORTE, pts: [[9.5, -5.4], [46, -5.4]], alto: 1.65, ancho: 1.1 }],
     norma: 'RGC arts. 64.2.a y b, y 74.1', fuente: 'Norma',
-    mirada: { t: 5, pista: 'una bici detrás del seto', donde: 'D', conflicto: 'Viene de frente por el carril bici y cruzará cuando creas que ya puedes girar.', falsas: ['el ceda el paso de la otra calle', 'la señal de 30'] },
+    mirada: { t: 5, pista: 'una bici detrás del seto', donde: 'D', conflicto: 'Viene de frente por el carril bici y cruzará cuando creas que ya puedes girar.', falsas: ['el ceda el paso de la otra calle', 'la señal de 30'], otros: ['Está parada detrás del seto y te va a dejar pasar para que gires', 'Sale del carril bici y se pone delante de ti, en tu mismo carril'] },
     variantes: [
       { n: 'Bien: mira los dos sentidos', ok: true,
         actores: [A(44, { ordenes: [{ en: -26, v: 18 }, { en: 6, v: 25 }], vel: { llega: 27, giro: 12, sale: 25 } }, { gira: 'der' }), porDetras(32), deFrente(42)],
@@ -56,7 +56,7 @@ export const ESCENAS_N_DOSRUEDAS = [
   { id: 'BM-02', doc: 'CI-02', ...g, corto: 'Tras la esquina', titulo: 'Detrás de la esquina hay un paso de bicis: ¿dónde esperas?', dur: 32,
     cruce: DOBLE, senales: [T30, ...S45],
     norma: 'RGC arts. 59.1, 64.2.b y 74.1', fuente: 'Norma',
-    mirada: { t: 5, pista: 'dos bicis por el carril bici', donde: 'C', conflicto: 'Cruzarán justo detrás de la esquina, y entre el paso y la avenida no cabe tu coche.', falsas: ['el ceda el paso de la otra calle', 'la señal de 30'] },
+    mirada: { t: 5, pista: 'dos bicis por el carril bici', donde: 'C', conflicto: 'Cruzarán justo detrás de la esquina, y entre el paso y la avenida no cabe tu coche.', falsas: ['el ceda el paso de la otra calle', 'la señal de 30'], otros: ['Se paran en la esquina para dejarte pasar, y el de detrás te pita para que salgas', 'Un coche sale de la avenida, entra en tu calle y no cabéis los dos en el cruce'] },
     variantes: [
       { n: 'Bien: espera recto, sin girar', ok: true,
         actores: [A(44, { ...GIRO2, paraEn: [{ dLin: 0.8, hasta: 12.4 }] }, { gira: 'der' }), C2, E2, SIGUE2()],
@@ -68,7 +68,7 @@ export const ESCENAS_N_DOSRUEDAS = [
   { id: 'BM-03', doc: 'CI-03', ...g, corto: 'Bici por la calzada', titulo: 'Hay carril bici y el ciclista va por la calzada', dur: 34, cerca: 15,
     via: { clase: 'calle', carriles: 1, w: 3.5, vmax: 30, vista: 70, encuadre: 18, bici: { lado: 1, ancho: 1.8 } },
     norma: 'RGC arts. 153.1, 153.4, 85.4 y 110.1', fuente: 'Norma',
-    mirada: { t: 3, pista: 'una bici en el centro del carril', donde: 'C', conflicto: 'Va por donde puede ir. El carril bici es preferente, pero aquí nada lo hace obligatorio.', falsas: ['el carril bici vacío', 'el coche que pita detrás'] },
+    mirada: { t: 3, pista: 'una bici en el centro del carril', donde: 'C', conflicto: 'Va por donde puede ir. El carril bici es preferente, pero aquí nada lo hace obligatorio.', falsas: ['el carril bici vacío', 'el coche que pita detrás'], otros: ['Va a girar a la derecha sin avisar. Por eso se ha puesto en el centro del carril.', 'Se apartará al carril bici en cuanto te oiga, porque está obligada a ir por él.'] },
     variantes: [
       { n: 'Bien: a cinco metros y luego adelanta', ok: true, cola: 4,
         actores: [yo('turismo', -46, 24, { hueco0: 6, distancia: 0.4, plan: [marca({ t: 2.4 }, 've'), { haz: 'adelanta', a: 'C', lateral: 1.6, vel: 26, avisa: 1.4, vuelve: 5, despues: 26 }] }), BICI3(), PITA3([marca({ t: 5 }, 'pita')]), D3],
@@ -83,7 +83,7 @@ export const ESCENAS_N_DOSRUEDAS = [
   { id: 'BM-04', doc: 'CI-05', ...g, corto: 'Brazo del patinete', titulo: 'El patinete de delante saca el brazo izquierdo', dur: 30,
     cruce: { forma: 'cruz', carriles: 1, senal: ['ceda', '', 'ceda', ''] }, senales: [T30],
     norma: 'RGC arts. 84.1, 84.2 y 109', fuente: 'Norma; Prudencia',
-    mirada: { t: 4, pista: 'el brazo izquierdo estirado', donde: 'K', conflicto: 'Va a girar a la izquierda: cruzará justo por donde querrías adelantar.', falsas: ['el ceda el paso de la otra calle', 'la señal de 30'] },
+    mirada: { t: 4, pista: 'el brazo izquierdo estirado', donde: 'K', conflicto: 'Va a girar a la izquierda: cruzará justo por donde querrías adelantar.', falsas: ['el ceda el paso de la otra calle', 'la señal de 30'], otros: ['Te está dando paso con el brazo: puedes adelantarla por la izquierda', 'Se va a parar a la derecha, junto a la acera, y te deja el carril libre'] },
     variantes: [
       { n: 'Bien: se queda detrás', ok: true,
         actores: [A(62, { vel: v(26), ordenes: [{ en: -38, v: 16.5 }, { en: 2, v: 26 }], avisos: [{ t: 5.6, suceso: 'sigue' }] }), PATIN4()],
@@ -95,7 +95,7 @@ export const ESCENAS_N_DOSRUEDAS = [
   { id: 'BM-05', doc: 'CI-06', ...g, corto: 'Patinete y túnel', titulo: 'Vas en patinete y llegas a un túnel de la ciudad', dur: 34, urbana: true,
     via: { clase: 'calle', carriles: 1, w: 3.5, vmax: 50, vista: 80, encuadre: 20, tunel: { u0: 8, u1: 78, alto: 5.5 }, bici: { lado: 1, ancho: 2 }, senales: [{ tipo: 'S-5', u: -14, s: 1 }] },
     norma: 'RGC art. 38.4.c. Si la vía ciclista admite patinetes lo dice la ordenanza', fuente: 'Norma',
-    mirada: { t: 3, pista: 'el carril bici junto a la calzada', donde: { u: 0, der: 4.5 }, conflicto: 'Es la única parte del túnel por la que puede ir un patinete.', falsas: ['la señal de túnel', 'el coche de detrás'] },
+    mirada: { t: 3, pista: 'el carril bici junto a la calzada', donde: { u: 0, der: 4.5 }, conflicto: 'Es la única parte del túnel por la que puede ir un patinete.', falsas: ['la señal de túnel', 'el coche de detrás'], otros: ['Una bici sale del túnel por la calzada y se te echa encima', 'Se acaba dentro del túnel y hay que volver a la calzada'] },
     variantes: [
       { n: 'Bien: entra por la vía ciclista', ok: true,
         actores: [yo('patinete', -44, 20, { plan: [marca({ t: 2 }, 've'), { cuando: { u: -26 }, haz: 'carril', a: 'bici', avisa: 1.2, dur: 2.2, suceso: 'cambia2' }, marca({ u: 9 }, 'dentro')] }), coche('B', { color: ROJO, u: -84, v: 40, vel: 40 })],
@@ -107,7 +107,7 @@ export const ESCENAS_N_DOSRUEDAS = [
   { id: 'BM-06', doc: 'CI-09', ...g, corto: 'Niño en la acera', titulo: 'Sales de un garaje y por la acera viene un niño en bici', dur: 32, durMin: 12, urbana: true,
     cruce: { forma: 'cruz', carriles: { eo: 1, ns: 2 }, flechas: false, senal: ['ceda', '', 'ceda', ''] }, marcas: [{ tipo: 'garaje', brazo: SUR, a: 30, boca: 3.4, fondo: 3.4, largo: 8 }, { tipo: 'vado', brazo: SUR, a: 30, ancho: 3.6 }],
     norma: 'RGC arts. 152.1, 153.2, 72.1 y 72.2. La acera, para menores de 12, solo si la ordenanza lo permite', fuente: 'Norma; ordenanza municipal',
-    mirada: { t: 3, pista: 'un niño en bici por la acera', donde: 'H', conflicto: 'Va más rápido que quien anda y desde el garaje se ve tarde.', falsas: ['los coches aparcados', 'la calzada vacía'] },
+    mirada: { t: 3, pista: 'un niño en bici por la acera', donde: 'H', conflicto: 'Va más rápido que quien anda y desde el garaje se ve tarde.', falsas: ['los coches aparcados', 'la calzada vacía'], otros: ['Se bajará de la bici al ver que sale un coche del garaje', 'Un coche aparcado arranca y te tapa la salida del garaje'] },
     variantes: [
       { n: 'Bien: mira la acera a los dos lados', ok: true,
         actores: [A(0, { v0: 0, ruta: { libre: { brazo: ESTE, a: 16, b: -30, sentido: 'llega', pasos: [{ m: 3, v: 4, int: 'der' }, { m: 4, v: 5, int: 'der', mira: true, finMira: true, suceso: 'cruzaAcera' }, { m: 11.25, giro: -90, v: 12, int: 'der', mira: true, finMira: true, suceso: 'sale' }, { m: 14, v: 30 }] } } }), NINO6, MADRE6, enLinea('K1', 17), enLinea('K2', 38.5, VERDE)],
@@ -119,7 +119,7 @@ export const ESCENAS_N_DOSRUEDAS = [
   { id: 'BM-07', doc: 'CI-10', ...g, corto: 'Bici con remolque', titulo: 'La bici ya ha pasado; su remolque, no', dur: 30,
     cruce: DOBLE, senales: [T30, ...S45],
     norma: 'RGC arts. 64.2.b y 74.1', fuente: 'Norma',
-    mirada: { t: 7.6, pista: 'algo bajo detrás de la bici', donde: 'C', conflicto: 'Lleva un remolque con un niño, y pasa por debajo de tu línea de visión.', falsas: ['la rueda trasera de la bici', 'la señal de 30'] },
+    mirada: { t: 7.6, pista: 'algo bajo detrás de la bici', donde: 'C', conflicto: 'Lleva un remolque con un niño, y pasa por debajo de tu línea de visión.', falsas: ['la rueda trasera de la bici', 'la señal de 30'], otros: ['La bici frena de golpe porque se le ha enganchado algo en la rueda', 'Es una bolsa que arrastra la bici, y se va a soltar delante de ti'] },
     variantes: [
       { n: 'Bien: espera al remolque', ok: true,
         actores: [A(38, { ...GIRO2, paraEn: [{ dLin: -2.6, hasta: 12.4 }] }, { gira: 'der' }), REMOLQUE({ avisos: [{ t: 9.9, suceso: 'cola' }] })],
@@ -134,7 +134,7 @@ export const ESCENAS_N_DOSRUEDAS = [
   { id: 'BM-08', doc: 'MO-01', ...g, corto: 'El atasco se mueve', titulo: 'Vas en moto por el arcén y el atasco empieza a rodar', dur: 28, cerca: 34,
     via: { clase: 'autovia', carriles: 2, vmax: 120, vista: 110, encuadre: 22, arcen: 2.5, arcenMotos: { u0: -110 } },
     norma: 'RGC art. 36.3 (en vigor desde el 1/10/2026)', fuente: 'Norma',
-    mirada: { t: 6.8, pista: 'los coches parados empiezan a moverse', donde: 'X', conflicto: 'Se acabó el permiso del arcén, y ahora cualquiera puede asomarse.', falsas: ['el cartel de las motos', 'los que siguen parados delante'] },
+    mirada: { t: 6.8, pista: 'los coches parados empiezan a moverse', donde: 'X', conflicto: 'Se acabó el permiso del arcén, y ahora cualquiera puede asomarse.', falsas: ['el cartel de las motos', 'los que siguen parados delante'], otros: ['El arcén se estrecha más adelante y ya no cabe ni una moto', 'Un coche averiado ocupa el arcén y tienes que volver al carril'] },
     variantes: [
       { n: 'Bien: vuelve al carril', ok: true, cola: 4,
         actores: [yo('moto', -58, 26, { carril: 'arcen', plan: [marca({ t: 1.6 }, 'va'), { cuando: { t: 6.4 }, haz: 'vel', v: 9, suceso: 'afloja' }, { cuando: { t: 7.8 }, haz: 'carril', a: 1, avisa: 1.6, cede: false, dur: 2.4, suceso: 'vuelve2' }, { haz: 'vel', v: 15 }] }), ...COLA8],
@@ -146,7 +146,7 @@ export const ESCENAS_N_DOSRUEDAS = [
   { id: 'BM-09', doc: 'MO-02', ...g, corto: 'Ciclomotor en el arcén', titulo: 'Vas en moto por el arcén y delante hay un ciclomotor', dur: 26, cerca: 34,
     via: { clase: 'convencional', carriles: 1, vmax: 90, vista: 100, encuadre: 22, arcen: 2.2, arcenMotos: { u0: -110 } },
     norma: 'RGC arts. 36.3 y 36.5', fuente: 'Norma',
-    mirada: { t: 3, pista: 'un ciclomotor en el arcén', donde: 'K', conflicto: 'Va más despacio que tú y a su lado no cabe otra moto.', falsas: ['la fila de coches parados', 'el cartel de las motos'] },
+    mirada: { t: 3, pista: 'un ciclomotor en el arcén', donde: 'K', conflicto: 'Va más despacio que tú y a su lado no cabe otra moto.', falsas: ['la fila de coches parados', 'el cartel de las motos'], otros: ['Va a salir del arcén y a ponerse delante de los coches', 'Se le para el motor y se queda en medio del arcén'] },
     variantes: [
       { n: 'Bien: detrás y con margen', ok: true, cola: 3,
         actores: [yo('moto', -66, 27, { carril: 'arcen', hueco0: 5, distancia: 1, plan: [marca({ t: 2 }, 've'), { cuando: { t: 3.4 }, haz: 'vel', v: 16, suceso: 'afloja' }, marca({ t: 12 }, 'sigue2')] }), CICLOMOTOR, ...fila('Q', 1, [-46, -37, -28, -19, -10, -1, 8, 17, 26, 35, 44], { parado: true })],
@@ -158,7 +158,7 @@ export const ESCENAS_N_DOSRUEDAS = [
   { id: 'BM-10', doc: 'MO-05', ...g, corto: 'Tu casco también ocupa', titulo: 'Curva a la izquierda: la rueda en tu carril y el casco en el otro', dur: 24, lado: 'F',
     via: { clase: 'convencional', carriles: 1, w: 3.5, arcen: 1.2, vmax: 90, vista: 120, encuadre: 22, curva: { u0: -30, u1: 60, radio: 72, lado: 'izq', clot: 24 }, senales: [{ tipo: 'P-13b', u: -96, s: 1 }] },
     norma: 'RGC arts. 31, 45 y 46.1.h. La posición en el carril es técnica de conducción', fuente: 'Norma; consejo de conducción',
-    mirada: { t: 5, pista: 'el casco, encima de la línea', donde: 'A', conflicto: 'Al inclinar, la cabeza se va hacia el eje, y de frente viene una furgoneta.', falsas: ['la huella de la rueda', 'la señal de curva'] },
+    mirada: { t: 5, pista: 'una furgoneta de frente, en plena curva', donde: 'B', conflicto: 'Al inclinar, la cabeza se va hacia el eje, y de frente viene una furgoneta.', falsas: ['la huella de la rueda', 'la señal de curva'], otros: ['La rueda de atrás patina en la línea y la moto se va hacia el arcén', 'El de detrás se acerca demasiado y te va a adelantar en plena curva'] },
     variantes: [
       { n: 'Bien: deja margen también al cuerpo', ok: true,
         actores: [yo('moto', -92, 62, { orilla: 0.45, plan: [{ cuando: { t: 1.4 }, haz: 'vel', v: 55, suceso: 'afloja' }, marca({ u: -4 }, 'dentro'), marca({ cerca: ['B', 14] }, 'cruce2')] }), coche('B', { nombre: 'B', tipo: 'furgo', color: BLANCO, sentido: -1, u: 146, v: 62, vel: 62, orilla: -0.35 })],
@@ -170,7 +170,7 @@ export const ESCENAS_N_DOSRUEDAS = [
   { id: 'BM-11', doc: 'MO-08', ...g, corto: 'Mira atrás al parar', titulo: 'Te paras con la moto y el coche de detrás no afloja', dur: 26, cerca: 40,
     via: { clase: 'calle', carriles: 1, w: 4.6, vmax: 50, vista: 80, encuadre: 18, senales: [{ tipo: 'R-301', texto: '50', u: -70, s: 1 }] },
     norma: 'RGC arts. 53.1 y 54.1. Dejar una salida es un consejo de conducción', fuente: 'Norma; consejo de conducción',
-    mirada: { t: 5.6, pista: 'un coche rápido en el espejo', donde: 'B', conflicto: 'Tú ya frenas y él no: puede que no haya visto la cola ni a ti.', falsas: ['la fila de coches parados', 'la señal de 50'] },
+    mirada: { t: 5.6, pista: 'un coche rápido en el espejo', donde: 'B', conflicto: 'Tú ya frenas y él no: puede que no haya visto la cola ni a ti.', falsas: ['la fila de coches parados', 'la señal de 50'], otros: ['Va a cambiar de carril para salir por el próximo ramal', 'El de delante arranca y te quedas solo en el carril'] },
     variantes: [
       { n: 'Bien: frena pronto y deja salida', ok: true,
         actores: [yo('moto', -46, 40, { orilla: 0.2, plan: [{ cuando: { t: 1.4 }, haz: 'vel', v: 18, suceso: 'afloja' }, { haz: 'para', u: 3.4, hasta: { t: 9.6 } }, { haz: 'carril', orilla: 1.7, int: false, cede: false, dur: 1.6, suceso: 'aparta' }, { haz: 'vel', v: 9 }, { haz: 'para', u: 11.4 }] }), DETRAS11, ...COLA11],
@@ -182,7 +182,7 @@ export const ESCENAS_N_DOSRUEDAS = [
   { id: 'BM-12', doc: 'EX-04', ...g, corto: 'El hueco ha caducado', titulo: 'Miras, avisas, se engancha el cinturón… y llega una bici', dur: 26, cerca: 40,
     via: { clase: 'calle', carriles: 1, vista: 60, encuadre: 16, vmax: 30, aparca: { u0: -34, u1: 34 } },
     norma: 'RGC arts. 72.1, 72.3 y 109', fuente: 'Norma',
-    mirada: { t: 7, pista: 'una bici que antes no estaba', donde: 'L', conflicto: 'Tu mirada es de hace cinco segundos. En ese rato ha llegado alguien.', falsas: ['el intermitente encendido', 'el coche aparcado delante'] },
+    mirada: { t: 7, pista: 'una bici que antes no estaba', donde: 'L', conflicto: 'Tu mirada es de hace cinco segundos. En ese rato ha llegado alguien.', falsas: ['el intermitente encendido', 'el coche aparcado delante'], otros: ['La bici está aparcada junto al bordillo y no se va a mover de ahí', 'El coche de delante da marcha atrás y te cierra la salida del hueco'] },
     variantes: [
       { n: 'Bien: vuelve a mirar', ok: true,
         actores: [yo('turismo', 0, 0, { carril: 'aparca', vel: 22, plan: [quieto({ t: 1.8 }), { haz: 'luces', que: 'izq', suceso: 'avisa2' }, quieto({ t: 4 }), quieto({ t: 7.6 }, 'cinturon'), quieto({ libre: { carril: 1, det: 26, del: 9 } }, 'mira2'), { haz: 'carril', a: 1, cede: false, avisa: 0, suceso: 'sale2' }] }), ...APARCADOS12, BICI12()],
@@ -194,7 +194,7 @@ export const ESCENAS_N_DOSRUEDAS = [
   { id: 'BM-13', doc: 'EX-06', ...g, corto: 'Pare donde pueda', titulo: '«Pare donde pueda», y el primer hueco es un paso de bicis', dur: 30, cerca: 40,
     via: { clase: 'calle', carriles: 1, vista: 70, encuadre: 18, vmax: 30, aparca: { u0: -34, u1: 42 }, senales: [{ tipo: 'S-45', u: -3.4, s: 1 }, { tipo: 'S-45', u: 3.4, s: -1 }] }, pintadas: PASO13,
     norma: 'RGC arts. 90 y 94.1.b', fuente: 'Norma; examen práctico',
-    mirada: { t: 3.4, pista: 'cuadros blancos pintados en el suelo', donde: { u: 0, der: 2 }, conflicto: 'Es un paso para bicis. El hueco está libre porque ahí no se puede parar.', falsas: ['los coches aparcados', 'la prisa por obedecer'] },
+    mirada: { t: 3.4, pista: 'cuadros blancos pintados en el suelo', donde: { u: 0, der: 2 }, conflicto: 'Es un paso para bicis. El hueco está libre porque ahí no se puede parar.', falsas: ['los coches aparcados', 'la prisa por obedecer'], otros: ['Es un sitio para carga y descarga. Se puede parar unos minutos.', 'Son las marcas de una obra ya acabada. No significan nada.'] },
     variantes: [
       { n: 'Bien: para veinte metros después', ok: true,
         actores: [yo('turismo', -50, 24, { plan: [marca({ t: 1.8 }, 'oye'), marca({ u: -16 }, 'descarta'), { cuando: { u: 4 }, haz: 'vel', v: 14 }, { cuando: { u: 9 }, haz: 'carril', a: 'aparca', avisa: 1.6, cede: false, dur: 3, suceso: 'entra2' }, { haz: 'para', u: 27.5 }] }), ...FILA13, BICI13()],

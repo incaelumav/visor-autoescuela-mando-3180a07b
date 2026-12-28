@@ -7,7 +7,7 @@
 // Cuándo aparece el peligro, por este orden: op.desde; el suceso al que espera el paso «frena» de su plan (tramos.js); y, si no hay ninguno de los dos,
 // se SUPONE un tiempo de reacción antes de tocar el freno (datos.supuesta = true, y el rótulo lleva «≈»).
 // Se mide desde el morro. Si acaba en golpe, en rojo claro va lo que le habría faltado para parar. Metros orientativos, no son un cálculo pericial.
-import { DT, pos } from './sim.js?v=70ad083e74';
+import { DT, pos } from './sim.js?v=c878b34a08';
 
 const AMBAR = 0xffb020, ROJO = 0xe5342b, GRIS1 = 0xc3c7ce, GRIS2 = 0x80868f, G = 9.81, PASO = 0.25;
 

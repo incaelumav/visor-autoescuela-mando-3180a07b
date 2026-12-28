@@ -72,7 +72,7 @@ export const ESCENAS_N_PEATONES = [
   { id: 'PC-01', doc: 'PT-01', ...g, corto: 'Pies bajo la furgoneta', titulo: 'Unos pies se mueven por debajo de una furgoneta aparcada', dur: 30,
     cruce: { forma: 'cruz', carriles: { eo: 1, ns: 2 }, flechas: false, senal: CEDA, pasos: [SUR] }, marcas: PLAZAS, senales: [...S13, A30(40)],
     norma: 'RGC arts. 46.1.a, 46.1.b y 65.1.a', fuente: 'Norma; Prudencia',
-    mirada: { t: 3.4, pista: 'unos pies por debajo de la furgoneta', donde: 'P', conflicto: 'Va hacia el paso y la furgoneta la tapa: saldrá justo cuando llegues.', falsas: ['los coches aparcados enfrente', 'la señal de 30'] },
+    mirada: { t: 3.4, pista: 'unos pies por debajo de la furgoneta', donde: 'P', conflicto: 'Va hacia el paso y la furgoneta la tapa: saldrá justo cuando llegues.', falsas: ['los coches aparcados enfrente', 'la señal de 30'], otros: ['La furgoneta arranca marcha atrás y se mete en tu carril de repente', 'Alguien abre la puerta de la furgoneta cuando pasas a su lado'] },
     variantes: [
       { n: 'Bien: afloja al ver los pies', ok: true,
         actores: [A(62, { vel: v(28), ordenes: [{ en: -28, v: 13 }, { en: 2, v: 28 }] }), viene, ...PC01],
@@ -87,7 +87,7 @@ export const ESCENAS_N_PEATONES = [
   { id: 'PC-02', doc: 'PT-07', ...g, corto: 'Plataforma única', titulo: 'Calle sin bordillos: cruza una familia y no hay paso pintado', dur: 34, limite: 20,
     cruce: { forma: 'cruz', carriles: 1, w: 3, plataforma: true }, senales: [{ tipo: 'S-47', q: SUR, d: 46 }],
     norma: 'RGC arts. 50.1.a, 46.1.a y 121.1; señal S-47', fuente: 'Norma',
-    mirada: { t: 2.2, pista: 'una familia que va a cruzar', donde: 'M', conflicto: 'Cruzarán por aquí mismo: en esta calle no hace falta paso pintado.', falsas: ['que falte el paso de cebra', 'los árboles de la acera'] },
+    mirada: { t: 2.2, pista: 'una familia que va a cruzar', donde: 'M', conflicto: 'Cruzarán por aquí mismo: en esta calle no hace falta paso pintado.', falsas: ['que falte el paso de cebra', 'los árboles de la acera'], otros: ['Seguirán por la acera hasta el próximo paso de peatones pintado', 'Se apartarán al oírte llegar, porque en esta calle mandan los coches'] },
     variantes: [
       { n: 'Bien: pasan ellos primero', ok: true,
         actores: [A(62, { vel: { llega: 18, linea: 12, cruza: 12, sale: 18 }, reac: 0.2, hastaAcera: true, ordenes: [{ en: -38, v: 12 }, { en: 0, v: 18 }] }), ...FAMILIA(3.4)],
@@ -99,7 +99,7 @@ export const ESCENAS_N_PEATONES = [
   { id: 'PC-03', doc: 'PT-10', ...g, corto: 'El gesto de «pasa»', titulo: 'Un peatón te dice «pasa tú»… y otro ya está cruzando', dur: 30,
     cruce: { forma: 'cruz', carriles: 1, senal: CEDA, pasos: [SUR] }, senales: [...S13, A30(32)],
     norma: 'RGC arts. 65.1.a, 46.1.b y 18.1', fuente: 'Norma',
-    mirada: { t: 4.4, pista: 'alguien llega por la otra acera', donde: { x: 2.4, y: -24.9 }, conflicto: 'Va a cruzar desde la izquierda mientras miras a quien te hace el gesto.', falsas: ['la mano del peatón', 'la señal del paso'] },
+    mirada: { t: 4.4, pista: 'alguien llega por la otra acera', donde: { x: 2.4, y: -24.9 }, conflicto: 'Va a cruzar desde la izquierda mientras miras a quien te hace el gesto.', falsas: ['la mano del peatón', 'la señal del paso'], otros: ['El peatón que te hace el gesto cambia de idea y sale corriendo', 'El coche de detrás no espera y te adelanta por encima del paso'] },
     variantes: [
       { n: 'Bien: mira las dos aceras', ok: true,
         actores: [A(48, { vel: v(28), ignoraPie: ['P'], ordenes: [{ en: -26, v: 16 }, { en: 1, v: 26 }] }), cede(2.8, 7.4, 17), otro(7)],
@@ -112,7 +112,7 @@ export const ESCENAS_N_PEATONES = [
     via: { clase: 'calle', carriles: 1, w: 3.5, vmax: 30, vista: 70, encuadre: 18, senales: [{ tipo: 'R-301', texto: '30', u: -46, s: 1 }] },
     vial: [{ que: 'senal', u: -24, s: 1, tipos: ['P-18'], obra: true }, { que: 'conos', pts: [[-1.2, 3.3], [0.6, 2.4], [2.4, 1.75]], cada: 2 }, { que: 'conos', pts: [[9.6, 1.75], [13.2, 1.9], [14.6, 3.2]], cada: 2 }], gente: OBRERO,
     norma: 'RGC arts. 88.1 (en vigor desde el 1/10/2026) y 88.2', fuente: 'Norma',
-    mirada: { t: 2, pista: 'la luz ámbar de la furgoneta parada', donde: 'K', conflicto: 'Ocupa parte de tu carril y hay alguien trabajando al lado.', falsas: ['la señal de 30', 'el carril contrario vacío'] },
+    mirada: { t: 2, pista: 'la luz ámbar de la furgoneta parada', donde: 'K', conflicto: 'Ocupa parte de tu carril y hay alguien trabajando al lado.', falsas: ['la señal de 30', 'el carril contrario vacío'], otros: ['La furgoneta arranca de golpe y se mete en tu carril sin mirar', 'Alguien viene de frente por tu carril y no cabéis los dos'] },
     variantes: [
       { n: 'Bien: a 10 y separado', ok: true, cola: 5,
         actores: [{ id: 'A', nombre: 'A (tú)', tipo: 'turismo', color: AZUL, u: -62, vel: 29, hueco0: 9, plan: [{ cuando: { u: -34 }, haz: 'vel', v: 10, suceso: 'afloja' }, { haz: 'adelanta', a: 'K', lateral: 1.7, vel: 9.5, avisa: 1.6, vuelve: 4, despues: 29 }] }, K],
@@ -127,7 +127,7 @@ export const ESCENAS_N_PEATONES = [
   { id: 'PC-05', doc: 'PT-02', ...g, corto: 'La fila del colegio', titulo: 'Una fila del colegio cruza y se abre un hueco', dur: 34,
     cruce: { forma: 'cruz', carriles: 1, senal: CEDA }, senales: [A30(44)],
     norma: 'RGC arts. 65.1.e y 46.1.a', fuente: 'Norma',
-    mirada: { t: 7.6, pista: 'más niños detrás del hueco', donde: 'N4', conflicto: 'Son de la misma fila y ya bajan de la acera.', falsas: ['los niños que ya han cruzado', 'la señal de 30'] },
+    mirada: { t: 7.6, pista: 'más niños detrás del hueco', donde: 'N4', conflicto: 'Son de la misma fila y ya bajan de la acera.', falsas: ['los niños que ya han cruzado', 'la señal de 30'], otros: ['El de detrás se cansa y te adelanta', 'La fila se da la vuelta en el paso'] },
     variantes: [
       { n: 'Bien: espera a la fila entera', ok: true,
         actores: [A(56, { vel: v(26), ordenes: [{ en: -40, v: 14 }, { en: 2, v: 26 }], paraEn: [{ dLin: 26.4, hasta: 19.3 }] }), ...COLEGIO(2.4)],
@@ -139,7 +139,7 @@ export const ESCENAS_N_PEATONES = [
   { id: 'PC-06', doc: 'PT-04', ...g, corto: 'Rampa hacia la isleta', titulo: 'El autobús saca la rampa y baja una silla de ruedas', dur: 34,
     via: { clase: 'calle', carriles: 2, w: 4.4, vmax: 30, vista: 60, encuadre: 18 }, pintadas: [ISLA6],
     norma: 'RGC arts. 65.1.d, 121.1 y 46.1.a', fuente: 'Norma; Prudencia',
-    mirada: { t: 3.2, pista: 'la rampa que sale del autobús', donde: 'S', conflicto: 'Para bajar tiene que girar, y la isleta es estrecha: asomará a tu carril.', falsas: ['la luz del autobús', 'el carril contrario'] },
+    mirada: { t: 3.2, pista: 'la rampa que sale del autobús', donde: 'S', conflicto: 'Para bajar tiene que girar, y la isleta es estrecha: asomará a tu carril.', falsas: ['la luz del autobús', 'el carril contrario'], otros: ['El autobús arranca de golpe: se te meterá delante sin avisar', 'Los viajeros cruzan corriendo la calle por delante del autobús'] },
     variantes: [
       { n: 'Bien: deja sitio para el giro', ok: true, cola: 4,
         actores: [enVia(-44, 24, { carril: 1, orilla: 0.45, plan: [{ cuando: { t: 2 }, haz: 'vel', v: 16, suceso: 'afloja' }, { haz: 'para', u: -8, hasta: { t: 14.5 } }, { haz: 'vel', v: 12, suceso: 'sigue' }] }), BUS6, SILLA()],
@@ -151,7 +151,7 @@ export const ESCENAS_N_PEATONES = [
   { id: 'PC-07', doc: 'PT-05', ...g, corto: 'El carro no cabe', titulo: 'La persona ya está en la isleta; su carro, todavía no', dur: 34,
     cruce: { forma: 'cruz', carriles: 1, w: 4.6, senal: CEDA, pasos: [SUR] }, pintadas: REFUGIO, senales: [...S13, A30(36)],
     norma: 'RGC arts. 65.1.a y 46.1.a', fuente: 'Norma',
-    mirada: { t: 7.2, pista: 'el carro que queda detrás', donde: 'P', conflicto: 'Ocupa un trozo de tu carril aunque la persona ya esté en la isleta.', falsas: ['la isleta del centro', 'la señal del paso'] },
+    mirada: { t: 7.2, pista: 'el carro que queda detrás', donde: 'P', conflicto: 'Ocupa un trozo de tu carril aunque la persona ya esté en la isleta.', falsas: ['la isleta del centro', 'la señal del paso'], otros: ['El carro se suelta y rueda calle abajo hasta el coche de atrás', 'La persona se da la vuelta y cruza otra vez por delante de ti'] },
     variantes: [
       { n: 'Bien: espera también al carro', ok: true,
         actores: [A(46, { vel: v(26), ordenes: [{ en: -28, v: 15 }, { en: 2, v: 26 }], paraEn: [{ dLin: 0.2, hasta: 12 }] }), conCarro([9.6, 1], [{ t: 7.4, suceso: 'isleta' }, { t: 9.9, suceso: 'mete' }])],
@@ -163,7 +163,7 @@ export const ESCENAS_N_PEATONES = [
   { id: 'PC-08', doc: 'PT-09', ...g, corto: 'Día de mercado', titulo: 'Mercado: cruza un perchero lleno de ropa', dur: 40, limite: 20,
     cruce: { forma: 'cruz', carriles: 1, w: 3, plataforma: true }, senales: [{ tipo: 'S-47', q: SUR, d: 46 }], mercado: { a0: 14, a1: 46, b: 4.7, hueco: [22.6, 26.4] },
     norma: 'RGC arts. 46.1.a, 45 y 121.1; señal S-47', fuente: 'Norma; Prudencia',
-    mirada: { t: 7.6, pista: 'alguien detrás de la ropa', donde: { x: 2.4, y: -24.9 }, conflicto: 'El perchero la tapa: saldrá en cuanto pase la última rueda.', falsas: ['los toldos', 'la señal de la entrada'] },
+    mirada: { t: 7.6, pista: 'alguien detrás de la ropa', donde: { x: 2.4, y: -24.9 }, conflicto: 'El perchero la tapa: saldrá en cuanto pase la última rueda.', falsas: ['los toldos', 'la señal de la entrada'], otros: ['El perchero se vuelca y la ropa cae encima de la furgoneta', 'Un coche aparcado sale justo cuando pasa la última rueda'] },
     variantes: [
       { n: 'Bien: espera a ver el hueco', ok: true,
         actores: [FURGO8({ ignoraPie: ['V'], paraEn: [{ dLin: 26, hasta: 14.6 }] }), vende(1.6), clienta(6.3)],
@@ -179,7 +179,7 @@ export const ESCENAS_N_PEATONES = [
     via: { clase: 'calle', carriles: 1, w: 3.5, vmax: 30, vista: 95, encuadre: 20, curva: { u0: -46, u1: -10, radio: 34, lado: 'der' }, senales: [{ tipo: 'R-301', texto: '30', u: -62, s: 1 }] },
     vial: [{ que: 'senal', u: -14, s: 1, tipos: ['P-18'], obra: true }], zanja: { u0: -8, u1: 38, d0: 4.05, d1: 6.6 },
     norma: 'RGC arts. 152.2, 85.4 y 46.1.a', fuente: 'Norma',
-    mirada: { t: 5.4, pista: 'gente andando por la calzada', donde: 'P', conflicto: 'La valla ocupa la acera y no tiene otro sitio por donde pasar.', falsas: ['la valla de la obra', 'el coche de frente'] },
+    mirada: { t: 5.4, pista: 'gente andando por la calzada', donde: 'P', conflicto: 'La valla ocupa la acera y no tiene otro sitio por donde pasar.', falsas: ['la valla de la obra', 'el coche de frente'], otros: ['La valla se cae a la calzada justo cuando pasas a su lado', 'Se pararán a esperarte dentro de la obra, detrás de la valla'] },
     variantes: [
       { n: 'Bien: espera y se separa', ok: true, cola: 5,
         actores: [enVia(-56, 24, { plan: [{ cuando: { t: 1.4 }, haz: 'vel', v: 17, suceso: 'afloja' }, { haz: 'adelanta', a: 'P', lateral: 1.6, vel: 14, avisa: 1.4, vuelve: 5, despues: 26 }] }), P09, deFrente(84, 22)],
@@ -191,7 +191,7 @@ export const ESCENAS_N_PEATONES = [
   { id: 'PC-10', doc: 'OB-04', ...g, corto: 'Camión de la basura', titulo: 'El camión de la basura: sube un operario y falta otro', dur: 36, cerca: 34,
     via: { clase: 'calle', carriles: 1, w: 3.5, vmax: 30, vista: 65, encuadre: 18 }, contenedores: [[5.6, 4.9], [3.9, 4.9], [6.2, -4.9], [7.9, -4.9]],
     norma: 'RGC arts. 46.1.a, 84.1 y 85.1', fuente: 'Norma; Prudencia',
-    mirada: { t: 3.6, pista: 'un estribo del camión vacío', donde: 'K', conflicto: 'Trabajan dos y solo se ve a uno. El otro cruzará por detrás del camión.', falsas: ['los contenedores de la acera', 'las luces de emergencia'] },
+    mirada: { t: 3.6, pista: 'un estribo del camión vacío', donde: 'K', conflicto: 'Trabajan dos y solo se ve a uno. El otro cruzará por detrás del camión.', falsas: ['los contenedores de la acera', 'las luces de emergencia'], otros: ['El camión da marcha atrás hacia ti. Los operarios no lo han visto.', 'Se cae un contenedor del camión y rueda hasta tu carril.'] },
     variantes: [
       { n: 'Bien: busca al segundo', ok: true, cola: 5,
         actores: [enVia(-44, 26, { plan: [{ cuando: { t: 1.8 }, haz: 'vel', v: 14, suceso: 'afloja' }, { haz: 'para', u: -3 }, { haz: 'para', ya: true, hasta: { t: 12 } }] }), BASURA(), OP1, OP2],
@@ -203,7 +203,7 @@ export const ESCENAS_N_PEATONES = [
   { id: 'PC-11', doc: 'AG-06', ...g, corto: 'Falta una tapa', titulo: 'Después de la tormenta falta la tapa de una alcantarilla', dur: 32, lado: 'F',
     via: { clase: 'calle', carriles: 1, w: 3.5, vmax: 30, vista: 60, encuadre: 16, firme: 'mojado' }, tapa: { u: 6, der: 2.55 },
     norma: 'RGC arts. 45, 46.1.h y 5.3', fuente: 'Norma; Prudencia',
-    mirada: { t: 2.6, pista: 'un remolino junto a la rejilla', donde: { u: 6, der: 2.55 }, conflicto: 'El agua gira porque se cuela por un hueco sin tapa.', falsas: ['el agua de la acera', 'el coche de frente'] },
+    mirada: { t: 2.6, pista: 'un remolino junto a la rejilla', donde: { u: 6, der: 2.55 }, conflicto: 'El agua gira porque se cuela por un hueco sin tapa.', falsas: ['el agua de la acera', 'el coche de frente'], otros: ['El charco es hondo y el motor se para nada más entrar en él', 'El de delante frena de golpe para no mojar a los peatones'] },
     variantes: [
       { n: 'Bien: se queda antes y avisa', ok: true, cola: 6,
         actores: [enVia(-44, 24, { plan: [{ cuando: { t: 2 }, haz: 'vel', v: 12, suceso: 'afloja' }, { haz: 'para', u: 1.2, hasta: { t: 13 } }, { haz: 'luces', que: 'emerg', suceso: 'avisa' }, { haz: 'para', ya: true }] }), deFrente(58)],
@@ -215,7 +215,7 @@ export const ESCENAS_N_PEATONES = [
   { id: 'PC-12', doc: 'HU-02', ...g, corto: 'La aplicación del reparto', titulo: 'Semáforo en rojo y el móvil ofrece otro pedido', dur: 28,
     cruce: { forma: 'cruz', carriles: 1, pasos: [SUR], semaforo: VERDE_EN(7) },
     norma: 'RGC arts. 18.1 y 18.2', fuente: 'Norma',
-    mirada: { t: 6.8, pista: 'un señor todavía en el paso', donde: 'P', conflicto: 'Anda despacio y sigue cruzando cuando se pone verde.', falsas: ['la oferta del móvil', 'el semáforo de los coches'] },
+    mirada: { t: 6.8, pista: 'un señor todavía en el paso', donde: 'P', conflicto: 'Anda despacio y sigue cruzando cuando se pone verde.', falsas: ['la oferta del móvil', 'el semáforo de los coches'], otros: ['Se da la vuelta y sale corriendo hacia la acera de antes', 'El coche de al lado arranca y se mete en tu carril'] },
     variantes: [
       { n: 'Bien: deja que caduque', ok: true,
         actores: [REPARTO({ hastaAcera: false, movil: { t0: 1.8, t1: 5.8 }, avisos: [{ t: 1.8, suceso: 'oferta' }, { t: 5.8, suceso: 'caduca' }] }), rezagado],
@@ -227,7 +227,7 @@ export const ESCENAS_N_PEATONES = [
   { id: 'PC-13', doc: 'HU-10', ...g, corto: 'El convoy de amigos', titulo: 'Sigues a un amigo y el semáforo cambia entre los dos', dur: 28,
     cruce: { forma: 'cruz', carriles: 1, semaforo: AMBAR_EN(3.4) },
     norma: 'RGC art. 146 (semáforos: luz amarilla fija) y 53.1', fuente: 'Norma',
-    mirada: { t: 4.6, pista: 'el semáforo se pone amarillo', donde: { x: 5, y: -6 }, conflicto: 'Tu amigo pasa, pero tú tienes sitio de sobra para detenerte.', falsas: ['el coche de tu amigo', 'el coche de la otra calle'] },
+    mirada: { t: 4.6, pista: 'el semáforo se pone amarillo', donde: { x: 5, y: -6 }, conflicto: 'Tu amigo pasa, pero tú tienes sitio de sobra para detenerte.', falsas: ['el coche de tu amigo', 'el coche de la otra calle'], otros: ['Tu amigo frena de golpe y tú le das por detrás en el paso', 'Un coche sale en verde por la derecha y choca contigo'] },
     variantes: [
       { n: 'Bien: se queda y sigue por su cuenta', ok: true,
         actores: [A(74, { vel: v(30) }), G13, C13],
@@ -239,7 +239,7 @@ export const ESCENAS_N_PEATONES = [
   { id: 'PC-14', doc: 'PR-07', ...g, corto: 'La rampa sigue fuera', titulo: 'Llevas el autobús: la silla ha subido y la rampa sigue fuera', dur: 34, lado: 'D',
     via: { clase: 'calle', carriles: 1, w: 3.5, vmax: 30, vista: 60, encuadre: 14, bus: { u0: -8, u1: 16, cuna: 9 } },
     norma: 'RGC arts. 11.1 y 72.1. El orden de la rampa es del procedimiento de cada autobús', fuente: 'Norma; Prudencia',
-    mirada: { t: 1.6, pista: 'la rampa, todavía en la acera', donde: 'A', conflicto: 'El aviso de puertas no dice nada de la rampa.', falsas: ['el aviso de cierre de puertas', 'los que esperan en la parada'] },
+    mirada: { t: 1.6, pista: 'la rampa, todavía en la acera', donde: 'A', conflicto: 'El aviso de puertas no dice nada de la rampa.', falsas: ['el aviso de cierre de puertas', 'los que esperan en la parada'], otros: ['Un viajero que corre se ha quedado fuera', 'Un coche aparca delante y no te deja salir'] },
     variantes: [
       { n: 'Bien: silla, rampa y zona', ok: true,
         actores: [BUS14([7.6, 9.4], [clavado(2), clavado(7.4, 'silla'), clavado(11, 'recoge'), { haz: 'luces', que: 'izq', suceso: 'mira' }, clavado(13.5), { haz: 'carril', a: 1, avisa: 0, dur: 5, suceso: 'sale2' }]), E14, { ...F14, camino: quieto(8.4, 9.4), vel: 1 }],
@@ -251,7 +251,7 @@ export const ESCENAS_N_PEATONES = [
   { id: 'PC-15', doc: 'PR-10', ...g, corto: 'Plataforma sobre la acera', titulo: 'Bajas la plataforma de carga y alguien viene por la acera', dur: 26, durMin: 24.5, urbana: true,
     cruce: { forma: 'cruz', carriles: { eo: 1, ns: 2 }, flechas: false, senal: CEDA }, marcas: [{ tipo: 'bateria', brazo: SUR, cortes: [24.4, 27.6] }],
     norma: 'RGC arts. 5.3 y 121.1. El manejo de la plataforma es del manual del equipo', fuente: 'Norma; Prudencia',
-    mirada: { t: 2.2, pista: 'alguien viene por la acera', donde: 'P', conflicto: 'La plataforma bajará justo por donde va a pasar.', falsas: ['la carga de la furgoneta', 'los coches de la calle'] },
+    mirada: { t: 2.2, pista: 'alguien viene por la acera', donde: 'P', conflicto: 'La plataforma bajará justo por donde va a pasar.', falsas: ['la carga de la furgoneta', 'los coches de la calle'], otros: ['Un coche pasa muy cerca de la plataforma', 'La carga se cae al bajar por la plataforma'] },
     variantes: [
       { n: 'Bien: la deja arriba y espera', ok: true,
         actores: [FURGO15([[0, 1.3], [18, 1.3], [22, 0.17]]), pasea({ avisos: [{ t: 2, suceso: 'viene' }, { t: 7.5, suceso: 'pasa2' }, { t: 18, suceso: 'baja' }] })],

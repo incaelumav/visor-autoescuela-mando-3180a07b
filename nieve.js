@@ -7,8 +7,8 @@
 // Dónde cae: en lo que mira hacia arriba (campo, arcenes, aceras, tejados, copas). La calzada lleva nieve pisada con las rodadas a medio
 // limpiar, que salen de la imagen de desgaste de cada suelo, y las marcas viales se siguen adivinando debajo.
 import * as THREE from 'three';
-import { U_TECHO, GLSL_TECHO } from './techo.js?v=70ad083e74';
-import { U_LUZ, GLSL_LUZ, instancias } from './luz_gotas.js?v=70ad083e74';
+import { U_TECHO, GLSL_TECHO } from './techo.js?v=c878b34a08';
+import { U_LUZ, GLSL_LUZ, instancias } from './luz_gotas.js?v=c878b34a08';
 
 // uCapa: cuánta nieve hay en la calzada (1 = la de siempre). uCota: [dirX, dirZ, desde, hasta] = la nieve empieza a lo largo de esa dirección del mundo.
 // uLimpA: [dirX, dirZ, lat menor, lat mayor] y uLimpB: [cola, frente]: franja que ha dejado limpia la quitanieves (vía recta). Los pone piezas_autopista.js.
