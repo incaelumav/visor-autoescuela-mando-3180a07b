@@ -24,13 +24,13 @@
 //  · en poblado, con carriles delimitados, pasar por la derecha a otro no se apunta como «adelantaDerecha» (82.3);
 //  · pasos de peatones: se deja pasar al peatón (65.1).
 // Los números de física (frenada según el firme, empuje del viento) son ilustrativos, no un cálculo exacto.
-import { DT, TIPOS, AVISO, pos, esquinas, solapan, wrap, preparaRemolque } from './sim.js?v=1956771b19';   // (solo se usan dentro de funciones: sim.js importa este archivo)
+import { DT, TIPOS, AVISO, pos, esquinas, solapan, wrap, preparaRemolque } from './sim.js?v=78182037bd';   // (solo se usan dentro de funciones: sim.js importa este archivo)
 
-import { TIPOS_ESPECIALES, DIN_ESPECIALES, LENTOS } from './tipos_especiales.js?v=1956771b19';
-import { geomFrenado, preparaEstado, pasoEstado, sigueEstado, creaCargas, pasoCargas } from './malestado_sim.js?v=1956771b19';      // frenos calientes, lecho de grava y carga suelta
-import { pasoFisica, apuntaFisica, ponAvisos } from './averias_sim.js?v=1956771b19';      // coches con sus cuatro ruedas de verdad (averías, tracción y frenadas)
-import { curva, alturas, rumboDe, creaCintas } from './cintas.js?v=1956771b19';      // calzadas sueltas: ramales, puentes y caminos (via.cintas)
-import { creaDerrame, gotea, pasoDerrape, apunta, remDe } from './derrapes_sim.js?v=1956771b19';      // aceite, tijera y coletazo
+import { TIPOS_ESPECIALES, DIN_ESPECIALES, LENTOS } from './tipos_especiales.js?v=78182037bd';
+import { geomFrenado, preparaEstado, pasoEstado, sigueEstado, creaCargas, pasoCargas } from './malestado_sim.js?v=78182037bd';      // frenos calientes, lecho de grava y carga suelta
+import { pasoFisica, apuntaFisica, ponAvisos } from './averias_sim.js?v=78182037bd';      // coches con sus cuatro ruedas de verdad (averías, tracción y frenadas)
+import { curva, alturas, rumboDe, creaCintas } from './cintas.js?v=78182037bd';      // calzadas sueltas: ramales, puentes y caminos (via.cintas)
+import { creaDerrame, gotea, pasoDerrape, apunta, remDe } from './derrapes_sim.js?v=78182037bd';      // aceite, tijera y coletazo
 const G = 9.81, hyp = Math.hypot, PI = Math.PI;
 const lim = (x, a, b) => Math.max(a, Math.min(b, x));
 const sstep = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };

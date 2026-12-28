@@ -7,8 +7,8 @@
 //   'dosRojos'  { de: [t0, t1] }                              dos rojos que se encienden por turnos (4.2.b), con su rótulo
 //   'carril'    { luces: [[m, 'verde' | 'aspa'], …], hasta }     pórtico: m = metros a la izquierda del poste, vistos por quien llega (4.3)
 // Medidas de cajas, postes y luces: orientativas.
-import { taller } from './piezas_util.js?v=1956771b19';
-import { luzInterior } from './glorietas_especiales.js?v=1956771b19';
+import { taller } from './piezas_util.js?v=78182037bd';
+import { luzInterior } from './glorietas_especiales.js?v=78182037bd';
 
 const COLOR = { rojo: '#ff2a1a', ambar: '#ffb21a', verde: '#1dff6a', blanco: '#f4f8ff' };
 function dibujo(c, w, que) {

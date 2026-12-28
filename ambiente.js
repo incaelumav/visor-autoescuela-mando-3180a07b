@@ -27,13 +27,13 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { creaLluvia } from './lluvia.js?v=1956771b19';
-import { creaGranizo } from './granizo.js?v=1956771b19';
-import { recogeLuces, ponSuelo, creaHaces } from './luz_gotas.js?v=1956771b19';
-import { creaCieloTiempo } from './cielo_tiempo.js?v=1956771b19';
-import { creaOclusion } from './oclusion.js?v=1956771b19';
-import { ponTecho, ponCoches } from './techo.js?v=1956771b19';
-import { visteNieve, ponNieve, ponGranizo, ponTono, creaNevada } from './nieve.js?v=1956771b19';
+import { creaLluvia } from './lluvia.js?v=78182037bd';
+import { creaGranizo } from './granizo.js?v=78182037bd';
+import { recogeLuces, ponSuelo, creaHaces } from './luz_gotas.js?v=78182037bd';
+import { creaCieloTiempo } from './cielo_tiempo.js?v=78182037bd';
+import { creaOclusion } from './oclusion.js?v=78182037bd';
+import { ponTecho, ponCoches } from './techo.js?v=78182037bd';
+import { visteNieve, ponNieve, ponGranizo, ponTono, creaNevada } from './nieve.js?v=78182037bd';
 
 const RAD = Math.PI / 180;
 // az: de dónde viene el sol en el plano de three (grados; 0 = +X, 90 = +Z). El cielo se gira para que su sol caiga ahí.
@@ -444,7 +444,7 @@ export function creaAmbiente(renderer, scene, cam) {
       for (const o of scene.children) { const d = o.userData; if (d.ponDetalle && o.visible) d.ponDetalle(cam.position.distanceTo(o.position), nivel, pxm); if (d.techo) techo = d.techo; }
       ponTecho(techo);      // túnel de la escena: dentro no llueve ni nieva
       vigilaNieve();
-      const ahora = performance.now(), dt = Math.min(0.1, (ahora - antesT) / 1000); antesT = ahora; let mueve = false;
+      const ahora = performance.now(), dt = Math.max(0, Math.min(0.1, (ahora - antesT) / 1000)); antesT = ahora; let mueve = false;
       for (const k of TIEMPOS) if (va[k] !== meta[k]) { mueve = true; const f = meta[k] - va[k]; va[k] = Math.abs(f) < 0.004 ? meta[k] : va[k] + f * (1 - Math.exp(-dt / 0.09)); }
       if (mueve) aplica();
       ct.pinta(dt); muevePrecipitacion(dt);

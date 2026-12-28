@@ -19,12 +19,12 @@
 // La pantalla comprueba cada orden; lo que no está en esta lista no hace nada. Las órdenes de botones se hacen pulsando
 // el mismo botón de la pantalla, así el mando y el ratón hacen siempre lo mismo.
 import { abreCanal, nuevaSala, limpiaSala, salaBonita, cargaGuion } from './canal.js';
-import { yoSoy, creaPanel, vale as valeAp, NOMBRE } from './aparatos.js?v=1956771b19';
-import { creaMarco } from './marco.js?v=1956771b19';
-import { creaMenuPC } from './menu_pc.js?v=1956771b19';
-import { U, grabadora, conLienzoDeMentira, prepara, pinta as pintaLineas } from './plano_lineas.js?v=1956771b19';
+import { yoSoy, creaPanel, vale as valeAp, NOMBRE } from './aparatos.js?v=78182037bd';
+import { creaMarco } from './marco.js?v=78182037bd';
+import { creaMenuPC } from './menu_pc.js?v=78182037bd';
+import { U, grabadora, conLienzoDeMentira, prepara, pinta as pintaLineas } from './plano_lineas.js?v=78182037bd';
 
-const VERSION_MANDO = 35;   // súbelo al cambiar mando.html o mando_movil.js: va en el QR para que el móvil no use el programa guardado
+const VERSION_MANDO = 36;   // súbelo al cambiar mando.html o mando_movil.js: va en el QR para que el móvil no use el programa guardado
 // Dónde está publicada la página del mando. Vacío: la de al lado de esta página (vale si el visor está en una web; en «localhost» el móvil no llega).
 const WEB_MANDO = 'https://incaelumav.github.io/visor-autoescuela-mando-3180a07b/';   // repositorio aparte, solo con el mando (copia en Visor3D_trabajo\\github_autoescuela_mando)
 const QR_URL = 'motor/qrcode.js';
@@ -163,7 +163,7 @@ export function iniciaMando(v) {
   // Las otras pantallas: quien lee el QR y elige «Pantalla»
   let reparto = null, repSala = ''; function pantallas() {
     if (repSala === sala) return; repSala = sala; if (reparto) reparto.cierra(); reparto = null;
-    import('./copia.js?v=1956771b19').then(m => { if (repSala === sala) reparto = m.repartePantallas(v, { sala, via: VIA, alRol: asigna, aps: aparatos, alCambiar: n => { const x = $('#vMovilPant'); x.hidden = !n; x.innerHTML = '<b>' + n + (n === 1 ? ' pantalla más' : ' pantallas más') + '</b> viendo lo mismo'; } }); }).catch(e => { repSala = ''; console.warn('Pantallas:', e); });
+    import('./copia.js?v=78182037bd').then(m => { if (repSala === sala) reparto = m.repartePantallas(v, { sala, via: VIA, alRol: asigna, aps: aparatos, alCambiar: n => { const x = $('#vMovilPant'); x.hidden = !n; x.innerHTML = '<b>' + n + (n === 1 ? ' pantalla más' : ' pantallas más') + '</b> viendo lo mismo'; } }); }).catch(e => { repSala = ''; console.warn('Pantallas:', e); });
   }
   function arranca() {
     localStorage.setItem(GUARDA, sala); pintaQR(); pantallas();
@@ -194,7 +194,7 @@ export function iniciaMando(v) {
   }
   // El Taller y los Rayos X: con una guía abierta, la barra del tiempo, el play y la cámara del mando la manejan a ella
   const TA = () => (v.taller && v.taller.activo ? v.taller : null), man = () => (TA() || v).manejo, tallerE = () => { const T = TA(); if (!T) return 0; const e = T.estado(), x = e.texto || {}; return { g: e.guia, t: e.titulo, i: e.paso + 1, n: e.pasos, tt: x.t, x: x.x, no: x.no ? 1 : 0, solo: e.solo ? 1 : 0, son: e.son ? 1 : 0, oye: e.oye ? 1 : 0, mudo: e.mudo ? 1 : undefined, sem: e.sem || undefined }; };
-  const cat = () => ({ t: 'cat', v: VERSION_MANDO, senales: v.senales ? v.senales.familias.map(f => [f.nombre, f.n, f.muestra]) : undefined, grupos: v.GRUPOS.filter(g => v.ESCENAS.some(e => v.grupoDe(e) === g.id)).map(g => ({ id: g.id, nombre: g.nombre })),
+  const cat = () => ({ t: 'cat', v: VERSION_MANDO, senales: v.senales ? v.senales.familias.map(f => [f.nombre, f.n, f.muestra]) : undefined, grupos: v.GRUPOS.filter(g => v.ESCENAS.some(e => v.grupoDe(e) === g.id)).map(g => ({ id: g.id, nombre: g.nombre, fam: g.id === 'propios' ? '' : g.fam || '' })), familias: v.FAMILIAS ? v.FAMILIAS.map(f => ({ id: f.id, nombre: f.nombre })) : undefined,
     escenas: v.ESCENAS.map(e => ({ id: e.id, titulo: e.titulo, corto: v.cortoDe(e), grupo: v.grupoDe(e), n: v.nDe(e), variantes: e.variantes.map(x => ({ n: x.n, ok: x.ok == null ? null : !!x.ok })), pm: v.permisos ? v.permisos.PERMISOS.filter(p => v.permisos.vale(e, p.id).si).map(p => p.id).join(' ') : undefined })),
     permisos: v.permisos ? v.permisos.PERMISOS.map(p => ({ id: p.id, nombre: p.nombre, corto: p.corto, lin: p.lin })) : undefined });      // pm: con qué permisos se ofrece cada escena
   const r2 = x => +(+x).toFixed(2);
@@ -494,7 +494,7 @@ export function iniciaMando(v) {
 
   if (COPIA) {
     const c = document.createElement('div'); c.id = 'copiaEst'; c.className = 'caja'; c.textContent = 'Buscando la pantalla principal…'; document.body.appendChild(c); document.body.classList.add('copia', 'enlazado');
-    import('./copia.js?v=1956771b19').then(m => m.copiaPantalla(v, { sala: COPIA, via: VIA, orden: recibe, aps: l => { delCopia = l; panel.pinta(); }, papel: p => { try { window.parent.papelAutoescuela(p); } catch (e) { console.warn('Papel:', e); } }, estado: (t, si) => { c.hidden = c.style.display = ''; c.style.display = si ? 'none' : ''; c.textContent = t.replace('la sala. Mira que el código esté bien y que el profesor la tenga abierta', 'la pantalla principal. Mira que siga abierta y con el botón «Móvil» pulsado').replace('la sala', 'la pantalla principal'); } })).then(q => { suyo = q; });
+    import('./copia.js?v=78182037bd').then(m => m.copiaPantalla(v, { sala: COPIA, via: VIA, orden: recibe, aps: l => { delCopia = l; panel.pinta(); }, papel: p => { try { window.parent.papelAutoescuela(p); } catch (e) { console.warn('Papel:', e); } }, estado: (t, si) => { c.hidden = c.style.display = ''; c.style.display = si ? 'none' : ''; c.textContent = t.replace('la sala. Mira que el código esté bien y que el profesor la tenga abierta', 'la pantalla principal. Mira que siga abierta y con el botón «Móvil» pulsado').replace('la sala', 'la pantalla principal'); } })).then(q => { suyo = q; });
   } else if (PROY || PAR.has('movil')) { w.classList.add('abierta'); coloca(); arranca(); }
   else if (localStorage.getItem(GUARDA)) arranca();   // si ya hubo un móvil enlazado, se le espera sin abrir la ventana: vuelve a engancharse solo
   marco.alHablar(m => { origen = 'yo'; recibe(m); }, si => { hayYo = si; enlazado = si || hayLejos; if (si) { ultimo = ''; cuenta(true); } }); if (conMenu) { const M = creaMenuPC({ marco }), va = () => { if (marco.modo !== 'mando') { marco.pon(elMenu()); M.alPoner(); } }; setTimeout(va, 600); ancho.addEventListener('change', va); }

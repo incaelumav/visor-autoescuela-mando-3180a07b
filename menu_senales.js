@@ -4,8 +4,8 @@
 // Para el mando del móvil (visor.senales):  familias → [{ i, nombre, n, muestra }]   lista(i o 'texto') → [{ cod, nombre }]   ficha(cod) → promesa { cod, nombre, familia, texto, casos: [{ id, titulo }] }
 //   ejemplo(cod) → pone su ejemplo y la tarjeta que lo explica;  enEscena() → [{ cod, nombre }] las que hay en la escena abierta
 //   abre(id) → pone ese caso en la pantalla;  los dibujos se pintan en el propio móvil con lienzo(cod, px) de senales.js.
-import { CAT, FAMILIAS, lienzo, textos, datos, placasDe } from './senales.js?v=1956771b19';
-import { casosDe, ponDefinicion, corta } from './escenas_senales.js?v=1956771b19';
+import { CAT, FAMILIAS, lienzo, textos, datos, placasDe } from './senales.js?v=78182037bd';
+import { casosDe, ponDefinicion, corta } from './escenas_senales.js?v=78182037bd';
 const CORTAS = ['Peligro', 'Prioridad', 'Prohibido entrar', 'Límites de paso', 'Otras prohibiciones', 'Obligación', 'Fin de prohibición', 'Indicaciones generales', 'Carriles', 'Servicios', 'Preseñalización', 'Dirección', 'Nombre de la carretera', 'Localización', 'Confirmación', 'En poblado', 'Paneles', 'Otras señales'];
 const MUESTRA = ['P-13a', 'R-1', 'R-101', 'R-205', 'R-301', 'R-400a', 'R-500', 'S-13', 'S-52', 'S-105', 'S-200', 'S-310', 'S-410', 'S-500', 'S-600', 'S-720', 'S-860', 'S-960'];
 const llano = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), html = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -38,7 +38,7 @@ const CSS = `
 @media (max-width: 760px) { #tarjetaSenal { left: 102px; width: calc(100% - 112px); padding: 8px 9px; } #tarjetaSenal b { font-size: 14px; } #tarjetaSenal p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; margin: 4px 0 7px; } #tarjetaSenal .bot { gap: 5px; } #tarjetaSenal .bot button { min-height: 40px; padding: 4px 9px; } }
 @media (max-width: 760px), (max-height: 480px) { #senalGrande { padding: 5px; } #senalGrande .dib { width: 72px; height: 72px; } #senalGrande .dib.pan { height: 30px; } #senalGrande b { font-size: 11.5px; } }
 @media (pointer: coarse) { #vSenales .fams button { min-height: 42px; } #vSenales .cab button { width: 44px; height: 42px; } #vSenales .ficha .nav button { min-height: 42px; } #vSenales .caso .mini { width: 44px; } }
-@media (max-width: 760px) { #bSenales { order: 4; } #arriba #bClase, #arriba #bLetra, #arriba #bMovil { order: 5; } #vSenales { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); gap: 7px; padding: 8px; } #vSenales .fams { flex-direction: row; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; } #vSenales .fams button { flex-direction: column; gap: 2px; width: 88px; padding: 5px 4px; text-align: center; font-size: 12px; } #vSenales .fams small { display: none; }
+@media (max-width: 760px) { #arriba .desp { order: 4; } #arriba #bMovil { order: 5; } #vSenales { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); gap: 7px; padding: 8px; } #vSenales .fams { flex-direction: row; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; } #vSenales .fams button { flex-direction: column; gap: 2px; width: 88px; padding: 5px 4px; text-align: center; font-size: 12px; } #vSenales .fams small { display: none; }
   #vSenales .cab small { display: none; } #vSenales .rejilla { grid-template-columns: repeat(3, minmax(0, 1fr)); } #vSenales.enFicha .fams { display: none; } #vSenales .ficha { grid-template-columns: minmax(0, 1fr); } #vSenales .ficha > .dib { width: 100%; height: 170px; } #vSenales .ficha .nav { position: sticky; top: 0; background: #161b26; z-index: 1; padding-bottom: 4px; } }
 @media (max-width: 1023px) and (max-height: 480px) { #vSenales { grid-template-columns: 170px minmax(0, 1fr); } #vSenales .ficha { grid-template-columns: 150px minmax(0, 1fr); } #vSenales .ficha > .dib { width: 150px; height: 130px; } }
 `;
