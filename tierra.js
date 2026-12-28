@@ -4,9 +4,9 @@
 //   esc.polvo:  { A: 1, B: 2.4 }                                          cuánto polvo levanta cada uno mientras pisa tierra (0 a 3)
 //   esc.rastro: { de: 'A', desde: 'A:sale2' | nº, largo: 60 }                 las dos rodadas de barro que deja en el asfalto desde ese momento
 //   esc.cancela: { en: [u, der], mira: 90, ancho: 4.2, abre: [desde, dura], cierra }    dos postes y una hoja de tubo que gira hacia dentro; mira: hacia dónde va quien entra
-import { taller } from './piezas_util.js?v=7ac0c1ee3d';
-import { segundo } from './playa_peaje.js?v=7ac0c1ee3d';
-import { DT } from './sim.js?v=7ac0c1ee3d';
+import { taller } from './piezas_util.js?v=33785af5b4';
+import { segundo } from './playa_peaje.js?v=33785af5b4';
+import { DT } from './sim.js?v=33785af5b4';
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), sua = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); }, onda = (s, k) => 0.5 * Math.sin(s * 0.37 + k * 5) + 0.3 * Math.sin(s * 0.91 + k * 11) + 0.2 * Math.sin(s * 2.3 + k * 3);
 const via = (g, q) => { const L = g.L ?? g.vista + 100, C = { U: [], E: [], Z: [], S: [], hd: [], hi: [], w: q.ancho, q: { ...q, tierra: true } }; for (let u = -L - 60; u <= L + 60; u += 1) { C.U.push(u); C.E.push(0); C.Z.push(0); C.S.push(u + L + 60); C.hd.push(Math.max(q.ancho / 2, g.pavDer(u, 1) + 0.25)); C.hi.push(Math.max(q.ancho / 2, g.pavDer(u, -1) + 0.25)); } return C; };
 export function montaTierra(sim, q0, THREE, raiz) {

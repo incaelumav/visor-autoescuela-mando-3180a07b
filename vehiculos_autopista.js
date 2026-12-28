@@ -5,7 +5,7 @@
 // Medidas en tipos_extra.js (típicas aproximadas). Los llama vehiculos.js (creaBase), que pasa su creaVehiculo y sus utensilios de luces.
 // Delante = +X, izquierda = −Z, arriba = +Y. Las luces V-2 son lentes y destellos, sin luces de verdad: no obligan a rehacer sombreadores.
 import * as THREE from 'three';
-import { taller } from './piezas_util.js?v=7ac0c1ee3d';
+import { taller } from './piezas_util.js?v=33785af5b4';
 
 const SUYOS = ['quitanieves', 'conservacion', 'especial'];
 export const esDeAutopista = tipo => SUYOS.includes(tipo);

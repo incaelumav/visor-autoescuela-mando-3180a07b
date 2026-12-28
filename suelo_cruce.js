@@ -124,7 +124,7 @@ export function pintaCruce(ctx, g, B, lado, ppm, ox, oy, plano) {
     const trazos = (b, desde) => { for (let a = Math.ceil(desde / 7.5) * 7.5; a < B.aFin; a += 7.5) linea(F([[a, b], [a + TRAZO[0], b]]), 0.15); };
     // eje: continuo los 20 m anteriores al cruce y discontinuo después
     // (en una calle de sentido único no hay eje: es una separación de carriles más)
-    if (un) trazos(0, un === 'llega' ? a0 + 1 : g.caja[q] + 1); else { linea(F([[a0, 0], [a0 + 20, 0]]), 0.15); trazos(0, a0 + 20); }
+    if (un && g.lugar) ; else if (un) trazos(0, un === 'llega' ? a0 + 1 : g.caja[q] + 1); else { linea(F([[a0, 0], [a0 + 20, 0]]), 0.15); trazos(0, a0 + 20); }
     // separación entre carriles del mismo sentido
     for (let j = 1; j < carr[q]; j++) { trazos(j * w, un === 'sale' ? g.caja[q] + 1 : a0 + 1); trazos(-j * w, un === 'llega' ? a0 + 1 : g.caja[q] + 1); }
     // carril bici: una línea continua lo separa de los coches; en el plano, de color; al atravesar el cruce, dos filas de cuadros (M-4.4)

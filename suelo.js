@@ -20,18 +20,18 @@
 //  · Los árboles cercanos son mallas con hojas en tarjetas; los lejanos, carteles con la foto de esos mismos árboles
 //    sacada al arrancar (render a textura).
 import * as THREE from 'three';
-import { creaRuta } from './sim.js?v=7ac0c1ee3d';
-import { calculaCruce, pintaCruce, pintaDesgasteCruce, ACERA } from './suelo_cruce.js?v=7ac0c1ee3d';
-import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=7ac0c1ee3d';
-import { planCiudad, montaCiudad } from './ciudad.js?v=7ac0c1ee3d';
-import { conViento, conNubes, latido } from './vida.js?v=7ac0c1ee3d';
-import { montaGente } from './gente_calle.js?v=7ac0c1ee3d';      // la gente de las aceras
-import { montaPaisaje, uniformesCampo, queCampo, semillaDe, GLSL_CAMPO, CAMPO_VIVO } from './paisaje.js?v=7ac0c1ee3d';      // el campo con vida
-import { cortaPlan, cortaSuelo } from './corte_suelo.js?v=7ac0c1ee3d';
-import { atlasPlantas, textura, comun, bosque, modeloArbol, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=7ac0c1ee3d';
-import { visteNieve } from './nieve.js?v=7ac0c1ee3d';
-import { creaSenales, placasDe, esSenal } from './senales.js?v=7ac0c1ee3d';
-import { guardaAcera, pintaEspecial, creaIsletasEspeciales, cadenaRamal, senalesRamal } from './glorietas_especiales.js?v=7ac0c1ee3d';      // glorieta partida y turboglorieta
+import { creaRuta } from './sim.js?v=33785af5b4';
+import { calculaCruce, pintaCruce, pintaDesgasteCruce, ACERA } from './suelo_cruce.js?v=33785af5b4';
+import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=33785af5b4';
+import { planCiudad, montaCiudad } from './ciudad.js?v=33785af5b4';
+import { conViento, conNubes, latido } from './vida.js?v=33785af5b4';
+import { montaGente } from './gente_calle.js?v=33785af5b4';      // la gente de las aceras
+import { montaPaisaje, uniformesCampo, queCampo, semillaDe, GLSL_CAMPO, CAMPO_VIVO } from './paisaje.js?v=33785af5b4';      // el campo con vida
+import { cortaPlan, cortaSuelo } from './corte_suelo.js?v=33785af5b4';
+import { atlasPlantas, textura, comun, bosque, modeloArbol, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=33785af5b4';
+import { visteNieve } from './nieve.js?v=33785af5b4';
+import { creaSenales, placasDe, esSenal } from './senales.js?v=33785af5b4';
+import { guardaAcera, pintaEspecial, creaIsletasEspeciales, cadenaRamal, senalesRamal } from './glorietas_especiales.js?v=33785af5b4';      // glorieta partida y turboglorieta
 
 const TAU = Math.PI * 2, RAD = Math.PI / 180;
 const LIENZO = 2048;        // lado del lienzo «plano» de depuración (userData.lienzo)

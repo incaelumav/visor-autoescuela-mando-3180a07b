@@ -1,7 +1,7 @@
 // suelo_tramo.js — el suelo de los tramos de carretera (escenas con esc.via): calzada, arcenes, líneas, mediana, ramales,
 // cunetas, señales, hitos, barreras, terreno y árboles. Hermano de suelo.js (glorietas y cruces): devuelve lo mismo.
 //
-//   import { creaSueloTramo } from './suelo_tramo.js?v=7ac0c1ee3d';
+//   import { creaSueloTramo } from './suelo_tramo.js?v=33785af5b4';
 //   const s = creaSueloTramo(geomTramo(esc.via), renderer, { calidad: 'alta' });     // g = geomTramo() de ./tramos.js
 //   escena.add(s.grupo);  await s.listo;  s.ponAmbiente('noche');  s.libera();
 //
@@ -19,18 +19,18 @@
 //
 // Las utilidades marcadas como «copia de suelo.js» son las mismas funciones de ese archivo, que no las exporta.
 import * as THREE from 'three';
-import { bandasTramo, marcasTramo } from './tramos.js?v=7ac0c1ee3d';
-import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=7ac0c1ee3d';
-import { U_TECHO, GLSL_TECHO, techoDe } from './techo.js?v=7ac0c1ee3d';
-import { planCiudad, montaCiudad } from './ciudad.js?v=7ac0c1ee3d';
-import { atlasPlantas, textura, comun, bosque, siembra, modeloArbol, geoMata, sombreaHojas, materialSombraCopas } from './plantas.js?v=7ac0c1ee3d';
-import { visteNieve } from './nieve.js?v=7ac0c1ee3d';
-import { CAT, creaSenales, placasDe, esSenal } from './senales.js?v=7ac0c1ee3d';
-import { alturaBorde } from './barreras.js?v=7ac0c1ee3d';
-import { conViento, conNubes, latido } from './vida.js?v=7ac0c1ee3d';
-import { montaOtraCalzada } from './otra_calzada.js?v=7ac0c1ee3d';      // coches al otro lado de la mediana
-import { montaGente } from './gente_calle.js?v=7ac0c1ee3d';      // la gente de las aceras
-import { montaPaisaje, uniformesCampo, queCampo, semillaDe, GLSL_CAMPO, CAMPO_VIVO } from './paisaje.js?v=7ac0c1ee3d';      // el campo con vida
+import { bandasTramo, marcasTramo } from './tramos.js?v=33785af5b4';
+import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=33785af5b4';
+import { U_TECHO, GLSL_TECHO, techoDe } from './techo.js?v=33785af5b4';
+import { planCiudad, montaCiudad } from './ciudad.js?v=33785af5b4';
+import { atlasPlantas, textura, comun, bosque, siembra, modeloArbol, geoMata, sombreaHojas, materialSombraCopas } from './plantas.js?v=33785af5b4';
+import { visteNieve } from './nieve.js?v=33785af5b4';
+import { CAT, creaSenales, placasDe, esSenal } from './senales.js?v=33785af5b4';
+import { alturaBorde } from './barreras.js?v=33785af5b4';
+import { conViento, conNubes, latido } from './vida.js?v=33785af5b4';
+import { montaOtraCalzada } from './otra_calzada.js?v=33785af5b4';      // coches al otro lado de la mediana
+import { montaGente } from './gente_calle.js?v=33785af5b4';      // la gente de las aceras
+import { montaPaisaje, uniformesCampo, queCampo, semillaDe, GLSL_CAMPO, CAMPO_VIVO } from './paisaje.js?v=33785af5b4';      // el campo con vida
 
 const TAU = Math.PI * 2;
 const LIENZO = 2048;        // lado del lienzo «plano» (userData.lienzo), el que usa el mando del móvil

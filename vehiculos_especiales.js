@@ -6,9 +6,9 @@
 // piezas de vehiculos_remolques.js (cantos redondeados, luces, placas sin número). Sin marcas ni rótulos de empresas.
 // Delante = +X, izquierda = −Z, arriba = +Y. Luces: las mismas claves que vehiculos.js. V-2 (ámbar): op.rotativo o la luz «rotativo».
 import * as THREE from 'three';
-import { TIPOS_ESPECIALES } from './tipos_especiales.js?v=7ac0c1ee3d';
-import * as SAL from './salpicaderos.js?v=7ac0c1ee3d';
-import { Obra, CUBOS, geoPiel, rectRed, montaObra, suaviza, NEGRO, GOMA, ZINC, ACERO, ALU, BLANCO, VIDRIO, ROJO, AMBAR } from './vehiculos_remolques.js?v=7ac0c1ee3d';
+import { TIPOS_ESPECIALES } from './tipos_especiales.js?v=33785af5b4';
+import * as SAL from './salpicaderos.js?v=33785af5b4';
+import { Obra, CUBOS, geoPiel, rectRed, montaObra, suaviza, NEGRO, GOMA, ZINC, ACERO, ALU, BLANCO, VIDRIO, ROJO, AMBAR } from './vehiculos_remolques.js?v=33785af5b4';
 
 const PI = Math.PI, TAU = PI * 2, DL = THREE.DoubleSide, V3 = (x, y, z) => new THREE.Vector3(x, y, z), lim = (x, a, b) => Math.max(a, Math.min(b, x)), giro = a => Math.atan2(Math.sin(a), Math.cos(a));
 const quieta = o => { o.matrixAutoUpdate = false; o.updateMatrix(); return o; };

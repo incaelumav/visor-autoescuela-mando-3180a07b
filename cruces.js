@@ -20,8 +20,8 @@
 //    tengan verde o preferencia (art. 69); ellos pueden pasar en rojo o sin prioridad, pero muy despacio y solo cuando
 //    los demás se han parado o les dejan (art. 67.2). Sin señales (urgencia: false) son un vehículo más. Quien va a pie
 //    no baja a la calzada mientras se acerca uno (art. 122.5).
-import { conCorte } from './corte_suelo.js?v=7ac0c1ee3d';
-import { DT, TIPOS, velCalle, avisaConTiempo, pos, rects, preparaRemolque, remolque, largoRem, medDe, esquinas, solapan } from './sim.js?v=7ac0c1ee3d';
+import { conCorte } from './corte_suelo.js?v=33785af5b4';
+import { DT, TIPOS, velCalle, avisaConTiempo, pos, rects, preparaRemolque, remolque, largoRem, medDe, esquinas, solapan } from './sim.js?v=33785af5b4';
 
 const hyp = Math.hypot;
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
@@ -44,6 +44,7 @@ const BORDE = 0.5;      // del borde del carril al canto del bordillo (el mismo 
 //        5 m antes), unico: [brazos] (calle de sentido único que ENTRA al cruce por ese brazo y sale por el de enfrente: no se
 //        pinta el eje; quien va por su mitad izquierda lleva bEnt negativo), farolas: [esquinas] (de noche solo se encienden las
 //        de esas esquinas; la k está entre el brazo k y el siguiente; sin el campo, todas),
+//      soloLlega: [brazos] (de sentido único hacia el cruce solo ese brazo; el de enfrente sigue siendo de doble sentido), lugar: nombre en lugares.js (cruce real),
 //      plataforma: true (plataforma única: calzada y acera al mismo nivel, sin bordillos ni marcas; quien va a pie tiene prioridad en toda la calle, como en
 //        una zona S-47, y la escena lleva esa señal; el pavimento lo dibuja piezas_n_peatones.js),
 //      biciDoble: brazo (vía ciclista de dos sentidos por la acera de ese lado de la calle, que corta ese brazo por un paso para ciclistas; ver piezas_n_dosruedas.js) }
@@ -54,7 +55,7 @@ export function geomCruce(c) {
   const bici = [0, 1, 2, 3].map(q => c.bici === true || c.bici === (q % 2 ? 'ns' : 'eo'));
   const hw = n.map((k, q) => k * w + (bici[q] ? wb : 0));
   const pasoBici = [0, 1, 2, 3].map(q => hay(q) && ((Array.isArray(c.pasoBici) && c.pasoBici.includes(q)) || c.biciDoble === q));
-  const unico = [0, 1, 2, 3].map(q => (!Array.isArray(c.unico) ? '' : c.unico.includes(q) ? 'llega' : c.unico.includes((q + 2) % 4) ? 'sale' : ''));
+  const unico = [0, 1, 2, 3].map(q => (c.soloLlega && c.soloLlega.includes(q) ? 'llega' : !Array.isArray(c.unico) ? '' : c.unico.includes(q) ? 'llega' : c.unico.includes((q + 2) % 4) ? 'sale' : ''));
   const senal = [0, 1, 2, 3].map(q => (hay(q) && c.senal && c.senal[q]) || '');
   const paso = [0, 1, 2, 3].map(q => hay(q) && (c.pasos === true || (Array.isArray(c.pasos) && c.pasos.includes(q)) || pasoBici[q]));
   const tierra = [0, 1, 2, 3].map(q => hay(q) && Array.isArray(c.tierra) && c.tierra.includes(q));
@@ -114,7 +115,7 @@ export function geomCruce(c) {
   };
   return {
     tipo: 'cruce', forma, falta, hay, brazos: brazos.length, N: Math.max(nEO, nNS), n, w, hw, rc, caja, aLin, aPaso, senal, paso, sem, luces, luz,
-    tierra, flechas: c.flechas !== false, ...(c.marcas === false || c.plataforma ? { marcas: false } : {}), ...(c.plataforma ? { plataforma: true } : {}), ...(c.biciDoble != null ? { biciDoble: c.biciDoble } : {}), ...(c.pintado ? { pintado: c.pintado } : {}), ...(c.avanzaMotos ? { avanzaMotos: true } : {}), luzPeaton, altura, bici, wb, pasoBici, avanza, aLinBici, unico, ...(agente ? { agente } : {}), ...(flechaVerde ? { flechaVerde, flechasVerdes: flechas } : {}), ...(Array.isArray(c.farolas) ? { farolas: c.farolas } : {}),
+    tierra, ...(c.lugar ? { lugar: c.lugar } : {}), flechas: c.flechas !== false, ...(c.marcas === false || c.plataforma ? { marcas: false } : {}), ...(c.plataforma ? { plataforma: true } : {}), ...(c.biciDoble != null ? { biciDoble: c.biciDoble } : {}), ...(c.pintado ? { pintado: c.pintado } : {}), ...(c.avanzaMotos ? { avanzaMotos: true } : {}), luzPeaton, altura, bici, wb, pasoBici, avanza, aLinBici, unico, ...(agente ? { agente } : {}), ...(flechaVerde ? { flechaVerde, flechasVerdes: flechas } : {}), ...(Array.isArray(c.farolas) ? { farolas: c.farolas } : {}),
     sinSenales: !luces && senal.every(x => !x),
     Rout: Math.max(...brazos.map(q => aLin[q])) + 6.5, R0: Math.min(...brazos.map(q => hw[q])), L0: 10, largo: c.largo || 60,
   };

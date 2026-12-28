@@ -2,6 +2,7 @@
 // Un caso está en un solo grupo. Lo que no salga aquí cae en su grupo de siempre y, si ese no está en ninguna familia, en «Otros casos»: no se pierde nada (lo mira prueba_familias.mjs).
 // Grupo: [id, nombre, 'grupos de origen y casos sueltos']. Un caso suelto manda sobre su grupo de origen.
 const F = [
+  ['lugares', 'Lugares reales', [['lugares', 'Cruces de verdad', 'lugares']]],
   ['cruces', 'Cruces, señales y semáforos', [
     ['cruces', 'Cruces sin señales', 'cruces'], ['sinsenales', 'Caminos, fincas y pueblos', 'sinsenales'], ['senales', 'Stop, ceda y semáforos', 'senales LT-04 LT-14 TE-19'], ['manda', 'Qué señal manda', 'manda'],
     ['n_luces', 'Semáforos: casos difíciles', 'n_luces TA-13'], ['marcas', 'Marcas del suelo', 'marcas'], ['m_trenes', 'Trenes y tranvías', 'TE-03 TE-04 TA-02 TA-03 LT-02 LT-09 SN-04 GE-04']]],

@@ -12,7 +12,7 @@
 //     que gana la grava sobre la carretera }. Carril «frenado» para los planes. Sucesos «entraGrava» y «paraGrava» (con sus metros).
 //   actor.carga: [{ que, en: 'baca' | 'dentro', x, y (metros respecto al centro, delante e izquierda), L, W, H, masa, mu, atada: true, lat: m/s hacia la izquierda al salirse,
 //     vuela: { t } (se rompe la cuerda y se la lleva el aire) }]   Sucesos del que la lleva: «cargaSuelta», «cargaCae», «cargaGolpea» (dentro, contra el salpicadero) y «cargaPara».
-import { DT, TIPOS } from './sim.js?v=7ac0c1ee3d';
+import { DT, TIPOS } from './sim.js?v=33785af5b4';
 const G = 9.81, lim = (x, a, b) => Math.max(a, Math.min(b, x)), hyp = Math.hypot;
 const sst = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
 

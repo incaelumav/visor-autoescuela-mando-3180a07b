@@ -10,7 +10,7 @@
 // En la persona:  agente: true (uniforme con chaleco, guantes y gorra) · lleva: { que, desde, hasta } en la mano derecha mientras no hace otra cosa · lectura: [[suceso | s, más, '0,31'], …] en el etilómetro
 // En cualquiera de los que alargan el brazo, mano: 0 izquierda, 1 derecha. En «pose», también 'brazos' (cruzados), 'cintura' y 'visibles'.
 // que: 'qr' | 'etilometro' | 'hisopo' | 'muestra' | 'papeles' | 'movil' | 'libreta' | 'linterna' | 'detector' | 'tarjeta' | 'tique' | 'vaso' | 'mochila'
-import { suave } from './persona_guion.js?v=7ac0c1ee3d';
+import { suave } from './persona_guion.js?v=33785af5b4';
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), mez = (a, b, f) => a + (b - a) * f;
 export const DURA_GESTO = { acerca: 2.4, ensena: 2.2, entrega: 1.6, recibe: 1.6, sopla: 3.6, saliva: 4, alto: 2, siga: 2.4, habla: 2, escribe: 3, graba: 3, pose: 3, cachea: 5, ventana: 1.4, rebusca: 3, bebe: 2.6, casco: 2.6 };
 export const esGesto = h => Object.hasOwn(DURA_GESTO, h);
