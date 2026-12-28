@@ -7,8 +7,8 @@
 //   andarin(grupo, p, aspecto, { lleva, alCambiar }) → ponRuedas(avance, direccion, velocidad)
 //   jinete(grupo, p, { alCambiar }) → (avance, direccion, velocidad) → { fc, lean, pie, izq, der, mira, resp } para bici, patinete y moto
 import * as THREE from 'three';
-import { V3, huella, TAU, clamp, suave, ABAJO, EJE_Y } from './figuras_base.js?v=c878b34a08';
-import { HOM, alcanza, tronco, EJE_Z, alCuerpo } from './gente.js?v=c878b34a08';
+import { V3, huella, TAU, clamp, suave, ABAJO, EJE_Y } from './figuras_base.js?v=d354d7f03d';
+import { HOM, alcanza, tronco, EJE_Z, alCuerpo } from './gente.js?v=d354d7f03d';
 
 const PASO = 0.05, LEG = HOM.musl + HOM.pant, SUELA = 0.08, TALON = -0.055, PUNTA = 0.16, GRAV = 9.81, ATRAS = 0.065;      // ATRAS: cuánto antes del centro del apoyo pasa el cuerpo por encima del pie (en vueltas)
 const envuelve = a => a - TAU * Math.round(a / TAU), lerp = (a, b, f) => a + (b - a) * f;

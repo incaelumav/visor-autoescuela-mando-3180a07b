@@ -1,9 +1,9 @@
 // taller_escenas_rayos.js — rayos X del coche entero: motor, transmisión, dirección, suspensión y frenos, trabajando; y las clases de motor y su sitio.
 import * as THREE from 'three';
-import { Obra, V3, TAU, lim, mez, suave, caja, cil, torno, mat } from './taller_base.js?v=c878b34a08';
-import { creaRayosX } from './rayosx.js?v=c878b34a08';
-import { creaMotor } from './taller_motor.js?v=c878b34a08';
-import { sombraContacto } from './taller_sitio.js?v=c878b34a08';
+import { Obra, V3, TAU, lim, mez, suave, caja, cil, torno, mat } from './taller_base.js?v=d354d7f03d';
+import { creaRayosX } from './rayosx.js?v=d354d7f03d';
+import { creaMotor } from './taller_motor.js?v=d354d7f03d';
+import { sombraContacto } from './taller_sitio.js?v=d354d7f03d';
 const TONO = 0x5a86c4;      // en el taller, tan claro, la chapa transparente va más oscura
 const coche = async (c, clave, color) => { const v = c.VEH.creaVehiculo(clave === 'furgon' ? 'furgo' : 'turismo', color, { modelo: clave, sinConductor: true, sinNiveles: true }); await v.listo; return v; };
 // rodillos bajo las ruedas: así el coche «anda» sin moverse del sitio

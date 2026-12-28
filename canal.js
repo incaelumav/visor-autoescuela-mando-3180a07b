@@ -36,7 +36,7 @@ export function pideRepetidor() {
 export const VERSION = 1;                                            // se manda en el saludo: el visor local y el mando publicado pueden no ir a la par
 
 // Biblioteca de PeerJS, con la versión fijada y su huella: si el archivo de la CDN cambiara, el navegador no lo carga.
-export const PEERJS_URL = "https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js";
+export const PEERJS_URL = "motor/peerjs.min.js";
 export const PEERJS_SRI = "sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu";
 
 // ---------- Código de sala ----------

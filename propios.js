@@ -9,11 +9,11 @@
 //   ordenes: [{ en: metros, vel: km/h } | { en, para: segundos }]: desde ahí va a esa velocidad, o se para ahí. «en» se cuenta desde la línea
 //          del cruce o de la glorieta (negativo, antes de llegar), desde donde empieza el dibujo o, en la carretera, desde el centro.
 // Y el caso puede llevar pregunta, mal (la versión «Mal»), suelo y piezas: ver propios_piezas.js. También opcionales.
-import { simula, geomDe, creaRuta, pos, rects, esquinas, solapan, wrap, remolque, estado, TIPOS } from './sim.js?v=c878b34a08';
-import { creaRutaCruce, creaRutaPie, creaRutaTraza } from './cruces.js?v=c878b34a08';
-import { ERRORES, FIRME, SUELOS_CASO, PIEZAS_CASO, SENALES_PONER, CIFRAS, ESTORBA, MAX_PIEZAS, MAX_PREGUNTA, MAX_RESPUESTA, MAX_PORQUE, limpiaTexto, valExtras, piezasDe, nuevaPieza, nombreEstorbo, ponPiezas, rodea, tapado, porDelante, enCarril, MAX_PARA, erroresDe, equivoca } from './propios_piezas.js?v=c878b34a08';
-import { empaqueta, desempaqueta, MAX_ENLACE, MAX_QR } from './propios_enlace.js?v=c878b34a08';
-import { copiaDe } from './propios_copia.js?v=c878b34a08';
+import { simula, geomDe, creaRuta, pos, rects, esquinas, solapan, wrap, remolque, estado, TIPOS } from './sim.js?v=d354d7f03d';
+import { creaRutaCruce, creaRutaPie, creaRutaTraza } from './cruces.js?v=d354d7f03d';
+import { ERRORES, FIRME, SUELOS_CASO, PIEZAS_CASO, SENALES_PONER, CIFRAS, ESTORBA, MAX_PIEZAS, MAX_PREGUNTA, MAX_RESPUESTA, MAX_PORQUE, limpiaTexto, valExtras, piezasDe, nuevaPieza, nombreEstorbo, ponPiezas, rodea, tapado, porDelante, enCarril, MAX_PARA, erroresDe, equivoca } from './propios_piezas.js?v=d354d7f03d';
+import { empaqueta, desempaqueta, MAX_ENLACE, MAX_QR } from './propios_enlace.js?v=d354d7f03d';
+import { copiaDe } from './propios_copia.js?v=d354d7f03d';
 
 export const CLAVE_PROPIOS = 'autoescuela-propios', SIN_REVISAR = 'Caso propio, sin revisar';
 export const GRUPO_PROPIOS = { id: 'propios', nombre: 'Propios' };
@@ -600,7 +600,7 @@ function dibujaSenal(z, r, on) {
   G.append(s_('text', { y: f2(r * 0.45), 'text-anchor': 'middle', 'font-size': f2(r * (z.cifra > 99 ? 0.75 : 1)), 'font-weight': 700, fill: '#10141c', 'pointer-events': 'none' }, z.cifra ? String(z.cifra) : T ? '!' : '')); return G;
 }
 async function pintaQR(cv, texto) {
-  const { cargaGuion } = await import('./canal.js?v=11'); await cargaGuion('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js', 'sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k');      // el mismo que usa la sala
+  const { cargaGuion } = await import('./canal.js?v=12'); await cargaGuion('motor/qrcode.js', 'sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k');      // el mismo que usa la sala
   const q = window.qrcode(0, 'L'); q.addData(texto); q.make(); const n = q.getModuleCount(), m = 4, k = 4; cv.width = cv.height = (n + 2 * m) * k; const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.fillStyle = '#000'; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (q.isDark(i, j)) x.fillRect((j + m) * k, (i + m) * k, k, k);
 }
 function dibujaEstorbo(z, on, giro, k = 1) {
@@ -980,7 +980,7 @@ export function montaCreador(contenedor, { alProbar, alGuardar, alBorrar, alCerr
     der.replaceChildren(...X);
   }
   // ---- lo que hay en la calle ----
-  let SEN = null; const miniSenal = (cod, cifra, px = 34) => { const s = h('span', { style: `display:grid;place-items:center;min-height:${px}px;min-width:${px}px` }); (SEN ||= import('./senales.js?v=c878b34a08')).then(m => { const c = m.lienzo(cod, px * 2, cifra ? { texto: String(cifra) } : {}); c.style.cssText = `height:${px}px;width:auto`; s.replaceChildren(c); }).catch(() => { SEN = null; s.textContent = cod; }); return s; };
+  let SEN = null; const miniSenal = (cod, cifra, px = 34) => { const s = h('span', { style: `display:grid;place-items:center;min-height:${px}px;min-width:${px}px` }); (SEN ||= import('./senales.js?v=d354d7f03d')).then(m => { const c = m.lienzo(cod, px * 2, cifra ? { texto: String(cifra) } : {}); c.style.cssText = `height:${px}px;width:auto`; s.replaceChildren(c); }).catch(() => { SEN = null; s.textContent = cod; }); return s; };
   const ponPieza = que => { const z = nuevaPieza(que, caso); if (!z) return di('No cabe otro: solo uno en cada calle.'); caso.piezas = [...(caso.piezas || []), z]; sel = 199 + caso.piezas.length; cambia(); };
   function pintaCosas() {
     const n = (caso.piezas || []).length, L = piezasDe(caso.tipo, caso.forma);

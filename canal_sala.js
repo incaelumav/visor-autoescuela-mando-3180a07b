@@ -3,7 +3,7 @@
 //      → { manda(quien, m), todos(m), cuantos(), caduca(quien), cierra() }
 //   entraEnSala({ sala, via, recibe(m), estado(texto, dentro) })                                  en el móvil → { manda(m), dentro(), cierra() }
 // via "peer": conexión directa de cada móvil con la pantalla (PeerJS solo los presenta). via "bc": entre pestañas, para probar.
-import { cargaGuion, limpiaSala, pideRepetidor, PEERJS_URL, PEERJS_SRI } from './canal.js?v=11';
+import { cargaGuion, limpiaSala, pideRepetidor, PEERJS_URL, PEERJS_SRI } from './canal.js?v=12';
 const ID = s => 'autoescuela-sala-' + limpiaSala(s), MAX = 45, LETRAS = 'abcdefghjkmnpqrstuvwxyz23456789';
 export const codigoSala = (n = 6) => { let s = ''; const b = new Uint8Array(1); while (s.length < n) { crypto.getRandomValues(b); if (b[0] < 248) s += LETRAS[b[0] % 31]; } return s; };
 const opciones = async () => { const l = await pideRepetidor(); return l ? { debug: 0, config: { iceServers: l } } : { debug: 0 }; };

@@ -9,11 +9,11 @@
 // una bandeja de casillas con submenús. En el centro, la franja de acercar y alejar. A los lados del plano, los botones del tiempo.
 // El mando no guarda nada suyo: pide cosas al visor y dibuja lo que el visor le cuenta. Los mensajes están descritos en enlace_mando.js
 // y, lo que cambió desde la versión 6 (luces por vehículo, marcadores, capturas, medidas, grupos de escenas, «Mi clase», plano con tren y túnel…), en PROTOCOLO_mando_v6.md.
-import { abreCanal, limpiaSala, salaBonita, VERSION } from "./canal.js?v=11";      // con número, para que no se mezcle un canal.js viejo guardado con un mando nuevo
+import { abreCanal, limpiaSala, salaBonita, VERSION } from "./canal.js?v=12";      // con número, para que no se mezcle un canal.js viejo guardado con un mando nuevo
 import { prepara as preparaLineas, pinta as pintaLineas } from "./plano_lineas.js?v=10";      // el plano llega en líneas y se dibuja aquí, a la escala que se mira
 import { creaHojaModos } from "./mando_modos.js?v=4";      // los modos de clase
 import { creaHojaTaller } from "./mando_taller.js?v=2";      // el Taller
-const VERSION_MANDO = 31;                                            // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
+const VERSION_MANDO = 32;                                            // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
 { const q = document.getElementById("ver"); if (q) q.textContent = "v" + VERSION_MANDO; }      // a la vista en la cabecera: así se sabe qué programa tiene cargado el móvil
 // Un QR o un enlace del mando de OTRO visor (el del BMW): en vez de quedarse en esta página con su código (enlazaría, pero con las opciones cambiadas),
 // se abre la página de ese mando. Solo dentro de esta misma web.

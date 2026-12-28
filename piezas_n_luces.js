@@ -2,8 +2,8 @@
 //   esc.semCruce (o variante.semCruce): [{ tipo, brazo, a, b, … }]   semáforos de semaforos_piezas.js en un cruce: a = metros al centro por ese brazo, b = a la
 //                                       izquierda de quien sale (los que llegan van por b > 0); miran a quien llega; con fondo: true, al revés (el que se repite al otro lado del cruce)
 //   esc.parque: { brazo, a, puerta: b }                               parque de bomberos al fondo de ese brazo, con la cochera de «puerta» abierta
-import { taller } from './piezas_util.js?v=c878b34a08';
-import { creaSemaforos } from './semaforos_piezas.js?v=c878b34a08';
+import { taller } from './piezas_util.js?v=d354d7f03d';
+import { creaSemaforos } from './semaforos_piezas.js?v=d354d7f03d';
 const DE = q => [Math.round(Math.cos(q * Math.PI / 2)), Math.round(Math.sin(q * Math.PI / 2))];
 const lista = (esc, v) => (v && v.semCruce) || esc.semCruce || [];
 //   esc.barrido: { de: id }                                    en una vía: pinta en el suelo todo lo que ocupa ese vehículo al pasar (no solo sus ruedas)

@@ -1,12 +1,12 @@
 // taller_escenas_rueda.js — las guías de la rueda: cambiarla entera, y dónde lleva cada coche la de repuesto.
 import * as THREE from 'three';
-import { Obra, V3, TAU, lim, mez, suave, caja, cil, tornoV, plancha, rect, hueco, forma, aro, tubo, mat, letrero } from './taller_base.js?v=c878b34a08';
-import { creaCoche } from './taller_coche.js?v=c878b34a08';
-import { montaMaletero, POZO, PISO } from './taller_maletero.js?v=c878b34a08';
-import { rueda, ruedaFloja, galleta, tornilloRueda, freno, gato, llave, calzo, baliza, compresor, botella, ANG, RT, GATO_MIN } from './taller_piezas.js?v=c878b34a08';
-import { creaPersonaQueAnda } from './agente.js?v=c878b34a08';
-import { creaRayosX } from './rayosx.js?v=c878b34a08';
-import { sombraContacto } from './taller_sitio.js?v=c878b34a08';
+import { Obra, V3, TAU, lim, mez, suave, caja, cil, tornoV, plancha, rect, hueco, forma, aro, tubo, mat, letrero } from './taller_base.js?v=d354d7f03d';
+import { creaCoche } from './taller_coche.js?v=d354d7f03d';
+import { montaMaletero, POZO, PISO } from './taller_maletero.js?v=d354d7f03d';
+import { rueda, ruedaFloja, galleta, tornilloRueda, freno, gato, llave, calzo, baliza, compresor, botella, ANG, RT, GATO_MIN } from './taller_piezas.js?v=d354d7f03d';
+import { creaPersonaQueAnda } from './agente.js?v=d354d7f03d';
+import { creaRayosX } from './rayosx.js?v=d354d7f03d';
+import { sombraContacto } from './taller_sitio.js?v=d354d7f03d';
 export const EU = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z)), tr = (k, l) => { k = lim(k, l[0][0], l[l.length - 1][0]); let i = 1; while (i < l.length - 1 && l[i][0] < k) i++; const a = l[i - 1], b = l[i], u = suave((k - a[0]) / (b[0] - a[0] || 1)); return [a[1].clone().lerp(b[1], u), a[2].clone().slerp(b[2], u)]; };      // recorrido por sitios: [[k, posición, giro], …]
 export const en = (o, l, k) => { const [p, q] = tr(k, l); o.position.copy(p); o.quaternion.copy(q); };
 export const CRUZ = [0, 2, 4, 1, 3], QP = V3(0.72, 0.188, 0.7);      // en qué orden se aprietan; punto del gato (la pestaña de detrás de la rueda delantera)

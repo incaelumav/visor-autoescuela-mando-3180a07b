@@ -6,6 +6,10 @@
 <meta name="robots" content="noindex">
 <title>Visor de educación vial (prototipo)</title>
 <style>
+  #arranca { position: fixed; left: 50%; top: 45%; transform: translate(-50%, -50%); z-index: 9998; padding: 12px 20px; border-radius: 12px; background: var(--fondo); border: 1px solid var(--borde); font-size: 17px; }
+  #arranca[hidden], #aviso3d[hidden] { display: none; }
+  #aviso3d { position: fixed; inset: 0; z-index: 9999; background: rgba(8, 11, 16, .93); display: grid; place-items: center; padding: 18px; overflow: auto; font-size: 17px; line-height: 1.5; }
+  #aviso3d > div { max-width: 640px; } #aviso3d h2 { font-size: 26px; margin: 0 0 8px; } #aviso3d li { margin: 8px 0; } #avN { font-size: 12px; color: var(--suave); overflow-wrap: anywhere; } #aviso3d button { font: inherit; padding: 10px 18px; border-radius: 10px; border: 0; background: var(--marca); color: #fff; cursor: pointer; }
   :root { --fondo: rgba(18, 22, 30, .86); --borde: rgba(255, 255, 255, .13); --txt: #e8ecf3; --suave: #9aa6b8; --marca: #4f9cff; }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0e14; color: var(--txt); font: 14px/1.35 system-ui, "Segoe UI", sans-serif; }
@@ -273,9 +277,39 @@ body.grande.parada #rotulo { font-size: clamp(22px, 3.1vw, 58px); line-height: 1
     #lienzo { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } #barra { pointer-events: none; } #pista, #pliega { touch-action: none; } .marco { pointer-events: none; } #panelIn input[type=range] { touch-action: pan-y; } #panelIn { touch-action: pan-y; }
   }
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"./motor/build/three.module.js","three/addons/":"./motor/examples/jsm/"}}</script>
 </head>
 <body>
+<div id="arranca" role="status">Cargando el visor…</div>
+<div id="aviso3d" hidden><div><h2 id="avT"></h2><p id="avP"></p><ol id="avL"></ol><p id="avN"></p><button onclick="location.reload()">Probar otra vez</button></div></div>
+<script>
+/* Si el visor no arranca, decir por qué. Va en un guion normal, sin módulos, para que funcione aunque lo demás no cargue. */
+(function () {
+  var d = document, g = function (i) { return d.getElementById(i); }, fallos = [], listo = false, puesto = '', N = navigator.userAgent;
+  function pon(id, t, p, pasos) {
+    if (listo || puesto === 'sin3d' || puesto === 'viejo') return; puesto = id; g('arranca').hidden = true;
+    g('avT').textContent = t; g('avP').textContent = p; g('avL').innerHTML = ''; pasos.forEach(function (x) { var l = d.createElement('li'); l.textContent = x; g('avL').appendChild(l); });
+    g('avN').textContent = 'Datos para quien lo arregle: ' + id + (fallos.length ? ' · ' + fallos.slice(0, 3).join(' · ') : '') + ' · ' + N; g('aviso3d').hidden = false;
+  }
+  function otra() { try { var k = 'visor-reintento', n = +sessionStorage.getItem(k) || 0; if (n >= 2) { sessionStorage.removeItem(k); return false; } sessionStorage.setItem(k, n + 1); g('arranca').textContent = 'La conexión ha fallado. Probando otra vez…'; setTimeout(function () { location.reload(); }, 1200); return true; } catch (e) { return false; } }
+  function hay3d() { try { var c = d.createElement('canvas'), x = c.getContext('webgl2'); if (!x) return false; var e = x.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); return true; } catch (e) { return false; } }
+  if (!window.HTMLScriptElement || !HTMLScriptElement.supports || !HTMLScriptElement.supports('importmap')) pon('viejo', 'Este navegador es antiguo', 'El visor necesita uno más nuevo.', ['Actualiza el navegador.', 'O abre el enlace en Chrome, Edge o Brave al día.']);
+  else if (!hay3d()) pon('sin3d', 'Este navegador tiene el 3D apagado', 'Sin él, el visor no puede dibujar la calle.', /Firefox/.test(N)
+    ? ['Lo más rápido: abre el enlace en Chrome, Edge o Brave.', 'En LibreWolf: Ajustes, apartado LibreWolf, marca «Enable WebGL» (Activar WebGL) y recarga.', 'En Firefox: escribe about:config en la barra, busca webgl.disabled, ponlo en «false» y recarga.']
+    : ['En los ajustes del navegador, busca «aceleración», activa la aceleración por hardware (o gráfica) y reinícialo.', 'Si sigue igual, prueba con otro navegador.', 'Si es un escritorio remoto, ábrelo en el propio ordenador.']);
+  window.addEventListener('error', function (e) {
+    var t = e.target; if (listo) return;
+    if (t && t !== window && (t.src || t.href)) { fallos.push('no baja ' + (t.src || t.href).split('/').pop()); if (t.type === 'module' && otra()) return; if (t.type === 'module') pon('red', 'No se ha podido bajar el visor', 'La red de este ordenador ha cortado algún archivo.', ['Recarga la página.', 'Si es la red de una empresa o de un centro, puede que bloquee esta web: prueba compartiendo internet desde el móvil.', 'Si tienes un bloqueador de anuncios, desactívalo en esta página.']); }
+    else fallos.push(String(e.message || e).slice(0, 140));
+  }, true);
+  window.addEventListener('unhandledrejection', function (e) { if (!listo) fallos.push(String(e.reason && e.reason.message || e.reason).slice(0, 140)); });
+  var t0 = Date.now(), r = setInterval(function () {
+    if (window.visor && visor.E && visor.E.sim) { listo = true; clearInterval(r); try { sessionStorage.removeItem('visor-reintento'); } catch (e) {} g('arranca').hidden = true; g('aviso3d').hidden = true; return; }
+    var s = (Date.now() - t0) / 1000; if (!puesto && s > 8) g('arranca').textContent = 'Cargando el visor… ' + Math.round(s) + ' s';
+    if (!puesto && s > (fallos.length ? 12 : 45)) pon('tarda', 'El visor no termina de arrancar', 'Puede ser la conexión o el navegador.', ['Recarga la página.', 'Prueba con Chrome, Edge o Brave al día.', 'Si es la red de una empresa o de un centro, prueba compartiendo internet desde el móvil.']);
+  }, 500);
+})();
+</script>
 <div id="lienzo"></div>
 <div id="rotulos"></div>
 <div id="prepara" hidden>Preparando la escena…</div>
@@ -434,6 +468,6 @@ body.grande.parada #rotulo { font-size: clamp(22px, 3.1vw, 58px); line-height: 1
   </div>
 </div>
 <div id="error"></div>
-<script type="module" src="app.js?v=c878b34a08"></script>
+<script type="module" src="app.js?v=d354d7f03d"></script>
 </body>
 </html>
