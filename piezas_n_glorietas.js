@@ -2,9 +2,9 @@
 //   esc.semGlorieta: [{ donde: 'anillo', brazo: q, verde: [[t0, t1], …] }      la línea del anillo que hay antes del brazo q (la de la glorieta partida, o a «grados» del brazo): a los dos lados, y se repite al otro lado de la vía
 //                      { donde: 'entrada', brazo: q, verde }                   la entrada de ese brazo
 //                      { donde: 'via', brazo: q, luz: [[t, 'h' | 'v'], …] }]     el tranvía que llega por ese brazo: franja blanca
-import { creaSemaforos } from './semaforos_piezas.js?v=20f5df1032';
-import { taller } from './piezas_util.js?v=20f5df1032';
-import { aceraDe } from './glorietas_especiales.js?v=20f5df1032';
+import { creaSemaforos } from './semaforos_piezas.js?v=0bb116a565';
+import { taller } from './piezas_util.js?v=0bb116a565';
+import { aceraDe } from './glorietas_especiales.js?v=0bb116a565';
 const RAD = Math.PI / 180;
 //   esc.guiaEntre: { pts: [[x, y], …] }     guía discontinua en el suelo (carriles que salen juntos)
 export const hay = (sim, esc) => sim.g.tipo === 'glorieta' && !!(esc.semGlorieta || esc.guiaEntre);

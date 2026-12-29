@@ -5,10 +5,10 @@
 //   candidata(esc, P)         la cuenta con la que se hace datos_mirada.js (la comprueba después el visor: que la pista se vea de verdad en la imagen)
 //   eligeRonda({...})         las escenas de una tanda, mezclando las tranquilas
 //   puntos(r, f)              los cuatro puntos de lo que ha contestado alguien;  guarda(p) / saca(o)  para la ficha
-import { simula, estado, VISION, DT } from './sim.js?v=20f5df1032';
-import { comoLoVe } from './cuentas_modos.js?v=20f5df1032';
-import { baraja, eligeAlAzar } from './juego.js?v=20f5df1032';
-import { MIRADAS, TRANQUILAS } from './datos_mirada.js?v=20f5df1032';
+import { simula, estado, VISION, DT } from './sim.js?v=0bb116a565';
+import { comoLoVe } from './cuentas_modos.js?v=0bb116a565';
+import { baraja, eligeAlAzar } from './juego.js?v=0bb116a565';
+import { MIRADAS, TRANQUILAS } from './datos_mirada.js?v=0bb116a565';
 
 // ---------- cómo se llama cada uno ----------
 const NOM = { turismo: 'un coche', furgo: 'una furgoneta', camion: 'un camión', rigido: 'un camión', bus: 'un autobús', bus_articulado: 'un autobús', moto: 'una moto', moto_sidecar: 'una moto', ciclomotor: 'un ciclomotor', ciclista: 'una bici', patinete: 'un patinete', peaton: 'un peatón', peaton_perro: 'un peatón', silla_ruedas: 'una persona en silla de ruedas', tractor: 'un tractor', tractor_remolque: 'un tractor', cosechadora: 'una cosechadora',

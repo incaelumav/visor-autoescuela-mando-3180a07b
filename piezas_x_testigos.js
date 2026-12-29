@@ -5,10 +5,10 @@
 //   sinEnchufe: { de: 'A', hasta: cuando }   los intermitentes y el freno del remolque no lucen hasta entonces
 //   cargador: { en: [u, der], de: 'A', desde: cuando }   poste de carga y, desde ese momento, el cable puesto
 // «cuando»: segundo, 'A:suceso' o 'P.hecho' (lo que hace una persona, persona_guion.js), con más segundos detrás: 'P.cierra+0.3'. PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA.
-import { ponGuion, suave } from './persona_guion.js?v=20f5df1032';
-import { sitios } from './persona_actua.js?v=20f5df1032';
-import { ambiente } from './piezas_x_coche.js?v=20f5df1032';
-import { taller } from './piezas_util.js?v=20f5df1032';
+import { ponGuion, suave } from './persona_guion.js?v=0bb116a565';
+import { sitios } from './persona_actua.js?v=0bb116a565';
+import { ambiente } from './piezas_x_coche.js?v=0bb116a565';
+import { taller } from './piezas_util.js?v=0bb116a565';
 const de = (esc, v, k) => (v && v[k] !== undefined ? v[k] : esc[k]), CLAVES = ['capo', 'silla', 'cabina', 'sinEnchufe', 'cargador'];
 export const hay = (sim, esc, v) => CLAVES.some(k => { const q = de(esc, v, k); return q && q.de; });
 // el segundo de cada «cuando», con lo que hacen las personas ya calculado

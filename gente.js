@@ -5,7 +5,7 @@
 // Cada persona son dos mallas (cuerpo con huesos y cabeza), comparte geometría con las de su mismo aspecto y se elige siempre igual para la misma
 // escena y el mismo actor (personaje).
 import * as THREE from 'three';
-import { V3, tras, rgb, huella, TAU, clamp, suave, ABAJO, EJE_Y, BL, _f1, _f2, _f3, _f4, _f5, _fq, AC, Pieza, matrizDe, fig, conPrenda, matFig, rasgosDe, mallaFig, mechon, cap, eli, campo, piel, entre, geoHuesos, mallaHuesos, hueso } from './figuras_base.js?v=20f5df1032';
+import { V3, tras, rgb, huella, TAU, clamp, suave, ABAJO, EJE_Y, BL, _f1, _f2, _f3, _f4, _f5, _fq, AC, Pieza, matrizDe, fig, conPrenda, matFig, rasgosDe, mallaFig, mechon, cap, eli, campo, piel, entre, geoHuesos, mallaHuesos, hueso } from './figuras_base.js?v=0bb116a565';
 
 // ---------- Medidas y aspectos ----------
 // Adulto de 1,74 m. El cuerpo tiene el origen en el centro de las caderas (x delante, y arriba, z a su derecha). Es una sola piel con

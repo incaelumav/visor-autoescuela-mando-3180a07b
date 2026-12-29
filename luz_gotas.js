@@ -4,7 +4,7 @@
 //   creaHaces(scene, { n })                   gotas, copos o piedras solo dentro de los haces de luz, para verlos también desde lejos
 //   GLSL_LUZ    vec3 luzGota(vec3 p): luz que recibe algo que cae por p.   float ySuelo(vec2 xz): altura del suelo
 import * as THREE from 'three';
-import { U_TECHO, GLSL_TECHO } from './techo.js?v=20f5df1032';
+import { U_TECHO, GLSL_TECHO } from './techo.js?v=0bb116a565';
 
 const NF = 6, NL = 10, v4 = n => Array.from({ length: n }, () => new THREE.Vector4());
 export const U_LUZ = {

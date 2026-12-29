@@ -1,15 +1,15 @@
 // sim.js — motor de escenas de la línea autoescuela. Sin three.js: sirve igual en el navegador y en Node.
 // Plano: x al este, y al norte, en metros. Ángulos en radianes, positivos en sentido contrario a las agujas del reloj.
 // Las escenas de glorieta (esc.glorieta) se resuelven aquí; las de cruce (esc.cruce), en cruces.js. geomDe() y simula() valen para las dos.
-import { geomCruce, simulaCruce, creaRutaTraza, ordenesDe, velOrden, paraOrden, frenoDe } from './cruces.js?v=20f5df1032';
-import { geomTramo, simulaTramo } from './tramos.js?v=20f5df1032';
-import { apuntaPilar } from './pilar.js?v=20f5df1032';
-import { conCorte } from './corte_suelo.js?v=20f5df1032';
-import { medidasPartida, preparaInterior, miraInterior } from './glorietas_especiales.js?v=20f5df1032';      // glorieta partida, turboglorieta y líneas de dentro del anillo
-import { derrapaDespues, estadoSuelto } from './derrapes_sim.js?v=20f5df1032';
-import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=20f5df1032';
-import { TIPOS_REMOLQUES, creaVisionRemolques } from './tipos_remolques.js?v=20f5df1032';
-import { TIPOS_ESPECIALES, creaVisionEspeciales } from './tipos_especiales.js?v=20f5df1032';
+import { geomCruce, simulaCruce, creaRutaTraza, ordenesDe, velOrden, paraOrden, frenoDe } from './cruces.js?v=0bb116a565';
+import { geomTramo, simulaTramo } from './tramos.js?v=0bb116a565';
+import { apuntaPilar } from './pilar.js?v=0bb116a565';
+import { conCorte } from './corte_suelo.js?v=0bb116a565';
+import { medidasPartida, preparaInterior, miraInterior } from './glorietas_especiales.js?v=0bb116a565';      // glorieta partida, turboglorieta y líneas de dentro del anillo
+import { derrapaDespues, estadoSuelto } from './derrapes_sim.js?v=0bb116a565';
+import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=0bb116a565';
+import { TIPOS_REMOLQUES, creaVisionRemolques } from './tipos_remolques.js?v=0bb116a565';
+import { TIPOS_ESPECIALES, creaVisionEspeciales } from './tipos_especiales.js?v=0bb116a565';
 export const DT = 0.05;
 // Segundos que el intermitente va encendido antes de empezar a moverse. El art. 109.1 del Reglamento General de Circulación pide «antelación suficiente»,
 // sin dar una cifra: tres segundos es criterio nuestro (PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA).
@@ -498,6 +498,7 @@ function cabezaDe(L, t) {
 // Estado de un actor en el instante t (interpolado). luces y v16: ver farosDe. cab: ver cabezaDe.
 const altoRuta = (a, k, f, v) => { const m = Math.max(0, k - 4), n = Math.min(a.Z.length - 1, k + 5), d = a.SG[n] - a.SG[m], z = a.Z[k] + (a.Z[k + 1] - a.Z[k]) * f; return { z, cz: d > 0.05 ? Math.atan((a.Z[n] - a.Z[m]) / d) * (v < 0 ? -1 : 1) : a.cz0 ?? 0 }; };      // va por un paso «ruta» con altura (un puente): a qué altura y cuánto levanta el morro
 export function estado(sim, a, t) {
+  if (a.vive) return a.vive(t);      // en «Conducir aquí» nada está grabado: lo dice la calle viva (mundo_libre.js)
   const k = Math.max(0, Math.min(sim.nT - 2, Math.floor(t / DT))), f = Math.max(0, Math.min(1, t / DT - k));
   const s = a.S[k] + (a.S[k + 1] - a.S[k]) * f, v = a.V[k] + (a.V[k + 1] - a.V[k]) * f, ac = a.AC[k];
   const p = pos(a.ru, s), chocado = a.choque >= 0 && t >= a.choque;

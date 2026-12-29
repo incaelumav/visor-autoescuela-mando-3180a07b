@@ -1,12 +1,12 @@
 // taller_escenas_capo.js — abrir el capó, lo que hay debajo y los niveles; y las clases de capó que hay.
 import * as THREE from 'three';
-import { Obra, V3, TAU, lim, mez, suave, caja, cil, tornoV, tubo, plancha, rect, forma, mat, letrero } from './taller_base.js?v=20f5df1032';
-import { creaCoche, CORTES } from './taller_coche.js?v=20f5df1032';
-import { montaVano } from './taller_vano.js?v=20f5df1032';
-import { garrafa, vapor, flecha, trapo, calzo } from './taller_piezas.js?v=20f5df1032';
-import { creaRayosX } from './rayosx.js?v=20f5df1032';
-import { sombraContacto } from './taller_sitio.js?v=20f5df1032';
-import { EU, en } from './taller_escenas_rueda.js?v=20f5df1032';
+import { Obra, V3, TAU, lim, mez, suave, caja, cil, tornoV, tubo, plancha, rect, forma, mat, letrero } from './taller_base.js?v=0bb116a565';
+import { creaCoche, CORTES } from './taller_coche.js?v=0bb116a565';
+import { montaVano } from './taller_vano.js?v=0bb116a565';
+import { garrafa, vapor, flecha, trapo, calzo } from './taller_piezas.js?v=0bb116a565';
+import { creaRayosX } from './rayosx.js?v=0bb116a565';
+import { sombraContacto } from './taller_sitio.js?v=0bb116a565';
+import { EU, en } from './taller_escenas_rueda.js?v=0bb116a565';
 // tirador del capó: palanca con su dibujo, bajo el salpicadero, en el lado del conductor
 function tiradorCapo() { const g = new THREE.Group(), b = new Obra('base'); b.pon(caja(0.03, 0.05, 0.1, 0.008), 'plast', 0, 0, 0); g.add(b.cierra()); const p = new THREE.Group(), o = new Obra('palanca'); o.pon(plancha(rect(0.07, 0.034, 0.01), 0.012, 0.003), 'plastGris', -0.03, -0.004, 0, 0, Math.PI / 2, 0); o.pon(caja(0.05, 0.014, 0.066, 0.005), 'plastGris', -0.022, -0.014, 0); p.add(o.cierra()); const t = letrero(0.05, 0.026, 5000, (c, w, h) => { c.strokeStyle = '#fff'; c.lineWidth = h * 0.09; c.lineJoin = 'round'; c.beginPath(); c.moveTo(w * 0.12, h * 0.8); c.lineTo(w * 0.86, h * 0.8); c.lineTo(w * 0.86, h * 0.6); c.lineTo(w * 0.6, h * 0.5); c.moveTo(w * 0.12, h * 0.8); c.lineTo(w * 0.16, h * 0.55); c.moveTo(w * 0.6, h * 0.5); c.lineTo(w * 0.2, h * 0.14); c.stroke(); }, { transp: true }); t.position.set(-0.0485, -0.004, 0); t.rotation.y = -Math.PI / 2; p.add(t); g.add(p); return { g, tira(k) { p.position.x = -0.022 * k; p.rotation.z = 0.35 * k; } }; }
 export async function abrirCapo(c) {

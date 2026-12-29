@@ -7,7 +7,7 @@
 //   barro: { u0, u1, der }  dos rodadas de barro que salen de un camino en u0, siguen por el carril y se van borrando hasta u1
 //   cargaLado: { de, mu, hueco, atada, desde }  (escena o versión) un recuadro con la furgoneta cortada y una caja suelta. Lo que se desliza sale de los
 //            frenazos de «de» (desliza()): el agarre es orientativo, para una caja de plástico sobre madera.
-import { DT } from './sim.js?v=20f5df1032';
+import { DT } from './sim.js?v=0bb116a565';
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), hex = c => '#' + (c ?? 0x888888).toString(16).padStart(6, '0');
 const conCuneta = g => g.tipo === 'tramo' && g.curvas.some(q => q.cuneta);
 const ladoDe = (esc, v) => (esc.cargaLado ? { ...esc.cargaLado, ...(v && v.cargaLado) } : null);

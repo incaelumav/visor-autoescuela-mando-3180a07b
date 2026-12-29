@@ -19,12 +19,12 @@
 // La pantalla comprueba cada orden; lo que no está en esta lista no hace nada. Las órdenes de botones se hacen pulsando
 // el mismo botón de la pantalla, así el mando y el ratón hacen siempre lo mismo.
 import { abreCanal, nuevaSala, limpiaSala, salaBonita, cargaGuion } from './canal.js';
-import { yoSoy, creaPanel, vale as valeAp, NOMBRE } from './aparatos.js?v=20f5df1032';
-import { creaMarco } from './marco.js?v=20f5df1032';
-import { creaMenuPC } from './menu_pc.js?v=20f5df1032';
-import { U, grabadora, conLienzoDeMentira, prepara, pinta as pintaLineas } from './plano_lineas.js?v=20f5df1032';
+import { yoSoy, creaPanel, vale as valeAp, NOMBRE } from './aparatos.js?v=0bb116a565';
+import { creaMarco } from './marco.js?v=0bb116a565';
+import { creaMenuPC } from './menu_pc.js?v=0bb116a565';
+import { U, grabadora, conLienzoDeMentira, prepara, pinta as pintaLineas } from './plano_lineas.js?v=0bb116a565';
 
-const VERSION_MANDO = 41;   // súbelo al cambiar mando.html o mando_movil.js: va en el QR para que el móvil no use el programa guardado
+const VERSION_MANDO = 42;   // súbelo al cambiar mando.html o mando_movil.js: va en el QR para que el móvil no use el programa guardado
 // Dónde está publicada la página del mando. Vacío: la de al lado de esta página (vale si el visor está en una web; en «localhost» el móvil no llega).
 const WEB_MANDO = 'https://incaelumav.github.io/visor-autoescuela-mando-3180a07b/';   // repositorio aparte, solo con el mando (copia en Visor3D_trabajo\\github_autoescuela_mando)
 const QR_URL = 'motor/qrcode.js';
@@ -163,7 +163,7 @@ export function iniciaMando(v) {
   // Las otras pantallas: quien lee el QR y elige «Pantalla»
   let reparto = null, repSala = ''; function pantallas() {
     if (repSala === sala) return; repSala = sala; if (reparto) reparto.cierra(); reparto = null;
-    import('./copia.js?v=20f5df1032').then(m => { if (repSala === sala) reparto = m.repartePantallas(v, { sala, via: VIA, alRol: asigna, aps: aparatos, alCambiar: n => { const x = $('#vMovilPant'); x.hidden = !n; x.innerHTML = '<b>' + n + (n === 1 ? ' pantalla más' : ' pantallas más') + '</b> viendo lo mismo'; } }); }).catch(e => { repSala = ''; console.warn('Pantallas:', e); });
+    import('./copia.js?v=0bb116a565').then(m => { if (repSala === sala) reparto = m.repartePantallas(v, { sala, via: VIA, alRol: asigna, aps: aparatos, alCambiar: n => { const x = $('#vMovilPant'); x.hidden = !n; x.innerHTML = '<b>' + n + (n === 1 ? ' pantalla más' : ' pantallas más') + '</b> viendo lo mismo'; } }); }).catch(e => { repSala = ''; console.warn('Pantallas:', e); });
   }
   function arranca() {
     localStorage.setItem(GUARDA, sala); pintaQR(); pantallas();
@@ -222,7 +222,7 @@ export function iniciaMando(v) {
     const paraOtro = otroMando ? { mando: base().href, obj: { nombre: 'Mando equivocado: lee el QR con la cámara', largo: 4.3, ancho: 1.8, coche: 1 }, ver: { texto: avisoOtro, ok: 0 } } : {};
     const de = {}; for (const a of s.actores) { const d = v.D(a.d.id), o = de[a.d.id] = {}; for (const k of v.CLAVES) o[k] = d[k] ? 1 : 0; }
     const tr = E.bucle === 'marc' ? (E.tramo || v.tramoDe(E.t)).map(x => +(x / s.dur).toFixed(4)) : null;
-    return { ...paraOtro, vida: v.vida ? (v.vida.hay() ? 1 : 0) : undefined, casas: v.casas ? v.casas.hay() : undefined, ojos: v.ojosAhora ? { ...v.ojosAhora(), mano: v.E.ojosMano ? 1 : 0 } : undefined, pideVista: v.pideVista ? v.pideVista() : 0.5, aps: aparatos(), limpia: PROY ? undefined : document.body.classList.contains('vis') ? 1 : 0, ta: tallerE(), hayTa: v.traeTaller ? 1 : 0, rx: v.traeRayos ? (v.rayos && v.rayos.si ? 1 : 0) : undefined, t: 'estado', esc: E.esc.id, iVar: E.iVar, dur: +s.dur.toFixed(2), vel: E.vel, modo: E.modo, lado: E.lado, mirar: E.mirar, espejo: E.espejo, regula: v.reguladoDe ? v.reguladoDe(E.espejo) || [0, 0] : undefined, espPan: v.ponEspPan ? (E.espPan ? 1 : 0) : undefined, cuadro: v.cuadro ? (v.cuadro.abierto ? 1 : 0) : undefined, pestana: v.tienePestana && v.tienePestana(s.actores.find(a => a.d.id === E.sel) || s.actores[0]) ? (E.pestana ? 1 : 0) : undefined, tocada: E.tocada ? 1 : 0, sel: E.sel, amb: E.amb, hora: E.hora, tiempo: Object.fromEntries(Object.entries(E.tiempo).map(([k, x]) => [k, r2(x)])), suelo: v.sueloTxt || '', visera: v.viseraAhora ? (q => (q ? { c: q.casco, s: r2(q.sube), t: r2(q.tinte), mano: E.viseraMano ? 1 : 0 } : null))(v.viseraAhora()) : null, cristal: v.cristalAhora ? (c => ({ ...Object.fromEntries(['agua', 'sucio', 'pelicula', 'escarcha', 'vaho', 'desgaste'].map(k => [k, E.cristalMano ? r2(c[k]) : Math.round(c[k] * 10) / 10])), hueco: c.hueco ? 1 : 0, limpia: c.limpia, mano: E.cristalMano ? 1 : 0 }))(v.cristalAhora()) : undefined, aviso: E.avisoDentro ? 1 : 0, cal: String(E.calidad), ocl: E.nivel === 0 ? undefined : E.oclusion ? 1 : 0,
+    return { ...paraOtro, libre: v.puedeLibre && v.puedeLibre() ? (E.mundo ? 1 : 0) : undefined, vida: v.vida ? (v.vida.hay() ? 1 : 0) : undefined, casas: v.casas ? v.casas.hay() : undefined, ojos: v.ojosAhora ? { ...v.ojosAhora(), mano: v.E.ojosMano ? 1 : 0 } : undefined, pideVista: v.pideVista ? v.pideVista() : 0.5, aps: aparatos(), limpia: PROY ? undefined : document.body.classList.contains('vis') ? 1 : 0, ta: tallerE(), hayTa: v.traeTaller ? 1 : 0, rx: v.traeRayos ? (v.rayos && v.rayos.si ? 1 : 0) : undefined, t: 'estado', esc: E.esc.id, iVar: E.iVar, dur: +s.dur.toFixed(2), vel: E.vel, modo: E.modo, lado: E.lado, mirar: E.mirar, espejo: E.espejo, regula: v.reguladoDe ? v.reguladoDe(E.espejo) || [0, 0] : undefined, espPan: v.ponEspPan ? (E.espPan ? 1 : 0) : undefined, cuadro: v.cuadro ? (v.cuadro.abierto ? 1 : 0) : undefined, pestana: v.tienePestana && v.tienePestana(s.actores.find(a => a.d.id === E.sel) || s.actores[0]) ? (E.pestana ? 1 : 0) : undefined, tocada: E.tocada ? 1 : 0, sel: E.sel, amb: E.amb, hora: E.hora, tiempo: Object.fromEntries(Object.entries(E.tiempo).map(([k, x]) => [k, r2(x)])), suelo: v.sueloTxt || '', visera: v.viseraAhora ? (q => (q ? { c: q.casco, s: r2(q.sube), t: r2(q.tinte), mano: E.viseraMano ? 1 : 0 } : null))(v.viseraAhora()) : null, cristal: v.cristalAhora ? (c => ({ ...Object.fromEntries(['agua', 'sucio', 'pelicula', 'escarcha', 'vaho', 'desgaste'].map(k => [k, E.cristalMano ? r2(c[k]) : Math.round(c[k] * 10) / 10])), hueco: c.hueco ? 1 : 0, limpia: c.limpia, mano: E.cristalMano ? 1 : 0 }))(v.cristalAhora()) : undefined, aviso: E.avisoDentro ? 1 : 0, cal: String(E.calidad), ocl: E.nivel === 0 ? undefined : E.oclusion ? 1 : 0,
       espejos: (v.VISION[(s.actores.find(a => a.d.id === E.sel) || s.actores[0]).d.tipo].espejos || []).map(e => e.n),
       actores: s.actores.map(a => { const T = v.TIPOS[a.d.tipo], o = v.veh[a.d.id]; return { id: a.d.id, nombre: v.nombreDe(a), nombre0: a.d.nombre, tipo: T.nombre, color: hex(a.d.color), modelo: (o && o.v.modelo) || '', L: T.L, W: T.W, rem: T.rem ? [T.rem.L, T.rem.W] : 0, cl: T.clase || '', quieto: a.fijo || a.d.parado ? 1 : undefined, z: (a.d.id !== E.sel && o && o.ve && o.ve.z) || '' }; }),
       R: s.g.Rout, R0: s.g.R0, suelo: s.g.tipo || 'glorieta', fijos: fijos(), lim: TA() ? { polMin: 0.05, polMax: 1.62, rMin: TA().ctl.minDistance, rMax: 12 } : { polMin: 0.02, polMax: +v.ctl.maxPolarAngle.toFixed(3), rMin: v.ctl.minDistance, rMax: v.ctl.maxDistance },
@@ -252,7 +252,7 @@ export function iniciaMando(v) {
   // Hasta dónde llega el plano: los recorridos de esta versión y lo de alrededor, en metros [x0, z0, x1, z1].
   function zona() {
     const g = E.sim.g, m = g.Rout + 75, c = tramo() ? [Infinity, Infinity, -Infinity, -Infinity] : [-m - 45, -m, m + 45, m], mg = tramo() ? 60 : 12;
-    for (const a of E.sim.actores) for (let i = 0; i <= 24; i++) { const e = estadoDe(E.sim, a, E.sim.dur * i / 24); if (!isFinite(e.x + e.y)) continue; c[0] = Math.min(c[0], e.x - mg); c[2] = Math.max(c[2], e.x + mg); c[1] = Math.min(c[1], -e.y - mg); c[3] = Math.max(c[3], -e.y + mg); }
+    for (const a of E.sim.actores) for (let i = 0; i <= 24; i++) { const e = estadoDe(E.sim, a, E.sim.dur * i / 24); if (!isFinite(e.x + e.y) || e.x < -800) continue; c[0] = Math.min(c[0], e.x - mg); c[2] = Math.max(c[2], e.x + mg); c[1] = Math.min(c[1], -e.y - mg); c[3] = Math.max(c[3], -e.y + mg); }
     const tope = tramo() ? 1200 : 260; return [Math.max(c[0], -tope), Math.max(c[1], -tope), Math.min(c[2], tope), Math.min(c[3], tope)].map(Math.round);
   }
   function pintaPiezas(q, plan, Z) {      // q: lienzo en metros de three (x, z)
@@ -367,7 +367,7 @@ export function iniciaMando(v) {
       const A = C[i - 1], B = C[i]; if (!B) continue; const f = Math.min(1, s / (Math.hypot(B[0] - A[0], B[1] - A[1]) || 1)); if (q.entra && f >= 1) continue; o.gente.push([r2(A[0] + (B[0] - A[0]) * f), r2(-(A[1] + (B[1] - A[1]) * f))]); } }
     return hay ? o : undefined;
   }
-  let mapaEnviado = '', catEnviado = '', mandoViejo = false, mandoLineas = false, esperaMapa = 0;      // mandoLineas: el mando que hay enlazado sabe dibujar el plano él solo (desde la versión 10)
+  let ultLb = '', tLb = 0, mapaEnviado = '', catEnviado = '', mandoViejo = false, mandoLineas = false, esperaMapa = 0;      // mandoLineas: el mando que hay enlazado sabe dibujar el plano él solo (desde la versión 10)
   const claveMapa = () => E.esc.id + JSON.stringify(E.esc.glorieta || E.esc.cruce || E.esc.via || 0).replace(/\|/g, ''), huellaCat = () => v.ESCENAS.map(e => e.id + e.titulo + (e.propio ? e.variantes.map(x => x.n) : e.variantes.length)).join();      // los casos propios cambian con el móvil enlazado
   function cuenta(todo) {
     if (!canal || !enlazado) return;
@@ -381,6 +381,9 @@ export function iniciaMando(v) {
   // Lo que cambia sin parar (tiempo, vehículos, cámara) sale más a menudo y, si se pierde uno, vale el siguiente.
   function rapido(todo) {
     if (!canal || !enlazado) return;
+    if (E.mundo && v.libre) {      // conduciendo: solo el cuadro (el plano no hace falta)
+      const q = { t: 'lb', ...v.libre.resumen() }, j = JSON.stringify(q), ya = performance.now(); if (j !== ultLb || ya - tLb > 1500) { const de = ya - tLb > 900; if (de) tLb = ya; ultLb = j; canal.manda(q, !todo && !de); } return;
+    }
     const ta = TA(); if (ta) { const e = ta.estado(), k = e.guia + e.t.toFixed(2); if (k !== tAnt || e.anda !== playAnt || todo) { tAnt = k; playAnt = e.anda; canal.manda({ t: 't', x: +(e.t / (e.dur || 1)).toFixed(4), s: +e.t.toFixed(2), dur: +e.dur.toFixed(2), play: e.anda }, !todo && e.anda); } }
     else if (E.t !== tAnt || E.play !== playAnt || todo) { tAnt = E.t; playAnt = E.play; canal.manda({ t: 't', x: +(E.t / E.sim.dur).toFixed(4), s: +E.t.toFixed(2), dur: +E.sim.dur.toFixed(2), play: E.play }, !todo && E.play); }
     const l = v.manejo.posiciones();
@@ -448,6 +451,10 @@ export function iniciaMando(v) {
       case 'cristalCero': v.ponCristal(m.limpio === true ? { agua: 0, sucio: 0, pelicula: 0, escarcha: 0, hueco: false, vaho: 0, nieve: 0, cortina: 0, limpia: 0, desgaste: 0 } : null); break;      // limpia del todo, o como la pide la escena
       case 'ocl': v.ponOclusion(!!m.v); break;
       case 'vida': if (v.vida) v.vida.pon(!!m.v); break;
+      case 'libre': {      // conducir tú: entrar, los pedales y el volante, intermitentes, cámara, rebobinar, tráfico, zonas y salir
+        if (m.q === 'entra') { if (v.traeLibre && v.puedeLibre()) v.traeLibre().then(L => L && L.empieza()); break; } const L = v.libre; if (!L || !L.activo) break;
+        if (m.q === 'maneja') { L.manda('maneja', { gas: !!m.g, atras: !!m.a, vol: num(m.v) ? m.v : null, fuerte: !!m.f }); return; }
+        if (m.q === 'inter' && ['izq', 'der', 'emerg'].includes(m.v)) L.manda('inter', m.v); else if (m.q === 'nivel' && (m.v === undefined || ['poco', 'normal', 'mucho'].includes(m.v))) L.manda('nivel', m.v); else if (m.q === 'reb' || m.q === 'zonas') L.manda(m.q, !!m.v); else if (['cam', 'antes', 'otra', 'sale'].includes(m.q)) L.manda(m.q); break; }
       case 'casas': if (v.casas) v.casas.pon(!!m.v); break;      // edificios que se hunden si tapan
       case 'aj': if (['brillo', 'niebla', 'farolas', 'sol'].includes(m.k) && num(m.v)) v.ponAjuste(m.k, Math.max(0, Math.min(2, m.v))); break;
       case 'ajCero': v.ajustesCero(); break;
@@ -499,7 +506,7 @@ export function iniciaMando(v) {
 
   if (COPIA) {
     const c = document.createElement('div'); c.id = 'copiaEst'; c.className = 'caja'; c.textContent = 'Buscando la pantalla principal…'; document.body.appendChild(c); document.body.classList.add('copia', 'enlazado');
-    import('./copia.js?v=20f5df1032').then(m => m.copiaPantalla(v, { sala: COPIA, via: VIA, orden: recibe, aps: l => { delCopia = l; panel.pinta(); }, papel: p => { try { window.parent.papelAutoescuela(p); } catch (e) { console.warn('Papel:', e); } }, estado: (t, si) => { c.hidden = c.style.display = ''; c.style.display = si ? 'none' : ''; c.textContent = t.replace('la sala. Mira que el código esté bien y que el profesor la tenga abierta', 'la pantalla principal. Mira que siga abierta y con el botón «Móvil» pulsado').replace('la sala', 'la pantalla principal'); } })).then(q => { suyo = q; });
+    import('./copia.js?v=0bb116a565').then(m => m.copiaPantalla(v, { sala: COPIA, via: VIA, orden: recibe, aps: l => { delCopia = l; panel.pinta(); }, papel: p => { try { window.parent.papelAutoescuela(p); } catch (e) { console.warn('Papel:', e); } }, estado: (t, si) => { c.hidden = c.style.display = ''; c.style.display = si ? 'none' : ''; c.textContent = t.replace('la sala. Mira que el código esté bien y que el profesor la tenga abierta', 'la pantalla principal. Mira que siga abierta y con el botón «Móvil» pulsado').replace('la sala', 'la pantalla principal'); } })).then(q => { suyo = q; });
   } else if (PROY || PAR.has('movil')) { w.classList.add('abierta'); coloca(); arranca(); }
   else if (localStorage.getItem(GUARDA)) arranca();   // si ya hubo un móvil enlazado, se le espera sin abrir la ventana: vuelve a engancharse solo
   marco.alHablar(m => { origen = 'yo'; recibe(m); }, si => { hayYo = si; enlazado = si || hayLejos; if (si) { ultimo = ''; cuenta(true); } }); if (conMenu) { const M = creaMenuPC({ marco }), va = () => { if (marco.modo !== 'mando') { marco.pon(elMenu()); M.alPoner(); } }; setTimeout(va, 600); ancho.addEventListener('change', va); }

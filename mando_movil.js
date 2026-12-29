@@ -16,7 +16,7 @@ import { PROBLEMAS, SANO, tiene as malVe, corregible, juicio } from "./datos_vis
 import { mini, lupa, cierraLupa } from "./minis.js?v=1";      // la miniatura animada de cada situación
 import { creaHojaModos } from "./mando_modos.js?v=4";      // los modos de clase
 import { creaHojaTaller } from "./mando_taller.js?v=2";      // el Taller
-const VERSION_MANDO = 41;                                            // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
+const VERSION_MANDO = 42;                                            // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
 { const q = document.getElementById("ver"); if (q) q.textContent = "v" + VERSION_MANDO; }      // a la vista en la cabecera: así se sabe qué programa tiene cargado el móvil
 // Un QR o un enlace del mando de OTRO visor (el del BMW): en vez de quedarse en esta página con su código (enlazaría, pero con las opciones cambiadas),
 // se abre la página de ese mando. Solo dentro de esta misma web.
@@ -226,6 +226,7 @@ function inicia() {
     }
     if (m.t === "modosLista") { modos.lista(m); return; }
     if (m.t === "senLista") { senL = lista(m.l).map((f) => lista(f).filter((q) => Array.isArray(q) && typeof q[0] === "string").map((q) => [q[0], texto(q[1])])); if (hojaViva === "senales") pintaSenales(); if (fan && fan.fSen != null && !fan.gesto) { fan.items = itemsFam(fan.fSen); fan.sobre = -1; pintaFan(); } return; }
+    if (m.t === "lb") { conduzco.dato(m); return; }
     if (m.t === "tallerLista") { hojaT.lista(m); return; }
     if (m.t === "senFicha") { if (hojaViva === "senFicha" && m.f && m.f.cod === senPide) pintaFicha(m.f); return; }
     if (m.t === "t") { T.x = +m.x || 0; T.s = +m.s || 0; T.dur = +m.dur || 1; const p = !!m.play; if (p !== T.play) { T.play = p; botones(); } pintaTiempo(); return; }
@@ -240,7 +241,7 @@ function inicia() {
     if (m.t === "estado") {
       if (!MARCO && (m.limpia === 0 || m.limpia === 1) && performance.now() - tLimpia > 3000) try { sessionStorage.setItem("mandovial.limpia", String(m.limpia)); } catch (err) { /* sin almacén */ }      // cambiado en la propia pantalla: se respeta
       const antes = S.esc, frente = S.frente;
-      S.modos = null; Object.assign(S, m, { frente, casas: m.casas, actores: lista(m.actores).filter((a) => a && typeof a === "object"), marcas: lista(m.marcas), de: cosa(m.de), des: cosa(m.des), lim: m.lim && typeof m.lim === "object" ? m.lim : S.lim,
+      S.modos = null; S.libre = undefined; Object.assign(S, m, { frente, casas: m.casas, actores: lista(m.actores).filter((a) => a && typeof a === "object"), marcas: lista(m.marcas), de: cosa(m.de), des: cosa(m.des), lim: m.lim && typeof m.lim === "object" ? m.lim : S.lim,
         lado: texto(m.lado), mirar: texto(m.mirar), espejo: texto(m.espejo), espejos: lista(m.espejos), regula: Array.isArray(m.regula) ? m.regula : null, marc: lista(m.marc), bucle: texto(m.bucle) || "no", tramo: Array.isArray(m.tramo) && m.tramo.length >= 2 ? m.tramo : null,
         fotos: lista(m.fotos), aj: { ...AJ0, ...cosa(m.aj) }, hora: texto(m.hora), tiempo: cosa(m.tiempo), cristal: m.cristal && typeof m.cristal === "object" ? m.cristal : null, visera: m.visera && typeof m.visera === "object" ? m.visera : null, suelo: typeof m.suelo === "string" ? m.suelo.slice(0, 80) : "", aviso: m.aviso ? 1 : 0, ocl: m.ocl, reglas: lista(m.reglas), frenos: lista(m.frenos).filter((f) => f && typeof f === "object"), rotulo: texto(m.rotulo), res: texto(m.res),
         clase: m.clase && typeof m.clase === "object" ? m.clase : null, favs: Array.isArray(m.favs) ? m.favs : null, golpe: m.golpe && typeof m.golpe === "object" && m.golpe.a && m.golpe.b ? m.golpe : null,
@@ -250,6 +251,7 @@ function inicia() {
       if (quien !== "todos" && !actor(quien)) quien = "todos";
       S.ta = m.ta && typeof m.ta === "object" ? m.ta : null; S.rx = m.rx; S.hayTa = m.hayTa; hojaT.refresca();
       S.permiso = texto(m.permiso); S.permisoNo = texto(m.permisoNo); { const k = S.permisoNo && S.permiso !== "B" ? S.permiso + S.esc : ""; if (k !== avisoP) { avisoP = k; if (k) tostada(S.permisoNo + " Se ve con su vehículo de siempre.", "", 5000); } }
+      conduzco.pon(m.libre === 1);
       pintaNombre(); avisaInfo(); pintaSenal(); refrescaEnEsc();
       pintaMarcas(); pintaMitades(); botones(); rehaceFan();
       if (hojaViva === "info") abreInfo(); else if (hojaViva === "norma") abreNorma(); else if (hojaViva === "escenas") refrescaEscenas(); else if (hojaViva === "aj") refrescaAjustes(); else if (hojaViva === "ojos") refrescaOjos(); else if (hojaViva === "tiempo") refrescaTiempo(); else if (hojaViva === "luna") refrescaLuna(); else if (hojaViva === "golpe") refrescaGolpe(); else if (hojaViva === "recon") refrescaRecon();
@@ -1270,7 +1272,7 @@ function inicia() {
       const s = []; for (const d of de) { const q = l.find((x) => x.t === d.replace("*", "")); if (!q) continue; quedan.delete(q); s.push(d.endsWith("*") ? () => hijos(q) : () => [{ ...q, t: NOM_AP[q.t] || q.t }]); }      // con *, lo de dentro sube un escalón
       if (!s.length) continue; const una = s.length === 1 && !de[0].endsWith("*"); sale.push({ t, i, puesto: de.some((d) => { const q = l.find((x) => x.t === d); return !!q && !!q.puesto && !["Permiso", "Aparatos"].includes(d); }), sub: () => { const h = s.flatMap((f) => f()); return una && h.length === 1 && h[0].sub ? hijos(h[0]) : h; } });
     }
-    return [...sale, ...quedan];
+    const con = [...quedan].filter((q) => q.primero); for (const q of con) quedan.delete(q); return [...con, ...sale, ...quedan];
   }
   function itemsMenu() {
     const orden = (m) => () => canal.manda(m), fija = (m) => () => { canal.manda(m); rehaceFan(); }, l = [], uno = (k, t, i, m, v) => ({ t, i, puesto: S[k] === v, h: fija(m) });
@@ -1281,6 +1283,7 @@ function inicia() {
     const pon = (k, t, i) => { const q = Q(); return { t, i, puesto: tiene(k, q), h: ponlo(k, q) }; };
     // Lo mismo, pero una casilla por vehículo (trayectorias y nombres): «Todos» y cada uno, que se encienden y se apagan.
     const cadaUno = (k) => [{ t: "Todos", i: "todos", puesto: tiene(k, "todos"), h: ponlo(k, "todos") }, ...S.actores.map((a) => ({ t: a.nombre || a.id, rot: "●", col: a.color, puesto: tiene(k, a.id), h: ponlo(k, a.id) }))];
+    if (S.libre !== undefined) l.push({ t: "Conducir aquí", i: "conducir", primero: true, cierra: true, h: () => canal.manda({ t: "libre", q: "entra" }) });      // llevar tú el coche por esta calle
     // Modo clase: los mismos tres pasos que la barra de la pantalla. La bandeja no se cierra, para poder ir tocando.
     if (S.clase) l.push({ t: "Clase", i: "pizarra", sub: () => [{ t: "Anterior", i: "retro", h: fija({ t: "clase", q: "ant" }) }, { t: "Siguiente momento", i: "sigue", h: fija({ t: "clase", q: "mom" }) }, { t: "Siguiente escena", i: "avanza", h: fija({ t: "clase", q: "esc" }) }, { t: "Letra grande", i: "nombres", puesto: !!S.letra, h: () => canal.manda({ t: "letra", si: !S.letra }) },
       ...(S.enClase === undefined ? [] : [{ t: "Pantalla de clase", i: "plano", puesto: !!S.enClase, h: () => canal.manda({ t: "modoClase", si: !S.enClase }) }]), ...(S.mia && escena() ? [{ t: "En mi clase", i: "pizarra", puesto: enMia(S.esc), h: () => ponMia(S.esc) }] : [])] });
@@ -1338,6 +1341,41 @@ function inicia() {
   }
   const NOM_AMB = { dia: ["Día", "sol"], amanecer: ["Amanecer", "amanecer"], atardecer: ["Atardecer", "atardecer"], noche: ["Noche", "luna"], niebla: ["Niebla", "niebla"], lluvia: ["Lluvia", "lluvia"], granizo: ["Granizo", "granizo"], nieve: ["Nieve", "nieve"] };
   const NOM_ESPEJO = { izq: "Izquierdo", int: "Interior", der: "Derecho" };
+
+  // ---------- Conducir: el teléfono es el volante y los pedales ----------
+  const conduzco = (() => {
+    let caja = null, d = {}, e = {}, envio = 0, dedoV = null, ultAv = 0; const M = { g: 0, a: 0, v: 0, f: 0 }, CAM = { detras: "Detrás", dentro: "Dentro", arriba: "Arriba" }, NIV = { poco: "Tráfico tranquilo", normal: "Tráfico normal", mucho: "Mucho tráfico" };
+    const manda = (q, v) => canal.manda({ t: "libre", q, v }), mov = () => canal.manda({ t: "libre", q: "maneja", ...M, v: +M.v.toFixed(2) }, true);
+    const vibra = (n) => { try { navigator.vibrate && navigator.vibrate(n); } catch (err) { /* sin vibración */ } };
+    function monta() {
+      if (!document.getElementById("condCSS")) document.head.append(el("style", { id: "condCSS", textContent: `
+#cond { position: fixed; inset: 0; z-index: 25; background: #14181c; display: grid; grid-template-rows: auto 1fr; padding: max(8px, var(--st)) max(10px, var(--sr)) max(10px, var(--sb)) max(10px, var(--sl)); gap: 8px; touch-action: none; -webkit-user-select: none; user-select: none; overflow: hidden; }
+#cond .fila { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center; } #cond button { min-height: 44px; touch-action: none; } #cond .kmh { min-width: 92px; text-align: center; font-variant-numeric: tabular-nums; font-size: 30px; font-weight: 650; line-height: 1; } #cond .kmh small { font-size: 12px; font-weight: 400; color: var(--suave, #9aa7b1); display: block; } #cond .kmh.pasa { color: #ff8a80; }
+#cond .campo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; min-height: 0; } #cond .lado { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+#cond .vol { flex: 1; min-height: 0; border: 1px solid rgba(214,222,228,.2); border-radius: 18px; background: #1c2126; display: grid; place-items: center; position: relative; overflow: hidden; } #cond .vol svg { width: min(78%, 40vh, 230px); height: auto; transition: transform .06s linear; pointer-events: none; } #cond .vol span { position: absolute; bottom: 8px; left: 0; right: 0; text-align: center; font-size: 12px; color: #9aa7b1; pointer-events: none; }
+#cond .ped { flex: 1; border-radius: 18px; font-size: 20px; font-weight: 600; background: #1f262c; } #cond .ped.gas { flex: 1.5; background: #1d3a2a; border-color: #3f9c68; } #cond .ped.fre { background: #40211f; border-color: #a5443d; } #cond .ped.on { filter: brightness(1.6); }
+#cond .int { flex: 1; min-width: 56px; font-size: 24px; } #cond .int.da { color: #46e07c; border-color: #46e07c; } #cond .av { min-height: 24px; text-align: center; font-size: 15px; flex-basis: 100%; } #cond .av.mal { color: #ff9c94; } #cond .av.bien { color: #7be3a1; }
+#cond .fin { position: absolute; inset: 0; background: rgba(16,19,22,.9); display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center; font-size: 19px; } #cond .fin[hidden] { display: none; } #cond .fin button { min-width: 220px; min-height: 54px; }` }));
+      const b = (t, h, cl) => el("button", { type: "button", textContent: t, className: cl || "", onclick: h }), man = (n, on, off) => { n.addEventListener("pointerdown", (x) => { x.preventDefault(); try { n.setPointerCapture(x.pointerId); } catch (err) { /* puntero de prueba */ } n.classList.add("on"); on(); }); for (const q of ["pointerup", "pointercancel", "lostpointercapture"]) n.addEventListener(q, () => { if (!n.classList.contains("on")) return; n.classList.remove("on"); off(); }); n.addEventListener("contextmenu", (x) => x.preventDefault()); return n; };
+      e.kmh = el("div", { className: "kmh" }); e.av = el("div", { className: "av" }); e.izq = b("◀", () => manda("inter", "izq"), "int"); e.der = b("▶", () => manda("inter", "der"), "int"); e.eme = b("⚠", () => manda("inter", "emerg"), "int"); e.cam = b("", () => manda("cam")); e.niv = b("", () => manda("nivel")); e.zon = b("Zonas", () => manda("zonas", !d.zonas));
+      const reb = man(el("button", { type: "button", textContent: "↶ Rebobinar" }), () => manda("reb", 1), () => manda("reb", 0));
+      e.vol = el("div", { className: "vol" }); e.vol.innerHTML = '<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="#cfd6dc" stroke-width="10"/><path d="M12 56h36a13 13 0 0 1 24 0h36M56 74l-6 32M64 74l6 32" fill="none" stroke="#cfd6dc" stroke-width="9" stroke-linecap="round"/><circle cx="60" cy="13" r="3.500" fill="#ffb224"/></svg><span>Desliza a los lados para girar</span>'; e.vol.setAttribute("aria-label", "Volante");
+      const giro = (x) => { if (!dedoV) return; M.v = entre((x.clientX - dedoV.x) / Math.max(60, e.vol.clientWidth * 0.36), -1, 1); M.v = Math.sign(M.v) * Math.pow(Math.abs(M.v), 1.25); e.vol.firstChild.style.transform = "rotate(" + M.v * 130 + "deg)"; mov(); };
+      e.vol.addEventListener("pointerdown", (x) => { x.preventDefault(); dedoV = { id: x.pointerId, x: x.clientX }; try { e.vol.setPointerCapture(x.pointerId); } catch (err) { /* puntero de prueba */ } }); e.vol.addEventListener("pointermove", (x) => { if (dedoV && x.pointerId === dedoV.id) giro(x); }); for (const q of ["pointerup", "pointercancel"]) e.vol.addEventListener(q, (x) => { if (!dedoV || x.pointerId !== dedoV.id) return; dedoV = null; M.v = 0; e.vol.firstChild.style.transform = ""; mov(); });
+      const fre = man(el("button", { type: "button", className: "ped fre", textContent: "Freno" }), () => { M.a = 1; vibra(8); mov(); }, () => { M.a = 0; mov(); }), gas = man(el("button", { type: "button", className: "ped gas", textContent: "Gas" }), () => { M.g = 1; vibra(8); mov(); }, () => { M.g = 0; mov(); });
+      e.finT = el("div", {}); e.fin = el("div", { className: "fin", hidden: true }, e.finT, b("↶ Volver a antes", () => manda("antes"), "on"), b("Empezar otra vez", () => manda("otra")), b("Salir", () => manda("sale")));
+      caja = el("div", { id: "cond" }, el("div", { className: "fila" }, e.kmh, e.cam, reb, e.zon, e.niv, b("Salir", () => manda("sale")), e.av), el("div", { className: "campo" }, el("div", { className: "lado" }, e.vol, el("div", { className: "fila" }, e.izq, e.eme, e.der)), el("div", { className: "lado" }, gas, fre)), e.fin); document.body.append(caja);
+    }
+    function pinta2() {
+      if (!caja) return; e.kmh.replaceChildren(String(d.v || 0), el("small", { textContent: (d.atras ? "marcha atrás" : "km/h") + (d.lim ? " · máx. " + d.lim : "") })); e.kmh.classList.toggle("pasa", !!d.lim && d.v > d.lim + 3); const em = d.inter === "emerg"; e.izq.classList.toggle("da", em || d.inter === "izq"); e.der.classList.toggle("da", em || d.inter === "der"); e.eme.classList.toggle("da", em);
+      e.cam.textContent = CAM[d.cam] || "Cámara"; e.niv.textContent = NIV[d.nivel] || "Tráfico"; e.zon.classList.toggle("on", !!d.zonas); e.fin.hidden = !d.choque; e.finT.textContent = d.choque === 2 ? "Has atropellado a una persona" : "Has chocado";
+      const a = Array.isArray(d.av) ? d.av : null; if (a && a[0] !== ultAv) { ultAv = a[0]; e.av.textContent = texto(a[1]); e.av.className = "av " + (a[2] ? "bien" : "mal"); if (!a[2]) vibra(60); clearTimeout(e.tA); e.tA = setTimeout(() => { e.av.textContent = ""; }, 4000); }
+    }
+    return {
+      pon(si) { si = si && MARCO !== "menu"; if (si === !!caja) return; if (si) { cierraFan(); cierraHoja(); ultAv = 0; d = {}; monta(); pinta2(); envio = setInterval(() => { if (M.g || M.a || M.v) mov(); }, 200); } else { clearInterval(envio); caja.remove(); caja = null; dedoV = null; M.g = M.a = M.v = M.f = 0; } },
+      dato(m) { d = m; pinta2(); }, get abierto() { return !!caja; },
+    };
+  })();
 
   let pedido = false; function pinta() { if (pedido) return; pedido = true; requestAnimationFrame(() => { pedido = false; pintaPlano(); pintaBola(); }); }
   // Al cambiar el tamaño de la pantalla (girar el móvil, pantalla completa, la barra del navegador que se esconde) el plano cambia de tamaño poco a poco:

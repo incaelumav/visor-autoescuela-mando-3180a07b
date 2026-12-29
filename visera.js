@@ -5,7 +5,7 @@
 // Es una recreación, no una medida. Casco, pantalla y tinte: visera_cuentas.js
 import * as THREE from 'three';
 import { Pass } from 'three/addons/postprocessing/Pass.js';
-import { cascoDe, viseraDe, sobreLaPantalla, CASCOS } from './visera_cuentas.js?v=20f5df1032';
+import { cascoDe, viseraDe, sobreLaPantalla, CASCOS } from './visera_cuentas.js?v=0bb116a565';
 export { cascoDe, viseraDe, sobreLaPantalla, CASCOS };
 
 const VS = 'varying vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4( position.xy, 0.0, 1.0 ); }';

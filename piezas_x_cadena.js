@@ -1,7 +1,7 @@
 // piezas_x_cadena.js — lo que se ve en escenas_x_cadena.js y no estaba en las demás piezas. Lo llama piezas_nuevas.js. No importa three: se le pasa.
 //   esc.separador: { u0, u1, der }                bordillo bajo entre el carril bici y la calzada
 //   esc.tira: { quien, t, hasta }                 el perro que tira de la correa y ladra (da saltos cortos sin moverse del sitio; la correa se tensa)
-import { taller } from './piezas_util.js?v=20f5df1032';
+import { taller } from './piezas_util.js?v=0bb116a565';
 export const hay = (sim, esc, v) => !!(esc.separador || esc.tira);      // true si esta escena usa alguna pieza de aquí
 
 export function monta(sim, esc, v, THREE, grupo, VEH, cuando) {
