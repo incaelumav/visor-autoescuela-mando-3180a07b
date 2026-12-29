@@ -6,7 +6,7 @@
 //
 // Cada paso del guion tiene su encuadre (ENC). Para cambiarlo, en el paso: cam: [delante, alto, derecha], ve: [delante, alto, derecha] (marco del vehículo; con «suya: true», el de
 // la persona: delante de ella, alto, a su derecha), o cam: false para no acercarse; corte: true salta a ese encuadre sin barrido. Un «espera» con cam también vale de plano. En la persona: planos: false (nunca) · lado: 1 | -1 (desde qué lado se la mira al andar).
-import { suave } from './persona_guion.js?v=c841c89929';
+import { suave } from './persona_guion.js?v=6b53272b4a';
 const LADO = { cond: -1, tizq: -1, cop: 1, tder: 1 };
 export function creaPlanos(Ps, c) {
   const L = [], cortes = [];      // [t0, t1, encuadre]; cortes: momentos en que se salta de un encuadre a otro (corte: true en el paso)

@@ -41,19 +41,19 @@
 // con las geometrías compartidas entre todos los vehículos del mismo tipo.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { TIPOS, VISION } from './sim.js?v=c841c89929';
-import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=c841c89929';
-import { UNOCHE, TAU, clamp, suave, quieta, sinRayo, QID, ABAJO, EJE_Y, BL, _f1, _f2, _f3, _f4, _f5, _fq, AC, geoEsf, geoCapsula, geoCajaRed, matrizDe, Pieza, fig, matFig, mallaFig, mechon, cap, eli, campo, piel, entre, geoHuesos, mallaHuesos, hueso } from './figuras_base.js?v=c841c89929';
-import { HOM, HU, ASPECTOS, ADULTOS, turno, aspectoDe, adivina, personaje, creaPersona, tronco, planta, alcanza, alCuerpo, piernaPlana, posa, hazBrazos, HUECO, EJE_Z, llevaEnLaMano, plano, _q1, _q2, _m1 } from './gente.js?v=c841c89929';      // las personas
-import { andarin, jinete, sacaBrazo } from './andares.js?v=c841c89929';      // cómo se mueven
-import { conNiveles, pideSimple, numeros, suelta } from './niveles.js?v=c841c89929';
-import { TIPOS_REMOLQUES } from './tipos_remolques.js?v=c841c89929';
-import { creaTranvia } from './tranvia.js?v=c841c89929';
-import * as SAL from './salpicaderos.js?v=c841c89929';      // huecos del cuadro, volantes y pupitres hechos por código
-import { fichaEspejos, espejosDe, cristalSuelto, hazInterior, geoCarcasa, geoPlaca, postura, matFondo, brazoRecto, rectoR, ovalo } from './espejos_fisicos.js?v=c841c89929';      // los retrovisores, con la forma de cada modelo
-import { esDeAutopista, creaDeAutopista } from './vehiculos_autopista.js?v=c841c89929';      // quitanieves, conservación y transporte especial
-import { creaConRemolque, esConRemolque, ponNocheRemolques } from './vehiculos_remolques.js?v=c841c89929';
-import { creaEspecial, esEspecial, ponNocheEspeciales, repartoEspeciales } from './vehiculos_especiales.js?v=c841c89929';      // góndola, pala, grúa, hormigonera, cosechadora, carruaje…
+import { TIPOS, VISION } from './sim.js?v=6b53272b4a';
+import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=6b53272b4a';
+import { UNOCHE, TAU, clamp, suave, quieta, sinRayo, QID, ABAJO, EJE_Y, BL, _f1, _f2, _f3, _f4, _f5, _fq, AC, geoEsf, geoCapsula, geoCajaRed, matrizDe, Pieza, fig, matFig, mallaFig, mechon, cap, eli, campo, piel, entre, geoHuesos, mallaHuesos, hueso } from './figuras_base.js?v=6b53272b4a';
+import { HOM, HU, ASPECTOS, ADULTOS, turno, aspectoDe, adivina, personaje, creaPersona, tronco, planta, alcanza, alCuerpo, piernaPlana, posa, hazBrazos, HUECO, EJE_Z, llevaEnLaMano, plano, _q1, _q2, _m1 } from './gente.js?v=6b53272b4a';      // las personas
+import { andarin, jinete, sacaBrazo } from './andares.js?v=6b53272b4a';      // cómo se mueven
+import { conNiveles, pideSimple, numeros, suelta } from './niveles.js?v=6b53272b4a';
+import { TIPOS_REMOLQUES } from './tipos_remolques.js?v=6b53272b4a';
+import { creaTranvia } from './tranvia.js?v=6b53272b4a';
+import * as SAL from './salpicaderos.js?v=6b53272b4a';      // huecos del cuadro, volantes y pupitres hechos por código
+import { fichaEspejos, espejosDe, cristalSuelto, hazInterior, geoCarcasa, geoPlaca, postura, matFondo, brazoRecto, rectoR, ovalo } from './espejos_fisicos.js?v=6b53272b4a';      // los retrovisores, con la forma de cada modelo
+import { esDeAutopista, creaDeAutopista } from './vehiculos_autopista.js?v=6b53272b4a';      // quitanieves, conservación y transporte especial
+import { creaConRemolque, esConRemolque, ponNocheRemolques } from './vehiculos_remolques.js?v=6b53272b4a';
+import { creaEspecial, esEspecial, ponNocheEspeciales, repartoEspeciales } from './vehiculos_especiales.js?v=6b53272b4a';      // góndola, pala, grúa, hormigonera, cosechadora, carruaje…
 
 const RAD = Math.PI / 180, DL = THREE.DoubleSide;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -3113,6 +3113,38 @@ function figPolicia(color, op) {
   return { ...base, tipo: 'policia', listo, ponLuces, modelo: 'Policía (' + base.modelo + ')' };
 }
 
+// ---------- Coche de prácticas ----------
+// Un turismo real con la librea de autoescuela: banda blanca con el nombre en las puertas y cartel de dos caras en el techo, con la señal V-14
+// (L blanca sobre azul). El rótulo es genérico; en el ordenador de casa se cambia por el que diga marcas/local.json, que no se publica.
+export const ROJO_ESCUELA = 0xb3141c;
+const VERDE_E = '#8fc031', TINTA_E = '#13191c', MARCA = { img: null, nombre: '', pide: null, telas: [] };
+export const marcaEscuela = () => (MARCA.pide ||= /(^|\.)localhost$|^127\./.test(globalThis.location && !/marca=0/.test(location.search) ? location.hostname : '') ? fetch(new URL('./marcas/local.json', import.meta.url)).then(r => (r.ok ? r.json() : null)).then(q => q && new Promise(ok => { const i = new Image(); i.onload = () => { MARCA.img = i; MARCA.nombre = q.nombre; for (const t of MARCA.telas) t(); ok(q.nombre); }; i.onerror = () => ok(null); i.src = new URL('./marcas/' + q.img, import.meta.url).href; })).catch(() => null) : Promise.resolve(null));
+function matEscuela(clave, w, h, pinta) { const m = matRotulo('escuela' + clave, w, h, pinta), x = m.map.image.getContext('2d'); if (!m.userData.escuela) { m.userData.escuela = true; MARCA.telas.push(() => { x.clearRect(0, 0, w, h); pinta(x, w, h); m.map.needsUpdate = true; }); } return m; }
+function nombreEscuela(x, cx, cy, an, al) {      // el nombre dentro de un hueco: el dibujo de la marca si lo hay; si no, «AUTOESCUELA»
+  if (MARCA.img) { const k = Math.min(an / MARCA.img.width, al / MARCA.img.height); return x.drawImage(MARCA.img, cx - MARCA.img.width * k / 2, cy - MARCA.img.height * k / 2, MARCA.img.width * k, MARCA.img.height * k); }
+  x.fillStyle = TINTA_E; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 ' + Math.round(al * 0.5) + 'px' + LETRA; x.fillText('AUTOESCUELA', cx, cy, an);
+}
+function pintaPuertaE(x, w, h) { x.fillStyle = '#f7f7f4'; x.fillRect(0, 0, w, h); x.fillStyle = VERDE_E; x.fillRect(0, h * 0.86, w, h * 0.14); nombreEscuela(x, w * 0.5, h * 0.43, w * 0.86, h * 0.76); }
+function pintaCartelE(x, w, h) {
+  x.fillStyle = '#f7f7f4'; x.fillRect(0, 0, w, h); nombreEscuela(x, w * 0.385, h * 0.5, w * 0.68, h * 0.82);
+  const a = h * 0.56, cx = w * 0.875; x.fillStyle = '#1653ad'; x.fillRect(cx - a * 0.42, h * 0.1, a * 0.84, a); x.fillStyle = '#fff'; x.fillRect(cx - a * 0.2, h * 0.1 + a * 0.14, a * 0.15, a * 0.72); x.fillRect(cx - a * 0.2, h * 0.1 + a * 0.71, a * 0.45, a * 0.15);
+  x.fillStyle = '#c42529'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 ' + Math.round(h * 0.13) + 'px' + LETRA; x.fillText('PRÁCTICAS', cx, h * 0.8, w * 0.21);
+}
+function rotulaEscuela(v) {
+  marcaEscuela(); const g = v.grupo, W2 = TIPOS.turismo.W / 2, cartel = new THREE.Group(), AN = 1.02, AL = 0.27, F = 0.12, inc = Math.atan2(F, AL), hip = Math.hypot(F, AL); cartel.name = 'cartel-escuela'; cartel.position.set(-0.22, 1.455, 0); g.add(cartel);
+  mallaFig(fig('cartelE', () => { const P = new Pieza(); P.caja(0x17181b, AC.plast, [0, 0.02, 0], [0.3, 0.04, 1.06], 0.015); for (const s of [-1, 1]) P.caja(0x17181b, AC.plast, [0, -0.012, s * 0.4], [0.16, 0.05, 0.07], 0.012); return P.cierra(); }), matFig(0xffffff), cartel);
+  const cu = fig('cunaE', () => { const f = new THREE.Shape([new THREE.Vector2(-F, 0), new THREE.Vector2(F, 0), new THREE.Vector2(0.012, AL), new THREE.Vector2(-0.012, AL)]), e = new THREE.ExtrudeGeometry(f, { depth: AN, bevelEnabled: false }); e.translate(0, 0.04, -AN / 2); return e; });
+  const m = new THREE.Mesh(cu, mat('cunaE', () => new THREE.MeshStandardMaterial({ color: 0xf0f0ed, roughness: 0.45 }))); m.castShadow = true; cartel.add(quieta(m));
+  const tela = matEscuela('Cartel', 1024, 288, pintaCartelE); for (const s of [1, -1]) { const p = sinRayo(new THREE.Mesh(new THREE.PlaneGeometry(AN - 0.03, hip - 0.02), tela)); p.rotation.order = 'YXZ'; p.rotation.set(-inc, s > 0 ? Math.PI / 2 : -Math.PI / 2, 0); p.position.set(s * (F / 2 + 0.012), 0.04 + AL / 2, 0); p.renderOrder = 1; p.name = 'rotulo'; cartel.add(quieta(p)); }
+  const puerta = () => matEscuela('Puerta', 1024, 256, pintaPuertaE), maq = g.children.find(o => o.name === 'maqueta'); if (maq) for (const s of [-1, 1]) maq.add(planoRotulo(puerta(), 1.5, 0.375, -0.05, 0.6, s * (W2 + 0.009), s > 0 ? 0 : Math.PI));
+  if (v.clave && v.listo) v.listo = v.listo.then(ok => (!ok ? ok : pidePlantilla(v.clave).then(pl => {
+    const X = extrasPolicia(pl), real = g.children.find(o => o.name === 'modelo:' + v.clave); cartel.position.y = X.techo + 0.02;
+    if (real) for (const geo of X.rotulos) { const r = sinRayo(new THREE.Mesh(geo, puerta())); r.renderOrder = 1; r.name = 'rotulo'; Object.assign(r.userData, g.userData); real.add(quieta(r)); }
+    return ok;
+  })));
+  v.modelo = 'Coche de autoescuela (' + v.modelo + ')'; v.escuela = true;
+}
+
 // ---------- Camión de bomberos (autobomba) ----------
 // Sale de la cabeza tractora: se le quitan los emblemas y lo de detrás de las ruedas, se le baja el techo alto de la cabina y se le pone encima
 // un cuerpo de armarios con persianas, escalera, luces azules y librea sin emblemas. XB: lo que va adelantada la cabina respecto al centro.
@@ -3318,6 +3350,7 @@ function conChofer(v, tipo, quien) {
 export function creaVehiculo(tipo, color, op) {
   const v = creaBase(tipo, color, op); if (DIBUJA[tipo] && !(op && op.sinConductor)) conChofer(v, tipo, op && op.chofer);
   v.ponV16 = SIN_V16.includes(tipo) ? () => {} : hazV16(v);
+  if (op && op.escuela && tipo === 'turismo') rotulaEscuela(v);
   if (!op || !op.sinNiveles) Promise.resolve(v.listo).then(() => { conNiveles(v.grupo); if (v.remolque) conNiveles(v.remolque); const pd = v.grupo.userData.ponDetalle; if (pd && v.lejosConductor) v.grupo.userData.ponDetalle = (m, c, p) => { pd(m, c, p); v.lejosConductor(m); }; });      // versiones ligeras para lejos y para equipos flojos
   return v;
 }

@@ -1,14 +1,14 @@
 // lugares.js — «Lugares reales»: cruces de verdad con los contornos y las plantas de sus edificios y con lo que se ve en la calle. Los locales, sin marcas.
 // Datos: edificios, Dirección General del Catastro (transformados, en lugar_*.js); calles y sentidos, © colaboradores de OpenStreetMap; foto aérea, PNOA (IGN, CC BY 4.0 scne.es).
 // Colores, bajos y señales: a mano, según la ficha de cada lugar (Autoescuela\Lugares reales). Nada de relleno: lo que no consta, no se pone. PENDIENTE DE CONFIRMAR EN LA CALLE.
-import { CASAS_DENIA } from './lugar_denia.js?v=c841c89929';
-import { CASAS } from './lugar_casas.js?v=c841c89929';
-import { PLANTAS } from './lugar_plantas.js?v=c841c89929';
-import { montaPlanta } from './planta.js?v=c841c89929';
-import { aparcados } from './aparcados.js?v=c841c89929';
-import { montaDetalle } from './detalle.js?v=c841c89929';
-import { DETALLES } from './detalle_denia.js?v=c841c89929';
-import { ENTORNOS } from './entorno_denia.js?v=c841c89929';
+import { CASAS_DENIA } from './lugar_denia.js?v=6b53272b4a';
+import { CASAS } from './lugar_casas.js?v=6b53272b4a';
+import { PLANTAS } from './lugar_plantas.js?v=6b53272b4a';
+import { montaPlanta } from './planta.js?v=6b53272b4a';
+import { aparcados } from './aparcados.js?v=6b53272b4a';
+import { montaDetalle } from './detalle.js?v=6b53272b4a';
+import { DETALLES } from './detalle_denia.js?v=6b53272b4a';
+import { ENTORNOS } from './entorno_denia.js?v=6b53272b4a';
 const LISO = ['muroPB'], TIENDA = ['oficina'], PEATONAL = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 // Traje de cada finca: el que no está en la lista va de color neutro y con los bajos lisos
 const DENIA = {

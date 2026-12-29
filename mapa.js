@@ -1,6 +1,6 @@
 // mapa.js — «Mapa»: las escenas de lugares reales, cada una en su sitio. Norte siempre arriba. Se explora sin cargar nada; un caso solo se abre desde su ficha.
 // Una sola fuente de datos: las escenas con geo: { lat, lon, rumbo } (escenas_lugares.js). Para otra ciudad, otro plano como mapa_denia.js.
-import { DENIA as D } from './mapa_denia.js?v=c841c89929';
+import { DENIA as D } from './mapa_denia.js?v=6b53272b4a';
 const hyp = Math.hypot, lim = (x, a, b) => Math.max(a, Math.min(b, x)), merc = d => Math.asinh(Math.tan(d * Math.PI / 180)), suave = t => t * t * t * (t * (t * 6 - 15) + 10);
 const ZMAX = 7, [OE, SU, ES, NO] = D.caja, MPX = (ES - OE) * 111320 * Math.cos(38.8415 * Math.PI / 180) / D.ancho;      // metros por punto del plano
 export const proyecta = g => ({ x: (g.lon - OE) / (ES - OE) * D.ancho, y: (merc(NO) - merc(g.lat)) / (merc(NO) - merc(SU)) * D.alto });
@@ -35,6 +35,7 @@ const CSS = `#mapa { position: fixed; inset: 0; z-index: 40; background: radial-
 #mapa .nada { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); padding: 16px 20px; border-radius: 14px; background: var(--fondo); border: 1px solid var(--borde); text-align: center; } #mapa .nada[hidden] { display: none; }
 @media (max-width: 760px) { #mapa .ficha { --R: 104px; } #mapa .ficha .pl { left: -146px; width: 292px; } #mapa .cab input { width: 110px; } #mapa .osm { bottom: auto; top: 70px; } #mapa .pie button { min-width: 96px; } }
 @media (max-height: 460px) { #mapa .ficha { --R: 74px; } #mapa .ficha .pl { left: calc(var(--R) + 12px); top: calc(-66px - var(--R) * 2); width: 270px; padding: 8px 10px; } #mapa .pie { bottom: 8px; } #mapa .osm { bottom: 6px; top: auto; } }
+#mapa .ficha .ve .nota { margin: 0 0 8px; font-size: 12px; } @media (max-height: 460px) { #mapa .ficha .ve img { height: 34px; } #mapa .ficha .ve .tira { padding-bottom: 4px; } #mapa .ficha .ve span { display: none; } }
 @media (prefers-reduced-motion: reduce) { #mapa, #mapa * { transition: none !important; } }`;
 const ANCHO = { a: 9, b: 7.5, c: 6, d: 4, e: 4.5, f: 1.6 }, LETRAS = [['Mar Mediterráneo', 2080, 420, 26, '#e9fbff', 0], ['Castillo', 1452, 1290, 17, '#fff', 0.12], ['Marqués de Campo', 1411, 1725, 14, '#fff', 0.35], ['Estación de autobuses', 862, 2030, 14, '#fff', 0.4], ['Mercado', 1495, 1590, 14, '#fff', 0.55], ['Paseo del Saladar', 1400, 2040, 14, '#fff', 0.45], ['Carretera de les Marines', 520, 640, 14, '#fff', 0.4]];
 export function creaMapa(V, op = {}) {
@@ -42,7 +43,7 @@ export function creaMapa(V, op = {}) {
   const el = document.createElement('div'); el.id = 'mapa'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Mapa de Dénia');
   el.innerHTML = `<canvas tabindex="-1"></canvas><div class="pines"></div><div class="cab"><button class="vo">‹ Volver</button><b>Mapa</b><input type="search" placeholder="Buscar un caso" aria-label="Buscar un caso"></div>
     <div class="zoom"><button data-z="1" title="Acercar" aria-label="Acercar">+</button><button data-z="-1" title="Alejar" aria-label="Alejar">−</button><button data-z="0" title="Ver todos" aria-label="Ver todos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
-    <div class="ficha" aria-live="polite"><div class="haz"></div><button class="mi" aria-label="Entrar en el caso"><img alt=""></button><div class="pl"><small class="co"></small><h3></h3><button class="cie" aria-label="Cerrar la ficha">✕</button><button class="en">Entrar en el caso</button><p class="av"></p></div></div>
+    <div class="ficha" aria-live="polite"><div class="haz"></div><button class="mi" aria-label="Entrar en el caso"><img alt=""></button><div class="pl"><small class="co"></small><h3></h3><div class="ve"></div><button class="cie" aria-label="Cerrar la ficha">✕</button><button class="en">Entrar en el caso</button><p class="av"></p></div></div>
     <div class="nada" hidden><p>Ningún caso con ese nombre.</p><button class="lim">Quitar el filtro</button></div><div class="pie"><button class="an">‹ Anterior</button><span></span><button class="si">Siguiente ›</button></div><a class="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>`;
   document.body.append(el); const $ = s => el.querySelector(s), lz = $('canvas'), cx = lz.getContext('2d', { alpha: true }), cajaP = $('.pines'), ficha = $('.ficha');
   const quieto = matchMedia('(prefers-reduced-motion: reduce)');
@@ -118,7 +119,7 @@ export function creaMapa(V, op = {}) {
   function suelta() { sel = null; abreLente = false; ficha.classList.remove('on'); pie(); sucio = true; despierta(); }
   function llena(id) {
     const c = casos.find(q => q.id === id), l = pasa(); if (!c) return; enLente = id; $('.ficha .co').textContent = `${id} · ${l.findIndex(q => q.id === id) + 1} de ${l.length}`; $('.ficha h3').textContent = c.titulo; $('.ficha .av').textContent = ''; $('.ficha .en').textContent = 'Entrar en el caso';
-    const im = $('.ficha img'), u = `minis/${encodeURIComponent(id)}.webp?v=${op.vMini || 1}`; if (im.getAttribute('src') !== u) im.src = u; im.alt = 'Vista desde arriba, con el norte arriba: ' + c.titulo;
+    const im = $('.ficha img'), u = `minis/${encodeURIComponent(id)}.webp?v=${op.vMini || 1}`; if (V.eligeV) V.eligeV.tira($('.ficha .ve'), V.ESCENAS.find(q => q.id === id)); if (im.getAttribute('src') !== u) im.src = u; im.alt = 'Vista desde arriba, con el norte arriba: ' + c.titulo;
   }
   function selecciona(id, viaja = true) {
     const c = pasa().find(q => q.id === id); if (!c || abriendo) return; const otra = enLente !== id; if (otra) ficha.classList.remove('on'); sel = id; fan = fan && fan.ids.includes(id) ? fan : null; abreLente = otra || !ficha.classList.contains('on') ? performance.now() + (enLente ? 210 : 0) : false; pie();

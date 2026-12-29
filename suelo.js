@@ -20,20 +20,20 @@
 //  · Los árboles cercanos son mallas con hojas en tarjetas; los lejanos, carteles con la foto de esos mismos árboles
 //    sacada al arrancar (render a textura).
 import * as THREE from 'three';
-import { creaRuta } from './sim.js?v=c841c89929';
-import { calculaCruce, pintaCruce, pintaDesgasteCruce, ACERA } from './suelo_cruce.js?v=c841c89929';
-import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=c841c89929';
-import { planCiudad, montaCiudad } from './ciudad.js?v=c841c89929';
-import { conViento, conNubes, latido } from './vida.js?v=c841c89929';
-import { montaGente } from './gente_calle.js?v=c841c89929';      // la gente de las aceras
-import { montaPaisaje, uniformesCampo, queCampo, semillaDe, GLSL_CAMPO, CAMPO_VIVO } from './paisaje.js?v=c841c89929';      // el campo con vida
-import { cortaPlan, cortaSuelo } from './corte_suelo.js?v=c841c89929';
-import { atlasPlantas, textura, comun, bosque, modeloArbol, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=c841c89929';
-import { LUGARES } from './lugares.js?v=c841c89929';
-import { montaPlanta } from './planta.js?v=c841c89929';      // suelo propio de un lugar real
-import { visteNieve } from './nieve.js?v=c841c89929';
-import { creaSenales, placasDe, esSenal } from './senales.js?v=c841c89929';
-import { guardaAcera, pintaEspecial, creaIsletasEspeciales, cadenaRamal, senalesRamal } from './glorietas_especiales.js?v=c841c89929';      // glorieta partida y turboglorieta
+import { creaRuta } from './sim.js?v=6b53272b4a';
+import { calculaCruce, pintaCruce, pintaDesgasteCruce, ACERA } from './suelo_cruce.js?v=6b53272b4a';
+import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=6b53272b4a';
+import { planCiudad, montaCiudad } from './ciudad.js?v=6b53272b4a';
+import { conViento, conNubes, latido } from './vida.js?v=6b53272b4a';
+import { montaGente } from './gente_calle.js?v=6b53272b4a';      // la gente de las aceras
+import { montaPaisaje, uniformesCampo, queCampo, semillaDe, GLSL_CAMPO, CAMPO_VIVO } from './paisaje.js?v=6b53272b4a';      // el campo con vida
+import { cortaPlan, cortaSuelo } from './corte_suelo.js?v=6b53272b4a';
+import { atlasPlantas, textura, comun, bosque, modeloArbol, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=6b53272b4a';
+import { LUGARES } from './lugares.js?v=6b53272b4a';
+import { montaPlanta } from './planta.js?v=6b53272b4a';      // suelo propio de un lugar real
+import { visteNieve } from './nieve.js?v=6b53272b4a';
+import { creaSenales, placasDe, esSenal } from './senales.js?v=6b53272b4a';
+import { guardaAcera, pintaEspecial, creaIsletasEspeciales, cadenaRamal, senalesRamal } from './glorietas_especiales.js?v=6b53272b4a';      // glorieta partida y turboglorieta
 
 const TAU = Math.PI * 2, RAD = Math.PI / 180;
 const LIENZO = 2048;        // lado del lienzo «plano» de depuración (userData.lienzo)

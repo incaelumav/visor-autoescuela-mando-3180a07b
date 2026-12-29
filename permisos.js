@@ -9,8 +9,8 @@
 // vale(esc, permiso)     → { si, por, propia }: si se ofrece con ese permiso y, si no, por qué, en una frase. Lo decide tabla_permisos.mjs simulando
 //                          (permisos_tabla.js); los textos se han repasado a mano (permisos_textos.js).
 // Una escena nueva que aún no esté en la tabla se queda con su vehículo de siempre. PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA.
-import { TABLA } from './permisos_tabla.js?v=c841c89929';
-import { cambiaPalabras } from './permisos_textos.js?v=c841c89929';
+import { TABLA } from './permisos_tabla.js?v=6b53272b4a';
+import { cambiaPalabras } from './permisos_textos.js?v=6b53272b4a';
 
 export const PERMISOS = [
   { id: 'AM', nombre: 'Ciclomotor', corto: 'AM', un: 'un ciclomotor', tipo: 'ciclomotor', vel: { auto: 0, conv: 45 }, din: { ac: 1.2, fr: 0.8 },

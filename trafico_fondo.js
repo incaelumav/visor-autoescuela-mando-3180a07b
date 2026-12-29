@@ -16,8 +16,8 @@
 //       por esa acera), hay, v } | { pts, hay, v: m/s, cruza: { a: s, b: s, luz: t => segundos de verde que quedan (0 = rojo) } }],
 //   desde: { idRuta: segundos }    cambia el desfase de esa ruta (para una variante: que no haya cola delante del protagonista)
 //   respeta: false                no adivina lo que van a hacer los protagonistas: frena cuando ya los tiene delante (para «Mal») }
-import { esquinas, solapan, DT, TIPOS, pos, estado, rects, creaRuta, wrap } from './sim.js?v=c841c89929';
-import { creaRutaCruce } from './cruces.js?v=c841c89929';
+import { esquinas, solapan, DT, TIPOS, pos, estado, rects, creaRuta, wrap } from './sim.js?v=6b53272b4a';
+import { creaRutaCruce } from './cruces.js?v=6b53272b4a';
 const hyp = (a, b) => Math.sqrt(a * a + b * b), P = 0.1, lim = (x, a, b) => Math.max(a, Math.min(b, x));
 export const PASO = P;
 export const azar = n => () => { n = (n + 0x6D2B79F5) | 0; let r = Math.imul(n ^ (n >>> 15), 1 | n); r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r; return ((r ^ (r >>> 14)) >>> 0) / 4294967296; };

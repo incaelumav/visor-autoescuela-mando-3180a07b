@@ -5,7 +5,7 @@
 //  · FÍSICA: aritmética con supuestos sencillos (choque sin rebote, pesos típicos, distancias de parada del cuerpo). ORIENTATIVA.
 //  · RIESGO PARA LAS PERSONAS: solo cifras publicadas por la DGT o la OMS, con su cita (FUENTES). No se interpola ni se inventa ninguna.
 // PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA.
-import { estado, TIPOS } from './sim.js?v=c841c89929';
+import { estado, TIPOS } from './sim.js?v=6b53272b4a';
 
 const G = 9.81, KMH = 3.6, hyp = Math.hypot;
 

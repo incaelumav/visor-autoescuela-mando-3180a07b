@@ -9,7 +9,7 @@
 //   cuesta: { brazo, a0, a1, pct }  (escena, en un cruce, donde el suelo es llano) la misma cuña como indicador: sube hacia el centro del cruce
 //   alcances: ['A', …]            de noche: hasta dónde alumbran las luces que lleva cada uno, con sus metros. 40 y 100 son cifras orientativas
 // PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA.
-import { DT, estado } from './sim.js?v=c841c89929';
+import { DT, estado } from './sim.js?v=6b53272b4a';
 
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), suave = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); }, CORTAS = 40, LARGAS = 100;
 

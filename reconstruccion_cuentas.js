@@ -9,11 +9,11 @@
 // No hay nada escrito a mano: se simula la escena una y otra vez pisando el freno cada vez antes, y se afina hasta la centésima que usa el motor (0,05 s).
 // «Frenar a fondo» es ya con el pie en el freno: quien conduce tarda antes cerca de un segundo en reaccionar. Las frenadas son las de cuentas_modos.js (orientativas).
 // PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA.
-import { simula, estado, DT, TIPOS, VISION } from './sim.js?v=c841c89929';
-import { FRENO } from './cruces.js?v=c841c89929';
-import { trasGolpe } from './tras_golpe.js?v=c841c89929';
-import { ahora } from './permisos.js?v=c841c89929';
-import { frenada } from './cuentas_modos.js?v=c841c89929';
+import { simula, estado, DT, TIPOS, VISION } from './sim.js?v=6b53272b4a';
+import { FRENO } from './cruces.js?v=6b53272b4a';
+import { trasGolpe } from './tras_golpe.js?v=6b53272b4a';
+import { ahora } from './permisos.js?v=6b53272b4a';
+import { frenada } from './cuentas_modos.js?v=6b53272b4a';
 
 const LARGO = /^(bus|camion|rigido|gondola|hormigonera|especial|tren|quitanieves|bomberos|grua|tranvia)/, coma = (x, n = 1) => x.toFixed(n).replace('.', ',');
 let DESF = {}; const sale = (esc, v) => simula(esc, v, DESF);

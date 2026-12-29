@@ -7,9 +7,9 @@
 //   esc.brazos: [{ de: 'A', desde: 'A:para', mas: 0, dura: 3, tarjeta: true }]     el brazo de quien conduce, por la ventanilla, hacia la máquina
 //   esc.portico: { u, contra: true }     peaje sin cabinas: el arco con cámaras y antenas
 // Carriles en metros a la derecha del eje: DER(i). Los usan las escenas y las pruebas.
-import { DT } from './sim.js?v=c841c89929';
-import { taller } from './piezas_util.js?v=c841c89929';
-import { prepara, dibuja } from './senales.js?v=c841c89929';
+import { DT } from './sim.js?v=6b53272b4a';
+import { taller } from './piezas_util.js?v=6b53272b4a';
+import { prepara, dibuja } from './senales.js?v=6b53272b4a';
 export const segundo = (x, cuando) => { if (typeof x === 'number') return x; const [e, m] = x.split('+'); return cuando(e) + (+m || 0); };      // 3.5 | 'A:para' | 'A:para+2.2'
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), suave = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
 export const PASO = 5, DER = i => 4.6 + i * PASO, ISLETA = i => 2.1 + i * PASO;      // isleta i: a la izquierda del carril i

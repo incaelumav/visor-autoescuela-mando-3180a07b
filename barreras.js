@@ -42,9 +42,9 @@
 // VALORES. ORIENTATIVOS, elegidos para el dibujo. Referencia: un proyecto oficial del Ministerio de Transportes que aplica la Orden Circular 35/2014 da una deflexión de 1,1 m
 // (metálica H2, W4), 0,9 m (metálica H1, W3) y 0 m (hormigón H2, W1). Son cifras del ensayo de cada sistema, no de cualquier golpe: aquí lo que cede sale de la masa, la
 // velocidad y el ángulo. PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA.
-import { estado, wrap, TIPOS } from './sim.js?v=c841c89929';
-import { MASAS } from './choque.js?v=c841c89929';
-import { seccion, perfil, vVuelco } from './tras_golpe.js?v=c841c89929';
+import { estado, wrap, TIPOS } from './sim.js?v=6b53272b4a';
+import { MASAS } from './choque.js?v=6b53272b4a';
+import { seccion, perfil, vVuelco } from './tras_golpe.js?v=6b53272b4a';
 const G = 9.81, hyp = Math.hypot, lim = (x, a, b) => Math.max(a, Math.min(b, x)), suave = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
 export const NODO = 0.5;                         // metros entre dos medidas de la chapa
 const DT2 = 0.002, GUARDA = 0.01, FOTO = 0.02;
