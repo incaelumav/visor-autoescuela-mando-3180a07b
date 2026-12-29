@@ -20,8 +20,8 @@
 //    tengan verde o preferencia (art. 69); ellos pueden pasar en rojo o sin prioridad, pero muy despacio y solo cuando
 //    los demás se han parado o les dejan (art. 67.2). Sin señales (urgencia: false) son un vehículo más. Quien va a pie
 //    no baja a la calzada mientras se acerca uno (art. 122.5).
-import { conCorte } from './corte_suelo.js?v=73e5cbaac9';
-import { DT, TIPOS, velCalle, avisaConTiempo, pos, rects, preparaRemolque, remolque, largoRem, medDe, esquinas, solapan } from './sim.js?v=73e5cbaac9';
+import { conCorte } from './corte_suelo.js?v=c841c89929';
+import { DT, TIPOS, velCalle, avisaConTiempo, pos, rects, preparaRemolque, remolque, largoRem, medDe, esquinas, solapan } from './sim.js?v=c841c89929';
 
 const hyp = Math.hypot;
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
@@ -108,7 +108,7 @@ export function geomCruce(c) {
     return l === 'verde' ? 'verde' : l === 'ambar' ? 'verdeInt' : 'rojo';
   };
   // Altura del suelo en (x, y): 0 en la calzada y 0,15 m en la acera (el bordillo sube en 0,25 m). No mira las esquinas redondeadas.
-  const altura = c.plataforma ? () => 0.02 : (x, y) => {
+  const altura = c.propia ? () => 0 : c.plataforma ? () => 0.02 : (x, y) => {
     let m = 1e9;
     for (const q of brazos) { const u = DIRS[q], a = x * u[0] + y * u[1], b = Math.abs(-x * u[1] + y * u[0]) - hw[q] - BORDE; m = Math.min(m, a >= 0 ? Math.max(0, b) : hyp(a, Math.max(0, b))); }
     return 0.15 * Math.max(0, Math.min(1, m / 0.25));
@@ -408,7 +408,24 @@ export function creaRutaCamina(g, d) {
 // ---------- Vehículo que no se mueve (aparcado, averiado…) ----------
 // f: { brazo, a: metros del centro del cruce, carril: en cuál está (0 = junto al eje; por defecto, el de la derecha),
 //      sentido: 'llega' | 'sale' (en qué mitad de la calle, mirando hacia donde se circula), b: (en vez de carril) metros a la izquierda del eje, giro: grados que está girado (aparcado en batería) }
+// Recorrido por puntos, para un cruce real con trazado propio (lugar_plantas.js). d: { via: [[x, y], …] (metros, se redondea), entra, sale: brazos a efectos de la
+// preferencia, gira: 'recto' | 'izq' | 'der', linea: [x, y] (dónde se detiene o cede), zona: [[x, y], [x, y]] (entre qué puntos está el cruce), avisa: como en creaRutaTraza }
+export function creaRutaVia(g, d) {
+  let l = d.via; for (let k = 0; k < 3; k++) { const o = [l[0]]; for (let i = 0; i < l.length - 1; i++) { const a = l[i], b = l[i + 1]; o.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); } o.push(l[l.length - 1]); l = o; }
+  const ds = 0.25, c = [0]; for (let i = 1; i < l.length; i++) c.push(c[i - 1] + hyp(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]));
+  const nS = Math.floor(c[c.length - 1] / ds) + 1, len = (nS - 1) * ds, X = new Float32Array(nS), Y = new Float32Array(nS), H = new Float32Array(nS), VK = new Float32Array(nS), giraA = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+  for (let i = 0, j = 1; i < nS; i++) { const s = i * ds; while (j < l.length - 1 && c[j] < s) j++; const t = (s - c[j - 1]) / Math.max(1e-6, c[j] - c[j - 1]); X[i] = l[j - 1][0] + (l[j][0] - l[j - 1][0]) * t; Y[i] = l[j - 1][1] + (l[j][1] - l[j - 1][1]) * t; }
+  for (let i = 0; i < nS; i++) { const a = Math.max(0, i - 4), b = Math.min(nS - 1, i + 4); H[i] = Math.atan2(Y[b] - Y[a], X[b] - X[a]); }
+  for (let i = 0; i < nS; i++) { const a = Math.max(0, i - 6), b = Math.min(nS - 1, i + 6); VK[i] = Math.sqrt(2.4 * (b - a) * ds / Math.max(1e-4, Math.abs(giraA(H[a], H[b])))); }
+  const cerca = p => { let m = 1e9, k = 0; for (let i = 0; i < nS; i++) { const e = hyp(X[i] - p[0], Y[i] - p[1]); if (e < m) { m = e; k = i; } } return k * ds; };
+  const sLin = cerca(d.linea), s0 = cerca(d.zona[0]), s1 = cerca(d.zona[1]), ints = (d.avisa || []).map(q => ({ a: q[0] < 0 ? sLin + q[0] : cerca(q[0]), b: cerca(q[1]), m: 0, lado: q[2] })); for (const i of ints) i.m = Math.min(i.b, i.a + 12);
+  return { X, Y, H, ds, len, nS, ints, mans: ints.map(i => ({ a: i.m, b: i.b, lado: i.lado, i, tipo: 'libre' })), HR: null, def: d, via: true, llega: true, queda: false, maniobra: false, desvio: 0, cortes: [], vk: s => VK[Math.max(0, Math.min(nS - 1, Math.round(s / ds)))], entra: d.entra, sale: d.sale, giro: d.gira || 'recto', sRef: sLin,
+    bEnt: 0, bSal: 0, sLin, sCeda: sLin, sCaja0: s0, sCaja1: s1, sAn0: s0, sAn1: s1, sGiro0: s0, sGiro1: s1, sFuera: s1 + 25, cams: [], angJoin: 0, fi: d.entra * Math.PI / 2, sDeTau: () => s0 };
+}
+
 export function creaRutaFija(g, f) {
+  if (f.x != null) { const h = f.rumbo * Math.PI / 180, ds = 0.25, nS = 9, len = 2, X = new Float32Array(nS), Y = new Float32Array(nS), H = new Float32Array(nS).fill(h); for (let i = 0; i < nS; i++) { X[i] = f.x + Math.cos(h) * (i - 4) * ds; Y[i] = f.y + Math.sin(h) * (i - 4) * ds; }      // en un punto cualquiera del plano
+    return { X, Y, H, ds, len, nS, ints: [], HR: null, def: f, fijo: true, entra: -2, sale: -2, giro: 'recto', sLin: len, sCeda: len, sCaja0: len, sCaja1: len, sAn0: len, sAn1: len, sGiro0: len, sGiro1: len, sFuera: len }; }
   const q = f.brazo; if (!g.hay(q)) throw new Error(`cruces.js: no se puede dejar un vehículo en el brazo ${q}: no existe`);
   const u = DIRS[q], n = [-u[1], u[0]], sale = f.sentido === 'sale', b = f.b ?? (sale ? -1 : 1) * g.w * ((f.carril ?? g.n[q] - 1) + 0.5);
   const h = Math.atan2(sale ? u[1] : -u[1], sale ? u[0] : -u[0]) + (f.giro || 0) * Math.PI / 180, c = [u[0] * f.a + n[0] * b, u[1] * f.a + n[1] * b];
@@ -485,7 +502,7 @@ export function simulaCruce(esc, variante, desf = {}) {
       return { d, T, ru, libre: true, ip: 0, vL: vM, vP: vM, vJ: vM, vS: vM, s: s0, v: v0, a: 0, choque: -1, fin: false, espera: false, ret: null, p: pos(ru, s0),
         sStop: 0, sCentro: 0, visto: {}, S: new Float32Array(nT), V: new Float32Array(nT), AC: new Float32Array(nT), ev: {} };
     }
-    const ru = d.ruta.traza ? creaRutaTraza(g, d.ruta, d.tipo) : creaRutaCruce(g, d.ruta, (T.clase === 'dosRuedas' && (d.tipo !== 'moto' || !!g.avanzaMotos)) || d.invadeZona === true), quieto = ru.traza && !ru.llega;
+    const ru = d.ruta.via ? creaRutaVia(g, d.ruta) : d.ruta.traza ? creaRutaTraza(g, d.ruta, d.tipo) : creaRutaCruce(g, d.ruta, (T.clase === 'dosRuedas' && (d.tipo !== 'moto' || !!g.avanzaMotos)) || d.invadeZona === true), quieto = ru.traza && !ru.llega;
     if (T.rem) preparaRemolque(ru, T.rem);
     const vel = { ...velCalle(esc, g, ru), linea: 20, giro: ru.giro === 'izq' ? 18 : 15, ...(d.vel || {}) }, k = 1 / 3.6;
     let s0 = ru.traza ? Math.max(0, ru.sLin - 70) : d.dLin != null ? ru.sLin - d.dLin : (d.s0 ?? 0);

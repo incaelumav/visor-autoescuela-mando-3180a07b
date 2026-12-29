@@ -20,18 +20,20 @@
 //  · Los árboles cercanos son mallas con hojas en tarjetas; los lejanos, carteles con la foto de esos mismos árboles
 //    sacada al arrancar (render a textura).
 import * as THREE from 'three';
-import { creaRuta } from './sim.js?v=73e5cbaac9';
-import { calculaCruce, pintaCruce, pintaDesgasteCruce, ACERA } from './suelo_cruce.js?v=73e5cbaac9';
-import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=73e5cbaac9';
-import { planCiudad, montaCiudad } from './ciudad.js?v=73e5cbaac9';
-import { conViento, conNubes, latido } from './vida.js?v=73e5cbaac9';
-import { montaGente } from './gente_calle.js?v=73e5cbaac9';      // la gente de las aceras
-import { montaPaisaje, uniformesCampo, queCampo, semillaDe, GLSL_CAMPO, CAMPO_VIVO } from './paisaje.js?v=73e5cbaac9';      // el campo con vida
-import { cortaPlan, cortaSuelo } from './corte_suelo.js?v=73e5cbaac9';
-import { atlasPlantas, textura, comun, bosque, modeloArbol, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=73e5cbaac9';
-import { visteNieve } from './nieve.js?v=73e5cbaac9';
-import { creaSenales, placasDe, esSenal } from './senales.js?v=73e5cbaac9';
-import { guardaAcera, pintaEspecial, creaIsletasEspeciales, cadenaRamal, senalesRamal } from './glorietas_especiales.js?v=73e5cbaac9';      // glorieta partida y turboglorieta
+import { creaRuta } from './sim.js?v=c841c89929';
+import { calculaCruce, pintaCruce, pintaDesgasteCruce, ACERA } from './suelo_cruce.js?v=c841c89929';
+import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=c841c89929';
+import { planCiudad, montaCiudad } from './ciudad.js?v=c841c89929';
+import { conViento, conNubes, latido } from './vida.js?v=c841c89929';
+import { montaGente } from './gente_calle.js?v=c841c89929';      // la gente de las aceras
+import { montaPaisaje, uniformesCampo, queCampo, semillaDe, GLSL_CAMPO, CAMPO_VIVO } from './paisaje.js?v=c841c89929';      // el campo con vida
+import { cortaPlan, cortaSuelo } from './corte_suelo.js?v=c841c89929';
+import { atlasPlantas, textura, comun, bosque, modeloArbol, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=c841c89929';
+import { LUGARES } from './lugares.js?v=c841c89929';
+import { montaPlanta } from './planta.js?v=c841c89929';      // suelo propio de un lugar real
+import { visteNieve } from './nieve.js?v=c841c89929';
+import { creaSenales, placasDe, esSenal } from './senales.js?v=c841c89929';
+import { guardaAcera, pintaEspecial, creaIsletasEspeciales, cadenaRamal, senalesRamal } from './glorietas_especiales.js?v=c841c89929';      // glorieta partida y turboglorieta
 
 const TAU = Math.PI * 2, RAD = Math.PI / 180;
 const LIENZO = 2048;        // lado del lienzo «plano» de depuración (userData.lienzo)
@@ -616,7 +618,7 @@ export function creaSuelo(g, renderer, op = {}) {
   const lado = 2 * (B.aRecta + 26 + PERIODO), medio = lado / 2;
   const PXM = Math.min(op.px || (alta ? 8192 : 4096), maxTex);
   const LEJOS = medio + PERIODO * Math.ceil((450 - medio) / PERIODO);     // hasta dónde llega el asfalto de los brazos
-  const grupo = new THREE.Group(); grupo.name = X ? 'suelo-cruce' : 'suelo-glorieta';
+  const grupo = new THREE.Group(), propia = g.lugar && LUGARES[g.lugar] && LUGARES[g.lugar].planta ? montaPlanta(LUGARES[g.lugar].planta) : null; grupo.name = X ? 'suelo-cruce' : 'suelo-glorieta';
   const texturas = [], lienzos = [], blancos = [];
   const anisMax = renderer?.capabilities?.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 8, anis = Math.min(anisMax, alta ? 16 : 4);
   const rng = azar(7 + N);
@@ -1134,7 +1136,7 @@ export function creaSuelo(g, renderer, op = {}) {
 
   // --- ambiente ---
   let ambiente = 'dia';
-  const pueblaCalle = () => { if (!CI || gentio || liberado) return; try { gentio = montaGente(CI, { grupo, calidad: op.calidad || 'alta', z: CI.tramo ? 0.14 : g.plataforma ? 0.02 : 0.152 }); if (simP) gentio.ponSim(...simP); gentio.ponAmbiente(ultimo.T, ultimo.amb); } catch (e) { console.error('gente_calle.js:', e); } };
+  const pueblaCalle = () => { if (!CI || gentio || liberado || propia) return; try { gentio = montaGente(CI, { grupo, calidad: op.calidad || 'alta', z: CI.tramo ? 0.14 : g.plataforma ? 0.02 : 0.152 }); if (simP) gentio.ponSim(...simP); gentio.ponAmbiente(ultimo.T, ultimo.amb); } catch (e) { console.error('gente_calle.js:', e); } };
   function ponSim(...q) { simP = q; if (paisaje) paisaje.ponSim(...q); if (gentio) gentio.ponSim(...q); }      // app.js, al cambiar de versión
   // El campo con vida (paisaje.js). Los brazos van por los ejes: todo a lo suyo de cada calzada, y nada alto donde haya que mirar quién viene
   async function poneCampo() {
@@ -1270,7 +1272,7 @@ export function creaSuelo(g, renderer, op = {}) {
   const listo = despues().catch(e => console.error('suelo.js:', e));
 
   function libera() {
-    if (liberado) return; liberado = true; if (ciudad) ciudad.libera(); if (paisaje) paisaje.libera(); if (gentio) gentio.libera();
+    if (liberado) return; liberado = true; if (propia) propia.libera(); if (ciudad) ciudad.libera(); if (paisaje) paisaje.libera(); if (gentio) gentio.libera();
     const geos = new Set(), mts = new Set(Object.values(M));
     grupo.traverse(o => {
       if (o.geometry) geos.add(o.geometry);
@@ -1283,6 +1285,7 @@ export function creaSuelo(g, renderer, op = {}) {
     grupo.removeFromParent(); grupo.clear(); grupo.userData = {};
   }
   if (g.corte) { cortaSuelo(grupo, g.corte); listo.then(() => liberado || cortaSuelo(grupo, g.corte)); }      // sitio para una raqueta, una diagonal o un túnel (corte_suelo.js)
+  if (propia) { const quita = () => { for (const o of grupo.children) if (o !== propia.grupo && !/ciudad|paisaje|lugar/.test(o.name)) { o.visible = false; } grupo.traverse(o => { if (/^ciudad-(aceras|calles|cantos)$/.test(o.name)) o.visible = false; }); }; grupo.add(propia.grupo); quita(); listo.then(() => liberado || quita()); }
   visteNieve(grupo);      // antes de que se preparen los sombreadores: si se hace al nevar, hay que prepararlos todos otra vez
   return { grupo, libera, ponAmbiente, ponTiempo, ponSim, listo };
 }

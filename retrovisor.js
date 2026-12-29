@@ -14,7 +14,7 @@
 //  · Pestaña de noche del de dentro: el espejo es una cuña. De día se mira en la plata de atrás; de noche la plata enseña el techo, a oscuras, y
 //    lo de atrás solo lo devuelve la cara de delante del vidrio (algo más de un 4 %).
 import * as THREE from 'three';
-import { RADIO_MIN } from './espejos_fisicos.js?v=73e5cbaac9';
+import { RADIO_MIN } from './espejos_fisicos.js?v=c841c89929';
 const RAD = Math.PI / 180, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // Regulado hacia arriba o hacia abajo, un espejo deja de ver a partir de cierta distancia: muy bajo, solo el suelo de cerca; muy alto, solo el cielo. e.vert: grados que abarca por encima y por debajo del horizonte.

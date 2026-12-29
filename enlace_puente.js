@@ -7,7 +7,7 @@
 //      rayas: [[d, der0, der1], …]  línea discontinua a «d» metros a la derecha del centro
 //      ceda: true | 'ini'        dientes de ceda el paso al acabar (o al empezar)           solo: true      no la dibuja (la hierba y el asfalto los pone otra pieza)
 //   }]   Medidas orientativas, elegidas para que se vea bien. El terraplén baja con 1,5 de fondo por 1 de alto.
-import { taller } from './piezas_util.js?v=73e5cbaac9';
+import { taller } from './piezas_util.js?v=c841c89929';
 // Carril de entrada o de salida del sentido − (los del sentido + los pone via.aceleracion y via.deceleracion). a: donde se separa del todo el ramal; b: donde el carril llega a su
 // ancho; c: donde acaba la cuña (a → b → c se alejan de la nariz). Devuelve lo que hay que añadir a la vía.
 export function carrilMenos(a, b, c, borde = 9.5, w = 3.5) {

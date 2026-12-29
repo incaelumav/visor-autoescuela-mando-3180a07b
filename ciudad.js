@@ -16,10 +16,10 @@
 // vehículo no se hunde nada. Las zonas de visión no salen de aquí (sim.js): por eso las fachadas van a 7 m del bordillo y las esquinas en
 // chaflán, y desde la línea de detención no tapan nada que las zonas den por visto.
 import * as THREE from 'three';
-import { ESCENAS } from './escenas.js?v=73e5cbaac9';
-import { geomDe } from './sim.js?v=73e5cbaac9';
-import { LUGARES, visteLugar, adornosDe, decoradoDe } from './lugares.js?v=73e5cbaac9';
-import { atlasPlantas, textura, comun, bosque, siembra, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=73e5cbaac9';
+import { ESCENAS } from './escenas.js?v=c841c89929';
+import { geomDe } from './sim.js?v=c841c89929';
+import { LUGARES, visteLugar, adornosDe, decoradoDe, entornoDe } from './lugares.js?v=c841c89929';
+import { atlasPlantas, textura, comun, bosque, siembra, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=c841c89929';
 
 const TAU = Math.PI * 2;
 const ARCEN = 0.5, BORD = 0.25;                    // las de suelo.js
@@ -319,7 +319,7 @@ function pintaAtlas(U) {      // U: lado de la celda en píxeles
   en('persiana', () => { frente(); R('#55595c', 0.06, 0.12, 0.88, 0.14); R('#9aa0a2', 0.08, 0.26, 0.84, 0.69); R('rgb(0,130,90)', 0.08, 0.26, 0.84, 0.69, xr); for (let y = 0.26; y < 0.94; y += 0.022) R('rgba(20,22,24,0.3)', 0.08, y, 0.84, 0.007); });
   en('cochera', () => { frente(); R(SOMBRA, 0.05, 0.2, 0.9, 0.76); R('#7a5a3c', 0.07, 0.22, 0.86, 0.73); for (let i = 0; i < 6; i++) { R('rgba(30,18,8,0.45)', 0.07, 0.22 + i * 0.122, 0.86, 0.01); for (let j = 0; j < 4; j++) R('rgba(255,230,190,0.08)', 0.1 + j * 0.21, 0.25 + i * 0.122, 0.17, 0.07); } });
   en('oficina', () => { frente(); for (const a of [0.08, 0.54]) { cristal(a, 0.2, 0.38, 0.66, { cortina: 0.7, luz: 0.25, tono: '#dfe9ff' }); marco(a, 0.2, 0.38, 0.66, '#d9dbda', 2, 0.014); } });
-  en('muroPB', () => { frente(); for (const a of [0.14, 0.58]) { R(SOMBRA, a - 0.01, 0.26, 0.3, 0.42); cristal(a, 0.28, 0.28, 0.4, { cortina: 0.5 }); marco(a, 0.28, 0.28, 0.4, '#e9e7e1', 2, 0.012); for (let i = 0; i < 9; i++) R('#2a2d30', a + 0.28 * i / 9 + 0.01, 0.27, 0.008, 0.42); } });
+  en('muroPB', () => { R('#e4ded2', 0, 0, 1, 1); R('#c6beb0', 0, 0.9, 1, 0.1); for (const a of [0.14, 0.58]) { R(SOMBRA, a - 0.01, 0.26, 0.3, 0.42); cristal(a, 0.28, 0.28, 0.4, { cortina: 0.5 }); marco(a, 0.28, 0.28, 0.4, '#e9e7e1', 2, 0.012); for (let i = 0; i < 9; i++) R('#2a2d30', a + 0.28 * i / 9 + 0.01, 0.27, 0.008, 0.42); } });
   return { c, l, r };
 }
 // Baldosa de acera: 8 × 8 losetas de 20 cm con sus cuatro tacos, en 1,6 m. Color y relieve.
@@ -561,10 +561,12 @@ function construye(e, nivel, Y0 = ALTO_ACERA, lejos = false) {
     // la cara de dentro del pretil y su albardilla
     if (!e.bajo) e.pts.forEach((p, i) => { const q = e.pts[(i + 1) % e.pts.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]), n = [(q[1] - p[1]) / L, -(q[0] - p[0]) / L], P = (r, o, y) => [r[0] - n[0] * o, T + y, -(r[1] - n[1] * o)]; A.t = [0.78, 0.76, 0.72]; A.cuad(P(q, inset, 0), P(p, inset, 0), P(p, inset, 1.05), P(q, inset, 1.05), uv('yeso')); A.t = [0.86, 0.85, 0.82]; A.cuad(P(p, -0.05, 1.07), P(q, -0.05, 1.07), P(q, inset, 1.07), P(p, inset, 1.07), uv('liso')); });
     if (!e.bajo) {      // casetón de la escalera, aparatos de aire, placas solares y antena
-      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, w = 1.7, k = uv('yeso'); A.t = tinte.map(v => v * 0.92); const ox = (rng() - 0.5) * Math.max(0, x1 - x0 - 7), oy = (rng() - 0.5) * Math.max(0, y1 - y0 - 7), X = cx + ox * 0.6, Y = cy + oy * 0.6;
-      A.caja(X - w, T, -Y - w, X + w, T + 2.7, -Y + w, k); A.t = claro; A.caja(X - w - 0.15, T + 2.7, -Y - w - 0.15, X + w + 0.15, T + 2.86, -Y + w + 0.15, uv('grava'));
-      for (let i = 0; i < (nivel > 1 ? 3 : 0); i++) { const a = cx + (rng() - 0.5) * (x1 - x0 - 3.5), b = cy + (rng() - 0.5) * (y1 - y0 - 3.5); if (Math.abs(a - X) < 2.4 && Math.abs(b - Y) < 2.4) continue; if (rng() < 0.6) { A.t = [0.8, 0.8, 0.78]; A.caja(a - 0.45, T, -b - 0.2, a + 0.45, T + 0.75, -b + 0.2, uv('aire')); } else { A.t = blanco; for (let j = 0; j < 2; j++) A.cuad([a - 1 + j * 1.1, T + 0.3, -b + 0.8], [a + j * 1.1, T + 0.3, -b + 0.8], [a + j * 1.1, T + 1.1, -b - 0.6], [a - 1 + j * 1.1, T + 1.1, -b - 0.6], uv('placaSolar')); } }
-      if (nivel > 1) { A.t = [0.6, 0.62, 0.64]; const m = uv('metal'); A.caja(X + 0.6, T + 2.8, -Y, X + 0.65, T + 5.6, -Y + 0.05, m); for (let i = 0; i < 4; i++) A.caja(X + 0.1, T + 4.6 + i * 0.25, -Y, X + 1.15, T + 4.63 + i * 0.25, -Y + 0.03, m); }
+      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, w = 1.7, k = uv('yeso'); A.t = tinte.map(v => v * 0.92); const ox = (rng() - 0.5) * Math.max(0, x1 - x0 - 7), oy = (rng() - 0.5) * Math.max(0, y1 - y0 - 7), cabe = (x, y, m) => !e.real || [[-m, -m], [m, -m], [m, m], [-m, m], [0, 0]].every(([i, j]) => { let d = false; for (let q = 0, z = e.pts.length - 1; q < e.pts.length; z = q++) { const a = e.pts[q], b = e.pts[z]; if ((a[1] > y + j) !== (b[1] > y + j) && x + i < (b[0] - a[0]) * (y + j - a[1]) / (b[1] - a[1]) + a[0]) d = !d; } return d; }); let X = cx + ox * 0.6, Y = cy + oy * 0.6, hay = cabe(X, Y, w + 0.3);
+      // una planta en L o en U tiene el centro fuera del tejado: el casetón se lleva al sitio más cercano donde cabe entero, y si no cabe no se pone
+      if (!hay) { let m = 1e9; const X0 = X, Y0 = Y; for (let i = 1; i < 14; i++) for (let j = 1; j < 14; j++) { const a = x0 + (x1 - x0) * i / 14, b = y0 + (y1 - y0) * j / 14, d = Math.hypot(a - X0, b - Y0); if (d < m && cabe(a, b, w + 0.3)) { m = d; X = a; Y = b; hay = true; } } }
+      if (hay) A.caja(X - w, T, -Y - w, X + w, T + 2.7, -Y + w, k); A.t = claro; if (hay) A.caja(X - w - 0.15, T + 2.7, -Y - w - 0.15, X + w + 0.15, T + 2.86, -Y + w + 0.15, uv('grava'));
+      for (let i = 0; i < (nivel > 1 ? 3 : 0); i++) { const a = cx + (rng() - 0.5) * (x1 - x0 - 3.5), b = cy + (rng() - 0.5) * (y1 - y0 - 3.5); if (Math.abs(a - X) < 2.4 && Math.abs(b - Y) < 2.4 || !cabe(a, b, 1.1)) continue; if (rng() < 0.6) { A.t = [0.8, 0.8, 0.78]; A.caja(a - 0.45, T, -b - 0.2, a + 0.45, T + 0.75, -b + 0.2, uv('aire')); } else { A.t = blanco; for (let j = 0; j < 2; j++) A.cuad([a - 1 + j * 1.1, T + 0.3, -b + 0.8], [a + j * 1.1, T + 0.3, -b + 0.8], [a + j * 1.1, T + 1.1, -b - 0.6], [a - 1 + j * 1.1, T + 1.1, -b - 0.6], uv('placaSolar')); } }
+      if (nivel > 1 && hay) { A.t = [0.6, 0.62, 0.64]; const m = uv('metal'); A.caja(X + 0.6, T + 2.8, -Y, X + 0.65, T + 5.6, -Y + 0.05, m); for (let i = 0; i < 4; i++) A.caja(X + 0.1, T + 4.6 + i * 0.25, -Y, X + 1.15, T + 4.63 + i * 0.25, -Y + 0.03, m); }
     }
   }
   return { geo: A.geo(), caja: [x0 - 0.9, 0, -y1 - 0.9, x1 + 0.9, T + (tejado ? 2.2 : 1.4), -y0 + 0.9] };
@@ -668,7 +670,7 @@ export function montaCiudad(pl, c) {
 
   // --- edificios cercanos: cada uno por separado dentro de la misma malla, para poder hundirlo ---
   const ojo = [0, 0];      // la última cámara que ha pintado (también a ras de suelo y desde dentro de un vehículo)
-  const adornos = new Map(); if (pl.g && pl.g.lugar) { const d = decoradoDe(pl, { THREE, mat, tex, geos, Z0 }); if (d) grupo.add(d); } if (pl.g && pl.g.lugar) for (const e of pl.edif) { const a = adornosDe(e, { THREE, mat, tex, geos, PB, PISO, Z0 }); if (a) { adornos.set(e, a); grupo.add(a); } }
+  const adornos = new Map(); if (pl.g && pl.g.lugar) { const n = entornoDe(pl, { geos, THREE }); if (n) grupo.add(n); const d = decoradoDe(pl, { THREE, mat, tex, geos, Z0 }); if (d) grupo.add(d); } if (pl.g && pl.g.lugar) for (const e of pl.edif) { const a = adornosDe(e, { THREE, mat, tex, geos, PB, PISO, Z0 }); if (a) { adornos.set(e, a); grupo.add(a); } }
   const tapa = [];      // lo que se puede hundir: { caja, alto, k (0 fuera, 1 hundido), meta, aplica(k) }
   const m4 = new THREE.Matrix4();
   const hazCasa = (e, n) => ({ e, ...construye(e, n, Z0), geoL: n > 1 ? construye(e, n, Z0, true).geo : null }), casas = pl.edif.map(e => hazCasa(e, alta && !e.fondo ? 2 : 1));
@@ -814,7 +816,7 @@ export function montaCiudad(pl, c) {
       lista.forEach((a, i) => M1(a, 0, B[i].m));
       if (lista.length) {
         const bq = bosque('redondo', B, { corteza: M.corteza, hojas, sombraCopas }, { nombre: 'ciudad' }); gr.add(bq.grupo);
-        lista.forEach((a, i) => { const r = 3.1 * a.s; tapa.push({ arbol: true, caja: [a.x - r, 2.4 * a.s, -a.y - r, a.x + r, 8.2 * a.s, -a.y + r], k: 0, meta: 0, aplica: k => bq.pon(i, M1(a, k, m4)) }); });
+        lista.forEach((a, i) => { const r = 3.1 * a.s; tapa.push({ arbol: true, fijo: a.fijo, caja: [a.x - r, 2.4 * a.s, -a.y - r, a.x + r, 8.2 * a.s, -a.y + r], k: 0, meta: 0, aplica: k => bq.pon(i, M1(a, k, m4)) }); });
       }
     }
     if (!alta) for (let i = matas.length - 1; i >= 0; i--) if (i % 2) matas.splice(i, 1); else matas[i].s *= 1.35;
@@ -873,6 +875,7 @@ export function montaCiudad(pl, c) {
         if (o.jardin && o.jardin.real) { const [x, y, z] = ojos[0], P = o.jardin.pts; if (y < c[4] && P.reduce((s, p, k) => { const q = P[(k + 1) % P.length]; return (p[1] > -z) !== (q[1] > -z) && x < (q[0] - p[0]) * (-z - p[1]) / (q[1] - p[1]) + p[0] ? !s : s; }, false)) nec[i] = 1; return; }      // en un lugar real los edificios no se quitan, salvo con la cámara metida dentro
         for (const [px, py, pz] of ojos) {
           if (px > c[0] - 1 && px < c[3] + 1 && pz > c[2] - 1 && pz < c[5] + 1 && py < c[4] + 2) { nec[i] = 1; return; }      // la cámara está metida en él
+          if (o.fijo) continue;      // el arbolado de alrededor de un lugar real no se aparta
           if (o.arbol && py > 4 && Math.hypot(px - (c[0] + c[3]) / 2, pz - (c[2] + c[5]) / 2, py - 5) < (o.fino ? 13 : 15) + mas) { nec[i] = 1; return; }      // un árbol pegado a la cámara llena la pantalla
           if (o.mueble) continue;      // el mobiliario solo se quita si está pegado a la cámara
           for (const [p, coche] of ver) if ((coche || !o.arbol || Math.hypot(p[0] - T[0], p[2] - T[2]) < 13 + mas) && corta([px, py, pz], p, c)) { nec[i] = 1; return; }

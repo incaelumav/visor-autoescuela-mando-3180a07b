@@ -2,9 +2,9 @@
 // También, las ondas que hacen VER un sonido (silbato, claxon, sirena que todavía no se ve), porque el visor no suena. No importa three: se le pasa.
 //   Anexo I del Reglamento General de Circulación (texto en vigor desde el 1/7/2025): 1.1.c luz roja o amarilla que se balancea; 1.1.e silbato; 1.2.a a c banderas;
 //   1.2.d brazo inclinado hacia abajo y fijo, desde un vehículo. Prendas de colores llamativos y retrorreflectantes: art. 141.1.
-import { creaAgente, viste } from './agente.js?v=73e5cbaac9';
-import { taller } from './piezas_util.js?v=73e5cbaac9';
-import { hazTela } from './brazo_conductor.js?v=73e5cbaac9';
+import { creaAgente, viste } from './agente.js?v=c841c89929';
+import { taller } from './piezas_util.js?v=c841c89929';
+import { hazTela } from './brazo_conductor.js?v=c841c89929';
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), suave = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
 
 // ---------- ondas de sonido ----------

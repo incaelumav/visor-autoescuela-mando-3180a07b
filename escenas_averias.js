@@ -2,7 +2,7 @@
 // cuadro de su coche (cuadro.js), el fallo lo hace averias_sim.js y lo que se ve, piezas_averias.js. Las fichas de cada luz, en testigos_datos.js.
 // Las fuentes y las dudas, en AVERIAS_testigos_y_traccion.md. Tiempos acortados para que quepa: un motor de verdad tarda minutos en calentarse.
 // Entre «Bien» y «Mal» la calle y los demás son los mismos. Los textos son propios. PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA Y POR UN MECÁNICO.
-import { PERSONA, PASOS, DICE, CUADRO } from './reaccion.js?v=73e5cbaac9';
+import { PERSONA, PASOS, DICE, CUADRO } from './reaccion.js?v=c841c89929';
 const AZUL = 0x2f6fde, ROJO = 0xd6453a, VERDE = 0x3aa655, GRIS = 0x8a8f98, NARANJA = 0xe08a1e, BLANCO = 0xe9e9ee, OSCURO = 0x22242a;
 const A = x => ({ id: 'A', nombre: 'A (tú)', tipo: 'turismo', color: AZUL, faros: 'cruce', ...x });
 const B = x => ({ id: 'B', nombre: 'B', tipo: 'turismo', color: ROJO, faros: 'cruce', ...x });

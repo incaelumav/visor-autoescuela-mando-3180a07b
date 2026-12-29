@@ -9,8 +9,8 @@
 //   sol:     { az, el }      resplandor del sol bajo, visto de frente
 //   camino:  { u, lado: 1 (derecha) | -1 (izquierda), ancho, largo, radio }      camino de tierra que sale de la carretera
 // Todo depende solo del segundo t (la línea de tiempo puede ir hacia atrás o saltar). No pone luces de verdad. No importa three: se le pasa.
-import { DT } from './sim.js?v=73e5cbaac9';
-import { taller } from './piezas_util.js?v=73e5cbaac9';
+import { DT } from './sim.js?v=c841c89929';
+import { taller } from './piezas_util.js?v=c841c89929';
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), suave = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
 const azar = n => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 const ruido = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = suave(x - i), g = suave(y - j), h = (a, b) => azar(a * 57.3 + b * 131.9); return (h(i, j) * (1 - f) + h(i + 1, j) * f) * (1 - g) + (h(i, j + 1) * (1 - f) + h(i + 1, j + 1) * f) * g; };

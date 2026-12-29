@@ -6,7 +6,7 @@
 // solo donde no hay barreras, marca M-7.5 (aspa de 15 m con «P» y «N» de 4 m, carretera convencional), línea de detención M-4.1 y barrera roja y
 // blanca (dispositivo delimitador móvil, 3.1.1.2.º). Luces: dos rojas alternativamente intermitentes (anexo I del RGC, 4.2.b).
 // Medidas de la vía, del tren y de las barreras: orientativas.
-import { taller } from './piezas_util.js?v=73e5cbaac9';
+import { taller } from './piezas_util.js?v=c841c89929';
 
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), suave = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
 const LARGO = 330;      // metros de vía a cada lado
