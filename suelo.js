@@ -20,21 +20,22 @@
 //  · Los árboles cercanos son mallas con hojas en tarjetas; los lejanos, carteles con la foto de esos mismos árboles
 //    sacada al arrancar (render a textura).
 import * as THREE from 'three';
-import { creaRuta } from './sim.js?v=0bb116a565';
-import { calculaCruce, pintaCruce, pintaDesgasteCruce, ACERA } from './suelo_cruce.js?v=0bb116a565';
-import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=0bb116a565';
-import { planCiudad, montaCiudad } from './ciudad.js?v=0bb116a565';
-import { conViento, conNubes, latido } from './vida.js?v=0bb116a565';
-import { montaGente } from './gente_calle.js?v=0bb116a565';      // la gente de las aceras
-import { montaPaisaje, uniformesCampo, queCampo, semillaDe, GLSL_CAMPO, CAMPO_VIVO } from './paisaje.js?v=0bb116a565';      // el campo con vida
-import { cortaPlan, cortaSuelo } from './corte_suelo.js?v=0bb116a565';
-import { atlasPlantas, textura, comun, bosque, modeloArbol, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=0bb116a565';
-import { LUGARES } from './lugares.js?v=0bb116a565';
-import { montaPlanta } from './planta.js?v=0bb116a565';
-import { HUMEDO } from './foto_suelo.js?v=0bb116a565';      // suelo propio de un lugar real
-import { visteNieve } from './nieve.js?v=0bb116a565';
-import { creaSenales, placasDe, esSenal } from './senales.js?v=0bb116a565';
-import { guardaAcera, pintaEspecial, creaIsletasEspeciales, cadenaRamal, senalesRamal } from './glorietas_especiales.js?v=0bb116a565';      // glorieta partida y turboglorieta
+import { creaRuta } from './sim.js?v=a8226eda75';
+import { calculaCruce, pintaCruce, pintaDesgasteCruce, ACERA } from './suelo_cruce.js?v=a8226eda75';
+import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=a8226eda75';
+import { planCiudad, montaCiudad } from './ciudad.js?v=a8226eda75';
+import { conViento, conNubes, latido } from './vida.js?v=a8226eda75';
+import { montaGente } from './gente_calle.js?v=a8226eda75';      // la gente de las aceras
+import { montaPaisaje, uniformesCampo, queCampo, semillaDe, GLSL_CAMPO, CAMPO_VIVO } from './paisaje.js?v=a8226eda75';      // el campo con vida
+import { cortaPlan, cortaSuelo } from './corte_suelo.js?v=a8226eda75';
+import { atlasPlantas, textura, comun, bosque, modeloArbol, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=a8226eda75';
+import { lucesManzana } from './mundo_dibujo.js?v=a8226eda75';
+import { LUGARES } from './lugares.js?v=a8226eda75';
+import { montaPlanta } from './planta.js?v=a8226eda75';
+import { HUMEDO } from './foto_suelo.js?v=a8226eda75';      // suelo propio de un lugar real
+import { visteNieve } from './nieve.js?v=a8226eda75';
+import { creaSenales, placasDe, esSenal } from './senales.js?v=a8226eda75';
+import { guardaAcera, pintaEspecial, creaIsletasEspeciales, cadenaRamal, senalesRamal } from './glorietas_especiales.js?v=a8226eda75';      // glorieta partida y turboglorieta
 
 const TAU = Math.PI * 2, RAD = Math.PI / 180;
 const LIENZO = 2048;        // lado del lienzo «plano» de depuración (userData.lienzo)
@@ -889,10 +890,11 @@ export function creaSuelo(g, renderer, op = {}) {
     }
     malla(A.geo(), M.farola, 'semaforos', true);
   }
+  const luzM = g.lugar === 'manzana' ? lucesManzana(THREE, std) : null; if (luzM) { luzM.grupo.name = 'lugar-semaforos'; grupo.add(luzM.grupo); }
   // luces de los semáforos en el segundo t de la escena (g.luz es la misma función que usa la simulación)
   let paisaje = null, gentio = null, simP = null; const ultimo = { amb: 'dia', T: null };
   function ponTiempo(t) {
-    const T = ultimo.T; latido({ sol: T ? (T.hora === 'noche' ? 0 : T.hora === 'dia' ? 1 : 0.5) * (1 - (T.tapado || 0)) : 1, viento: T && (T.lluvia || T.nieve || T.granizo) ? 0.95 : 0.6 }); if (paisaje) paisaje.paso(t); if (gentio) gentio.paso(t);
+    const T = ultimo.T; latido({ sol: T ? (T.hora === 'noche' ? 0 : T.hora === 'dia' ? 1 : 0.5) * (1 - (T.tapado || 0)) : 1, viento: T && (T.lluvia || T.nieve || T.granizo) ? 0.95 : 0.6 }); if (paisaje) paisaje.paso(t); if (gentio) gentio.paso(t); if (luzM) luzM.ponTiempo(t);
     for (const s of semaforos) {
       const l = g.luz(s.q, t), on = { rojo: l === 'rojo', ambar: l === 'ambar' || (l === 'ambarInt' && ((t % 1) + 1) % 1 < 0.5), verde: l === 'verde' };
       for (const k in on) s.lentes[k].emissiveIntensity = on[k] ? 3.2 : 0;

@@ -8,11 +8,11 @@
 //   caja:   { de: 'C', abre: 'H.hecho', suelta: true }      las puertas de atrás de un camión rígido se abren y se ve la carga: bien atada o suelta
 //   aparato: { de: 'A', que: 'avisador' | 'inhibidor' | 'plafon', desde, hasta }     sobre el salpicadero, detrás de la rejilla o la luz de dentro
 // Los tiempos valen en segundos, como suceso ('A:para') o como hecho de una persona ('H.sopla'). La cámara y las personas van en «actuan» (piezas_x_coche.js y gestos_control.js).
-import { ponGuion, suave, avance } from './persona_guion.js?v=0bb116a565';
-import { sitios } from './persona_actua.js?v=0bb116a565';
-import { ambiente } from './piezas_x_coche.js?v=0bb116a565';
-import { DT } from './sim.js?v=0bb116a565';
-import { taller } from './piezas_util.js?v=0bb116a565';
+import { ponGuion, suave, avance } from './persona_guion.js?v=a8226eda75';
+import { sitios } from './persona_actua.js?v=a8226eda75';
+import { ambiente } from './piezas_x_coche.js?v=a8226eda75';
+import { DT } from './sim.js?v=a8226eda75';
+import { taller } from './piezas_util.js?v=a8226eda75';
 const de = (esc, v, k) => (v && v[k] !== undefined ? v[k] : esc[k]), CLAVES = ['mesa', 'foco', 'radar', 'perro', 'fichas', 'media', 'caja', 'aparato'], mez = (a, b, f) => a + (b - a) * f, lim = (x, a, b) => Math.max(a, Math.min(b, x));
 export const hay = (sim, esc, v) => sim.g.tipo === 'tramo' && CLAVES.some(k => de(esc, v, k));
 // Media real de un actor entre u0 y u1 en el segundo t: { k: parte recorrida 0…1, v: km/h de media } (también la usa la prueba)

@@ -5,7 +5,7 @@
 //   caso.suelo    = 'lluvia' | 'nieve' | 'hielo'
 //   caso.piezas   = [{ que, … }]    en cruces y glorietas llevan «brazo» (0 derecha, 1 arriba, 2 izquierda, 3 abajo); en la carretera, «sitio» y «sentido»
 //     senal { cod, cifra? }   ·   averiado { donde: 'carril' | 'arcen' (solo carretera) }   ·   obras   ·   furgo   ·   seto { lado: 'der' | 'izq' }
-import { TIPOS } from './sim.js?v=0bb116a565';
+import { TIPOS } from './sim.js?v=a8226eda75';
 
 export const MAX_PIEZAS = 6, MAX_PREGUNTA = 140, MAX_RESPUESTA = 80, MAX_PORQUE = 220, MAX_PARA = 120, MAX_MAS = 4;
 export const SUELOS_CASO = { '': 'Seco', lluvia: 'Lluvia', nieve: 'Nieve', hielo: 'Hielo' };

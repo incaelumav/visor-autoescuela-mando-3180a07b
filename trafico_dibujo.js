@@ -2,7 +2,7 @@
 // (InstancedMesh), con un único material: una de cerca y otra de lejos. Las versiones ligeras salen de los modelos que ya había (generador/hornea_fondo.mjs) y viajan
 // en modelos/fondo.bin; mientras llega, cajas sencillas. A quien va a pie se le anima en la tarjeta: sus posturas van en una textura.
 //   montaTrafico(T, THREE, padre, { alto(x, y), cabeceo(x, y, rumbo) }) → { ponTiempo(t), libera() }
-import { sitio } from './trafico_fondo.js?v=0bb116a565';
+import { sitio } from './trafico_fondo.js?v=a8226eda75';
 const CERCA = 26, URL_BIN = new URL('./modelos/fondo.bin?v=1', import.meta.url).href;
 let bin = null; const HECHO = new Map();
 const trae = () => bin || (bin = fetch(URL_BIN).then(r => { if (!r.ok) throw new Error('fondo.bin ' + r.status); return r.arrayBuffer(); }).then(b => { const n = new DataView(b).getUint32(0, true); return { b, o: 4 + n, cab: JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))) }; }).catch(e => { bin = null; throw e; }));

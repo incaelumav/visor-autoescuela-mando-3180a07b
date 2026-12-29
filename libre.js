@@ -1,12 +1,15 @@
 // libre.js — «Conducir aquí»: llevas tú el coche por la calle de la escena, con coches y peatones que deciden sobre la marcha (mundo_libre.js).
 // Los mandos son los de «Conducir» del visor del coche: flechas o W A S D, Espacio frena, Mayús corre, C cambia la cámara, R rebobina, Esc sale; arrastrando se mira alrededor.
 // Aquí hay además intermitentes (Q y E; X, emergencia). En el móvil, botones en la pantalla. También se puede llevar desde el mando (enlace_mando.js → manda()).
-import { creaMundo, puedeLibre } from './mundo_libre.js?v=0bb116a565';
-import { LUGARES } from './lugares.js?v=0bb116a565';
+import { creaMundo, puedeLibre } from './mundo_libre.js?v=a8226eda75';
+import { LUGARES } from './lugares.js?v=a8226eda75';
+import { creaAbierto } from './mundo_abierto.js?v=a8226eda75';
+import { MANZANAS, BORDE, NUDOS, GLO } from './lugar_manzana.js?v=a8226eda75';
+import { cosasManzana } from './mundo_dibujo.js?v=a8226eda75';
 const CAMS = [['detras', 'detrás'], ['dentro', 'desde dentro'], ['arriba', 'desde arriba']], TRAFICO = [['poco', 'tranquilo'], ['normal', 'normal'], ['mucho', 'mucho']], lim = (x, a, b) => Math.max(a, Math.min(b, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const PORQUE = {
   stop: 'Se para del todo en la línea, venga o no venga nadie.', rojo: 'Con la luz roja no se pasa de la línea.', sinInter: 'Avisa antes de girar: los demás creían que seguías recto.', interMal: 'Has avisado hacia un lado y has ido al otro.',
-  contra: 'Esta calle es de un solo sentido y vienes por el contrario.', carril: 'Vuelve a tu derecha.', peaton: 'En el paso de peatones, quien va a pie pasa primero.', corta: 'Tenía que frenar por ti: espera un hueco más grande.', acera: 'La acera es de quien va a pie.', parado: 'Si puedes pasar, no te quedes parado.' };
+  contra: 'Esta calle es de un solo sentido y vienes por el contrario.', carril: 'Vuelve a tu derecha.', peaton: 'En el paso de peatones, quien va a pie pasa primero.', corta: 'Tenía que frenar por ti: espera un hueco más grande.', acera: 'La acera es de quien va a pie.', parado: 'Si puedes pasar, no te quedes parado.', salidaG: 'En la glorieta se avisa a la derecha antes de salir.', bici: 'Con una bici, 1,5 metros de lado como poco. Si no caben, espera detrás.', estorbaAmb: 'Arrímate a la derecha y, si hace falta, párate.', sirena: 'Míralo por el espejo, arrímate a la derecha y déjale pasar.', lluvia: 'El suelo resbala más: deja más distancia y frena antes.' };
 const FLECHA = d => `<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="${d < 0 ? 'M12 4 3 12l9 8v-5h9V9h-9z' : 'M12 4l9 8-9 8v-5H3V9h9z'}"/></svg>`, TRIANG = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" d="M12 3.5 21.5 20h-19zM12 10l4 7H8z"/></svg>';
 const CSS = `
 body.libre #arriba, body.libre #abajo, body.libre #panel, body.libre #filaR, body.libre #mira, body.libre #avisoDentro, body.libre #fichaGolpe, body.libre .ventana, body.libre #salaCaja, body.libre .mPC, body.libre.menuPC #marcoMando { display: none !important; }
@@ -25,13 +28,16 @@ body.libre #arriba, body.libre #abajo, body.libre #panel, body.libre #filaR, bod
 #lbTapa { position: absolute; inset: 0; background: #0c0f14; opacity: 0; pointer-events: none; z-index: 6; transition: opacity .28s; } #lbTapa.si { opacity: 1; }
 .lbPad { bottom: calc(18px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 10px; } #lbIzq { left: calc(14px + env(safe-area-inset-left, 0px)); } #lbDer { right: calc(14px + env(safe-area-inset-right, 0px)); }
 .lbPad button { width: 74px; height: 74px; font-size: 25px; border-radius: 18px; background: rgba(18, 22, 30, .62); } .lbPad button.on { background: rgba(79, 156, 255, .62); } .lbPad small { display: block; font-size: 11px; opacity: .8; }
+#lbPlano { position: absolute; z-index: 6; right: calc(12px + env(safe-area-inset-right, 0px)); top: calc(66px + env(safe-area-inset-top, 0px)); width: 186px; height: 126px; border-radius: 12px; border: 1px solid var(--borde); background: rgba(18, 22, 30, .72); pointer-events: none; }
+@media (max-width: 760px), (max-height: 460px) { #lbPlano { width: 124px; height: 84px; right: calc(8px + env(safe-area-inset-right, 0px)); } } @media (max-width: 560px) and (orientation: portrait) { #lbPlano { top: calc(150px + env(safe-area-inset-top, 0px)); } }
+#lbPlano[hidden] { display: none; }
 #lbBarra .corto { display: none; } #lbBarra[hidden], #lbVel[hidden], #lbCarta[hidden], .lbPad[hidden] { display: none; }
-@media (max-width: 760px) { #lbBarra b, #lbBarra .largo { display: none; } #lbBarra { padding: 5px 7px; gap: 4px; } #lbBarra .dato { font-size: 12px; } #lbBarra .corto { display: inline; } #lbBarra button { padding: 4px 9px; } }
+@media (max-width: 940px) { #lbBarra b, #lbBarra .largo { display: none; } #lbBarra { padding: 5px 7px; gap: 4px; } #lbBarra .dato { font-size: 12px; } #lbBarra .corto { display: inline; } #lbBarra button { padding: 4px 9px; } }
 @media (max-width: 560px) { #lbBarra { flex-wrap: wrap; justify-content: center; width: calc(100vw - 16px); white-space: normal; } #lbBarra button { flex: 0 1 auto; } }
 @media (max-width: 560px) and (orientation: portrait) { #lbVel { bottom: calc(108px + env(safe-area-inset-bottom, 0px)); } #lbCarta { bottom: calc(180px + env(safe-area-inset-bottom, 0px)); } .lbPad button { width: 80px; height: 80px; } }
 @media (max-height: 460px) { #lbVel { padding: 4px 9px; } #lbCarta { bottom: 74px; padding: 9px 14px; } #lbAvisos { top: 50px; } #lbAvisos div { padding: 5px 12px; } }`;
 
-export function creaLibre({ v, E, calcula, ctl, analizaChoque, eligeV, varAhora, abreEscena }) {
+export function creaLibre({ v, E, calcula, ctl, analizaChoque, eligeV, varAhora, abreEscena, scene, THREE }) {
   const el = (t, p = {}, ...h) => { const e = document.createElement(t); for (const k in p) if (k === 'html') e.innerHTML = p[k]; else if (k.startsWith('on') || k in e) e[k] = p[k]; else e.setAttribute(k, p[k]); e.append(...h); return e; };
   document.head.append(el('style', { textContent: CSS }));
   const bt = (t, f, title, cl = '') => el('button', { type: 'button', textContent: t, onclick: f, title: title || '', className: cl }), $ = s => document.querySelector(s);
@@ -48,7 +54,8 @@ export function creaLibre({ v, E, calcula, ctl, analizaChoque, eligeV, varAhora,
   const boton = (t, k, title) => { const b = el('button', { type: 'button', html: t, title, 'aria-label': title }), fin = () => { pad[k] = 0; b.classList.remove('on'); }; b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); pad[k] = 1; b.classList.add('on'); try { b.setPointerCapture(e.pointerId); } catch (x) { /* puntero de prueba */ } }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, fin); b.addEventListener('contextmenu', e => e.preventDefault()); return b; };
   const pI = el('div', { id: 'lbIzq', className: 'lbPad', hidden: true }, boton('◀', 'izq', 'Volante a la izquierda'), boton('▶', 'der', 'Volante a la derecha')), pD = el('div', { id: 'lbDer', className: 'lbPad', hidden: true }, boton('▼<small>freno</small>', 'atras', 'Frenar. Ya parado, suelta y vuelve a pisar para ir marcha atrás'), boton('▲<small>gas</small>', 'gas', 'Acelerar'));
   bReb.addEventListener('pointerdown', e => { e.preventDefault(); pad.reb = 1; }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) bReb.addEventListener(n, () => { pad.reb = 0; });
-  document.body.append(telon, barra, vel, avisos, carta, pI, pD);
+  const plano = el('canvas', { id: 'lbPlano', width: 372, height: 252, hidden: true, title: 'Plano del barrio: la flecha eres tú' }); let cosas = null, llueve = 0, tiempo0 = null, sir = null;
+  document.body.append(telon, plano, barra, vel, avisos, carta, pI, pD);
 
   // en un teléfono de pie no cabe el rótulo entero: se ve el corto
   const rotula = (b, largo, x, corto = '') => { b.replaceChildren(el('span', { className: 'largo', textContent: largo }), el('span', { className: 'corto', textContent: corto }), x); };
@@ -60,10 +67,12 @@ export function creaLibre({ v, E, calcula, ctl, analizaChoque, eligeV, varAhora,
   const tocable = () => matchMedia('(pointer: coarse)').matches;
   function mundoNuevo() {
     const esc = E.esc, va = varAhora(), L = LUGARES[esc.cruce.lugar], mio = va.actores.find(a => a.id === esc.yo) || {}, T0 = v.TIPOS[mio.tipo], vale = T0 && T0.W > 1.4 && !T0.rem && T0.L < 7.5 && !T0.clase, { ruta, dLin, vel, avisos: _a, ...d } = vale ? mio : { id: esc.yo || 'A', tipo: 'turismo', modelo: 'peugeot_308', color: 0x2f6fde };
+    if (esc.abierto) return creaAbierto({ esc, nivel, semilla: semilla += 101, yo: { ...d, nombre: 'Tú' } });
     return creaMundo({ esc, casas: ((L && L.casas) || []).map(c => c[2]), nivel, semilla: semilla += 101, yo: { ...d, nombre: 'Tú' }, aparcados: va.actores.filter(a => a.ruta && a.ruta.fijo && a.id !== esc.yo) });
   }
   function arranca() {
     M = E.mundo = mundoNuevo(); vistos = 0; vChoque = 0; auto = 0; tapa = 0; carta.hidden = true; avisos.textContent = ''; telon.classList.remove('si');
+    if (M.abierto && !cosas) { cosas = cosasManzana(THREE); scene.add(cosas.grupo); } plano.hidden = !M.abierto; if (llueve) moja(0);
     calcula(); E.sel = M.yo.d.id; E.t = M.t; E.play = true; E.vel = 1; camH = M.yo.m.h; ponCam(cam, true); ponZonas(); pintaHud(true);
   }
   function empieza() {
@@ -74,7 +83,7 @@ export function creaLibre({ v, E, calcula, ctl, analizaChoque, eligeV, varAhora,
   }
   // deja de conducir sin abrir nada (lo pide app.js cuando se abre otra escena)
   function suelta() {
-    if (!M) return; M = E.mundo = null; E.play = false; E.choque = E.golpe = null; for (const k in T) T[k] = 0; for (const k in pad) pad[k] = 0; if (antes) { ctl.enablePan = antes.pan; E.vel = antes.vel; }
+    if (!M) return; if (cosas) { scene.remove(cosas.grupo); cosas.libera(); cosas = null; } plano.hidden = true; if (llueve) moja(0); tiempo0 = null; calla(); M = E.mundo = null; E.play = false; E.choque = E.golpe = null; for (const k in T) T[k] = 0; for (const k in pad) pad[k] = 0; if (antes) { ctl.enablePan = antes.pan; E.vel = antes.vel; }
     for (const [i, z] of zAntes || []) v.D(i).zonas = z; document.body.classList.remove('libre'); barra.hidden = vel.hidden = pI.hidden = pD.hidden = carta.hidden = true; avisos.textContent = ''; telon.classList.remove('si'); window.dispatchEvent(new Event('resize'));
   }
   function sale() { if (!M) return; const a = antes; suelta(); calcula(); abreEscena(a.id, a.i); }
@@ -106,18 +115,32 @@ export function creaLibre({ v, E, calcula, ctl, analizaChoque, eligeV, varAhora,
     // un golpe: se abolla y se ofrece volver atrás
     if (w.choque && !E.choque) { const con = M.A.find(a => a.d.id === w.con); if (con) { E.choque = { id: M.yo.d.id, con: con.d.id, tipo: 'choque', t: w.choque }; try { E.golpe = analizaChoque(E.sim, E.choque, E.opGolpe); } catch (e) { E.golpe = null; console.warn('Golpe:', e); } } vChoque = w.choque; } else if (!w.choque && E.choque) { E.choque = E.golpe = null; }
     if (w.choque && carta.hidden && w.t > w.choque + 1.3) ponCarta(); else if (!w.choque && !carta.hidden) carta.hidden = true;
-    for (; vistos < M.avisos.length; vistos++) { const a = M.avisos[vistos]; if (a.k === 'choque' || a.k === 'atropello') continue; di(a.k === 'rapido' ? `Vas a más de ${a.lim} km/h` : a.k === 'toque' ? 'Has tocado ' + a.con : a.txt, a.k === 'rapido' ? 'Es el máximo de esta calle.' : PORQUE[a.k], a.bien ? 'bien' : a.leve ? '' : 'mal', a.bien ? 2.2 : 3.8); }
+    for (; vistos < M.avisos.length; vistos++) { const a = M.avisos[vistos]; if (a.k === 'choque' || a.k === 'atropello') continue; di(a.k === 'rapido' ? `Vas a más de ${a.lim} km/h` : a.k === 'toque' ? 'Has tocado ' + a.con : a.txt, a.sub ? a.sub : a.k === 'rapido' ? 'Es el máximo de esta calle.' : PORQUE[a.k], a.bien ? 'bien' : a.leve ? '' : 'mal', a.bien && !a.sub ? 2.2 : a.sub ? 4.4 : 3.8); }
     if (w.pita && w.t - w.pita < 0.2 && w.pita !== cuadro.pito) { cuadro.pito = w.pita; pita(); }
+    if (M.abierto) { const H = M.enEl(E.t); cosas.pon(H, M.est.find(o => o.est === 'obra')); if (Math.abs(H.lluvia - llueve) > 0.09 || (H.lluvia !== llueve && (H.lluvia === 0 || H.lluvia === 1))) moja(H.lluvia); sirena(); }
     const ya = performance.now(); if (ya - tHud > 90) { tHud = ya; pintaHud(); }
   }
   function ponCarta() {
-    const w = M.w, a = M.A.find(q => q.d.id === w.con), pie = !!w.conPie; carta.textContent = ''; carta.append(el('h3', { textContent: pie ? 'Has atropellado a una persona' : 'Has chocado' }), el('p', { textContent: `${a ? (pie ? 'Ibas' : `Con ${a.fijo ? 'uno aparcado' : a.d.tipo === 'moto' ? 'una moto' : a.d.tipo === 'furgo' ? 'una furgoneta' : 'otro coche'}. El golpe ha sido`) : 'Contra un edificio. Ibas'} a ${Math.round(w.vGolpe)} km/h.` }),
+    const w = M.w, a = M.A.find(q => q.d.id === w.con), pie = !!w.conPie; carta.textContent = ''; carta.append(el('h3', { textContent: pie ? 'Has atropellado a una persona' : 'Has chocado' }), el('p', { textContent: `${a ? (pie ? 'Ibas' : `Con ${a.d.tipo === 'perro' ? 'un perro' : a.bici ? 'una bici' : a.amb ? 'la ambulancia' : a.est ? 'un vehículo parado' : a.fijo ? 'uno aparcado' : a.d.tipo === 'moto' ? 'una moto' : a.d.tipo === 'furgo' ? 'una furgoneta' : 'otro coche'}. El golpe ha sido`) : `Contra ${w.contra || 'un edificio'}. Ibas`} a ${Math.round(w.vGolpe)} km/h.` }),
       el('div', { className: 'fila' }, bt('↶ Volver a antes', () => { auto = Math.min(5.5, M.memoria - 0.1) + (w.t - w.choque); }, 'Rebobina unos segundos y sigues tú', 'on'), bt('Empezar otra vez', otra), bt('Salir', sale))); carta.hidden = false;
   }
   function pintaHud(todo) {
     if (!M) return; const w = M.w, m = M.yo.m, k = Math.abs(m.v) * 3.6, L = M.limite(), dest = (performance.now() / 1000 * 1.5) % 1 < 0.5; kmh.firstChild.textContent = Math.round(k); kmh.lastChild.textContent = m.v < -0.05 ? 'atrás' : 'km/h'; if (L) limite.textContent = L; kmh.classList.toggle('pasa', !!L && k > L + 3);
     inI.classList.toggle('da', (w.inter === 'izq' || w.inter === 'emerg') && dest); inD.classList.toggle('da', (w.inter === 'der' || w.inter === 'emerg') && dest); inE.classList.toggle('da', w.inter === 'emerg' && dest);
-    dato.textContent = w.cruces || w.faltas ? `Cruces: ${w.cruces} · Fallos: ${w.faltas}` : ''; if (todo) { rotula(bTra, 'Tráfico: ', TRAFICO.find(q => q[0] === nivel)[1], 'Tráfico '); rotula(bCam, 'Cámara: ', CAMS.find(q => q[0] === cam)[1]); }
+    if (M.abierto) { pintaPlano(); const c = M.calle(); if (c) calle = c; }
+    dato.textContent = M.abierto ? `${calle} · Resueltos: ${w.resueltos} · Fallos: ${w.faltas}` : w.cruces || w.faltas ? `Cruces: ${w.cruces} · Fallos: ${w.faltas}` : ''; if (todo) { rotula(bTra, 'Tráfico: ', TRAFICO.find(q => q[0] === nivel)[1], 'Tráfico '); rotula(bCam, 'Cámara: ', CAMS.find(q => q[0] === cam)[1]); }
+  }
+
+  // ---------- lo propio del barrio: lluvia, sirena y plano ----------
+  let calle = ''; function moja(x) { tiempo0 ||= { ...E.tiempo }; llueve = x; v.ponTiempo({ lluvia: Math.min(1, Math.max(tiempo0.lluvia || 0, x * 0.62)) }); }
+  // la sirena: dos tonos, más fuerte cuanto más cerca
+  function calla() { if (sir) { try { sir.o.stop(); } catch (e) { /* ya parada */ } sir = null; } }
+  function sirena() { const a = M.A.find(q => q.amb), fuera = !a || a.m.fuera || !!M.w.choque || !E.play; if (fuera) { calla(); return; } try { au ||= new (window.AudioContext || window.webkitAudioContext)(); if (!sir) { const o = au.createOscillator(), g = au.createGain(), f = au.createBiquadFilter(); o.type = 'square'; f.type = 'lowpass'; f.frequency.value = 1500; g.gain.value = 0; o.connect(f); f.connect(g); g.connect(au.destination); o.start(); sir = { o, g }; } const d = Math.hypot(a.m.x - M.yo.m.x, a.m.y - M.yo.m.y), t = au.currentTime; sir.o.frequency.setTargetAtTime((M.t * 1.6) % 1 < 0.5 ? 660 : 880, t, 0.012); sir.g.gain.setTargetAtTime(0.035 / (1 + (d / 16) ** 2), t, 0.08); } catch (e) { /* sin sonido */ } }
+  let fondo = null; function pintaPlano() {
+    const W = plano.width, H = plano.height, k = Math.min(W / 316, H / 206), X = x => W / 2 + x * k, Y = y => H / 2 - y * k, c = plano.getContext('2d');
+    if (!fondo) { fondo = document.createElement('canvas'); fondo.width = W; fondo.height = H; const f = fondo.getContext('2d'), pinta = (P, col) => { f.fillStyle = col; f.beginPath(); P.forEach((p, i) => (i ? f.lineTo(X(p[0]), Y(p[1])) : f.moveTo(X(p[0]), Y(p[1])))); f.fill(); }; pinta(BORDE, '#79828f'); for (const m of MANZANAS) pinta(m.acera, m.i === 1 && m.j === 1 ? '#3d6b47' : '#2a313c'); f.fillStyle = '#3d6b47'; f.beginPath(); f.arc(X(NUDOS[5].x), Y(NUDOS[5].y), GLO.isla * k, 0, 7); f.fill(); for (const N of NUDOS) if (N.luces) { f.fillStyle = '#ffd34d'; f.beginPath(); f.arc(X(N.x), Y(N.y), 3.4, 0, 7); f.fill(); } }
+    c.clearRect(0, 0, W, H); c.drawImage(fondo, 0, 0); for (const a of M.coches) if (!a.m.fuera) { c.fillStyle = a.amb ? '#ff5b50' : '#dfe5ee'; c.beginPath(); c.arc(X(a.m.x), Y(a.m.y), a.amb ? 5 : 3, 0, 7); c.fill(); } for (const a of M.est) if (!a.m.fuera) { c.fillStyle = '#ffb224'; c.beginPath(); c.arc(X(a.m.x), Y(a.m.y), 4.4, 0, 7); c.fill(); }
+    const m = M.yo.m; c.save(); c.translate(X(m.x), Y(m.y)); c.rotate(-m.h); c.fillStyle = '#4f9cff'; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.moveTo(12, 0); c.lineTo(-8, 7.5); c.lineTo(-4, 0); c.lineTo(-8, -7.5); c.closePath(); c.fill(); c.stroke(); c.restore();
   }
 
   // ---------- teclas ----------
@@ -134,6 +157,6 @@ export function creaLibre({ v, E, calcula, ctl, analizaChoque, eligeV, varAhora,
     // lo que manda el teléfono que hace de mando: q = 'maneja' con { gas, atras, vol, fuerte }, o una orden suelta
     manda(q, x) { if (q === 'entra') { empieza(); return; } if (!M) return; if (q === 'maneja') Object.assign(lejos, { gas: x.gas ? 1 : 0, atras: x.atras ? 1 : 0, vol: x.vol == null ? null : lim(+x.vol || 0, -1, 1), fuerte: x.fuerte ? 1 : 0, t: performance.now() }); else if (q === 'reb') pad.reb = x ? 1 : 0; else if (q === 'antes') auto = Math.min(5.5, M.memoria - 0.1) + (M.w.choque ? M.w.t - M.w.choque : 0); else if (q === 'inter') pulsa(x); else if (q === 'cam') ponCam(); else if (q === 'zonas') { zonas = !!x; ponZonas(); } else if (q === 'nivel') ponNivel(x); else if (q === 'otra') otra(); else if (q === 'sale') sale(); },
     // lo que enseña el mando
-    resumen() { if (!M) return null; const w = M.w, m = M.yo.m; return { v: Math.round(Math.abs(m.v) * 3.6), atras: m.v < -0.05 ? 1 : 0, lim: M.limite(), inter: w.inter || '', cam, nivel, zonas: zonas ? 1 : 0, choque: w.choque && w.t > w.choque + 1 ? (w.conPie ? 2 : 1) : 0, cruces: w.cruces, faltas: w.faltas, av: M.avisos.length ? [M.avisos.length, M.avisos[M.avisos.length - 1].txt, M.avisos[M.avisos.length - 1].bien ? 1 : 0] : null }; },
+    resumen() { if (!M) return null; const w = M.w, m = M.yo.m; return { v: Math.round(Math.abs(m.v) * 3.6), atras: m.v < -0.05 ? 1 : 0, lim: M.limite(), inter: w.inter || '', cam, nivel, zonas: zonas ? 1 : 0, choque: w.choque && w.t > w.choque + 1 ? (w.conPie ? 2 : 1) : 0, cruces: w.cruces, faltas: w.faltas, ...(M.abierto ? { calle, res: w.resueltos } : {}), av: M.avisos.length ? [M.avisos.length, M.avisos[M.avisos.length - 1].txt, M.avisos[M.avisos.length - 1].bien ? 1 : 0] : null }; },
   };
 }

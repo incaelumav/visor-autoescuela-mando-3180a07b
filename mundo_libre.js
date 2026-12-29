@@ -6,8 +6,8 @@
 // «sim» tiene la forma que espera el visor: cada actor lleva vive(t), que da su estado en ese segundo (también de los últimos segundos, para rebobinar).
 // Reglas que se vigilan: stop y ceda (RGC arts. 56 y 151.2), semáforo (146), prioridad de la derecha (57), giros a la izquierda (59 y 74), peatones en los pasos (65),
 // intermitentes (109 y 110), velocidad (50) y sentido de la calle (152 y 29). PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA.
-import { TIPOS, pos, esquinas, solapan, limiteCalle, geomDe, wrap } from './sim.js?v=0bb116a565';
-import { creaRutaCruce, creaRutaVia, creaRutaPie, creaRutaFija } from './cruces.js?v=0bb116a565';
+import { TIPOS, pos, esquinas, solapan, limiteCalle, geomDe, wrap } from './sim.js?v=a8226eda75';
+import { creaRutaCruce, creaRutaVia, creaRutaPie, creaRutaFija } from './cruces.js?v=a8226eda75';
 export const PASO = 1 / 30, MEMORIA = 40;      // cada cuánto se calcula y cuántos segundos se recuerdan
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]], hyp = Math.hypot, lim = (x, a, b) => Math.max(a, Math.min(b, x)), KMH = 3.6, FUERA = -900;
 export const NIVELES = { poco: { coches: 5, gente: 3, hueco: [9, 20] }, normal: { coches: 8, gente: 6, hueco: [5, 13] }, mucho: { coches: 11, gente: 9, hueco: [3.5, 9] } };
@@ -19,6 +19,7 @@ const LEVES = new Set(['olvida', 'parado']), BUENOS = new Set(['bienStop', 'bien
 const COLORES = [0xd6453a, 0xe9e9ee, 0x22242a, 0x8a8f98, 0x3aa655, 0xc9ccd2, 0x2b3f63, 0xb8b0a0, 0x6a1f24, 0xe0b040];
 
 export function puedeLibre(esc) {
+  if (esc && esc.abierto) return true;      // el barrio entero (mundo_abierto.js)
   const c = esc && !esc.via && esc.cruce; if (!c || esc.senal || esc.propio) return false;
   return !(c.propia || c.agente || c.plataforma || c.tierra || c.biciDoble != null || c.rasante || c.pasoBici || c.unico || c.bici || c.avanza) && esc.urbana !== false;
 }

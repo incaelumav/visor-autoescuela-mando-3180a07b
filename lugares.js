@@ -1,17 +1,18 @@
 // lugares.js — «Lugares reales»: cruces de verdad con los contornos y las plantas de sus edificios y con lo que se ve en la calle. Los locales, sin marcas.
 // Datos: edificios, Dirección General del Catastro (transformados, en lugar_*.js); calles y sentidos, © colaboradores de OpenStreetMap; foto aérea, PNOA (IGN, CC BY 4.0 scne.es).
 // Colores, bajos y señales: a mano, según la ficha de cada lugar (Autoescuela\Lugares reales). Nada de relleno: lo que no consta, no se pone. PENDIENTE DE CONFIRMAR EN LA CALLE.
-import { CASAS_DENIA } from './lugar_denia.js?v=0bb116a565';
-import { CASAS } from './lugar_casas.js?v=0bb116a565';
-import { PLANTAS } from './lugar_plantas.js?v=0bb116a565';
-import { montaPlanta } from './planta.js?v=0bb116a565';
-import { aparcados } from './aparcados.js?v=0bb116a565';
-import { montaDetalle } from './detalle.js?v=0bb116a565';
-import { DETALLES } from './detalle_denia.js?v=0bb116a565';
-import { ENTORNOS as ENTORNOS_D } from './entorno_denia.js?v=0bb116a565';
-import { GANDIA } from './lugar_gandia.js?v=0bb116a565';
-import { DETALLES_GANDIA } from './detalle_gandia.js?v=0bb116a565';
-const ENTORNOS = { ...ENTORNOS_D, ...Object.fromEntries(Object.entries(GANDIA).map(([k, q]) => [k, q.entorno])) };
+import { CASAS_DENIA } from './lugar_denia.js?v=a8226eda75';
+import { CASAS } from './lugar_casas.js?v=a8226eda75';
+import { PLANTAS } from './lugar_plantas.js?v=a8226eda75';
+import { montaPlanta } from './planta.js?v=a8226eda75';
+import { aparcados } from './aparcados.js?v=a8226eda75';
+import { montaDetalle } from './detalle.js?v=a8226eda75';
+import { DETALLES } from './detalle_denia.js?v=a8226eda75';
+import { ENTORNOS as ENTORNOS_D } from './entorno_denia.js?v=a8226eda75';
+import { GANDIA } from './lugar_gandia.js?v=a8226eda75';
+import { LUGAR as MANZANA } from './lugar_manzana.js?v=a8226eda75';
+import { DETALLES_GANDIA } from './detalle_gandia.js?v=a8226eda75';
+const ENTORNOS = { ...ENTORNOS_D, ...Object.fromEntries(Object.entries(GANDIA).map(([k, q]) => [k, q.entorno])), manzana: MANZANA.entorno };
 const LISO = ['muroPB'], TIENDA = ['oficina'], PEATONAL = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 // Traje de cada finca: el que no está en la lista va de color neutro y con los bajos lisos
 const DENIA = {
@@ -31,6 +32,7 @@ const NARANJA = { tono: [0.98, 0.72, 0.36], balcon: 1, reja: 'liso', pb: TIENDA 
 const JAUME = { '8826201.3': { plantas: 5, tono: [0.96, 0.95, 0.93], pb: LISO, balcon: 0, lamas: '#5d6064' }, '8828601.8': NARANJA, '8828601.23': NARANJA, '8828601.9': NARANJA, '8828601.21': NARANJA, '8828601.13': { tono: [0.95, 0.88, 0.76], pb: TIENDA } };
 const BLANCA = { tono: [0.99, 0.98, 0.95], pb: LISO }, MARINES = { '8541302.1': BLANCA, '8541303.1': BLANCA, '8541303.2': BLANCA, '8541303.3': BLANCA, '8541303.4': BLANCA };
 export const LUGARES = {
+  manzana: MANZANA,      // «La manzana»: barrio inventado para el mundo abierto (no es un sitio real)
   ...GANDIA,      // Gandia: Grau, Policía Nacional y N-332 (scripts\\gandia)
   // Dénia: carretera de les Marines (CV-730) con la calle que sube desde la partida Marines. Acceso en T con isleta.
   denia_marines: { plaza: 15, chaflan: 3, casas: CASAS.denia_marines, traje: MARINES, planta: PLANTAS.denia_marines, arboles: [[-20, 30, 0.8], [-32, 34, 0.9], [-44, 38, 0.8], [38, 30, 0.7], [52, 20, 0.8], [30, -30, 0.7], [46, -22, 0.8], [58, -36, 0.9], [14, -44, 0.7]], coches: [] },

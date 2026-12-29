@@ -16,7 +16,7 @@ import { PROBLEMAS, SANO, tiene as malVe, corregible, juicio } from "./datos_vis
 import { mini, lupa, cierraLupa } from "./minis.js?v=1";      // la miniatura animada de cada situación
 import { creaHojaModos } from "./mando_modos.js?v=4";      // los modos de clase
 import { creaHojaTaller } from "./mando_taller.js?v=2";      // el Taller
-const VERSION_MANDO = 42;                                            // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
+const VERSION_MANDO = 43;                                            // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
 { const q = document.getElementById("ver"); if (q) q.textContent = "v" + VERSION_MANDO; }      // a la vista en la cabecera: así se sabe qué programa tiene cargado el móvil
 // Un QR o un enlace del mando de OTRO visor (el del BMW): en vez de quedarse en esta página con su código (enlazaría, pero con las opciones cambiadas),
 // se abre la página de ese mando. Solo dentro de esta misma web.
@@ -1366,10 +1366,11 @@ function inicia() {
       e.finT = el("div", {}); e.fin = el("div", { className: "fin", hidden: true }, e.finT, b("↶ Volver a antes", () => manda("antes"), "on"), b("Empezar otra vez", () => manda("otra")), b("Salir", () => manda("sale")));
       caja = el("div", { id: "cond" }, el("div", { className: "fila" }, e.kmh, e.cam, reb, e.zon, e.niv, b("Salir", () => manda("sale")), e.av), el("div", { className: "campo" }, el("div", { className: "lado" }, e.vol, el("div", { className: "fila" }, e.izq, e.eme, e.der)), el("div", { className: "lado" }, gas, fre)), e.fin); document.body.append(caja);
     }
+    const sitio = () => { if (!caja) return; e.av.className = "av"; e.av.textContent = d.calle ? d.calle + " · Resueltos: " + (d.res || 0) + " · Fallos: " + (d.faltas || 0) : ""; };      // en el barrio: por qué calle vas
     function pinta2() {
       if (!caja) return; e.kmh.replaceChildren(String(d.v || 0), el("small", { textContent: (d.atras ? "marcha atrás" : "km/h") + (d.lim ? " · máx. " + d.lim : "") })); e.kmh.classList.toggle("pasa", !!d.lim && d.v > d.lim + 3); const em = d.inter === "emerg"; e.izq.classList.toggle("da", em || d.inter === "izq"); e.der.classList.toggle("da", em || d.inter === "der"); e.eme.classList.toggle("da", em);
       e.cam.textContent = CAM[d.cam] || "Cámara"; e.niv.textContent = NIV[d.nivel] || "Tráfico"; e.zon.classList.toggle("on", !!d.zonas); e.fin.hidden = !d.choque; e.finT.textContent = d.choque === 2 ? "Has atropellado a una persona" : "Has chocado";
-      const a = Array.isArray(d.av) ? d.av : null; if (a && a[0] !== ultAv) { ultAv = a[0]; e.av.textContent = texto(a[1]); e.av.className = "av " + (a[2] ? "bien" : "mal"); if (!a[2]) vibra(60); clearTimeout(e.tA); e.tA = setTimeout(() => { e.av.textContent = ""; }, 4000); }
+      const a = Array.isArray(d.av) ? d.av : null; if (a && a[0] !== ultAv) { ultAv = a[0]; e.av.textContent = texto(a[1]); e.av.className = "av " + (a[2] ? "bien" : "mal"); if (!a[2]) vibra(60); clearTimeout(e.tA); e.tA = setTimeout(() => { e.tA = 0; sitio(); }, 4000); } else if (!e.tA) sitio();
     }
     return {
       pon(si) { si = si && MARCO !== "menu"; if (si === !!caja) return; if (si) { cierraFan(); cierraHoja(); ultAv = 0; d = {}; monta(); pinta2(); envio = setInterval(() => { if (M.g || M.a || M.v) mov(); }, 200); } else { clearInterval(envio); caja.remove(); caja = null; dedoV = null; M.g = M.a = M.v = M.f = 0; } },

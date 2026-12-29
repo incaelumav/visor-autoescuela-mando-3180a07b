@@ -34,6 +34,7 @@ export function creaBalones(sim, THREE, estado, altura) {
   return { grupo, ponTiempo, libera() { geo.dispose(); mat.dispose(); tex.dispose(); } };
 }
 // Balón de fútbol: pentágonos oscuros en los 12 vértices de un icosaedro y las costuras entre ellos
+export { textura as texturaBalon };
 function textura(THREE) {
   const W = 512, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), im = x.createImageData(W, H), g = (1 + Math.sqrt(5)) / 2, V = [];
   for (const i of [-1, 1]) for (const j of [-g, g]) V.push([0, i, j], [i, j, 0], [j, 0, i]);

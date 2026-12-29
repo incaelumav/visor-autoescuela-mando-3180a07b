@@ -2,11 +2,11 @@
 // Se contesta: ¿ves un riesgo?, ¿dónde está? (tocando la imagen), ¿qué puede pasar?, ¿qué haces? Después se descubre: un círculo en la pista, cómo acaba si no se ve, y bien hecho, con todo.
 // Contestan los móviles (alumno.js) o el profesor en la pantalla o en su mando. Nada de lo que delata la respuesta sale por el canal de los alumnos antes de cerrar cada paso.
 // De cada diez, unas tres son ocasiones en las que no pasa nada y lo correcto es seguir. Las cuentas, en cuentas_mirada.js; las escenas, en datos_mirada.js y en esc.mirada.
-import { miradaDe, tranquila, eligeRonda, puntos, bienHecho, guarda, acierta, holgura, desde, un, mayus, TRANQUILO, PUNTOS } from './cuentas_mirada.js?v=0bb116a565';
-import { MIRADAS, TRANQUILAS, NO_VALEN } from './datos_mirada.js?v=0bb116a565';
-import { PREGUNTAS } from './preguntas.js?v=0bb116a565';
-import { rects } from './sim.js?v=0bb116a565';
-import { baraja } from './juego.js?v=0bb116a565';
+import { miradaDe, tranquila, eligeRonda, puntos, bienHecho, guarda, acierta, holgura, desde, un, mayus, TRANQUILO, PUNTOS } from './cuentas_mirada.js?v=a8226eda75';
+import { MIRADAS, TRANQUILAS, NO_VALEN } from './datos_mirada.js?v=a8226eda75';
+import { PREGUNTAS } from './preguntas.js?v=a8226eda75';
+import { rects } from './sim.js?v=a8226eda75';
+import { baraja } from './juego.js?v=a8226eda75';
 const LETRA = 'ABC', PASOS = ['riesgo', 'donde', 'conf', 'hace'], CUANTO = { riesgo: 0.5, donde: 0.75, conf: 1, hace: 1 }, PREG = { riesgo: '¿Ves un riesgo?', donde: '¿Dónde está? Tocad en la imagen', conf: '¿Qué puede pasar?', hace: '¿Qué haces?' };
 const ESTILO = `
 #iTapa { position: absolute; inset: 0; background: #0b0f14; display: grid; place-content: center; text-align: center; gap: .3em; transition: opacity .45s; font-size: clamp(20px, 2vw, 38px); color: #c3ccd5; } #iTapa strong { font-size: 2.5em; line-height: 1.1; color: #fff; }
