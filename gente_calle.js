@@ -5,7 +5,7 @@
 // escena. Los que andan dependen del segundo de la escena: al parar se paran y al volver atrás vuelven atrás. Los gestos de quien está quieto van con el reloj.
 // Todos salen de dos figuras sencillas repetidas (InstancedMesh); brazos y piernas los dobla el sombreador con ocho ángulos por persona.
 import * as THREE from 'three';
-import { hayVida, alCambiarVida, reloj, encadena } from './vida.js?v=543fcaa555';
+import { hayVida, alCambiarVida, reloj, encadena } from './vida.js?v=20f5df1032';
 const TAU = Math.PI * 2, LEJOS_PASO = 14, AR = 0.5, BO = 0.25;
 const azar = s => () => { s = s + 0x6D2B79F5 | 0; let r = Math.imul(s ^ s >>> 15, 1 | s); r = r + Math.imul(r ^ r >>> 7, 61 | r) ^ r; return ((r ^ r >>> 14) >>> 0) / 4294967296; };
 const gira = (p, q) => { q = ((q % 4) + 4) % 4; return q === 0 ? [p[0], p[1]] : q === 1 ? [-p[1], p[0]] : q === 2 ? [-p[0], -p[1]] : [p[1], -p[0]]; };

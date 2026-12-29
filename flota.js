@@ -10,8 +10,8 @@
 // Sucesos: «flota» (el agua levanta ese vehículo) y «topa» (se queda amontonado contra otro).
 // VALORES ORIENTATIVOS, elegidos para que se entienda. No es un cálculo exacto.
 // PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA.
-import { estado, wrap } from './sim.js?v=543fcaa555';
-import { MASAS } from './choque.js?v=543fcaa555';
+import { estado, wrap } from './sim.js?v=20f5df1032';
+import { MASAS } from './choque.js?v=20f5df1032';
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), suave = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); }, hyp = Math.hypot, G = 9.81, PASO = 0.05, SUB = 2;
 export const enLista = (l, t) => { if (!Array.isArray(l)) return +l || 0; let a = l[0]; for (const b of l) { if (b[0] > t) return b === a ? b[1] : a[1] + (b[1] - a[1]) * suave((t - a[0]) / Math.max(1e-6, b[0] - a[0])); a = b; } return a[1]; };
 export const varianteDe = (sim, esc) => (esc.variantes || []).find(v => v.actores && v.actores.length && v.actores.every(d => sim.actores.some(a => a.d === d))) || {};

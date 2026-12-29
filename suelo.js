@@ -20,21 +20,21 @@
 //  · Los árboles cercanos son mallas con hojas en tarjetas; los lejanos, carteles con la foto de esos mismos árboles
 //    sacada al arrancar (render a textura).
 import * as THREE from 'three';
-import { creaRuta } from './sim.js?v=543fcaa555';
-import { calculaCruce, pintaCruce, pintaDesgasteCruce, ACERA } from './suelo_cruce.js?v=543fcaa555';
-import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=543fcaa555';
-import { planCiudad, montaCiudad } from './ciudad.js?v=543fcaa555';
-import { conViento, conNubes, latido } from './vida.js?v=543fcaa555';
-import { montaGente } from './gente_calle.js?v=543fcaa555';      // la gente de las aceras
-import { montaPaisaje, uniformesCampo, queCampo, semillaDe, GLSL_CAMPO, CAMPO_VIVO } from './paisaje.js?v=543fcaa555';      // el campo con vida
-import { cortaPlan, cortaSuelo } from './corte_suelo.js?v=543fcaa555';
-import { atlasPlantas, textura, comun, bosque, modeloArbol, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=543fcaa555';
-import { LUGARES } from './lugares.js?v=543fcaa555';
-import { montaPlanta } from './planta.js?v=543fcaa555';
-import { HUMEDO } from './foto_suelo.js?v=543fcaa555';      // suelo propio de un lugar real
-import { visteNieve } from './nieve.js?v=543fcaa555';
-import { creaSenales, placasDe, esSenal } from './senales.js?v=543fcaa555';
-import { guardaAcera, pintaEspecial, creaIsletasEspeciales, cadenaRamal, senalesRamal } from './glorietas_especiales.js?v=543fcaa555';      // glorieta partida y turboglorieta
+import { creaRuta } from './sim.js?v=20f5df1032';
+import { calculaCruce, pintaCruce, pintaDesgasteCruce, ACERA } from './suelo_cruce.js?v=20f5df1032';
+import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=20f5df1032';
+import { planCiudad, montaCiudad } from './ciudad.js?v=20f5df1032';
+import { conViento, conNubes, latido } from './vida.js?v=20f5df1032';
+import { montaGente } from './gente_calle.js?v=20f5df1032';      // la gente de las aceras
+import { montaPaisaje, uniformesCampo, queCampo, semillaDe, GLSL_CAMPO, CAMPO_VIVO } from './paisaje.js?v=20f5df1032';      // el campo con vida
+import { cortaPlan, cortaSuelo } from './corte_suelo.js?v=20f5df1032';
+import { atlasPlantas, textura, comun, bosque, modeloArbol, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=20f5df1032';
+import { LUGARES } from './lugares.js?v=20f5df1032';
+import { montaPlanta } from './planta.js?v=20f5df1032';
+import { HUMEDO } from './foto_suelo.js?v=20f5df1032';      // suelo propio de un lugar real
+import { visteNieve } from './nieve.js?v=20f5df1032';
+import { creaSenales, placasDe, esSenal } from './senales.js?v=20f5df1032';
+import { guardaAcera, pintaEspecial, creaIsletasEspeciales, cadenaRamal, senalesRamal } from './glorietas_especiales.js?v=20f5df1032';      // glorieta partida y turboglorieta
 
 const TAU = Math.PI * 2, RAD = Math.PI / 180;
 const LIENZO = 2048;        // lado del lienzo «plano» de depuración (userData.lienzo)

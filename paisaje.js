@@ -9,8 +9,8 @@
 // Reglas: nada de esto entra en la simulación. Cerca de la vía solo hay hierba, flores y piedras (menos de 0,9 m); lo alto, lejos y nunca entre la cámara y la
 // acción (cabe). ponSim quita lo que pilla cerca de por donde pasa alguien o de una pieza de la escena (un camino, una casa, un tractor).
 import * as THREE from 'three';
-import { comun, bosque } from './plantas.js?v=543fcaa555';
-import { U_VIDA, GLSL_NUBE, conViento, encadena, hayVida, alCambiarVida } from './vida.js?v=543fcaa555';
+import { comun, bosque } from './plantas.js?v=20f5df1032';
+import { U_VIDA, GLSL_NUBE, conViento, encadena, hayVida, alCambiarVida } from './vida.js?v=20f5df1032';
 
 const TAU = Math.PI * 2, V3 = (x, y, z) => new THREE.Vector3(x, y, z), lim = (x, a, b) => Math.max(a, Math.min(b, x)), suave = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
 const azar = semilla => { let t = semilla >>> 0; return () => { t += 0x6D2B79F5; let r = Math.imul(t ^ (t >>> 15), 1 | t); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; }; };

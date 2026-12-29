@@ -1,7 +1,7 @@
 // modo_vistas.js — «El mismo accidente, visto por todos»: los mismos segundos, primero desde los ojos de uno y luego desde los de cada otro implicado, diciendo qué ve y qué no
 // (las zonas de visión del visor: a la vista, por el espejo, ángulo muerto o tapado). Al final, desde arriba y con las zonas de todos.
-import { comoLoVe, quePudoVer, implicados } from './cuentas_modos.js?v=543fcaa555';
-import { VISTAS } from './datos_error.js?v=543fcaa555';
+import { comoLoVe, quePudoVer, implicados } from './cuentas_modos.js?v=20f5df1032';
+import { VISTAS } from './datos_error.js?v=20f5df1032';
 const COL = { directo: '#3fc06f', parte: '#3fc06f', espejo: '#5aa2ff', ciego: '#e2574c', tapado: '#a7b0ba' };
 const ESTILO = `
 #rotulos.oSin .medida { display: none !important; }

@@ -1,8 +1,8 @@
 // taller_sitio.js — dónde pasa cada guía: 'taller' (nave limpia, con luz de techo), 'arcen' (autovía, con su quitamiedos y coches que pasan) y 'aparcamiento' (al aire libre).
 //   creaSitio(nombre, { renderer, VEH }) → { g, pon(t), luz } — se añade y se quita de la escena del taller. Ejes del visor: x hacia delante, z a la derecha del coche.
 import * as THREE from 'three';
-import { Obra, V3, TAU, lim, tubo, caja, cil, aro, torno, tornoV, plancha, rect, hueco, forma, toro, letrero, mat, conGrano } from './taller_base.js?v=543fcaa555';
-import { rotula } from './taller_vano.js?v=543fcaa555';
+import { Obra, V3, TAU, lim, tubo, caja, cil, aro, torno, tornoV, plancha, rect, hueco, forma, toro, letrero, mat, conGrano } from './taller_base.js?v=20f5df1032';
+import { rotula } from './taller_vano.js?v=20f5df1032';
 const U = f => new URL(f, import.meta.url).href, CT = {}, cargador = new THREE.TextureLoader();
 const tex = (f, rep, srgb) => { const k = f + rep; if (CT[k]) return CT[k]; const t = cargador.load(U('./texturas/' + f)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...[].concat(rep, rep).slice(0, 2)); t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return (CT[k] = t); };
 const suelo = (w, d, f, rep, o = {}) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: tex(f + '_diff_1k.jpg', rep, true), normalMap: tex(f + '_nor_gl_1k.jpg', rep), roughness: o.rug ?? 0.85, color: o.color ?? 0xffffff, ...(o.rough ? { roughnessMap: tex(f + '_rough_1k.jpg', rep), roughness: o.rug ?? 1 } : {}) })); m.receiveShadow = true; return m; };

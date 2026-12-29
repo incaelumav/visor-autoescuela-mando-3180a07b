@@ -16,11 +16,12 @@
 // vehículo no se hunde nada. Las zonas de visión no salen de aquí (sim.js): por eso las fachadas van a 7 m del bordillo y las esquinas en
 // chaflán, y desde la línea de detención no tapan nada que las zonas den por visto.
 import * as THREE from 'three';
-import { ESCENAS } from './escenas.js?v=543fcaa555';
-import { geomDe } from './sim.js?v=543fcaa555';
-import { LUGARES, visteLugar, adornosDe, decoradoDe, entornoDe } from './lugares.js?v=543fcaa555';
-import { detalleFachada } from './foto_suelo.js?v=543fcaa555';
-import { atlasPlantas, textura, comun, bosque, siembra, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=543fcaa555';
+import { ESCENAS } from './escenas.js?v=20f5df1032';
+import { geomDe } from './sim.js?v=20f5df1032';
+import { LUGARES, visteLugar, duenoDe, adornosDe, decoradoDe, entornoDe } from './lugares.js?v=20f5df1032';
+import { detalleFachada } from './foto_suelo.js?v=20f5df1032';
+import { hundeCasas } from './hundir.js?v=20f5df1032';
+import { atlasPlantas, textura, comun, bosque, siembra, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=20f5df1032';
 
 const TAU = Math.PI * 2;
 const ARCEN = 0.5, BORD = 0.25;                    // las de suelo.js
@@ -671,8 +672,9 @@ export function montaCiudad(pl, c) {
   if (!baja) { const G = new Malla(false); for (const o1 of pl.patio) { const [p0, q0, p1, q1] = o1.a, w = [[p0, q0], [p1, q0], [p1, q1], [p0, q1]].map(p => W(p, o1)), o = G.p.length / 3; for (const p of w) { G.p.push(p[0], Z0 + 0.04, -p[1]); G.n.push(0, 1, 0); G.u.push(p[0], p[1]); } G.i.push(o, o + 1, o + 2, o, o + 2, o + 3); } pon(G.geo(), cesped, 'patios'); }
 
   // --- edificios cercanos: cada uno por separado dentro de la misma malla, para poder hundirlo ---
-  const ojo = [0, 0];      // la última cámara que ha pintado (también a ras de suelo y desde dentro de un vehículo)
-  const adornos = new Map(); if (pl.g && pl.g.lugar) { const n = entornoDe(pl, { geos, THREE, nivel: baja ? 0 : alta ? 2 : 1, anis: c.anis }); if (n) grupo.add(n); const d = decoradoDe(pl, { THREE, mat, tex, geos, Z0 }); if (d) grupo.add(d); } if (pl.g && pl.g.lugar) for (const e of pl.edif) { const a = adornosDe(e, { THREE, mat, tex, geos, PB, PISO, Z0 }); if (a) { adornos.set(e, a); grupo.add(a); } }
+  const esReal = !!(pl.g && pl.g.lugar), ojo = [0, 0];      // la última cámara que ha pintado (también a ras de suelo y desde dentro de un vehículo)
+  const adornos = new Map(); let bajaDetalle = null, deco = null; if (pl.g && pl.g.lugar) { const n = entornoDe(pl, { geos, THREE, nivel: baja ? 0 : alta ? 2 : 1, anis: c.anis }); if (n) { grupo.add(n); bajaDetalle = n.userData.baja; } const d = deco = decoradoDe(pl, { THREE, mat, tex, geos, Z0 }); if (d) grupo.add(d); } if (pl.g && pl.g.lugar) for (const e of pl.edif) { const a = adornosDe(e, { THREE, mat, tex, geos, PB, PISO, Z0 }); if (a) { adornos.set(e, a); grupo.add(a); } }
+  if (deco) for (const o of deco.children.filter(o => o.userData.casa)) { const e = duenoDe(pl, o.position.x, -o.position.z); if (!e) continue; let a = adornos.get(e); if (!a) { a = new THREE.Group(); adornos.set(e, a); grupo.add(a); } a.add(o); }      // lo pegado a una fachada, con su edificio
   const tapa = [];      // lo que se puede hundir: { caja, alto, k (0 fuera, 1 hundido), meta, aplica(k) }
   const m4 = new THREE.Matrix4();
   const hazCasa = (e, n) => ({ e, ...construye(e, n, Z0), geoL: n > 1 ? construye(e, n, Z0, true).geo : null }), casas = pl.edif.map(e => hazCasa(e, alta && !e.fondo ? 2 : 1));
@@ -703,11 +705,12 @@ export function montaCiudad(pl, c) {
   const edif = new THREE.BatchedMesh(casas.length, vt, ix, mFach); edif.name = 'ciudad-edificios'; edif.castShadow = edif.receiveShadow = true; edif.raycast = sinRayo; edif.sortObjects = false; grupo.add(edif);
   const lejanas = []; casas.forEach((o, i) => {
     const gi = edif.addGeometry(o.geo), id = edif.addInstance(gi); sombraEdif.push([id, gi, edif.addGeometry(bloques[i]), (o.caja[0] + o.caja[3]) / 2, (o.caja[2] + o.caja[5]) / 2]); bloques[i].dispose(); const alto = o.caja[4] + 0.3; edif.setMatrixAt(id, m4.identity()); o.geo.dispose(); if (o.geoL) { lejanas.push([id, gi, edif.addGeometry(o.geoL), (o.caja[0] + o.caja[3]) / 2, (o.caja[2] + o.caja[5]) / 2, Math.hypot(o.caja[3] - o.caja[0], o.caja[5] - o.caja[2]) / 2]); o.geoL.dispose(); } let pie = null; if (pies[i]) { pie = cont.addInstance(cont.addGeometry(pies[i])); cont.setMatrixAt(pie, m4.identity()); pies[i].dispose(); }
-    tapa.push({ jardin: o.e, caja: o.caja, k: 0, meta: 0, aplica: k => { const ad = adornos.get(o.e); if (ad) { ad.position.y = -alto * k; ad.visible = k < 0.3; } if (o.e.bajaFlores) o.e.bajaFlores(k); edif.setMatrixAt(id, m4.makeTranslation(0, -alto * k, 0)); edif.setVisibleAt(id, k < 0.999); if (pie != null) cont.setVisibleAt(pie, k < 0.35); } });
+    tapa.push({ jardin: o.e, caja: o.caja, k: 0, meta: 0, aplica: k => { const ad = adornos.get(o.e); if (ad) { ad.position.y = -alto * k; ad.visible = k < 0.3; } if (o.e.bajaFlores) o.e.bajaFlores(k); if (bajaDetalle) bajaDetalle(o.e, k * alto + 3 * k * k); edif.setMatrixAt(id, m4.makeTranslation(0, -alto * k, 0)); edif.setVisibleAt(id, k < 0.999); if (pie != null) cont.setVisibleAt(pie, k < 0.35); } });
   });
   sombraDeLejos(edif, sombraEdif);
   { const base = edif.onBeforeRender, sh = edif.onBeforeShadow; let enSombra = false; edif.onBeforeShadow = function (...a) { enSombra = true; sh.apply(this, a); enSombra = false; };
-    edif.onBeforeRender = function (r, s, cam, ...a) { if (enSombra) return base.call(this, r, s, cam, ...a); const p = cam.matrixWorld.elements, k = cam.isPerspectiveCamera ? 1 / Math.max(0.3, Math.tan(cam.fov * Math.PI / 360) / 0.4663) : 1, van = lejanas.filter(l => Math.hypot(l[3] - p[12], l[4] - p[14], p[13]) - l[5] > 40 * k); for (const l of van) edif.setGeometryIdAt(l[0], l[2]); base.call(this, r, s, cam, ...a); for (const l of van) edif.setGeometryIdAt(l[0], l[1]); }; }
+    edif.onBeforeRender = function (r, s, cam, ...a) { if (enSombra) return base.call(this, r, s, cam, ...a); if (esReal) anota(cam, s);      // en un lugar real las aceras de aquí van ocultas: la cuenta de las cámaras cuelga de los edificios
+      const p = cam.matrixWorld.elements, k = cam.isPerspectiveCamera ? 1 / Math.max(0.3, Math.tan(cam.fov * Math.PI / 360) / 0.4663) : 1, van = lejanas.filter(l => Math.hypot(l[3] - p[12], l[4] - p[14], p[13]) - l[5] > 40 * k); for (const l of van) edif.setGeometryIdAt(l[0], l[2]); base.call(this, r, s, cam, ...a); for (const l of van) edif.setGeometryIdAt(l[0], l[1]); }; }
   // Debajo de cada edificio hay un jardín (bordillo, tierra, césped y matas): es lo que se ve en el solar cuando el edificio se quita de en medio.
   if (!baja) {
     const B = new Malla(false), T = new Malla(false), C = new Malla(false), Z = Z0;
@@ -867,7 +870,11 @@ export function montaCiudad(pl, c) {
   }
   const corta = (p, q, c) => { let k0 = 0, k1 = 1; for (let i = 0; i < 3; i++) { const d = q[i] - p[i], a = c[i], b = c[i + 3]; if (Math.abs(d) < 1e-9) { if (p[i] < a || p[i] > b) return false; continue; } let u = (a - p[i]) / d, w = (b - p[i]) / d; if (u > w) [u, w] = [w, u]; if (u > k0) k0 = u; if (w < k1) k1 = w; if (k0 > k1) return false; } return true; };
   const engorda = (c, m) => [c[0] - m, c[1], c[2] - m, c[3] + m, c[4] + m * 0.6, c[5] + m];
+  // en un lugar real las casas no son rectangulares: se mira su planta de verdad. ¿La recta de p a q entra en ella por debajo del tejado?
+  const cruza = (p, q, P, alto) => { for (let k = 0; k < P.length; k++) { const a = P[k], b = P[(k + 1) % P.length], rx = q[0] - p[0], rz = -q[2] + p[2], sx = b[0] - a[0], sz = b[1] - a[1], den = rx * sz - rz * sx; if (Math.abs(den) < 1e-9) continue; const ax = a[0] - p[0], az = a[1] + p[2], t = (ax * sz - az * sx) / den, u = (ax * rz - az * rx) / den; if (t >= 0 && t <= 1 && u >= 0 && u <= 1 && p[1] + (q[1] - p[1]) * t < alto) return true; } return false; };
+  const metido = (x, z, P) => P.reduce((s, p, k) => { const q = P[(k + 1) % P.length]; return (p[1] > -z) !== (q[1] > -z) && x < (q[0] - p[0]) * (-z - p[1]) / (q[1] - p[1]) + p[0] ? !s : s; }, false);
   function mira(ahora) {
+    const casasSi = hundeCasas(esReal);      // el interruptor «Edificios que se hunden» (hundir.js)
     let hay = false, parada = true;
     for (let i = vistas.length - 1; i >= 0; i--) if (ahora - vistas[i].ya > 600) { vistas.splice(i, 1); hay = true; }
     const nec = new Uint8Array(tapa.length);
@@ -879,7 +886,8 @@ export function montaCiudad(pl, c) {
       const ojos = corre ? [v.p, v.p.map((p, i) => p + Math.max(-12, Math.min(12, w[i] * 0.33)))] : [v.p];
       tapa.forEach((o, i) => {
         if (nec[i]) return; const abajo = o.meta === 1, c = abajo ? engorda(o.caja, o.arbol ? 1 : 2.5) : o.caja, mas = abajo ? 3 : 0;
-        if (o.jardin && o.jardin.real) { const [x, y, z] = ojos[0], P = o.jardin.pts; if (y < c[4] && P.reduce((s, p, k) => { const q = P[(k + 1) % P.length]; return (p[1] > -z) !== (q[1] > -z) && x < (q[0] - p[0]) * (-z - p[1]) / (q[1] - p[1]) + p[0] ? !s : s; }, false)) nec[i] = 1; return; }      // en un lugar real los edificios no se quitan, salvo con la cámara metida dentro
+        if (!casasSi && (o.jardin || esReal)) return;      // apagado en un sitio real, tampoco se apartan farolas ni árboles
+        if (o.jardin && o.jardin.real) { const P = o.jardin.pts; if (ojos.some(([x, y, z]) => (y < c[4] + 1 && metido(x, z, P)) || ver.some(([p]) => corta([x, y, z], p, c) && cruza([x, y, z], p, P, c[4])))) nec[i] = 1; return; }
         for (const [px, py, pz] of ojos) {
           if (px > c[0] - 1 && px < c[3] + 1 && pz > c[2] - 1 && pz < c[5] + 1 && py < c[4] + 2) { nec[i] = 1; return; }      // la cámara está metida en él
           if (o.fijo) continue;      // el arbolado de alrededor de un lugar real no se aparta
@@ -890,6 +898,7 @@ export function montaCiudad(pl, c) {
       });
       if (v.mov > 1.5) { hay = true; v.mov = 0; }
     }
+    if (!casasSi) for (const o of tapa) if (o.jardin || esReal) o.meta = 0;      // apagado: arriba enseguida, sin esperar a que pare la cámara
     // «libre»: la cámara se ha movido desde que dejó de estorbar (si no, subirían y bajarían mientras corre la escena)
     tapa.forEach((o, i) => { if (nec[i]) { o.meta = 1; o.libre = 0; o.ult = ahora; } else { if (hay || !vistas.length) o.libre = 1; if (o.libre && ahora - (o.ult || 0) > (parada || !vistas.length ? 900 : 3000)) o.meta = 0; } });
   }

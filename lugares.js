@@ -1,16 +1,16 @@
 // lugares.js — «Lugares reales»: cruces de verdad con los contornos y las plantas de sus edificios y con lo que se ve en la calle. Los locales, sin marcas.
 // Datos: edificios, Dirección General del Catastro (transformados, en lugar_*.js); calles y sentidos, © colaboradores de OpenStreetMap; foto aérea, PNOA (IGN, CC BY 4.0 scne.es).
 // Colores, bajos y señales: a mano, según la ficha de cada lugar (Autoescuela\Lugares reales). Nada de relleno: lo que no consta, no se pone. PENDIENTE DE CONFIRMAR EN LA CALLE.
-import { CASAS_DENIA } from './lugar_denia.js?v=543fcaa555';
-import { CASAS } from './lugar_casas.js?v=543fcaa555';
-import { PLANTAS } from './lugar_plantas.js?v=543fcaa555';
-import { montaPlanta } from './planta.js?v=543fcaa555';
-import { aparcados } from './aparcados.js?v=543fcaa555';
-import { montaDetalle } from './detalle.js?v=543fcaa555';
-import { DETALLES } from './detalle_denia.js?v=543fcaa555';
-import { ENTORNOS as ENTORNOS_D } from './entorno_denia.js?v=543fcaa555';
-import { GANDIA } from './lugar_gandia.js?v=543fcaa555';
-import { DETALLES_GANDIA } from './detalle_gandia.js?v=543fcaa555';
+import { CASAS_DENIA } from './lugar_denia.js?v=20f5df1032';
+import { CASAS } from './lugar_casas.js?v=20f5df1032';
+import { PLANTAS } from './lugar_plantas.js?v=20f5df1032';
+import { montaPlanta } from './planta.js?v=20f5df1032';
+import { aparcados } from './aparcados.js?v=20f5df1032';
+import { montaDetalle } from './detalle.js?v=20f5df1032';
+import { DETALLES } from './detalle_denia.js?v=20f5df1032';
+import { ENTORNOS as ENTORNOS_D } from './entorno_denia.js?v=20f5df1032';
+import { GANDIA } from './lugar_gandia.js?v=20f5df1032';
+import { DETALLES_GANDIA } from './detalle_gandia.js?v=20f5df1032';
 const ENTORNOS = { ...ENTORNOS_D, ...Object.fromEntries(Object.entries(GANDIA).map(([k, q]) => [k, q.entorno])) };
 const LISO = ['muroPB'], TIENDA = ['oficina'], PEATONAL = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 // Traje de cada finca: el que no está en la lista va de color neutro y con los bajos lisos
@@ -75,10 +75,14 @@ export function adornosDe(e, h) {
   if (e.bandera) { const r = e.bandera, c = lienzo(128, 640, x => { x.fillStyle = r.fondo; x.fillRect(0, 0, 128, 640); x.fillStyle = '#fff'; x.font = '700 92px "Segoe UI", system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; [...r.texto].forEach((q, k, l) => x.fillText(q, 64, 320 + (k - (l.length - 1) / 2) * 116)); }), geo = new THREE.BoxGeometry(0.95, 4.8, 0.22); geos.push(geo); const o = quita(new THREE.Mesh(geo, mat({ map: tex(c, true), roughness: 0.4 }))); o.position.set(r.x, Z0 + H - 4.2, -r.y); o.rotation.y = Math.PI / 2; o.castShadow = true; g.add(o); }
   return g;
 }
+/** El edificio al que pertenece un punto de fachada [x, y]: el que lo contiene o el que lo tiene a menos de 2 m. */
+export function duenoDe(pl, x, y) {
+  let mejor = null, dm = 2; for (const e of pl.edif) { if (!e.real) continue; let den = false, d = 1e9; e.pts.forEach((p, i) => { const q = e.pts[(i + 1) % e.pts.length], u = [q[0] - p[0], q[1] - p[1]], t = Math.max(0, Math.min(1, ((x - p[0]) * u[0] + (y - p[1]) * u[1]) / (u[0] * u[0] + u[1] * u[1] || 1))); d = Math.min(d, Math.hypot(p[0] + u[0] * t - x, p[1] + u[1] * t - y)); if ((p[1] > y) !== (q[1] > y) && x < u[0] * (y - p[1]) / u[1] + p[0]) den = !den; }); if (den) return e; if (d < dm) { dm = d; mejor = e; } } return mejor;
+}
 /** Lo que hay en el suelo y en la acera: plaza, juegos, rampa del aparcamiento, escalones, batería, zigzag, señales de los postes, maceteros. */
 /** El suelo de los alrededores: calles, aparcamientos, vallas, palmeras... Va en el mismo grupo que la ciudad y se suelta con ella. */
 export function entornoDe(pl, h) {
-  const N = pl.entorno; if (!N) return null; const P = montaPlanta({ suelto: true, ...N }, { nivel: h.nivel ?? 2, anis: h.anis }); P.grupo.name = 'lugar'; P.grupo.position.y = N.alto; P.grupo.updateMatrix(); P.grupo.updateMatrixWorld(true); const A = aparcados(pl.aparcados, N.alto - 0.01), G = new h.THREE.Group(); const Dd = DETALLES[pl.g.lugar] || DETALLES_GANDIA[pl.g.lugar], De = Dd ? montaDetalle(Dd) : null; G.name = 'lugar'; G.add(P.grupo, A.grupo); if (De) G.add(De.grupo); h.geos.push({ dispose() { P.libera(); A.libera(); if (De) De.libera(); } }); return G;
+  const N = pl.entorno; if (!N) return null; const P = montaPlanta({ suelto: true, ...N }, { nivel: h.nivel ?? 2, anis: h.anis }); P.grupo.name = 'lugar'; P.grupo.position.y = N.alto; P.grupo.updateMatrix(); P.grupo.updateMatrixWorld(true); const A = aparcados(pl.aparcados, N.alto - 0.01), G = new h.THREE.Group(); const Dd = DETALLES[pl.g.lugar] || DETALLES_GANDIA[pl.g.lugar], De = Dd ? montaDetalle(Dd, { dueno: (x, y) => duenoDe(pl, x, y) }) : null; if (De) G.userData.baja = De.baja; G.name = 'lugar'; G.add(P.grupo, A.grupo); if (De) G.add(De.grupo); h.geos.push({ dispose() { P.libera(); A.libera(); if (De) De.libera(); } }); return G;
 }
 export function decoradoDe(pl, h) {
   if (!pl.g || pl.g.lugar !== 'denia_patricio') return null; const { THREE, mat, tex, geos, Z0 } = h, g = new THREE.Group(); g.name = 'lugar';
@@ -111,8 +115,8 @@ export function decoradoDe(pl, h) {
   { const barra = (p, R, m) => { const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map(q => new THREE.Vector3(q[0], Z0 + q[2], -q[1]))), 24, R, 6); geos.push(geo); const o = quita(new THREE.Mesh(geo, m)); o.castShadow = true; g.add(o); };
     for (const k of [0, 0.13]) barra([[-12, 9.9 + k, 0], [-12, 9.9 + k, 0.86], [-12.3, 9.95 + k, 1.02], [-13.1, 10.1 + k, 1.32], [-13.1, 10.1 + k, 0.42]], 0.022, acero);
     barra([[-0.4, 4.8, 7.4], [4.5, 0, 6.7], [9.6, -7.6, 7.2]], 0.014, liso(0x222222)); cil(-0.4, 4.8, Z0, 0.05, 7.5, acero, 10);
-    const filete = liso(0xb52a34); for (const [x, l] of [[-20.8, 5.2], [-14.2, 3.2]]) caja(x, -6.36, Z0 + 0.95, l, 0.05, 0.05, filete); for (const [x, y, l] of [[-12.63, -7, 1.1], [-12.98, -12.2, 5.2]]) caja(x, y, Z0 + 0.95, 0.05, l, 0.05, filete, 0.07);
-    const verde = liso(0x2f7a57); for (const [x, y, L2, an, pisos] of [[13.3, 7.45, 4.6, 0.722, [1, 2, 3]], [18.4, 5.55, 5, 0, [2, 3]], [23.6, 5.52, 4, 0, [1, 3]]]) for (const p of pisos) { const t = caja(x + Math.sin(-an) * 0.62, y - Math.cos(an) * 0.62, Z0 + 3.9 + 3 * p + 2.42, L2, 1.15, 0.05, verde, an ? -an : 0); t.rotation.order = 'YXZ'; t.rotation.x = 0.3; } }
+    const filete = liso(0xb52a34); for (const [x, l] of [[-20.8, 5.2], [-14.2, 3.2]]) caja(x, -6.36, Z0 + 0.95, l, 0.05, 0.05, filete).userData.casa = true; for (const [x, y, l] of [[-12.63, -7, 1.1], [-12.98, -12.2, 5.2]]) caja(x, y, Z0 + 0.95, 0.05, l, 0.05, filete, 0.07).userData.casa = true;
+    const verde = liso(0x2f7a57); for (const [x, y, L2, an, pisos] of [[13.3, 7.45, 4.6, 0.722, [1, 2, 3]], [18.4, 5.55, 5, 0, [2, 3]], [23.6, 5.52, 4, 0, [1, 3]]]) for (const p of pisos) { const t = caja(x + Math.sin(-an) * 0.62, y - Math.cos(an) * 0.62, Z0 + 3.9 + 3 * p + 2.42, L2, 1.15, 0.05, verde, an ? -an : 0); t.rotation.order = 'YXZ'; t.rotation.x = 0.3; t.userData.casa = true; } }
   // plaza: palmera del parterre, jardinera blanca con mata y poste de direcciones junto al hotel (sin nombres)
   { const P = montaPlanta({ suelto: true, palmeras: [[-5.6, 21.6, 6.4, 1]], matas: [[-0.9, 17.4, 0.62, 0.55], [0.1, 17.3, 0.55, 0.5], [-7.4, 19.6, 0.7, 0.5]] }); g.add(P.grupo); geos.push({ dispose: () => P.libera() }); caja(-0.4, 17.3, Z0, 2.3, 0.7, 0.5, liso(0xe6e4dd));
     cil(9.9, -5, Z0, 0.055, 3.1, liso(0xa8262c), 12); [0xe9ecee, 0x27518f, 0xd9b23a, 0xe9ecee].forEach((c, i) => caja(9.9, -5, Z0 + 3 - i * 0.27, 1.25, 0.05, 0.22, liso(c, 0.5), Math.PI / 2)); }

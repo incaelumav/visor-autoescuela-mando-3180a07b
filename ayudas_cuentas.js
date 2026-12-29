@@ -1,7 +1,7 @@
 // ayudas_cuentas.js — las cuentas de ayudas.js, sin nada de dibujo: qué mira y qué se pierde quien conduce, y qué detecta el coche. Las usan ayudas.js y prueba_ahora.mjs.
 // Todo sale del segundo de la escena: vale hacia atrás y a saltos.
-import { DT, estado } from './sim.js?v=543fcaa555';
-import { segundoDe, valorEn } from './parabrisas_cuentas.js?v=543fcaa555';
+import { DT, estado } from './sim.js?v=20f5df1032';
+import { segundoDe, valorEn } from './parabrisas_cuentas.js?v=20f5df1032';
 export { segundoDe, valorEn };
 export const LADOS = ['pantalla', 'abajo', 'copiloto', 'atras', 'espejo', 'cerrados'];
 // Hacia dónde se va la cabeza en cada caso: [grados a la izquierda (negativo: a la derecha), grados hacia arriba]
