@@ -3,7 +3,7 @@
 //   { clave: { que, haz, seguir, si, esc: 'AV-01' o ['AV-01', …] } }      sin esc: se fabrica su ejemplo (escenaTestigo, en escenas_testigos.js)
 // Los textos son propios. Salen de manuales públicos de fabricantes y del RACE; el color y el dibujo pueden cambiar de un coche a otro: manda siempre el manual.
 // PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA Y POR UN MECÁNICO.
-import { TESTIGOS, TESTIGO, pintaTestigo } from './cuadro.js?v=6b53272b4a';
+import { TESTIGOS, TESTIGO, pintaTestigo } from './cuadro.js?v=827507a63e';
 export { TESTIGOS, TESTIGO, pintaTestigo };
 export const COLORES = [{ id: 'rojo', nombre: 'Rojas', lema: 'Para', nota: 'Peligro para ti o para el coche. Busca un sitio seguro y para. Alguna solo avisa de algo que se arregla en el momento, como una puerta.' }, { id: 'amarillo', nombre: 'Amarillas', lema: 'Revisa', nota: 'Algo falla o falta. Puedes seguir con cuidado, pero no lo dejes. Si parpadea, es ahora.' }, { id: 'informa', nombre: 'Verdes y azules', lema: 'Informa', nota: 'Algo está encendido o funcionando. No es una avería.' }];
 export const DATOS = {

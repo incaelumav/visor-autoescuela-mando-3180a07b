@@ -1,7 +1,7 @@
 // menu_testigos.js — el botón «Testigos»: las luces del cuadro por colores (rojo: para; amarillo: revisa; verde y azul: informa), con buscador y ficha. Al tocar una se ve
 // su ejemplo en 3D con la luz encendida en su propio cuadro y una tarjeta que dice qué hacer.
 //   creaMenuTestigos(c) → { abre(clave?), cierra(), ejemplo(clave), pasa(±1), cambia(esc), actual() }      c: { caja, boton, E, trae, abreEscena(id), barra(), guarda(), vuelve(sitio) }
-import { TESTIGO, COLORES, DATOS, lista, escenasDe, busca, familia, dibujoTestigo } from './testigos_datos.js?v=6b53272b4a';
+import { TESTIGO, COLORES, DATOS, lista, escenasDe, busca, familia, dibujoTestigo } from './testigos_datos.js?v=827507a63e';
 const html = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const CSS = `#vTestigos{position:absolute;left:10px;top:60px;z-index:9;width:min(900px,calc(100% - 20px));height:620px;padding:10px;display:flex;flex-direction:column;gap:8px;overflow:hidden}#vTestigos[hidden]{display:none}
 #vTestigos .cab{display:flex;gap:8px}#vTestigos .cab input{flex:1;min-width:0;font-size:16px;padding:7px 11px;border-radius:8px;border:1px solid var(--borde);background:rgba(255,255,255,.07)}#vTestigos .cab button{width:40px;padding:0;font-size:19px}

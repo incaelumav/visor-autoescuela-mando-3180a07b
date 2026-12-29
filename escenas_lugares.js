@@ -15,6 +15,7 @@ const SALE_MARINES = { via: [[-84.5, -125], [-38.6, -60], [-20.6, -33.4], [-12.8
 const CARRETERA = { via: [[-190, 72], [-95, 41.6], [-40, 25.3], [-30, 22.3], [-20, 19.3], [-8, 15.8], [0, 13.3], [10, 10.3], [20, 7.5], [40, 2.5], [95, -11.4], [190, -35]], entra: OESTE, sale: 0, linea: [-16, 18.1], zona: [[-12, 17], [6, 11.5]] };
 const CHABAS = { via: [[118, -57], [70, -34.5], [46, -23.9], [34.6, -19.1], [22.3, -13.9], [9, -7.4], [0, -1.2], [-6, 3.2], [-10, 8], [-13.6, 15], [-19, 23.6], [-27, 34.6], [-37, 48], [-60, 78]], entra: 0, sale: 1, gira: 'der', linea: [-4.8, 2.4], zona: [[-5.4, 2.8], [-18, 22]], avisa: [[-25, [-12, 12], 'der']] };
 const PLAZA = { via: [[-110, -31], [-75, -34.4], [-60, -35], [-45, -35], [-32, -31.8], [-23, -26], [-16.2, -18.6], [-12.2, -10.6], [-10.9, -3], [-10.9, 4.4], [-13.2, 13], [-18, 21.6], [-25.6, 32], [-34.6, 44], [-58, 75]], entra: SUR, sale: 1, linea: [-11.2, -6], zona: [[-10.9, -2], [-18, 22]] };
+import { ESCENAS_GANDIA, PREGUNTAS_GANDIA } from './escenas_gandia.js?v=827507a63e';
 export const ESCENAS_LUGARES = [
   { id: 'LR-01', grupo: 'lugares', geo: { lat: 38.840083, lon: 0.111192, rumbo: 35, corto: 'Patricio Ferrándiz' }, corto: 'Dénia: en dirección contraria', titulo: 'Dénia, Patricio Ferrándiz con Pintor Llorens: a la izquierda está prohibido', yo: 'A', dur: 30, lado: 'T', golpe: 'Choque de frente', urbana: true,
     cruce: { forma: 'T', falta: 1, carriles: 1, soloLlega: [OESTE], senal: ['', '', '', 'stop'], pasos: true, flechas: false, lugar: 'denia_patricio' },
@@ -46,8 +47,10 @@ export const ESCENAS_LUGARES = [
       { n: 'Mal: entra sin ceder', ok: false, espera: 'choque',
         actores: [A({ dLin: 36, vel: v(30), modera: false, atento: false, cede: false, ignora: ['C'], ruta: CHABAS, avisos: [{ t: 2.4, suceso: 'mira' }] }), C({ dLin: 30, vel: v(30), atento: false, cede: false, ruta: PLAZA }), ...arco],
         textos: { inicio: 'La misma entrada.', 'A:mira': 'La marca del suelo está gastada y a la sombra. No la ve.', choque: 'El de la plaza venía por la izquierda y tenía preferencia.', fin: 'Aquí el aviso está en el suelo. Al llegar a la plaza, afloja y mira a la izquierda.' } } ] },
+  ...ESCENAS_GANDIA,
 ];
 export const PREGUNTAS_LUGARES = {
+  ...PREGUNTAS_GANDIA,
   'LR-02': { p: 'La carretera queda aún a unos metros, detrás de la isleta. ¿Dónde te paras?', op: [['En la línea gruesa, antes del paso de peatones', 0], ['Solo al borde de la carretera, si viene alguien', 1], ['No hace falta parar si se ve despejado', 1]], para: 2.8, porque: 'El stop obliga a detenerse ante la línea de detención, aunque no venga nadie, y a ceder a quien circula por la carretera.' },
   'LR-03': { p: 'Vas a entrar en la plaza y viene un coche por ella. ¿Quién pasa?', op: [['El que ya va por la plaza', 0], ['Tú, porque entras por su derecha', 1], ['El primero que llegue', 1]], para: 2.8, porque: 'El triángulo y la línea de trazos del suelo son un ceda el paso: pasa primero quien circula por la plaza.' },
   'LR-01': { p: 'Sales de esta calle y quieres ir a la izquierda. ¿Qué haces?', op: [['Girar a la derecha: a la izquierda está prohibido', 0], ['Girar a la izquierda si no viene nadie', 1], ['Girar a la izquierda pegado a la derecha', 1]], para: 2.6, porque: 'Las dos señales de entrada prohibida están en la boca de la calle. Que no venga nadie en ese momento no la convierte en doble sentido.' },

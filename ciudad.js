@@ -16,10 +16,10 @@
 // vehículo no se hunde nada. Las zonas de visión no salen de aquí (sim.js): por eso las fachadas van a 7 m del bordillo y las esquinas en
 // chaflán, y desde la línea de detención no tapan nada que las zonas den por visto.
 import * as THREE from 'three';
-import { ESCENAS } from './escenas.js?v=6b53272b4a';
-import { geomDe } from './sim.js?v=6b53272b4a';
-import { LUGARES, visteLugar, adornosDe, decoradoDe, entornoDe } from './lugares.js?v=6b53272b4a';
-import { atlasPlantas, textura, comun, bosque, siembra, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=6b53272b4a';
+import { ESCENAS } from './escenas.js?v=827507a63e';
+import { geomDe } from './sim.js?v=827507a63e';
+import { LUGARES, visteLugar, adornosDe, decoradoDe, entornoDe } from './lugares.js?v=827507a63e';
+import { atlasPlantas, textura, comun, bosque, siembra, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=827507a63e';
 
 const TAU = Math.PI * 2;
 const ARCEN = 0.5, BORD = 0.25;                    // las de suelo.js
@@ -683,7 +683,7 @@ export function montaCiudad(pl, c) {
   const lzC = lienzo(4, 64); { const x = lzC.getContext('2d'), g = x.createLinearGradient(0, 64, 0, 0); g.addColorStop(0, 'rgba(18,14,10,0.62)'); g.addColorStop(0.18, 'rgba(18,14,10,0.36)'); g.addColorStop(0.5, 'rgba(18,14,10,0.12)'); g.addColorStop(1, 'rgba(18,14,10,0)'); x.fillStyle = g; x.fillRect(0, 0, 4, 64); }
   const mCont = new THREE.MeshBasicMaterial({ map: tex(lzC, true), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }); mats.push(mCont);
   const pies = casas.map(({ e }) => { const A = new Malla(false), y = Z0 + 0.012; e.pts.forEach((p, i) => { if (!e.calle[i]) return; const q = e.pts[(i + 1) % e.pts.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, n = [(q[1] - p[1]) / L * 1.5, -(q[0] - p[0]) / L * 1.5]; A.cuad([p[0] + n[0], y, -p[1] - n[1]], [q[0] + n[0], y, -q[1] - n[1]], [q[0], y, -q[1]], [p[0], y, -p[1]], [0, 1, 1, 0]); const d = [n[0] * -0.2, n[1] * -0.2]; A.cuad([p[0], y, -p[1]], [q[0], y, -q[1]], [q[0] + d[0], y, -q[1] - d[1]], [p[0] + d[0], y, -p[1] - d[1]], [0, 0.01, 1, 0]); }); /* y 30 cm hacia dentro: el suelo del hueco de los escaparates */ return A.p.length ? A.geo() : null; });
-  const cont = new THREE.BatchedMesh(casas.length, casas.length * 56, casas.length * 84, mCont); cont.name = 'ciudad-contacto'; cont.raycast = sinRayo; cont.sortObjects = false; cont.renderOrder = 1; if (!baja) grupo.add(cont);
+  const cont = new THREE.BatchedMesh(casas.length, Math.max(4, pies.reduce((n, g) => n + (g ? g.attributes.position.count : 0), 0)), Math.max(6, pies.reduce((n, g) => n + (g ? g.index.count : 0), 0)), mCont); cont.name = 'ciudad-contacto'; cont.raycast = sinRayo; cont.sortObjects = false; cont.renderOrder = 1; if (!baja) grupo.add(cont);
   // En marcha las sombras se rehacen en cada fotograma: de lo que está lejos de la cámara (LEJOS metros) la sombra la da un bloque liso, sin balcones ni molduras.
   const LEJOS = 28, distCam = (x, z) => Math.hypot(x - ojo[0], z - ojo[1]);
   const bloque = o => {

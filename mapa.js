@@ -1,8 +1,12 @@
 // mapa.js — «Mapa»: las escenas de lugares reales, cada una en su sitio. Norte siempre arriba. Se explora sin cargar nada; un caso solo se abre desde su ficha.
-// Una sola fuente de datos: las escenas con geo: { lat, lon, rumbo } (escenas_lugares.js). Para otra ciudad, otro plano como mapa_denia.js.
-import { DENIA as D } from './mapa_denia.js?v=6b53272b4a';
+// Una sola fuente de datos: las escenas con geo: { lat, lon, rumbo, ciudad } (escenas_lugares.js; sin ciudad, Dénia). Cada ciudad tiene su plano y sus letreros en CIUDADES.
+import { DENIA } from './mapa_denia.js?v=827507a63e';
+const CIUDADES = {
+  denia: { nombre: 'Dénia', trae: async () => DENIA, lat: 38.8415, letras: [['Mar Mediterráneo', 2080, 420, 26, '#e9fbff', 0], ['Castillo', 1452, 1290, 17, '#fff', 0.12], ['Marqués de Campo', 1411, 1725, 14, '#fff', 0.35], ['Estación de autobuses', 862, 2030, 14, '#fff', 0.4], ['Mercado', 1495, 1590, 14, '#fff', 0.55], ['Paseo del Saladar', 1400, 2040, 14, '#fff', 0.45], ['Carretera de les Marines', 520, 640, 14, '#fff', 0.4]] },
+  gandia: { nombre: 'Gandia', trae: () => import('./mapa_gandia.js?v=827507a63e').then(m => m.GANDIA), lat: 38.98, letras: [['Mar Mediterráneo', 5350, 1050, 26, '#e9fbff', 0], ['Platja Nord', 4700, 780, 15, '#fff', 0.2], ['Grau de Gandia', 4640, 1900, 17, '#fff', 0.1], ['Avinguda del Port', 4950, 2106, 14, '#fff', 0.4], ['Passeig de la Universitat', 4345, 1809, 14, '#fff', 0.45], ['Riu Serpis', 3576, 4776, 14, '#e9fbff', 0.25]] },
+};
 const hyp = Math.hypot, lim = (x, a, b) => Math.max(a, Math.min(b, x)), merc = d => Math.asinh(Math.tan(d * Math.PI / 180)), suave = t => t * t * t * (t * (t * 6 - 15) + 10);
-const ZMAX = 7, [OE, SU, ES, NO] = D.caja, MPX = (ES - OE) * 111320 * Math.cos(38.8415 * Math.PI / 180) / D.ancho;      // metros por punto del plano
+const ZMAX = 7; let D, CIU = 'denia', OE, SU, ES, NO, MPX; const ponPlano = (k, d) => { CIU = k; D = d; [OE, SU, ES, NO] = D.caja; MPX = (ES - OE) * 111320 * Math.cos(CIUDADES[k].lat * Math.PI / 180) / D.ancho; }; ponPlano('denia', DENIA);      // metros por punto del plano
 export const proyecta = g => ({ x: (g.lon - OE) / (ES - OE) * D.ancho, y: (merc(NO) - merc(g.lat)) / (merc(NO) - merc(SU)) * D.alto });
 export const siguiente = (ids, act, paso) => { if (!ids.length) return null; const i = ids.indexOf(act); return i < 0 ? (paso < 0 ? ids[ids.length - 1] : ids[0]) : ids[(i + paso + ids.length) % ids.length]; };
 /** Junta los que se tapan. juntos: parejas que ya iban juntas (se separan un poco más tarde de lo que se juntan, para que no parpadee). */
@@ -16,7 +20,7 @@ export function agrupa(P, r, juntos = new Set()) {
 const CSS = `#mapa { position: fixed; inset: 0; z-index: 40; background: radial-gradient(circle at 50% 40%, #1b2432, #0b0e14 75%); opacity: 0; transition: opacity .28s ease; touch-action: none; user-select: none; -webkit-user-select: none; font: 14px/1.35 system-ui, "Segoe UI", sans-serif; color: var(--txt); overflow: hidden; }
 #mapa[hidden] { display: none; } #mapa.on { opacity: 1; } #mapa canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; outline: none; } #mapa.arrastra canvas { cursor: grabbing; }
 #mapa .cab { position: absolute; left: 10px; top: 10px; display: flex; align-items: center; gap: 8px; padding: 7px; border-radius: 12px; background: var(--fondo); border: 1px solid var(--borde); max-width: calc(100% - 20px); }
-#mapa button { min-height: 38px; font: inherit; } #mapa .cab b { font-size: 16px; padding: 0 4px; white-space: nowrap; } #mapa .cab input { font: inherit; width: 190px; min-width: 60px; min-height: 36px; box-sizing: border-box; padding: 4px 10px; border-radius: 7px; border: 1px solid var(--borde); background: rgba(255,255,255,.07); color: inherit; }
+#mapa button { min-height: 38px; font: inherit; } #mapa .cab b { font-size: 16px; padding: 0 4px; white-space: nowrap; } #mapa .cab .ciu { font: inherit; font-weight: 600; min-height: 38px; padding: 4px 8px; border-radius: 7px; border: 1px solid var(--borde); background: #232a36; color: inherit; } #mapa .cab input { font: inherit; width: 190px; min-width: 60px; min-height: 36px; box-sizing: border-box; padding: 4px 10px; border-radius: 7px; border: 1px solid var(--borde); background: rgba(255,255,255,.07); color: inherit; }
 #mapa .zoom { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); display: grid; gap: 6px; } #mapa .zoom button { width: 46px; height: 46px; padding: 0; font-size: 22px; background: var(--fondo); display: grid; place-items: center; } #mapa .zoom svg { width: 22px; height: 22px; }
 #mapa .pie { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 7px; border-radius: 12px; background: var(--fondo); border: 1px solid var(--borde); white-space: nowrap; } #mapa .pie button { min-width: 112px; min-height: 44px; } #mapa .pie span { min-width: 62px; text-align: center; font-variant-numeric: tabular-nums; } #mapa button:disabled { opacity: .4; cursor: default; }
 #mapa .osm { position: absolute; right: 8px; bottom: 6px; font-size: 11.5px; color: #dfe6ef; background: rgba(11,14,20,.7); padding: 2px 7px; border-radius: 6px; text-decoration: none; }
@@ -33,15 +37,15 @@ const CSS = `#mapa { position: fixed; inset: 0; z-index: 40; background: radial-
 #mapa .ficha small { color: var(--suave); } #mapa .ficha h3 { margin: 1px 32px 8px 0; font-size: 15.5px; line-height: 1.25; } #mapa .ficha .cie { position: absolute; right: 7px; top: 7px; width: 34px; min-height: 34px; padding: 0; } #mapa .ficha .en { width: 100%; min-height: 46px; font-weight: 700; font-size: 15.5px; background: #ffb020; border-color: #ffb020; color: #17120a; } #mapa .ficha .av { margin: 8px 0 0; color: #ffb4a8; } #mapa .ficha .av:empty { display: none; }
 #mapa .pin.sel small { opacity: 0 !important; }
 #mapa .nada { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); padding: 16px 20px; border-radius: 14px; background: var(--fondo); border: 1px solid var(--borde); text-align: center; } #mapa .nada[hidden] { display: none; }
-@media (max-width: 760px) { #mapa .ficha { --R: 104px; } #mapa .ficha .pl { left: -146px; width: 292px; } #mapa .cab input { width: 110px; } #mapa .osm { bottom: auto; top: 70px; } #mapa .pie button { min-width: 96px; } }
+@media (max-width: 760px) { #mapa .ficha { --R: 104px; } #mapa .ficha .pl { left: -146px; width: 292px; } #mapa .cab b { display: none; } #mapa .cab input { width: 100px; } #mapa .osm { bottom: auto; top: 70px; } #mapa .pie button { min-width: 96px; } }
 @media (max-height: 460px) { #mapa .ficha { --R: 74px; } #mapa .ficha .pl { left: calc(var(--R) + 12px); top: calc(-66px - var(--R) * 2); width: 270px; padding: 8px 10px; } #mapa .pie { bottom: 8px; } #mapa .osm { bottom: 6px; top: auto; } }
 #mapa .ficha .ve .nota { margin: 0 0 8px; font-size: 12px; } @media (max-height: 460px) { #mapa .ficha .ve img { height: 34px; } #mapa .ficha .ve .tira { padding-bottom: 4px; } #mapa .ficha .ve span { display: none; } }
 @media (prefers-reduced-motion: reduce) { #mapa, #mapa * { transition: none !important; } }`;
-const ANCHO = { a: 9, b: 7.5, c: 6, d: 4, e: 4.5, f: 1.6 }, LETRAS = [['Mar Mediterráneo', 2080, 420, 26, '#e9fbff', 0], ['Castillo', 1452, 1290, 17, '#fff', 0.12], ['Marqués de Campo', 1411, 1725, 14, '#fff', 0.35], ['Estación de autobuses', 862, 2030, 14, '#fff', 0.4], ['Mercado', 1495, 1590, 14, '#fff', 0.55], ['Paseo del Saladar', 1400, 2040, 14, '#fff', 0.45], ['Carretera de les Marines', 520, 640, 14, '#fff', 0.4]];
+const ANCHO = { a: 9, b: 7.5, c: 6, d: 4, e: 4.5, f: 1.6 };
 export function creaMapa(V, op = {}) {
   if (!document.getElementById('mapaE')) { const s = document.createElement('style'); s.id = 'mapaE'; s.textContent = CSS; document.head.append(s); }
-  const el = document.createElement('div'); el.id = 'mapa'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Mapa de Dénia');
-  el.innerHTML = `<canvas tabindex="-1"></canvas><div class="pines"></div><div class="cab"><button class="vo">‹ Volver</button><b>Mapa</b><input type="search" placeholder="Buscar un caso" aria-label="Buscar un caso"></div>
+  const el = document.createElement('div'); el.id = 'mapa'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Mapa');
+  el.innerHTML = `<canvas tabindex="-1"></canvas><div class="pines"></div><div class="cab"><button class="vo">‹ Volver</button><b>Mapa</b><select class="ciu" aria-label="Localidad">${Object.entries(CIUDADES).map(([k, c]) => `<option value="${k}">${c.nombre}</option>`).join('')}</select><input type="search" placeholder="Buscar un caso" aria-label="Buscar un caso"></div>
     <div class="zoom"><button data-z="1" title="Acercar" aria-label="Acercar">+</button><button data-z="-1" title="Alejar" aria-label="Alejar">−</button><button data-z="0" title="Ver todos" aria-label="Ver todos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
     <div class="ficha" aria-live="polite"><div class="haz"></div><button class="mi" aria-label="Entrar en el caso"><img alt=""></button><div class="pl"><small class="co"></small><h3></h3><div class="ve"></div><button class="cie" aria-label="Cerrar la ficha">✕</button><button class="en">Entrar en el caso</button><p class="av"></p></div></div>
     <div class="nada" hidden><p>Ningún caso con ese nombre.</p><button class="lim">Quitar el filtro</button></div><div class="pie"><button class="an">‹ Anterior</button><span></span><button class="si">Siguiente ›</button></div><a class="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>`;
@@ -50,11 +54,11 @@ export function creaMapa(V, op = {}) {
   const K = { x: D.ancho / 2, y: D.alto / 2, z: 0.3 }, M = { x: K.x, y: K.y, z: K.z };      // K: la cámara que se ve; M: a dónde va
   let casos = [], W = 1, H = 1, sel = null, viaje = null, impulso = null, raf = 0, ult = 0, abriendo = false, fan = null, armada = 0, colocada = false, juntos = new Set(), grupos = [], firma = '', foco = null, sucio = true, filtro = '';
   const E = { aperturas: 0, get sel() { return sel; }, get grupos() { return grupos.map(g => [...g.ids]); }, get camara() { return { ...K }; }, get abierto() { return !el.hidden; }, get quieta() { return !viaje && !impulso && hyp(K.x - M.x, K.y - M.y) * K.z < 0.5 && Math.abs(Math.log(K.z / M.z)) < 0.002; }, get casos() { return casos.map(c => ({ id: c.id, x: c.x, y: c.y })); } };
-  const lista = () => (op.casos ? op.casos() : V.ESCENAS.filter(e => e.geo)).map(e => ({ id: e.id, titulo: e.titulo, corto: (e.geo.corto || e.corto || e.titulo), geo: e.geo, ...proyecta(e.geo) }));
+  const lista = () => (op.casos ? op.casos() : V.ESCENAS.filter(e => e.geo && (e.geo.ciudad || 'denia') === CIU)).map(e => ({ id: e.id, titulo: e.titulo, corto: (e.geo.corto || e.corto || e.titulo), geo: e.geo, ...proyecta(e.geo) }));
   const norma = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), pasa = () => (filtro ? casos.filter(c => norma(c.id + ' ' + c.titulo + ' ' + c.corto).includes(norma(filtro))) : casos);
   // ---- el dibujo del plano ----
-  const T = {}; const pth = (k, d) => T[k] ||= new Path2D(d);
-  const cel = Object.entries(D.edificios).map(([k, d]) => { const [i, j] = k.split('_').map(Number); return { i, j, d, k }; });
+  let T = {}; const pth = (k, d) => T[k] ||= new Path2D(d);
+  const celdas = () => Object.entries(D.edificios).map(([k, d]) => { const [i, j] = k.split('_').map(Number); return { i, j, d, k }; }); let cel = celdas();
   function pinta() {
     const r = lz.width / W, z = K.z, ox = W / 2 - K.x * z, oy = H / 2 - K.y * z; cx.setTransform(r, 0, 0, r, 0, 0); cx.clearRect(0, 0, W, H);
     const m = (dx = 0, dy = 0) => cx.setTransform(r * z, 0, 0, r * z, r * (ox + dx), r * (oy + dy)), R = lim(18 / z, 0, 90), g = lim(10 / z, 0, 60);
@@ -75,7 +79,7 @@ export function creaMapa(V, op = {}) {
     if (z > 0.16) { if (cerca > 0) { cx.fillStyle = 'rgba(28,30,38,.32)'; m(al * 0.9 * z, al * 0.55 * z); for (const c of vis) cx.fill(pth(c.k, c.d), 'evenodd'); for (const [t, f] of [[0, '#8f7a63'], [0.34, '#9a846b'], [0.67, '#a58e73']]) { m(0, -al * t * z); cx.fillStyle = f; for (const c of vis) cx.fill(pth(c.k, c.d), 'evenodd'); } m(0, -al * z); } cx.fillStyle = '#efe3cf'; cx.strokeStyle = 'rgba(120,96,70,.55)'; cx.lineWidth = Math.min(0.9, 0.8 / z); for (const c of vis) { cx.fill(pth(c.k, c.d), 'evenodd'); if (z > 0.6) cx.stroke(pth(c.k)); } m(); }
     if (z > 0.35) { cx.setLineDash([0.1, px(7)]); via('t', px(5), '#4f7a3a'); cx.setLineDash([]); }
     cx.restore(); cx.setTransform(r, 0, 0, r, 0, 0); cx.textAlign = 'center'; cx.lineJoin = 'round';
-    for (const [t, x, y, s, c, zm] of LETRAS) { const a = lim((z - zm) * 8, 0, 1); if (a <= 0) continue; cx.globalAlpha = a; cx.font = `600 ${s * lim(0.7 + z * 0.4, 0.55, 1.15)}px system-ui, "Segoe UI", sans-serif`; cx.strokeStyle = 'rgba(18,24,34,.75)'; cx.lineWidth = 3.5; cx.strokeText(t, ox + x * z, oy + y * z); cx.fillStyle = c; cx.fillText(t, ox + x * z, oy + y * z); } cx.globalAlpha = 1;
+    for (const [t, x, y, s, c, zm] of CIUDADES[CIU].letras) { const a = lim((z - zm) * 8, 0, 1); if (a <= 0) continue; cx.globalAlpha = a; cx.font = `600 ${s * lim(0.7 + z * 0.4, 0.55, 1.15)}px system-ui, "Segoe UI", sans-serif`; cx.strokeStyle = 'rgba(18,24,34,.75)'; cx.lineWidth = 3.5; cx.strokeText(t, ox + x * z, oy + y * z); cx.fillStyle = c; cx.fillText(t, ox + x * z, oy + y * z); } cx.globalAlpha = 1;
     if (fan) { cx.strokeStyle = '#fff'; cx.lineWidth = 2.5; for (const id of fan.ids) { const p = nodos.get(id); if (!p) continue; const c = casos.find(q => q.id === id); cx.beginPath(); cx.moveTo(ox + c.x * z, oy + c.y * z); cx.lineTo(p.px, p.py - 6); cx.stroke(); } }
   }
   // ---- pines y grupos: se mueven solos hacia su sitio, así se juntan y se separan sin saltos ----
@@ -119,7 +123,7 @@ export function creaMapa(V, op = {}) {
   function suelta() { sel = null; abreLente = false; ficha.classList.remove('on'); pie(); sucio = true; despierta(); }
   function llena(id) {
     const c = casos.find(q => q.id === id), l = pasa(); if (!c) return; enLente = id; $('.ficha .co').textContent = `${id} · ${l.findIndex(q => q.id === id) + 1} de ${l.length}`; $('.ficha h3').textContent = c.titulo; $('.ficha .av').textContent = ''; $('.ficha .en').textContent = 'Entrar en el caso';
-    const im = $('.ficha img'), u = `minis/${encodeURIComponent(id)}.webp?v=${op.vMini || 1}`; if (V.eligeV) V.eligeV.tira($('.ficha .ve'), V.ESCENAS.find(q => q.id === id)); if (im.getAttribute('src') !== u) im.src = u; im.alt = 'Vista desde arriba, con el norte arriba: ' + c.titulo;
+    const im = $('.ficha img'), u = `minis/${encodeURIComponent(id)}.webp?v=${op.vMini || 1}`; const e = V.ESCENAS.find(q => q.id === id); if (V.eligeV && e) V.eligeV.tira($('.ficha .ve'), e); else $('.ficha .ve').innerHTML = ''; if (im.getAttribute('src') !== u) im.src = u; im.alt = 'Vista desde arriba, con el norte arriba: ' + c.titulo;
   }
   function selecciona(id, viaja = true) {
     const c = pasa().find(q => q.id === id); if (!c || abriendo) return; const otra = enLente !== id; if (otra) ficha.classList.remove('on'); sel = id; fan = fan && fan.ids.includes(id) ? fan : null; abreLente = otra || !ficha.classList.contains('on') ? performance.now() + (enLente ? 210 : 0) : false; pie();
@@ -138,6 +142,17 @@ export function creaMapa(V, op = {}) {
       $('.ficha .en').textContent = 'Entrar en el caso'; cierra(false); }
     catch (x) { console.warn('Mapa:', x); abriendo = false; $('.ficha .en').textContent = 'Reintentar'; $('.ficha .av').textContent = 'No se ha podido abrir. El mapa sigue como estaba.'; }
   }
+  // ---- otra localidad: cambia el plano, sus casos y su selección; cada una se queda como se dejó ----
+  const deja = {}; let cambiando = false;
+  async function ponCiudad(k, casoSel) {
+    if (!CIUDADES[k] || cambiando || abriendo) return false; if (k === CIU) return true; cambiando = true; $('.ciu').disabled = true; let d = null; try { d = await CIUDADES[k].trae(); } catch (x) { console.warn('Mapa:', x); }
+    cambiando = false; $('.ciu').disabled = false; if (!d) { $('.ciu').value = CIU; return false; }
+    deja[CIU] = { K: { ...K }, sel }; suelta(); enLente = null; fan = null; viaje = impulso = null; filtro = $('input').value = ''; for (const n of nodos.values()) n.b.remove(); nodos.clear(); juntos = new Set(); T = {}; ponPlano(k, d); cel = celdas(); casos = lista(); $('.ciu').value = k;
+    try { localStorage.setItem('autoescuela-localidad', k); } catch (x) { /* sin almacén */ }
+    if (!el.hidden) { const g = deja[k]; Object.assign(K, sujeta(g ? { ...g.K } : casos.length ? encuadre(casos) : { x: D.ancho / 2, y: D.alto / 2, z: 0.2 })); Object.assign(M, K); if (!g && !quieto.matches) { K.z *= 0.8; vuela({ ...M }, 0.9); } const q = casoSel || (g && g.sel); if (q && casos.some(c => c.id === q)) selecciona(q, !g); }
+    pie(); sucio = true; despierta(); return true;
+  }
+  $('.ciu').onchange = e => { ponCiudad(e.target.value); };
   let andaba = false, alCerrar = null;
   function abre(volver) { if (!el.hidden) return; alCerrar = volver; casos = lista(); el.hidden = false; andaba = V.E && V.E.play; if (V.E) V.E.play = false; W = el.clientWidth; H = el.clientHeight; if (sel && !casos.some(c => c.id === sel)) suelta(); if (sel) abreLente = 0; const guardada = colocada ? { ...K } : null; colocada = false; mide(); Object.assign(K, sujeta(guardada || encuadre(casos))); Object.assign(M, K); if (!guardada && !quieto.matches) { K.z *= 0.8; vuela({ ...M }, 0.9); } colocada = true; pie(); sucio = true; despierta(); requestAnimationFrame(() => { el.classList.add('on'); lz.focus({ preventScroll: true }); }); }
   function cierra(vuelve = true) { if (el.hidden) return; el.classList.remove('on'); viaje = impulso = null; if (vuelve && V.E) V.E.play = andaba; setTimeout(() => { el.hidden = true; }, quieto.matches ? 0 : 280); if (vuelve && alCerrar) alCerrar(); }
@@ -158,5 +173,5 @@ export function creaMapa(V, op = {}) {
   $('.vo').onclick = () => cierra(true); $('.cie').onclick = suelta; $('.an').onclick = () => flecha(-1); $('.si').onclick = () => flecha(1); $('.en').onclick = () => entra('boton'); $('.mi').onclick = () => entra('mini'); $('.lim').onclick = () => { $('input').value = filtro = ''; pie(); sucio = true; vuela(encuadre(casos)); };
   $('input').oninput = e => { filtro = e.target.value.trim(); fan = null; if (sel && !pasa().some(c => c.id === sel)) suelta(); pie(); sucio = true; if (pasa().length && !sel) vuela(encuadre(pasa())); despierta(); };
   addEventListener('keydown', e => { if (el.hidden) return; e.stopImmediatePropagation(); const tx = e.target === $('input'); if (e.key === 'Escape') { if (fan) { fan = null; sucio = true; despierta(); } else if (sel) suelta(); else cierra(true); e.preventDefault(); } else if (!tx && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { flecha(e.key === 'ArrowRight' ? 1 : -1); e.preventDefault(); } else if (!tx && (e.key === '+' || e.key === '-')) zoomEn(W / 2, H / 2, e.key === '+' ? 1.5 : 1 / 1.5); }, true);
-  return Object.assign(E, { abre, cierra, selecciona, flecha, vuela, encuadra: () => vuela(encuadre(pasa())), pon: q => { Object.assign(K, sujeta({ ...K, ...q })); Object.assign(M, K); viaje = impulso = null; sucio = true; despierta(); }, zMin, el, refresca: () => { casos = lista(); pie(); sucio = true; despierta(); }, pantalla: id => { const c = casos.find(q => q.id === id); return c && pant(c); }, opciones: op });
+  return Object.assign(E, { ponCiudad, get ciudad() { return CIU; }, abre, cierra, selecciona, flecha, vuela, encuadra: () => vuela(encuadre(pasa())), pon: q => { Object.assign(K, sujeta({ ...K, ...q })); Object.assign(M, K); viaje = impulso = null; sucio = true; despierta(); }, zMin, el, refresca: () => { casos = lista(); pie(); sucio = true; despierta(); }, pantalla: id => { const c = casos.find(q => q.id === id); return c && pant(c); }, opciones: op });
 }
