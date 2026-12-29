@@ -2,9 +2,9 @@
 // Todo va con tramos.js; lo que no va por un carril (enlaces, gasolineras, medias vueltas) lleva el paso «ruta». Entre «Bien» y «Mal» cambian solo las decisiones.
 // Los casos FI del documento llevan aquí el código CT: FI-01 a FI-09 ya son tarjetas (datos_tarjetas.js) y «Resultados» los confundiría.
 // Normas leídas en el texto del BOE con los cambios de 2025 y 2026. PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA.
-import { DER, via as viaPeaje } from './playa_peaje.js?v=827507a63e';
-import { carrilMenos } from './enlace_puente.js?v=827507a63e';
-import { SER, servicio, flechaSuelo } from './via_servicio.js?v=827507a63e';
+import { DER, via as viaPeaje } from './playa_peaje.js?v=6f33fce730';
+import { carrilMenos } from './enlace_puente.js?v=6f33fce730';
+import { SER, servicio, flechaSuelo } from './via_servicio.js?v=6f33fce730';
 const AZUL = 0x2f6fde, ROJO = 0xd6453a, VERDE = 0x3aa655, NARANJA = 0xe08a1e, BLANCO = 0xe9e9ee, OSCURO = 0x22242a, GRIS = 0x8a8f98;
 const A = x => ({ id: 'A', nombre: 'A (tú)', tipo: 'turismo', color: AZUL, ...x });
 const B = x => ({ id: 'B', nombre: 'B', tipo: 'turismo', color: ROJO, ...x });

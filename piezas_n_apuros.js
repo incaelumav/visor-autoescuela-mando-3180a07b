@@ -10,8 +10,8 @@
 //   sinPretil: 1 | -1   con viaducto, sin el pretil de ese lado (el que se deforma lo pone barreras.js)
 //   viaducto: true   el puente, sus pilas y sus pretiles sobre el valle de via.hondo
 // Todo sale del segundo t: vale hacia atrás y a cámara lenta. No pone luces de verdad ni estorba al pulsar.
-import { DT } from './sim.js?v=827507a63e';
-import { taller } from './piezas_util.js?v=827507a63e';
+import { DT } from './sim.js?v=6f33fce730';
+import { taller } from './piezas_util.js?v=6f33fce730';
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), suave = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
 const azar = n => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 const RUIDO = `float hz(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
