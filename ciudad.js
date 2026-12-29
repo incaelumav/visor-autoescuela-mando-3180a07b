@@ -16,12 +16,12 @@
 // vehículo no se hunde nada. Las zonas de visión no salen de aquí (sim.js): por eso las fachadas van a 7 m del bordillo y las esquinas en
 // chaflán, y desde la línea de detención no tapan nada que las zonas den por visto.
 import * as THREE from 'three';
-import { ESCENAS } from './escenas.js?v=a8226eda75';
-import { geomDe } from './sim.js?v=a8226eda75';
-import { LUGARES, visteLugar, duenoDe, adornosDe, decoradoDe, entornoDe } from './lugares.js?v=a8226eda75';
-import { detalleFachada } from './foto_suelo.js?v=a8226eda75';
-import { hundeCasas } from './hundir.js?v=a8226eda75';
-import { atlasPlantas, textura, comun, bosque, siembra, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=a8226eda75';
+import { ESCENAS } from './escenas.js?v=878f00c0b1';
+import { geomDe } from './sim.js?v=878f00c0b1';
+import { LUGARES, visteLugar, duenoDe, adornosDe, decoradoDe, entornoDe } from './lugares.js?v=878f00c0b1';
+import { detalleFachada } from './foto_suelo.js?v=878f00c0b1';
+import { hundeCasas } from './hundir.js?v=878f00c0b1';
+import { atlasPlantas, textura, comun, bosque, siembra, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=878f00c0b1';
 
 const TAU = Math.PI * 2;
 const ARCEN = 0.5, BORD = 0.25;                    // las de suelo.js
@@ -556,7 +556,7 @@ function construye(e, nivel, Y0 = ALTO_ACERA, lejos = false) {
     const m = uv('medianera'); A.t = [0.8, 0.8, 0.8]; for (const a of [0, L]) { A.cuad(P(a, 0, -0.05), P(a, -F, -0.05), P(a, -F / 2, hc + 0.06), P(a, -F / 2, hc + 0.06), m); }      // hastiales
     const ch = 0.35 + rng() * 0.3; A.t = claro; const c = P(L * ch, -F * 0.62, 0); A.caja(c[0] - 0.35, T + hc * 0.4, c[2] - 0.35, c[0] + 0.35, T + hc + 0.9, c[2] + 0.35, uv('yeso'));
   } else {
-    const u = uv(e.bajo ? 'grava' : (e.semilla >> 5) % 5 < 2 ? 'rasilla' : 'grava'), yT = T + (e.bajo ? 0.4 : 0.05), inset = 0.22; A.t = blanco;
+    const u = uv(e.tapa || (e.bajo ? 'grava' : (e.semilla >> 5) % 5 < 2 ? 'rasilla' : 'grava')), yT = T + (e.bajo ? 0.4 : 0.05), inset = 0.22; A.t = blanco;
     if (e.pts.length === 4) { const [a, b, c, d] = e.pts, nx = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4)), ny = Math.max(1, Math.round(Math.hypot(d[0] - a[0], d[1] - a[1]) / 4)), Q = (i, j) => { const s = i / nx, t = j / ny, f = z => (a[z] * (1 - s) + b[z] * s) * (1 - t) + (d[z] * (1 - s) + c[z] * s) * t; return [f(0), yT, -f(1)]; }; for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) A.cuad(Q(i, j), Q(i + 1, j), Q(i + 1, j + 1), Q(i, j + 1), u); }
     else if (e.real) for (const f of THREE.ShapeUtils.triangulateShape(e.pts.map(p => new THREE.Vector2(p[0], p[1])), [])) { const [a, b, c] = f.map(i => [e.pts[i][0], yT, -e.pts[i][1]]), giro = (b[0] - a[0]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[0] - a[0]) > 0; A.cuad(a, ...(giro ? [c, b, b] : [b, c, c]), u); }
     else for (let i = 1; i + 1 < e.pts.length; i++) { const [a, b, c] = [e.pts[0], e.pts[i], e.pts[i + 1]].map(p => [p[0], yT, -p[1]]); A.cuad(a, b, c, c, u); }
@@ -702,12 +702,16 @@ export function montaCiudad(pl, c) {
     m.onBeforeShadow = function (...a) { cambia(true); base.apply(this, a); }; m.onAfterShadow = () => cambia(false);
   };
   let vt = 0, ix = 0; const bloques = casas.map(bloque), sombraEdif = []; for (const o of casas) for (const g of [o.geo, o.geoL]) if (g) { vt += g.attributes.position.count; ix += g.index.count; } for (const g of bloques) { vt += g.attributes.position.count; ix += g.index.count; }
+  const conFoto = casas.map(o => o.e.foto ? construye({ ...o.e, balcon: 0, franjas: null }, alta ? 2 : 1, Z0).geo : null); for (const g of conFoto) if (g) { vt += g.attributes.position.count; ix += g.index.count; }      // para llevar delante una foto de la fachada: la misma casa sin balcones
   const edif = new THREE.BatchedMesh(casas.length, vt, ix, mFach); edif.name = 'ciudad-edificios'; edif.castShadow = edif.receiveShadow = true; edif.raycast = sinRayo; edif.sortObjects = false; grupo.add(edif);
   const lejanas = []; casas.forEach((o, i) => {
     const gi = edif.addGeometry(o.geo), id = edif.addInstance(gi); sombraEdif.push([id, gi, edif.addGeometry(bloques[i]), (o.caja[0] + o.caja[3]) / 2, (o.caja[2] + o.caja[5]) / 2]); bloques[i].dispose(); const alto = o.caja[4] + 0.3; edif.setMatrixAt(id, m4.identity()); o.geo.dispose(); if (o.geoL) { lejanas.push([id, gi, edif.addGeometry(o.geoL), (o.caja[0] + o.caja[3]) / 2, (o.caja[2] + o.caja[5]) / 2, Math.hypot(o.caja[3] - o.caja[0], o.caja[5] - o.caja[2]) / 2]); o.geoL.dispose(); } let pie = null; if (pies[i]) { pie = cont.addInstance(cont.addGeometry(pies[i])); cont.setMatrixAt(pie, m4.identity()); pies[i].dispose(); }
-    tapa.push({ jardin: o.e, caja: o.caja, k: 0, meta: 0, aplica: k => { const ad = adornos.get(o.e); if (ad) { ad.position.y = -alto * k; ad.visible = k < 0.3; } if (o.e.bajaFlores) o.e.bajaFlores(k); if (bajaDetalle) bajaDetalle(o.e, k * alto + 3 * k * k); edif.setMatrixAt(id, m4.makeTranslation(0, -alto * k, 0)); edif.setVisibleAt(id, k < 0.999); if (pie != null) cont.setVisibleAt(pie, k < 0.35); } });
+    tapa.push({ jardin: o.e, caja: o.caja, k: 0, meta: 0, aplica: k => { const ad = adornos.get(o.e); if (ad) { ad.position.y = -alto * k; ad.visible = k < 0.3 && !ad.userData.fuera; } if (o.e.bajaFlores) o.e.bajaFlores(o.e.sinFlores ? 1 : k); if (bajaDetalle) bajaDetalle(o.e, k * alto + 3 * k * k); edif.setMatrixAt(id, m4.makeTranslation(0, -alto * k, 0)); edif.setVisibleAt(id, k < 0.999); if (pie != null) cont.setVisibleAt(pie, k < 0.35); } });
   });
   sombraDeLejos(edif, sombraEdif);
+  // fachadas.lisas(true): las casas marcadas con «foto» dejan de tener balcones (plaza_paris.js pone delante la fotografía); false: como estaban
+  { const lis = []; conFoto.forEach((g, i) => { if (!g) return; const id = sombraEdif[i][0]; lis.push({ id, e: casas[i].e, foto: edif.addGeometry(g), suya: sombraEdif[i][1], s: sombraEdif[i], l: lejanas.find(q => q[0] === id), leja: 0 }); g.dispose(); }); for (const q of lis) if (q.l) q.leja = q.l[2];
+    grupo.userData.fachadas = { tapa, lisas(si) { for (const q of lis) { const g = si ? q.foto : q.suya; q.s[1] = g; if (q.l) { q.l[1] = g; q.l[2] = si ? q.foto : q.leja; } edif.setGeometryIdAt(q.id, g); const ad = adornos.get(q.e); if (ad) ad.userData.fuera = si; q.e.sinFlores = si; if (q.e.bajaFlores) q.e.bajaFlores(si ? 1 : 0); } } }; }
   { const base = edif.onBeforeRender, sh = edif.onBeforeShadow; let enSombra = false; edif.onBeforeShadow = function (...a) { enSombra = true; sh.apply(this, a); enSombra = false; };
     edif.onBeforeRender = function (r, s, cam, ...a) { if (enSombra) return base.call(this, r, s, cam, ...a); if (esReal) anota(cam, s);      // en un lugar real las aceras de aquí van ocultas: la cuenta de las cámaras cuelga de los edificios
       const p = cam.matrixWorld.elements, k = cam.isPerspectiveCamera ? 1 / Math.max(0.3, Math.tan(cam.fov * Math.PI / 360) / 0.4663) : 1, van = lejanas.filter(l => Math.hypot(l[3] - p[12], l[4] - p[14], p[13]) - l[5] > 40 * k); for (const l of van) edif.setGeometryIdAt(l[0], l[2]); base.call(this, r, s, cam, ...a); for (const l of van) edif.setGeometryIdAt(l[0], l[1]); }; }
@@ -814,14 +818,14 @@ export function montaCiudad(pl, c) {
     const inst = (geo, m, n, nom) => { const o = new THREE.InstancedMesh(geo, m, n); o.name = 'ciudad-' + nom; o.raycast = sinRayo; o.receiveShadow = true; o.castShadow = false; gr.add(o); return o; };
     {      // árboles: de cerca, enteros; a media distancia y de lejos, con menos hojas (plantas.js)
       const lista = pl.arboles.filter(a => !a.lejos || !baja), B = lista.map(a => {
-        const f = 0.8 + rng() * 0.36, v = rng() - 0.5; a.g = a.giro ?? rng() * TAU; a.h = a.s * (0.92 + rng() * 0.16); a.q = rng() * 0.08 - 0.04;      // tono: unos más amarillos y otros más azulados
+        const f = 0.8 + rng() * 0.36, v = rng() - 0.5; a.g = a.giro ?? rng() * TAU; a.h = (a.al || a.s) * (0.92 + rng() * 0.16); a.q = rng() * 0.08 - 0.04;      // tono: unos más amarillos y otros más azulados
         return { m: new THREE.Matrix4(), c: [(0.7 + v * 0.3) * f, (0.86 + v * 0.06) * f, (0.42 - v * 0.12) * f], sombra: !a.lejos };
       });
       const M1 = (a, k, m) => m.compose(P.set(a.x, Z0, -a.y), q.setFromEuler(new THREE.Euler(a.q, a.g, a.q * 0.7)), S.set(a.s, a.h, a.s).multiplyScalar(Math.max(1e-4, 1 - k)));
       lista.forEach((a, i) => M1(a, 0, B[i].m));
       if (lista.length) {
         const bq = bosque('redondo', B, { corteza: M.corteza, hojas, sombraCopas }, { nombre: 'ciudad' }); gr.add(bq.grupo);
-        lista.forEach((a, i) => { const r = 3.1 * a.s; tapa.push({ arbol: true, fijo: a.fijo, caja: [a.x - r, 2.4 * a.s, -a.y - r, a.x + r, 8.2 * a.s, -a.y + r], k: 0, meta: 0, aplica: k => bq.pon(i, M1(a, k, m4)) }); });
+        lista.forEach((a, i) => { const r = 3.1 * a.s; tapa.push({ arbol: true, fijo: a.fijo, caja: [a.x - r, 2.4 * a.s, -a.y - r, a.x + r, 8.2 * (a.al || a.s), -a.y + r], k: 0, meta: 0, aplica: k => bq.pon(i, M1(a, k, m4)) }); });
       }
     }
     if (!alta) for (let i = matas.length - 1; i >= 0; i--) if (i % 2) matas.splice(i, 1); else matas[i].s *= 1.35;

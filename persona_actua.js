@@ -8,10 +8,10 @@
 //
 // Desde otro programa:  const q = creaActua(THREE, VEH, grupo, p, G, c)  con G = ponGuion(p, c);  q.sobre(t, { veh, cabina, puertas });  q.libera()
 // Todo sale del segundo t: se puede ir adelante y atrás. Brazos y piernas se doblan solos hasta donde está el tirador, el suelo o el peldaño.
-import { taller } from './piezas_util.js?v=a8226eda75';
-import { viste } from './agente.js?v=a8226eda75';
-import { avance, suave } from './persona_guion.js?v=a8226eda75';
-import { creaGestos, esGesto } from './gestos_control.js?v=a8226eda75';
+import { taller } from './piezas_util.js?v=878f00c0b1';
+import { viste } from './agente.js?v=878f00c0b1';
+import { avance, suave } from './persona_guion.js?v=878f00c0b1';
+import { creaGestos, esGesto } from './gestos_control.js?v=878f00c0b1';
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), mez = (a, b, f) => a + (b - a) * f, mez3 = (a, b, f) => [mez(a[0], b[0], f), mez(a[1], b[1], f), mez(a[2], b[2], f)];
 const LADO = { cond: -1, tizq: -1, cop: 1, tder: 1 }, H = { zCad: 0.088, musl: 0.42, pant: 0.42, hombroY: 0.478, hombroZ: 0.178, brazo: 0.28, ante: 0.26, mano: 0.075, cuello: 0.565 };
 // K: [[f, …valores], …] → valores en f, con cada tramo suavizado

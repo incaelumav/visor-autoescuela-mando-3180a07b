@@ -15,7 +15,12 @@ const SALE_MARINES = { via: [[-84.5, -125], [-38.6, -60], [-20.6, -33.4], [-12.8
 const CARRETERA = { via: [[-190, 72], [-95, 41.6], [-40, 25.3], [-30, 22.3], [-20, 19.3], [-8, 15.8], [0, 13.3], [10, 10.3], [20, 7.5], [40, 2.5], [95, -11.4], [190, -35]], entra: OESTE, sale: 0, linea: [-16, 18.1], zona: [[-12, 17], [6, 11.5]] };
 const CHABAS = { via: [[118, -57], [70, -34.5], [46, -23.9], [34.6, -19.1], [22.3, -13.9], [9, -7.4], [0, -1.2], [-6, 3.2], [-10, 8], [-13.6, 15], [-19, 23.6], [-27, 34.6], [-37, 48], [-60, 78]], entra: 0, sale: 1, gira: 'der', linea: [-4.8, 2.4], zona: [[-5.4, 2.8], [-18, 22]], avisa: [[-25, [-12, 12], 'der']] };
 const PLAZA = { via: [[-110, -31], [-75, -34.4], [-60, -35], [-45, -35], [-32, -31.8], [-23, -26], [-16.2, -18.6], [-12.2, -10.6], [-10.9, -3], [-10.9, 4.4], [-13.2, 13], [-18, 21.6], [-25.6, 32], [-34.6, 44], [-58, 75]], entra: SUR, sale: 1, linea: [-11.2, -6], zona: [[-10.9, -2], [-18, 22]] };
-import { ESCENAS_GANDIA, PREGUNTAS_GANDIA } from './escenas_gandia.js?v=a8226eda75';
+// Plaza París: de Germans Maristes a la calle Montgó (norte), dando la vuelta al anillo; y quien ya circula, de Montgó (norte) al mismo anillo. Ejes de OpenStreetMap, corridos al carril de fuera
+const corre = (l, d) => l.map((p, i) => { const a = l[Math.max(0, i - 1)], b = l[Math.min(l.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]); return [p[0] + (b[1] - a[1]) / L * d, p[1] - (b[0] - a[0]) / L * d]; }), enP = l => l.map(T), trozo = (a, b) => corre(ANILLO.concat(ANILLO, ANILLO).slice(a, b), 1.9);
+const VUELTA = { via: enP([[-152, -4], [-127, 2.6], [-110, 10.6], [-96, 19.4], [-82, 25.6], [-74, 24.8], [-66, 20], [-61.2, 15.4], [-56, 7.8], [-53, 1], ...trozo(41, 46), ...trozo(46, 72), [-4, 52.6], [-3.4, 60], [-5.4, 74], [-14.6, 101.7], [-28, 138]]), entra: 3, sale: 1, gira: 'recto', linea: T([-57.6, 10]), zona: [T([-54, 1.6]), T([-41, -18])], avisa: [[-24, T([-46, -11]), 'izq'], [T([33, 25]), T([-4, 56]), 'der']] };
+const ANTES = { via: enP([[-34, 138], [-18.6, 101.7], [-9, 76], [-8.8, 64], [-9.2, 57.4], [-12.4, 52], ...trozo(74, 91), ...trozo(91, 113), [37.6, 40.8], [46, 46.6], [82, 71.8]]), entra: 0, sale: 1, gira: 'recto', linea: T([-9.6, 66]), zona: [T([-51.8, 6]), T([-41, -18])] };
+import { ANILLO, T } from './plaza_paris_datos.js?v=878f00c0b1';
+import { ESCENAS_GANDIA, PREGUNTAS_GANDIA } from './escenas_gandia.js?v=878f00c0b1';
 export const ESCENAS_LUGARES = [
   { id: 'LR-01', grupo: 'lugares', geo: { lat: 38.840083, lon: 0.111192, rumbo: 35, corto: 'Patricio Ferrándiz' }, corto: 'Dénia: en dirección contraria', titulo: 'Dénia, Patricio Ferrándiz con Pintor Llorens: a la izquierda está prohibido', yo: 'A', dur: 30, lado: 'T', golpe: 'Choque de frente', urbana: true,
     cruce: { forma: 'T', falta: 1, carriles: 1, soloLlega: [OESTE], senal: ['', '', '', 'stop'], pasos: true, flechas: false, lugar: 'denia_patricio' },
@@ -47,6 +52,12 @@ export const ESCENAS_LUGARES = [
       { n: 'Mal: entra sin ceder', ok: false, espera: 'choque',
         actores: [A({ dLin: 36, vel: v(30), modera: false, atento: false, cede: false, ignora: ['C'], ruta: CHABAS, avisos: [{ t: 2.4, suceso: 'mira' }] }), C({ dLin: 30, vel: v(30), atento: false, cede: false, ruta: PLAZA }), ...arco],
         textos: { inicio: 'La misma entrada.', 'A:mira': 'La marca del suelo está gastada y a la sombra. No la ve.', choque: 'El de la plaza venía por la izquierda y tenía preferencia.', fin: 'Aquí el aviso está en el suelo. Al llegar a la plaza, afloja y mira a la izquierda.' } } ] },
+  { id: 'LR-07', grupo: 'lugares', plaza: true, sinZonas: true, geo: { lat: 38.83549, lon: 0.103001, rumbo: 0, corto: 'Plaza París' }, corto: 'Dénia: Plaza París entera', titulo: 'Dénia, Plaza París: entrar por Germans Maristes y dar la vuelta', yo: 'A', dur: 56, durMin: 46, lado: 'T', urbana: true,
+    cruce: { forma: 'T', falta: 2, carriles: 1, senal: ['ceda', '', '', ''], flechas: false, lugar: 'denia_jaume', propia: true },
+    norma: 'RGC arts. 56 y 151.2; sentido único de la plaza (R-402)', fuente: 'Norma; lugar pedido por Jonathan',
+    variantes: [{ n: 'Dar la vuelta a la plaza', ok: true,
+      actores: [A({ dLin: 78, vel: v(28), ruta: VUELTA }), C({ dLin: 6, vel: v(28), ruta: ANTES }), ...arco],
+      textos: { inicio: 'A llega por Germans Maristes. La plaza se recorre siempre en el mismo sentido.', 'A:cede': 'Triángulo y trazos en el suelo: deja pasar a quien ya va por la plaza.', 'A:arranca': 'Hueco libre: entra y sigue la curva.', fin: 'Fachadas, jardín, pasos y salidas están en su sitio. Usa los botones de la plaza para ver la foto real.' } }] },
   ...ESCENAS_GANDIA,
 ];
 export const PREGUNTAS_LUGARES = {

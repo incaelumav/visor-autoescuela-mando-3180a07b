@@ -1,18 +1,23 @@
 // lugares.js — «Lugares reales»: cruces de verdad con los contornos y las plantas de sus edificios y con lo que se ve en la calle. Los locales, sin marcas.
 // Datos: edificios, Dirección General del Catastro (transformados, en lugar_*.js); calles y sentidos, © colaboradores de OpenStreetMap; foto aérea, PNOA (IGN, CC BY 4.0 scne.es).
 // Colores, bajos y señales: a mano, según la ficha de cada lugar (Autoescuela\Lugares reales). Nada de relleno: lo que no consta, no se pone. PENDIENTE DE CONFIRMAR EN LA CALLE.
-import { CASAS_DENIA } from './lugar_denia.js?v=a8226eda75';
-import { CASAS } from './lugar_casas.js?v=a8226eda75';
-import { PLANTAS } from './lugar_plantas.js?v=a8226eda75';
-import { montaPlanta } from './planta.js?v=a8226eda75';
-import { aparcados } from './aparcados.js?v=a8226eda75';
-import { montaDetalle } from './detalle.js?v=a8226eda75';
-import { DETALLES } from './detalle_denia.js?v=a8226eda75';
-import { ENTORNOS as ENTORNOS_D } from './entorno_denia.js?v=a8226eda75';
-import { GANDIA } from './lugar_gandia.js?v=a8226eda75';
-import { LUGAR as MANZANA } from './lugar_manzana.js?v=a8226eda75';
-import { DETALLES_GANDIA } from './detalle_gandia.js?v=a8226eda75';
+import { CASAS_DENIA } from './lugar_denia.js?v=878f00c0b1';
+import { CASAS } from './lugar_casas.js?v=878f00c0b1';
+import { PLANTAS } from './lugar_plantas.js?v=878f00c0b1';
+import { montaPlanta } from './planta.js?v=878f00c0b1';
+import { aparcados } from './aparcados.js?v=878f00c0b1';
+import { montaDetalle } from './detalle.js?v=878f00c0b1';
+import { DETALLES } from './detalle_denia.js?v=878f00c0b1';
+import { ENTORNOS as ENTORNOS_D } from './entorno_denia.js?v=878f00c0b1';
+import { GANDIA } from './lugar_gandia.js?v=878f00c0b1';
+import { LUGAR as MANZANA } from './lugar_manzana.js?v=878f00c0b1';
+import { DETALLES_GANDIA } from './detalle_gandia.js?v=878f00c0b1';
+import { juntaPlanta, juntaArboles, juntaEntorno, juntaDetalle, TRAJE_PARIS } from './plaza_paris_datos.js?v=878f00c0b1';
+import { cosasParis } from './plaza_paris_cosas.js?v=878f00c0b1';
+// Plaza París entera (plaça de Jaume I). Con ?sinparis en la dirección vuelve la plaza de antes, con solo el lado del Saladar.
+const PARIS = !(typeof location !== 'undefined' && /[?&]sinparis\b/.test(location.search));
 const ENTORNOS = { ...ENTORNOS_D, ...Object.fromEntries(Object.entries(GANDIA).map(([k, q]) => [k, q.entorno])), manzana: MANZANA.entorno };
+if (PARIS) ENTORNOS.denia_jaume = juntaEntorno(ENTORNOS.denia_jaume);
 const LISO = ['muroPB'], TIENDA = ['oficina'], PEATONAL = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 // Traje de cada finca: el que no está en la lista va de color neutro y con los bajos lisos
 const DENIA = {
@@ -47,6 +52,9 @@ export const LUGARES = {
     coches: [...[-36.4, -39.2, -42, -44.8].map((y, i) => [-6.6, y, 0.12, ['plata', 'negro', 'blanco', 'gris', 'blanco'][i % 5]]), ...[35.6, 41.3, 47].map((x, i) => [x, -5.55, 0, ['blanco', 'granate', 'plata', 'negro'][i % 4]])],
   },
 };
+if (PARIS) { const J = LUGARES.denia_jaume; J.planta = juntaPlanta(J.planta); J.arboles = juntaArboles(J.arboles); J.centro = [-30, 8]; J.traje = { ...J.traje, ...TRAJE_PARIS }; J.tapa = 'rasilla'; }
+const FOTO_PARIS = ['8528702.5', '8625608.2', '8728001.3'];      // las casas de Plaza París con foto de fachada (paris/fotos.json)
+const DETALLE_JAUME = PARIS ? juntaDetalle(DETALLES.denia_jaume) : DETALLES.denia_jaume;
 // Casas de alrededor sin foto propia: tonos y bajos corrientes de la zona, repartidos siempre igual. Es una aproximación, no un dato
 const TONO_V = [[0.96, 0.94, 0.9], [0.95, 0.88, 0.76], [0.9, 0.8, 0.68], [0.97, 0.93, 0.86], [0.88, 0.74, 0.62], [0.82, 0.8, 0.77], [0.94, 0.9, 0.82]], BAJO_V = [['oficina'], ['persiana', 'muroPB', 'portal0'], ['muroPB', 'portal1', 'persiana'], ['oficina', 'portal0'], ['muroPB', 'persiana']];
 const variado = (i, l) => ({ tono: l === 'denia_marines' ? TONO_V[(i * 5) % 4 === 2 ? 3 : (i * 5) % 4] : TONO_V[(i * 5) % 7], pb: l === 'denia_marines' ? LISO : BAJO_V[(i * 3) % 5], balcon: (i * 7) % 4, reja: i % 3 ? 'reja' : 'liso' });
@@ -55,9 +63,9 @@ export function visteLugar(pl) {
   const L = LUGARES[pl.g && pl.g.lugar]; if (!L) return pl;
   // el entorno (entorno_denia.js) va detrás del núcleo: más casas, más árboles y coches aparcados. Lo de cerca de las fotos lleva fachada completa; el resto, sencilla
   const N = ENTORNOS[pl.g.lugar], nl = L.casas.length, traje = N ? { ...N.traje, ...L.traje } : L.traje; if (N) pl.entorno = N;
-  pl.edif = [...L.casas, ...(N ? N.casas : [])].map(([id, n, pts, calle], i) => { const c = pts.reduce((s, p) => [s[0] + p[0] / pts.length, s[1] + p[1] / pts.length], [0, 0]), d = Math.hypot(...c);
-    return { k: 0, real: true, pts, calle: traje[id] ? (traje[id].lamas ? calle.map(() => 0) : calle) : calle.map(q => (d > 75 && q === 2 ? 1 : q)), plantas: n, bajo: false, estilo: 'yeso', tono: [0.93, 0.87, 0.78], balcon: 0, reja: 'reja', teja: false, pb: LISO, semilla: 101 + i * 7919, fondo: (d > 75 || i >= nl) && !(N && N.traje[id]), lados: calle, ...(i >= nl && !traje[id] ? variado(i, pl.g.lugar) : null), ...traje[id] }; });
-  pl.arboles = [...L.arboles, ...(N ? N.arboles : [])].map(([x, y, s], i) => ({ x, y, s, giro: i * 1.7, fijo: i >= L.arboles.length })); pl.mob = N ? [] : L.coches.map(([x, y, giro, c]) => ({ t: 'coche', x, y, giro, c, alto: 0.15 })); pl.aparcados = N ? [...L.coches.map(([x, y, g, c]) => [x, y, g, c, 0.15]), ...N.coches] : [];
+  pl.edif = [...L.casas, ...(N ? N.casas : [])].map(([id, n, pts, calle], i) => { const c = pts.reduce((s, p) => [s[0] + p[0] / pts.length, s[1] + p[1] / pts.length], [0, 0]), d = Math.hypot(c[0] - (L.centro ? L.centro[0] : 0), c[1] - (L.centro ? L.centro[1] : 0));
+    return { k: 0, real: true, foto: PARIS && pl.g.lugar === 'denia_jaume' && FOTO_PARIS.includes(id), pts, calle: traje[id] ? (traje[id].lamas ? calle.map(() => 0) : calle) : calle.map(q => (d > 75 && q === 2 ? 1 : q)), plantas: n, bajo: false, estilo: 'yeso', tono: [0.93, 0.87, 0.78], balcon: 0, reja: 'reja', teja: false, pb: LISO, semilla: 101 + i * 7919, fondo: (d > 75 || i >= nl) && !(N && N.traje[id]) && !L.traje[id], lados: calle, ...(L.tapa ? { tapa: L.tapa } : null), ...(i >= nl && !traje[id] ? variado(i, pl.g.lugar) : null), ...traje[id] }; });
+  pl.arboles = [...L.arboles, ...(N ? N.arboles : [])].map(([x, y, s, al], i) => ({ x, y, s, al, giro: i * 1.7, fijo: i >= L.arboles.length })); pl.mob = N ? [] : L.coches.map(([x, y, giro, c]) => ({ t: 'coche', x, y, giro, c, alto: 0.15 })); pl.aparcados = N ? [...L.coches.map(([x, y, g, c]) => [x, y, g, c, 0.15]), ...N.coches] : [];
   pl.parterres = []; pl.lejos = []; pl.focos = []; pl.patio = []; pl.calles = [];
   return pl;
 }
@@ -84,7 +92,7 @@ export function duenoDe(pl, x, y) {
 /** Lo que hay en el suelo y en la acera: plaza, juegos, rampa del aparcamiento, escalones, batería, zigzag, señales de los postes, maceteros. */
 /** El suelo de los alrededores: calles, aparcamientos, vallas, palmeras... Va en el mismo grupo que la ciudad y se suelta con ella. */
 export function entornoDe(pl, h) {
-  const N = pl.entorno; if (!N) return null; const P = montaPlanta({ suelto: true, ...N }, { nivel: h.nivel ?? 2, anis: h.anis }); P.grupo.name = 'lugar'; P.grupo.position.y = N.alto; P.grupo.updateMatrix(); P.grupo.updateMatrixWorld(true); const A = aparcados(pl.aparcados, N.alto - 0.01), G = new h.THREE.Group(); const Dd = DETALLES[pl.g.lugar] || DETALLES_GANDIA[pl.g.lugar], De = Dd ? montaDetalle(Dd, { dueno: (x, y) => duenoDe(pl, x, y) }) : null; if (De) G.userData.baja = De.baja; G.name = 'lugar'; G.add(P.grupo, A.grupo); if (De) G.add(De.grupo); h.geos.push({ dispose() { P.libera(); A.libera(); if (De) De.libera(); } }); return G;
+  const N = pl.entorno; if (!N) return null; const P = montaPlanta({ suelto: true, ...N }, { nivel: h.nivel ?? 2, anis: h.anis }); P.grupo.name = 'lugar'; P.grupo.position.y = N.alto; P.grupo.updateMatrix(); P.grupo.updateMatrixWorld(true); const A = aparcados(pl.aparcados, N.alto - 0.01), G = new h.THREE.Group(); const Dd = pl.g.lugar === 'denia_jaume' ? DETALLE_JAUME : DETALLES[pl.g.lugar] || DETALLES_GANDIA[pl.g.lugar], De = Dd ? montaDetalle(Dd, { dueno: (x, y) => duenoDe(pl, x, y) }) : null; if (De) G.userData.baja = De.baja; G.name = 'lugar'; G.add(P.grupo, A.grupo); if (De) G.add(De.grupo); const Pa = PARIS && pl.g.lugar === 'denia_jaume' ? cosasParis(h) : null; if (Pa) G.add(Pa.grupo); h.geos.push({ dispose() { P.libera(); A.libera(); if (De) De.libera(); if (Pa) Pa.libera(); } }); return G;
 }
 export function decoradoDe(pl, h) {
   if (!pl.g || pl.g.lugar !== 'denia_patricio') return null; const { THREE, mat, tex, geos, Z0 } = h, g = new THREE.Group(); g.name = 'lugar';

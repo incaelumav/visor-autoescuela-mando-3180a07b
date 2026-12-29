@@ -16,7 +16,7 @@ import { PROBLEMAS, SANO, tiene as malVe, corregible, juicio } from "./datos_vis
 import { mini, lupa, cierraLupa } from "./minis.js?v=1";      // la miniatura animada de cada situación
 import { creaHojaModos } from "./mando_modos.js?v=4";      // los modos de clase
 import { creaHojaTaller } from "./mando_taller.js?v=2";      // el Taller
-const VERSION_MANDO = 43;                                            // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
+const VERSION_MANDO = 44;                                            // la misma que en enlace_mando.js: si no coinciden, el mando avisa de que hay que refrescar
 { const q = document.getElementById("ver"); if (q) q.textContent = "v" + VERSION_MANDO; }      // a la vista en la cabecera: así se sabe qué programa tiene cargado el móvil
 // Un QR o un enlace del mando de OTRO visor (el del BMW): en vez de quedarse en esta página con su código (enlazaría, pero con las opciones cambiadas),
 // se abre la página de ese mando. Solo dentro de esta misma web.
@@ -1284,6 +1284,9 @@ function inicia() {
     // Lo mismo, pero una casilla por vehículo (trayectorias y nombres): «Todos» y cada uno, que se encienden y se apagan.
     const cadaUno = (k) => [{ t: "Todos", i: "todos", puesto: tiene(k, "todos"), h: ponlo(k, "todos") }, ...S.actores.map((a) => ({ t: a.nombre || a.id, rot: "●", col: a.color, puesto: tiene(k, a.id), h: ponlo(k, a.id) }))];
     if (S.libre !== undefined) l.push({ t: "Conducir aquí", i: "conducir", primero: true, cierra: true, h: () => canal.manda({ t: "libre", q: "entra" }) });      // llevar tú el coche por esta calle
+    if (S.paris) { const [f, d, li, mo] = S.paris, q = (k, v) => fija({ t: "paris", q: k, v });      // la plaza de Dénia, en 3D o con sus fotos
+      l.push({ t: "Plaza París", i: "plano", puesto: !!f, sub: () => [{ t: "Foto real", i: "sol", puesto: !!S.paris?.[0], h: () => canal.manda({ t: "paris", q: "foto", v: !S.paris[0] }) }, { t: "Detalle 3D", i: "casas", puesto: !!S.paris?.[1], h: () => canal.manda({ t: "paris", q: "detalle", v: !S.paris[1] }) }, { t: "LiDAR", i: "nombres", puesto: !!S.paris?.[2], h: () => canal.manda({ t: "paris", q: "lidar", v: !S.paris[2] }) },
+        { t: "Ver la plaza", i: "arriba", h: q("plaza") }, { t: "Punto a pie siguiente", i: "sigue", h: q("pie") }, { t: "Foto de calle siguiente", i: "avanza", h: q("calle") }, ...(S.paris?.[3] ? [{ t: "Salir a la vista", i: "retro", h: q("sale") }] : [])] }); }
     // Modo clase: los mismos tres pasos que la barra de la pantalla. La bandeja no se cierra, para poder ir tocando.
     if (S.clase) l.push({ t: "Clase", i: "pizarra", sub: () => [{ t: "Anterior", i: "retro", h: fija({ t: "clase", q: "ant" }) }, { t: "Siguiente momento", i: "sigue", h: fija({ t: "clase", q: "mom" }) }, { t: "Siguiente escena", i: "avanza", h: fija({ t: "clase", q: "esc" }) }, { t: "Letra grande", i: "nombres", puesto: !!S.letra, h: () => canal.manda({ t: "letra", si: !S.letra }) },
       ...(S.enClase === undefined ? [] : [{ t: "Pantalla de clase", i: "plano", puesto: !!S.enClase, h: () => canal.manda({ t: "modoClase", si: !S.enClase }) }]), ...(S.mia && escena() ? [{ t: "En mi clase", i: "pizarra", puesto: enMia(S.esc), h: () => ponMia(S.esc) }] : [])] });

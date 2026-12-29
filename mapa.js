@@ -1,9 +1,9 @@
 // mapa.js — «Mapa»: las escenas de lugares reales, cada una en su sitio. Norte siempre arriba. Se explora sin cargar nada; un caso solo se abre desde su ficha.
 // Una sola fuente de datos: las escenas con geo: { lat, lon, rumbo, ciudad } (escenas_lugares.js; sin ciudad, Dénia). Cada ciudad tiene su plano y sus letreros en CIUDADES.
-import { DENIA } from './mapa_denia.js?v=a8226eda75';
+import { DENIA } from './mapa_denia.js?v=878f00c0b1';
 const CIUDADES = {
   denia: { nombre: 'Dénia', trae: async () => DENIA, lat: 38.8415, letras: [['Mar Mediterráneo', 2080, 420, 26, '#e9fbff', 0], ['Castillo', 1452, 1290, 17, '#fff', 0.12], ['Marqués de Campo', 1411, 1725, 14, '#fff', 0.35], ['Estación de autobuses', 862, 2030, 14, '#fff', 0.4], ['Mercado', 1495, 1590, 14, '#fff', 0.55], ['Paseo del Saladar', 1400, 2040, 14, '#fff', 0.45], ['Carretera de les Marines', 520, 640, 14, '#fff', 0.4]] },
-  gandia: { nombre: 'Gandia', trae: () => import('./mapa_gandia.js?v=a8226eda75').then(m => m.GANDIA), lat: 38.98, letras: [['Mar Mediterráneo', 5350, 1050, 26, '#e9fbff', 0], ['Platja Nord', 4700, 780, 15, '#fff', 0.2], ['Grau de Gandia', 4640, 1900, 17, '#fff', 0.1], ['Avinguda del Port', 4950, 2106, 14, '#fff', 0.4], ['Passeig de la Universitat', 4345, 1809, 14, '#fff', 0.45], ['Riu Serpis', 3576, 4776, 14, '#e9fbff', 0.25]] },
+  gandia: { nombre: 'Gandia', trae: () => import('./mapa_gandia.js?v=878f00c0b1').then(m => m.GANDIA), lat: 38.98, letras: [['Mar Mediterráneo', 5350, 1050, 26, '#e9fbff', 0], ['Platja Nord', 4700, 780, 15, '#fff', 0.2], ['Grau de Gandia', 4640, 1900, 17, '#fff', 0.1], ['Avinguda del Port', 4950, 2106, 14, '#fff', 0.4], ['Passeig de la Universitat', 4345, 1809, 14, '#fff', 0.45], ['Riu Serpis', 3576, 4776, 14, '#e9fbff', 0.25]] },
 };
 const hyp = Math.hypot, lim = (x, a, b) => Math.max(a, Math.min(b, x)), merc = d => Math.asinh(Math.tan(d * Math.PI / 180)), suave = t => t * t * t * (t * (t * 6 - 15) + 10);
 const ZMAX = 7; let D, CIU = 'denia', OE, SU, ES, NO, MPX; const ponPlano = (k, d) => { CIU = k; D = d; [OE, SU, ES, NO] = D.caja; MPX = (ES - OE) * 111320 * Math.cos(CIUDADES[k].lat * Math.PI / 180) / D.ancho; }; ponPlano('denia', DENIA);      // metros por punto del plano
@@ -87,7 +87,7 @@ export function creaMapa(V, op = {}) {
   const pant = p => ({ x: W / 2 + (p.x - K.x) * K.z, y: H / 2 + (p.y - K.y) * K.z });
   function nodo(k, crea) { let n = nodos.get(k); if (!n) { n = crea(); nodos.set(k, n); cajaP.append(n.b); } return n; }
   function pines(dt) {
-    const P = pasa().map(c => ({ id: c.id, ...pant(c) })), z = K.z, r = 64 + 76 * lim((0.3 - z) / 0.12, 0, 1); grupos = agrupa(P, r, juntos); juntos = new Set(); for (const g of grupos) for (const a of g.ids) for (const b of g.ids) if (a < b) juntos.add(a + '|' + b);
+    const P = pasa().map(c => ({ id: c.id, ...pant(c) })), z = K.z, r = radio(z); grupos = agrupa(P, r, juntos); juntos = new Set(); for (const g of grupos) for (const a of g.ids) for (const b of g.ids) if (a < b) juntos.add(a + '|' + b);
     if (fan && !(grupos.some(g => fan.ids.every(i => g.ids.includes(i))) && !viaje)) { if (!viaje) fan = null; }
     const f = quieto.matches ? 1 : 1 - Math.exp(-dt * 13), vivos = new Set(); let mov = false; el.classList.toggle('lejos', z < 0.3);
     const lleva = (n, x, y, op1, esc = 1) => { if (n.op == null) { n.px ??= x; n.py ??= y; n.op = 0; n.es = 0.6; } const dx = x - n.ax, dy = y - n.ay; if (n.ax != null && Number.isFinite(dx)) { n.px += dx; n.py += dy; } n.dx = 0; const ex = x + (n.ox || 0), ey = y + (n.oy || 0); n.px += (ex - n.px) * f; n.py += (ey - n.py) * f; n.op += (op1 - n.op) * f; n.es += (esc - n.es) * f; if (Math.abs(ex - n.px) + Math.abs(ey - n.py) > 0.3 || Math.abs(op1 - n.op) > 0.01) mov = true; n.b.style.transform = `translate(${n.px.toFixed(2)}px, ${n.py.toFixed(2)}px) scale(${n.es.toFixed(3)})`; n.b.style.opacity = n.op.toFixed(3); n.b.style.pointerEvents = op1 ? '' : 'none'; n.b.tabIndex = op1 ? 0 : -1; };
@@ -134,12 +134,16 @@ export function creaMapa(V, op = {}) {
     if (abreLente !== false && sel && performance.now() >= abreLente && (!viaje || (performance.now() - viaje.t0) / 1000 / viaje.seg > 0.62)) { llena(sel); abreLente = false; armada = performance.now() + 320; ficha.classList.add('on'); }
     const n = enLente && nodos.get(enLente); if (n && n.px != null) ficha.style.transform = `translate(${n.px.toFixed(1)}px, ${n.py.toFixed(1)}px)`; return abreLente !== false;
   }
-  function pulsaGrupo(ids) { const l = casos.filter(c => ids.includes(c.id)); let d = 1e9; for (const a of l) for (const b of l) if (a !== b) d = Math.min(d, hyp(a.x - b.x, a.y - b.y)); if (d * ZMAX < 84 && K.z > ZMAX * 0.55 || d < 3) { const c = l[0]; fan = { ids: [...ids] }; if (K.z < 1.1) vuela(centro(c.x, c.y, 1.6)); return despierta(); } if (sel && !ids.includes(sel)) suelta(); const q = encuadre(l, ZMAX * 0.8); if (d * q.z < 84) q.z = lim(84 / d, q.z, ZMAX); vuela(q); }
+  const radio = z => 64 + 76 * lim((0.3 - z) / 0.12, 0, 1);      // lo cerca que han de estar dos pines para juntarse
+  function pulsaGrupo(ids) { const l = casos.filter(c => ids.includes(c.id)); let d = 1e9; for (const a of l) for (const b of l) if (a !== b) d = Math.min(d, hyp(a.x - b.x, a.y - b.y)); if (d * ZMAX < 84 && K.z > ZMAX * 0.55 || d < 3) { const c = l[0]; fan = { ids: [...ids] }; if (K.z < 1.1) vuela(centro(c.x, c.y, 1.6)); return despierta(); } if (sel && !ids.includes(sel)) suelta(); const q = encuadre(l, ZMAX * 0.8), z0 = Math.max(q.z, K.z * 1.15); if (d * q.z < 84) q.z = lim(84 / d, q.z, ZMAX);
+    // si para separarlos a todos alguno se saldría de la pantalla, se acerca solo hasta que el grupo se parte: el resto se pulsa después
+    const h = hueco(), xs = l.map(c => c.x), ys = l.map(c => c.y), an = Math.max(...xs) - Math.min(...xs), al = Math.max(...ys) - Math.min(...ys), cx = (Math.max(...xs) + Math.min(...xs)) / 2, cy = (Math.max(...ys) + Math.min(...ys)) / 2, cabe = z => an * z < W - h.l - h.r - 60 && al * z < H - h.t - h.b - 60;
+    if (!cabe(q.z)) { let z = z0; while (z < q.z && agrupa(l.map(c => ({ id: c.id, x: c.x * z, y: c.y * z })), radio(z) * 1.25).length < 2) z *= 1.12; return vuela(centro(cx, cy, Math.min(z, q.z))); } vuela(q); }
   function flecha(p) { const id = siguiente(pasa().map(c => c.id), sel, p); if (id) selecciona(id); }
   async function entra(quien) {
     if (abriendo || !sel || !el.classList.contains('on') || performance.now() < armada) return; const id = sel, e = V.ESCENAS.find(q => q.id === id); abriendo = true; $('.ficha .en').textContent = 'Abriendo…'; $('.ficha .av').textContent = '';
     try { E.aperturas++; await (op.abre || (q => V.abreEscena(q.id, V.ordenVar(q)[0])))(e); for (let i = 0; i < 250 && V.preparando; i++) await new Promise(r => setTimeout(r, 60)); abriendo = false;      // el mapa se queda delante hasta que la escena está lista
-      $('.ficha .en').textContent = 'Entrar en el caso'; cierra(false); }
+      $('.ficha .en').textContent = 'Entrar en el caso'; cierra(false); if (e.plaza) { for (let i = 0; i < 60 && !(V.paris && V.paris.dentro); i++) await new Promise(r => setTimeout(r, 50)); if (V.paris && V.paris.dentro) V.paris.planea(); } }      // la plaza entera: la cámara vuela hasta ver el parque
     catch (x) { console.warn('Mapa:', x); abriendo = false; $('.ficha .en').textContent = 'Reintentar'; $('.ficha .av').textContent = 'No se ha podido abrir. El mapa sigue como estaba.'; }
   }
   // ---- otra localidad: cambia el plano, sus casos y su selección; cada una se queda como se dejó ----

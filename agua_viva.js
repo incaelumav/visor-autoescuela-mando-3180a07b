@@ -1,9 +1,9 @@
 // agua_viva.js — el agua de una riada: baja por la calle como una lengua, sube, corre, hace espuma contra lo que encuentra y arrastra cosas; o está quieta en una hondonada.
 // Cuánta hay en cada sitio y dónde van los coches lo dice flota.js (los mismos números en la cuenta y en el dibujo). No importa three: se le pasa. Todo sale del segundo t.
 //   montaRiada(sim, q, THREE, G) → { ponTiempo(t), libera() }      q: el campo «riada» de la escena
-import { taller } from './piezas_util.js?v=a8226eda75';
-import { enLista, frenteEn, hondoEn } from './flota.js?v=a8226eda75';
-import { estadoTras } from './tras_golpe.js?v=a8226eda75';
+import { taller } from './piezas_util.js?v=878f00c0b1';
+import { enLista, frenteEn, hondoEn } from './flota.js?v=878f00c0b1';
+import { estadoTras } from './tras_golpe.js?v=878f00c0b1';
 export const RUIDO = `float hz(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float rz(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hz(i), hz(i + vec2(1, 0)), f.x), mix(hz(i + vec2(0, 1)), hz(i + vec2(1, 1)), f.x), f.y); }
   float rf(vec2 p){ return rz(p) * 0.55 + rz(p * 2.3 + 7.1) * 0.3 + rz(p * 5.1 + 3.7) * 0.15; }`;

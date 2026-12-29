@@ -407,7 +407,7 @@ body.marcoMenu #hoja { background: none; } body.marcoMenu #hojaDentro { position
 /* El mismo QR vale para todos: quien lo lee elige. «Mando» carga el mando; «Pantalla» abre aquí dentro el visor copiando al principal (así no se pierde la pantalla completa). */
 (function () {
   var P = new URLSearchParams(location.search), sala = P.get('sala') || '', k = 'mandovial.papel.' + sala, D = document.documentElement, dicho = P.get('papel'), c = document.getElementById('papel');
-  function mando() { try { sessionStorage.setItem(k, 'mando'); } catch (e) { } var s = document.createElement('script'); s.type = 'module'; s.src = 'mando_movil.js?v=43'; document.body.appendChild(s); }
+  function mando() { try { sessionStorage.setItem(k, 'mando'); } catch (e) { } var s = document.createElement('script'); s.type = 'module'; s.src = 'mando_movil.js?v=44'; document.body.appendChild(s); }
   function llena() { var f = D.requestFullscreen || D.webkitRequestFullscreen; try { var r = f && f.call(D, { navigationUI: 'hide' }); if (r && r.then) r.then(function () { try { screen.orientation.lock('landscape').catch(function () { }); } catch (e) { } }, function () { }); } catch (e) { } }
   function pantalla() {
     var f = document.createElement('iframe'); f.title = 'Pantalla'; f.allow = 'fullscreen; screen-wake-lock'; f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147482000;background:#0b0e14';
