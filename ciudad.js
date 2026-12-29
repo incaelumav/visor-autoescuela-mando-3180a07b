@@ -16,10 +16,11 @@
 // vehículo no se hunde nada. Las zonas de visión no salen de aquí (sim.js): por eso las fachadas van a 7 m del bordillo y las esquinas en
 // chaflán, y desde la línea de detención no tapan nada que las zonas den por visto.
 import * as THREE from 'three';
-import { ESCENAS } from './escenas.js?v=6f33fce730';
-import { geomDe } from './sim.js?v=6f33fce730';
-import { LUGARES, visteLugar, adornosDe, decoradoDe, entornoDe } from './lugares.js?v=6f33fce730';
-import { atlasPlantas, textura, comun, bosque, siembra, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=6f33fce730';
+import { ESCENAS } from './escenas.js?v=543fcaa555';
+import { geomDe } from './sim.js?v=543fcaa555';
+import { LUGARES, visteLugar, adornosDe, decoradoDe, entornoDe } from './lugares.js?v=543fcaa555';
+import { detalleFachada } from './foto_suelo.js?v=543fcaa555';
+import { atlasPlantas, textura, comun, bosque, siembra, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=543fcaa555';
 
 const TAU = Math.PI * 2;
 const ARCEN = 0.5, BORD = 0.25;                    // las de suelo.js
@@ -446,15 +447,15 @@ function adorna(A, P, cj, g0, g1, yb, o, u, semilla) {
   const r = azar(semilla * 2654435761 >>> 0), f = r(), t = A.t, F = A.f; A.f = null; if (f > 0.62) return void (A.t = t, A.f = F);
   const verde = () => { const k = 0.7 + r() * 0.5; return lin([0.24 * k + 0.05, 0.42 * k + 0.05, 0.17 * k]); }, an = g1 - g0;
   if (f < 0.34) { A.t = lin([0.68, 0.36, 0.24]); cj(g0 + 0.12, g1 - 0.12, o - 0.02, o + 0.16, yb + 0.8, yb + 0.95, u); const flor = [[0.82, 0.12, 0.16], [0.9, 0.35, 0.55], [0.95, 0.9, 0.85], [0.88, 0.45, 0.1]][r() * 4 | 0];
-    for (let k = 0, n = Math.round((an - 0.3) / 0.17); k < n; k++) { const a = g0 + 0.16 + k * 0.17, h = 0.1 + r() * 0.16, c = r() * 0.12; A.t = r() < 0.42 ? lin(flor) : verde(); cj(a, a + 0.15, o - 0.06 + c, o + 0.1 + c, yb + 0.92 - (r() < 0.4 ? 0.22 : 0), yb + 0.94 + h, u); } }
-  else if (f < 0.46) { const a = r() < 0.5 ? g0 + 0.08 : g1 - 0.42; A.t = lin([0.62, 0.34, 0.24]); cj(a, a + 0.32, 0.3, 0.6, yb, yb + 0.32, u); for (let k = 0; k < 7; k++) { A.t = verde(); const b = a - 0.08 + r() * 0.26, c = 0.22 + r() * 0.24, h = yb + 0.34 + r() * 0.75; cj(b, b + 0.2, c, c + 0.2, h, h + 0.2 + r() * 0.16, u); } }
+    const roja = flor[0] < 0.94 && flor[1] < 0.5, n = Math.max(1, Math.round((an - 0.24) / 0.24)); for (let k = 0; k < n; k++) A.fl.push([P(g0 + 0.24 + (an - 0.48) * (n > 1 ? k / (n - 1) : 0.5), o + 0.07, yb + 0.86), 0.2 + r() * 0.07, 0.24 + r() * 0.12, roja || r() < 0.4 ? 1 : 0]); }
+  else if (f < 0.46) { const a = r() < 0.5 ? g0 + 0.08 : g1 - 0.42; A.t = lin([0.62, 0.34, 0.24]); cj(a, a + 0.32, 0.3, 0.6, yb, yb + 0.32, u); for (let k = 0; k < 2; k++) A.fl.push([P(a + 0.16, 0.45, yb + 0.28 + k * 0.34), 0.3 - k * 0.06, 0.52, 0]); }
   else { let a = g0 + 0.1; while (a < g1 - 0.4) { const w = 0.3 + r() * 0.34, h = 0.42 + r() * 0.5, c = [[0.93, 0.93, 0.9], [0.3, 0.42, 0.62], [0.78, 0.3, 0.28], [0.9, 0.82, 0.62], [0.5, 0.62, 0.55], [0.2, 0.22, 0.28]][r() * 6 | 0]; A.t = lin(c); if (a + w < g1 - 0.05) cj(a, a + w, o + 0.05, o + 0.075, yb + 1.0 - h, yb + 1.04, u); a += w + 0.06 + r() * 0.1; } }
   A.t = t; A.f = F;
 }
 // lejos: la misma casa con la carpintería de los bajos sin cantos (se pone sola a partir de 40 m de la cámara)
 function construye(e, nivel, Y0 = ALTO_ACERA, lejos = false) {
   const PB = e.casa ? 3.05 : 3.9, A = new Malla(), rng = azar(e.semilla), H = e.bajo ? 4.2 : PB + PISO * (e.plantas - 1), claro = lin([0.93, 0.91, 0.86]), blanco = [1, 1, 1], tinte = e.estilo === 'yeso' ? lin(e.tono) : blanco, tejado = e.teja && e.pts.length === 4 && !e.bajo;
-  A.cr = []; const pretil = tejado ? 0 : 1.05, U = {}; const uv = n => U[n] || (U[n] = uvDe(n));
+  A.cr = []; A.fl = []; const pretil = tejado ? 0 : 1.05, U = {}; const uv = n => U[n] || (U[n] = uvDe(n));
   e.pts.forEach((p, i) => {
     const q = e.pts[(i + 1) % e.pts.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]), tx = (q[0] - p[0]) / L, ty = (q[1] - p[1]) / L, nx = ty, ny = -tx;
     const P = (t, o, y) => [p[0] + tx * t + nx * o, Y0 + y, -(p[1] + ty * t + ny * o)];
@@ -569,6 +570,7 @@ function construye(e, nivel, Y0 = ALTO_ACERA, lejos = false) {
       if (nivel > 1 && hay) { A.t = [0.6, 0.62, 0.64]; const m = uv('metal'); A.caja(X + 0.6, T + 2.8, -Y, X + 0.65, T + 5.6, -Y + 0.05, m); for (let i = 0; i < 4; i++) A.caja(X + 0.1, T + 4.6 + i * 0.25, -Y, X + 1.15, T + 4.63 + i * 0.25, -Y + 0.03, m); }
     }
   }
+  if (!lejos) e.flores = A.fl;
   return { geo: A.geo(), caja: [x0 - 0.9, 0, -y1 - 0.9, x1 + 0.9, T + (tejado ? 2.2 : 1.4), -y0 + 0.9] };
 }
 
@@ -617,7 +619,7 @@ export function montaCiudad(pl, c) {
     sh.uniforms.uCuarto = uCuarto; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + CRISTAL.v0).replace('#include <project_vertex>', '#include <project_vertex>\n' + CRISTAL.v1);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + CRISTAL.f0).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + CRISTAL.f1);
   };
-  mFach.customProgramCacheKey = () => 'ciudad-fachada';
+  mFach.customProgramCacheKey = () => 'ciudad-fachada'; if (alta) detalleFachada(mFach, c.anis);
   for (const t of [tB, tBb]) t.repeat.set(1 / 1.6, 1 / 1.6);
   const mAcera = mat({ map: tB, bumpMap: tBb, bumpScale: 1.2, roughness: 0.88 }), mCalle = mat({ color: 0x3a3b3d, roughness: 0.95 }), mMob = mat({ vertexColors: true, roughness: 0.55, metalness: 0.05, side: THREE.DoubleSide });
   const mLejos = mat({ map: tF, emissiveMap: tFl, emissive: 0xffffff, emissiveIntensity: 0, vertexColors: true });
@@ -670,7 +672,7 @@ export function montaCiudad(pl, c) {
 
   // --- edificios cercanos: cada uno por separado dentro de la misma malla, para poder hundirlo ---
   const ojo = [0, 0];      // la última cámara que ha pintado (también a ras de suelo y desde dentro de un vehículo)
-  const adornos = new Map(); if (pl.g && pl.g.lugar) { const n = entornoDe(pl, { geos, THREE }); if (n) grupo.add(n); const d = decoradoDe(pl, { THREE, mat, tex, geos, Z0 }); if (d) grupo.add(d); } if (pl.g && pl.g.lugar) for (const e of pl.edif) { const a = adornosDe(e, { THREE, mat, tex, geos, PB, PISO, Z0 }); if (a) { adornos.set(e, a); grupo.add(a); } }
+  const adornos = new Map(); if (pl.g && pl.g.lugar) { const n = entornoDe(pl, { geos, THREE, nivel: baja ? 0 : alta ? 2 : 1, anis: c.anis }); if (n) grupo.add(n); const d = decoradoDe(pl, { THREE, mat, tex, geos, Z0 }); if (d) grupo.add(d); } if (pl.g && pl.g.lugar) for (const e of pl.edif) { const a = adornosDe(e, { THREE, mat, tex, geos, PB, PISO, Z0 }); if (a) { adornos.set(e, a); grupo.add(a); } }
   const tapa = [];      // lo que se puede hundir: { caja, alto, k (0 fuera, 1 hundido), meta, aplica(k) }
   const m4 = new THREE.Matrix4();
   const hazCasa = (e, n) => ({ e, ...construye(e, n, Z0), geoL: n > 1 ? construye(e, n, Z0, true).geo : null }), casas = pl.edif.map(e => hazCasa(e, alta && !e.fondo ? 2 : 1));
@@ -701,7 +703,7 @@ export function montaCiudad(pl, c) {
   const edif = new THREE.BatchedMesh(casas.length, vt, ix, mFach); edif.name = 'ciudad-edificios'; edif.castShadow = edif.receiveShadow = true; edif.raycast = sinRayo; edif.sortObjects = false; grupo.add(edif);
   const lejanas = []; casas.forEach((o, i) => {
     const gi = edif.addGeometry(o.geo), id = edif.addInstance(gi); sombraEdif.push([id, gi, edif.addGeometry(bloques[i]), (o.caja[0] + o.caja[3]) / 2, (o.caja[2] + o.caja[5]) / 2]); bloques[i].dispose(); const alto = o.caja[4] + 0.3; edif.setMatrixAt(id, m4.identity()); o.geo.dispose(); if (o.geoL) { lejanas.push([id, gi, edif.addGeometry(o.geoL), (o.caja[0] + o.caja[3]) / 2, (o.caja[2] + o.caja[5]) / 2, Math.hypot(o.caja[3] - o.caja[0], o.caja[5] - o.caja[2]) / 2]); o.geoL.dispose(); } let pie = null; if (pies[i]) { pie = cont.addInstance(cont.addGeometry(pies[i])); cont.setMatrixAt(pie, m4.identity()); pies[i].dispose(); }
-    tapa.push({ jardin: o.e, caja: o.caja, k: 0, meta: 0, aplica: k => { const ad = adornos.get(o.e); if (ad) { ad.position.y = -alto * k; ad.visible = k < 0.3; } edif.setMatrixAt(id, m4.makeTranslation(0, -alto * k, 0)); edif.setVisibleAt(id, k < 0.999); if (pie != null) cont.setVisibleAt(pie, k < 0.35); } });
+    tapa.push({ jardin: o.e, caja: o.caja, k: 0, meta: 0, aplica: k => { const ad = adornos.get(o.e); if (ad) { ad.position.y = -alto * k; ad.visible = k < 0.3; } if (o.e.bajaFlores) o.e.bajaFlores(k); edif.setMatrixAt(id, m4.makeTranslation(0, -alto * k, 0)); edif.setVisibleAt(id, k < 0.999); if (pie != null) cont.setVisibleAt(pie, k < 0.35); } });
   });
   sombraDeLejos(edif, sombraEdif);
   { const base = edif.onBeforeRender, sh = edif.onBeforeShadow; let enSombra = false; edif.onBeforeShadow = function (...a) { enSombra = true; sh.apply(this, a); enSombra = false; };
@@ -824,6 +826,11 @@ export function montaCiudad(pl, c) {
     const mMata = (a, y) => m4.compose(P.set(a.x, Z0 + (a.y ?? y), a.z), q.setFromAxisAngle(Y, a.giro), S.set(a.s, a.h, a.s)), mSeto = (a, i, y) => m4.compose(P.set(a.x, Z0 + (a.y ?? y), a.z), q.setFromAxisAngle(Y, a.giro + (i % 2 ? Math.PI : 0)), S.set(a.L / 2, a.al || 1, a.an || 1)), cSeto = i => { const t = 0.94 + (i * 7 % 5) * 0.03; return [0.7 * t, 0.92 * t, 0.46 * t]; };
     for (const [l, g, n] of [[matas.filter(a => !a.flor), gV, 'matas'], [matas.filter((a, i) => a.flor && i % 3), gR, 'flores-rojas'], [matas.filter((a, i) => a.flor && !(i % 3)), gA, 'flores-amarillas']]) if (l.length) gr.add(siembra({ nombre: 'ciudad-' + n, hasta: [15, 1e9], media: 0.5, lista: l.map(a => ({ m: mMata(a, 0.08).clone(), c: a.c })), piezas: [{ nombre: 'ciudad-' + n, mat: hojas, geos: g }] }).grupo);
     if (setos.length) gr.add(siembra({ nombre: 'ciudad-setos', hasta: [18, 1e9], lista: setos.map((a, i) => ({ m: mSeto(a, i, 0.08).clone(), c: cSeto(i) })), piezas: [{ nombre: 'ciudad-setos', mat: hojas, geos: gS }] }).grupo);
+    if (!baja) for (const [tipo, geos2] of [[0, gV], [1, gR]]) {      // macetas de los balcones: bajan con su edificio
+      const l = [], de = []; for (const { e } of casas) for (const f of e.flores || []) if (f[3] === tipo) { const t = 0.85 + rng() * 0.3; l.push({ m: new THREE.Matrix4().compose(P.set(...f[0]), q.setFromAxisAngle(Y, rng() * TAU), S.set(f[1], f[2], f[1])), c: [0.66 * t, 0.9 * t, 0.42 * t] }); de.push(e); }
+      if (!l.length) continue; const si = siembra({ nombre: 'ciudad-macetas' + tipo, hasta: [9, 1e9], media: 0.5, lista: l.map(a => ({ m: a.m.clone(), c: a.c })), piezas: [{ nombre: 'ciudad-macetas', mat: hojas, geos: geos2 }] }); gr.add(si.grupo);
+      for (const e of new Set(de)) { const mios = de.map((d, i) => d === e ? i : -1).filter(i => i >= 0), antes = e.bajaFlores; let ya = 0; e.bajaFlores = k => { if (antes) antes(k); if (k === ya) return; ya = k; for (const i of mios) si.pon(i, k > 0.02 ? m4.makeScale(0, 0, 0) : l[i].m); }; }
+    }
     if (!baja) {      // las plantas de los jardines: solo las de los solares a la vista; las de cerca, tupidas
       const N = alta ? 90 : 45, C = alta ? 26 : 1, L = [[inst(gV[0], hojas, C, 'jardin-matas'), inst(gV[1], hojas, N, 'jardin-matas-2')], [inst(gR[0], hojas, C, 'jardin-flores'), inst(gR[1], hojas, N, 'jardin-flores-2')], [inst(gS[0], hojas, C, 'jardin-setos'), inst(gS[1], hojas, N, 'jardin-setos-2')]]; for (const im of L.flat()) { im.setColorAt(0, col); im.count = 0; im.frustumCulled = false; }
       jardines = () => {

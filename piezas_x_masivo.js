@@ -2,12 +2,12 @@
 //   esc.semLibres  semáforos de semaforos_piezas.js puestos por su sitio en el plano: { tipo: 'circular', x, y, hacia: [dx, dy], verde: [[t0, t1], …] }
 //   variante.pitan  quién toca el claxon y cuándo: [{ en: 'B', t: [[desde, hasta], …] }]. Se ve: tres ondas blancas que salen del morro.
 //   esc.fondo   tráfico de fondo (trafico_fondo.js lo calcula y trafico_dibujo.js lo dibuja). En un teléfono, la mitad de coches.
-import { estado } from './sim.js?v=6f33fce730';
-import { traficoDe } from './trafico_fondo.js?v=6f33fce730';
-import { montaTrafico } from './trafico_dibujo.js?v=6f33fce730';
-import { creaSemaforos } from './semaforos_piezas.js?v=6f33fce730';
-import { cortaCampo } from './corte_suelo.js?v=6f33fce730';
-import { montaCalles, montaTunel } from './calle_nueva.js?v=6f33fce730';
+import { estado } from './sim.js?v=543fcaa555';
+import { traficoDe } from './trafico_fondo.js?v=543fcaa555';
+import { montaTrafico } from './trafico_dibujo.js?v=543fcaa555';
+import { creaSemaforos } from './semaforos_piezas.js?v=543fcaa555';
+import { cortaCampo } from './corte_suelo.js?v=543fcaa555';
+import { montaCalles, montaTunel } from './calle_nueva.js?v=543fcaa555';
 const telefono = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 1030;
 export const hay = (sim, esc, v) => !!(esc.fondo || (v && v.pitan) || (v && v.fondo) || (sim.g.corte && (sim.g.corte.calles.length || sim.g.bajo)));      // true si esta escena usa alguna pieza de aquí
 export function monta(sim, esc, v, THREE, grupo, VEH, cuando) {

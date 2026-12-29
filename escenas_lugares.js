@@ -15,7 +15,7 @@ const SALE_MARINES = { via: [[-84.5, -125], [-38.6, -60], [-20.6, -33.4], [-12.8
 const CARRETERA = { via: [[-190, 72], [-95, 41.6], [-40, 25.3], [-30, 22.3], [-20, 19.3], [-8, 15.8], [0, 13.3], [10, 10.3], [20, 7.5], [40, 2.5], [95, -11.4], [190, -35]], entra: OESTE, sale: 0, linea: [-16, 18.1], zona: [[-12, 17], [6, 11.5]] };
 const CHABAS = { via: [[118, -57], [70, -34.5], [46, -23.9], [34.6, -19.1], [22.3, -13.9], [9, -7.4], [0, -1.2], [-6, 3.2], [-10, 8], [-13.6, 15], [-19, 23.6], [-27, 34.6], [-37, 48], [-60, 78]], entra: 0, sale: 1, gira: 'der', linea: [-4.8, 2.4], zona: [[-5.4, 2.8], [-18, 22]], avisa: [[-25, [-12, 12], 'der']] };
 const PLAZA = { via: [[-110, -31], [-75, -34.4], [-60, -35], [-45, -35], [-32, -31.8], [-23, -26], [-16.2, -18.6], [-12.2, -10.6], [-10.9, -3], [-10.9, 4.4], [-13.2, 13], [-18, 21.6], [-25.6, 32], [-34.6, 44], [-58, 75]], entra: SUR, sale: 1, linea: [-11.2, -6], zona: [[-10.9, -2], [-18, 22]] };
-import { ESCENAS_GANDIA, PREGUNTAS_GANDIA } from './escenas_gandia.js?v=6f33fce730';
+import { ESCENAS_GANDIA, PREGUNTAS_GANDIA } from './escenas_gandia.js?v=543fcaa555';
 export const ESCENAS_LUGARES = [
   { id: 'LR-01', grupo: 'lugares', geo: { lat: 38.840083, lon: 0.111192, rumbo: 35, corto: 'Patricio Ferrándiz' }, corto: 'Dénia: en dirección contraria', titulo: 'Dénia, Patricio Ferrándiz con Pintor Llorens: a la izquierda está prohibido', yo: 'A', dur: 30, lado: 'T', golpe: 'Choque de frente', urbana: true,
     cruce: { forma: 'T', falta: 1, carriles: 1, soloLlega: [OESTE], senal: ['', '', '', 'stop'], pasos: true, flechas: false, lugar: 'denia_patricio' },

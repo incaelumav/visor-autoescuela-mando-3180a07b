@@ -62,3 +62,12 @@ lo bajado de Poly Haven en total ronda los 36 MB (el tope acordado era 60 MB).
 No se ha descargado ningún modelo 3D: los árboles, los arbustos, las casas, las naves,
 las farolas, las señales y la bionda se hacen por código en suelo.js. Los hierbajos y
 las fachadas de las casas se dibujan también por código.
+
+Añadidas el 29 de diciembre de 2026 para los «Lugares reales» (foto_suelo.js), también de Poly Haven y CC0,
+recomprimidas (y con versión de 512 px para el móvil):
+square_concrete_pavers · baldosa de acera · https://polyhaven.com/a/square_concrete_pavers
+red_brick · ladrillo visto de las fachadas · https://polyhaven.com/a/red_brick
+painted_plaster_wall · enfoscado de las fachadas · https://polyhaven.com/a/painted_plaster_wall
+concrete_wall_006 · hormigón de puentes y muros · https://polyhaven.com/a/concrete_wall_006
+dirt · tierra · https://polyhaven.com/a/dirt
+palm_tree_bark · tronco de palmera · https://polyhaven.com/a/palm_tree_bark

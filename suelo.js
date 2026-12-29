@@ -20,20 +20,21 @@
 //  · Los árboles cercanos son mallas con hojas en tarjetas; los lejanos, carteles con la foto de esos mismos árboles
 //    sacada al arrancar (render a textura).
 import * as THREE from 'three';
-import { creaRuta } from './sim.js?v=6f33fce730';
-import { calculaCruce, pintaCruce, pintaDesgasteCruce, ACERA } from './suelo_cruce.js?v=6f33fce730';
-import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=6f33fce730';
-import { planCiudad, montaCiudad } from './ciudad.js?v=6f33fce730';
-import { conViento, conNubes, latido } from './vida.js?v=6f33fce730';
-import { montaGente } from './gente_calle.js?v=6f33fce730';      // la gente de las aceras
-import { montaPaisaje, uniformesCampo, queCampo, semillaDe, GLSL_CAMPO, CAMPO_VIVO } from './paisaje.js?v=6f33fce730';      // el campo con vida
-import { cortaPlan, cortaSuelo } from './corte_suelo.js?v=6f33fce730';
-import { atlasPlantas, textura, comun, bosque, modeloArbol, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=6f33fce730';
-import { LUGARES } from './lugares.js?v=6f33fce730';
-import { montaPlanta } from './planta.js?v=6f33fce730';      // suelo propio de un lugar real
-import { visteNieve } from './nieve.js?v=6f33fce730';
-import { creaSenales, placasDe, esSenal } from './senales.js?v=6f33fce730';
-import { guardaAcera, pintaEspecial, creaIsletasEspeciales, cadenaRamal, senalesRamal } from './glorietas_especiales.js?v=6f33fce730';      // glorieta partida y turboglorieta
+import { creaRuta } from './sim.js?v=543fcaa555';
+import { calculaCruce, pintaCruce, pintaDesgasteCruce, ACERA } from './suelo_cruce.js?v=543fcaa555';
+import { texturaDetalle, GLSL_DETALLE, lienzoBordillo } from './materiales_suelo.js?v=543fcaa555';
+import { planCiudad, montaCiudad } from './ciudad.js?v=543fcaa555';
+import { conViento, conNubes, latido } from './vida.js?v=543fcaa555';
+import { montaGente } from './gente_calle.js?v=543fcaa555';      // la gente de las aceras
+import { montaPaisaje, uniformesCampo, queCampo, semillaDe, GLSL_CAMPO, CAMPO_VIVO } from './paisaje.js?v=543fcaa555';      // el campo con vida
+import { cortaPlan, cortaSuelo } from './corte_suelo.js?v=543fcaa555';
+import { atlasPlantas, textura, comun, bosque, modeloArbol, geoMata, geoSeto, sombreaHojas, materialSombraCopas } from './plantas.js?v=543fcaa555';
+import { LUGARES } from './lugares.js?v=543fcaa555';
+import { montaPlanta } from './planta.js?v=543fcaa555';
+import { HUMEDO } from './foto_suelo.js?v=543fcaa555';      // suelo propio de un lugar real
+import { visteNieve } from './nieve.js?v=543fcaa555';
+import { creaSenales, placasDe, esSenal } from './senales.js?v=543fcaa555';
+import { guardaAcera, pintaEspecial, creaIsletasEspeciales, cadenaRamal, senalesRamal } from './glorietas_especiales.js?v=543fcaa555';      // glorieta partida y turboglorieta
 
 const TAU = Math.PI * 2, RAD = Math.PI / 180;
 const LIENZO = 2048;        // lado del lienzo «plano» de depuración (userData.lienzo)
@@ -618,7 +619,7 @@ export function creaSuelo(g, renderer, op = {}) {
   const lado = 2 * (B.aRecta + 26 + PERIODO), medio = lado / 2;
   const PXM = Math.min(op.px || (alta ? 8192 : 4096), maxTex);
   const LEJOS = medio + PERIODO * Math.ceil((450 - medio) / PERIODO);     // hasta dónde llega el asfalto de los brazos
-  const grupo = new THREE.Group(), propia = g.lugar && LUGARES[g.lugar] && LUGARES[g.lugar].planta ? montaPlanta(LUGARES[g.lugar].planta) : null; grupo.name = X ? 'suelo-cruce' : 'suelo-glorieta';
+  const grupo = new THREE.Group(), propia = g.lugar && LUGARES[g.lugar] && LUGARES[g.lugar].planta ? montaPlanta(LUGARES[g.lugar].planta, { nivel: op.calidad === 'baja' ? 0 : op.calidad === 'media' ? 1 : 2, anis: op.calidad === 'media' || op.calidad === 'baja' ? 4 : 16 }) : null; grupo.name = X ? 'suelo-cruce' : 'suelo-glorieta';
   const texturas = [], lienzos = [], blancos = [];
   const anisMax = renderer?.capabilities?.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 8, anis = Math.min(anisMax, alta ? 16 : 4);
   const rng = azar(7 + N);
@@ -1154,7 +1155,7 @@ export function creaSuelo(g, renderer, op = {}) {
     M.pared.emissiveIntensity = noche ? 1.6 : 0;
     if (ciudad) ciudad.ponAmbiente(amb, T);
     U.uFrio.value = T ? T.frio : amb === 'dia' ? 1 : 0;      // el sol de día es cálido: sin compensarlo el asfalto salía marrón
-    U.uHumedo.value = T ? T.mojado : amb === 'lluvia' ? 1 : ambiente === 'niebla' ? 0.5 : 0;
+    U.uHumedo.value = HUMEDO.value = T ? T.mojado : amb === 'lluvia' ? 1 : ambiente === 'niebla' ? 0.5 : 0;
   }
 
   // --- lo que llega después: texturas, árboles, desgaste y máscara fina ---

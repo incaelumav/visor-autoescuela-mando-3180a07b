@@ -1,16 +1,16 @@
 // lugares.js — «Lugares reales»: cruces de verdad con los contornos y las plantas de sus edificios y con lo que se ve en la calle. Los locales, sin marcas.
 // Datos: edificios, Dirección General del Catastro (transformados, en lugar_*.js); calles y sentidos, © colaboradores de OpenStreetMap; foto aérea, PNOA (IGN, CC BY 4.0 scne.es).
 // Colores, bajos y señales: a mano, según la ficha de cada lugar (Autoescuela\Lugares reales). Nada de relleno: lo que no consta, no se pone. PENDIENTE DE CONFIRMAR EN LA CALLE.
-import { CASAS_DENIA } from './lugar_denia.js?v=6f33fce730';
-import { CASAS } from './lugar_casas.js?v=6f33fce730';
-import { PLANTAS } from './lugar_plantas.js?v=6f33fce730';
-import { montaPlanta } from './planta.js?v=6f33fce730';
-import { aparcados } from './aparcados.js?v=6f33fce730';
-import { montaDetalle } from './detalle.js?v=6f33fce730';
-import { DETALLES } from './detalle_denia.js?v=6f33fce730';
-import { ENTORNOS as ENTORNOS_D } from './entorno_denia.js?v=6f33fce730';
-import { GANDIA } from './lugar_gandia.js?v=6f33fce730';
-import { DETALLES_GANDIA } from './detalle_gandia.js?v=6f33fce730';
+import { CASAS_DENIA } from './lugar_denia.js?v=543fcaa555';
+import { CASAS } from './lugar_casas.js?v=543fcaa555';
+import { PLANTAS } from './lugar_plantas.js?v=543fcaa555';
+import { montaPlanta } from './planta.js?v=543fcaa555';
+import { aparcados } from './aparcados.js?v=543fcaa555';
+import { montaDetalle } from './detalle.js?v=543fcaa555';
+import { DETALLES } from './detalle_denia.js?v=543fcaa555';
+import { ENTORNOS as ENTORNOS_D } from './entorno_denia.js?v=543fcaa555';
+import { GANDIA } from './lugar_gandia.js?v=543fcaa555';
+import { DETALLES_GANDIA } from './detalle_gandia.js?v=543fcaa555';
 const ENTORNOS = { ...ENTORNOS_D, ...Object.fromEntries(Object.entries(GANDIA).map(([k, q]) => [k, q.entorno])) };
 const LISO = ['muroPB'], TIENDA = ['oficina'], PEATONAL = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 // Traje de cada finca: el que no está en la lista va de color neutro y con los bajos lisos
@@ -78,7 +78,7 @@ export function adornosDe(e, h) {
 /** Lo que hay en el suelo y en la acera: plaza, juegos, rampa del aparcamiento, escalones, batería, zigzag, señales de los postes, maceteros. */
 /** El suelo de los alrededores: calles, aparcamientos, vallas, palmeras... Va en el mismo grupo que la ciudad y se suelta con ella. */
 export function entornoDe(pl, h) {
-  const N = pl.entorno; if (!N) return null; const P = montaPlanta({ suelto: true, ...N }); P.grupo.name = 'lugar'; P.grupo.position.y = N.alto; P.grupo.updateMatrix(); P.grupo.updateMatrixWorld(true); const A = aparcados(pl.aparcados, N.alto - 0.01), G = new h.THREE.Group(); const Dd = DETALLES[pl.g.lugar] || DETALLES_GANDIA[pl.g.lugar], De = Dd ? montaDetalle(Dd) : null; G.name = 'lugar'; G.add(P.grupo, A.grupo); if (De) G.add(De.grupo); h.geos.push({ dispose() { P.libera(); A.libera(); if (De) De.libera(); } }); return G;
+  const N = pl.entorno; if (!N) return null; const P = montaPlanta({ suelto: true, ...N }, { nivel: h.nivel ?? 2, anis: h.anis }); P.grupo.name = 'lugar'; P.grupo.position.y = N.alto; P.grupo.updateMatrix(); P.grupo.updateMatrixWorld(true); const A = aparcados(pl.aparcados, N.alto - 0.01), G = new h.THREE.Group(); const Dd = DETALLES[pl.g.lugar] || DETALLES_GANDIA[pl.g.lugar], De = Dd ? montaDetalle(Dd) : null; G.name = 'lugar'; G.add(P.grupo, A.grupo); if (De) G.add(De.grupo); h.geos.push({ dispose() { P.libera(); A.libera(); if (De) De.libera(); } }); return G;
 }
 export function decoradoDe(pl, h) {
   if (!pl.g || pl.g.lugar !== 'denia_patricio') return null; const { THREE, mat, tex, geos, Z0 } = h, g = new THREE.Group(); g.name = 'lugar';

@@ -9,7 +9,7 @@ const NOMBRE = "mandovial-v6";
 // En esta web el mando comparte carpeta con el visor (modelos, cielos y texturas, que pesan decenas de megas): el servicio solo se ocupa
 // de los archivos del mando así. El visor va aparte, más abajo: lo que lleva número de publicación o casi nunca cambia (motor, texturas, coches) se sirve
 // de lo guardado sin preguntar, para que abra enseguida con mal internet; su página (index.html) se pide a la red, y si tarda más de 5 s se usa la guardada.
-const CASCO = "visorvial-casco", PESO = "visorvial-peso-ff68d5eb", PESADOS = /^(motor|texturas|cielos|modelos|senales)\/./, PAGINA = /^(index\.html)?$/;
+const CASCO = "visorvial-casco", PESO = "visorvial-peso-ad640d27", PESADOS = /^(motor|texturas|cielos|modelos|senales)\/./, PAGINA = /^(index\.html)?$/;
 const MIOS = /^(mando\.html|mando_movil\.js|canal\.js|plano_lineas\.js|repetidor\.js|manifest\.webmanifest|iconos\/[\w.-]+)$/;
 
 self.addEventListener("install", () => self.skipWaiting());         // la versión nueva del servicio entra en el acto, sin esperar a que se cierren las pestañas
