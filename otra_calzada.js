@@ -2,7 +2,7 @@
 // contrario según el segundo de la escena. Si en algún momento algo del caso pisa esa calzada, no pasa ninguno: no puede parecer parte de lo que se cuenta.
 //   montaOtraCalzada(g, { esc, grupo, calidad, alto(x, y) }) → { ponSim(sim, grupos, estado), paso(t), ponAmbiente(T, amb), libera() }
 import * as THREE from 'three';
-import { hayVida, alCambiarVida } from './vida.js?v=ad0ccd16cc';
+import { hayVida, alCambiarVida } from './vida.js?v=252f47eb68';
 const azar = s => () => { s = s + 0x6D2B79F5 | 0; let r = Math.imul(s ^ s >>> 15, 1 | s); r = r + Math.imul(r ^ r >>> 7, 61 | r) ^ r; return ((r ^ r >>> 14) >>> 0) / 4294967296; };
 class Pila {
   constructor() { this.p = []; this.c = []; this.i = []; }

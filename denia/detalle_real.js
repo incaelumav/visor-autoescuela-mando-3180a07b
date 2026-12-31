@@ -2,15 +2,15 @@
 //   creaDetalleReal({ THREE, scene, alto, suelo, nivel, ed }) → { grupo, listo, paso(cam, dt), choca(x, y, r), tapa(x, y), datos(), libera() }      ed: () => edificios.js (para quitar el genérico donde hay uno propio)
 // Sitios: d/detalle_real.json (parques, escaleras…) y detalle_singulares.js (edificios). Cada sitio se construye al acercarse, unido por material, y se suelta al alejarse. Sin luces.
 // Fuentes: © colaboradores de OpenStreetMap (ODbL); ortofoto PNOA, MDT y LiDAR © Instituto Geográfico Nacional (CC BY 4.0); Catastro. Las fotos de Wikimedia Commons y Panoramax solo se han mirado.
-import { BOCA_APARCADOS } from './detalle_boca.js?v=ad0ccd16cc';
-import { BARRERES } from './detalle_ciutat.js?v=ad0ccd16cc';
+import { BOCA_APARCADOS } from './detalle_boca.js?v=252f47eb68';
+import { BARRERES } from './detalle_ciutat.js?v=252f47eb68';
 import * as THREE from 'three';
-import { Pieza, AC } from '../figuras_base.js?v=ad0ccd16cc';
-import { viste } from '../foto_suelo.js?v=ad0ccd16cc';
-import { ACERA } from './relieve.js?v=ad0ccd16cc';
-import { SINGULARES } from './detalle_singulares.js?v=ad0ccd16cc';
-import { FIGURA } from './detalle_figuras.js?v=ad0ccd16cc';
-import { pista, gasolinera, andenbus } from './detalle_deporte.js?v=ad0ccd16cc';
+import { Pieza, AC } from '../figuras_base.js?v=252f47eb68';
+import { viste } from '../foto_suelo.js?v=252f47eb68';
+import { ACERA } from './relieve.js?v=252f47eb68';
+import { SINGULARES } from './detalle_singulares.js?v=252f47eb68';
+import { FIGURA } from './detalle_figuras.js?v=252f47eb68';
+import { pista, gasolinera, andenbus } from './detalle_deporte.js?v=252f47eb68';
 const PI = Math.PI, TAU = 2 * PI, hyp = Math.hypot, lim = (v, a, b) => Math.max(a, Math.min(b, v)), azar = s => () => (s = s * 16807 % 2147483647) / 2147483647;
 const COLS = new Map(), lin = h => { let c = COLS.get(h); if (!c) { const q = new THREE.Color(h); COLS.set(h, c = [q.r, q.g, q.b]); } return c; };
 const areaDe = r => { let a = 0; for (let i = 0; i < r.length; i++) { const p = r[i], q = r[(i + 1) % r.length]; a += p[0] * q[1] - q[0] * p[1]; } return a / 2; };

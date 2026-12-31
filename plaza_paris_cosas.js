@@ -1,7 +1,7 @@
 // plaza_paris_cosas.js — lo que hay en el jardín de Plaza París y no estaba en ningún otro sitio: el monumento y los juegos.
 // El monumento es una APROXIMACIÓN por volúmenes (verde patinado, hueco por dentro, apoyo claro): no es la escultura medida. Los juegos, a ojo por sus manchas de color en la foto aérea.
 import * as THREE from 'three';
-import { MONUMENTO, JUEGOS } from './plaza_paris_datos.js?v=ad0ccd16cc';
+import { MONUMENTO, JUEGOS } from './plaza_paris_datos.js?v=252f47eb68';
 export function cosasParis() {
   const g = new THREE.Group(), geos = [], mats = []; g.name = 'cosas-paris'; const mat = (color, o) => { const m = new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o }); mats.push(m); return m; };
   const bronce = mat(0x4f8f7c, { roughness: 0.55, metalness: 0.35, side: THREE.DoubleSide }), bronceO = mat(0x2f5f54, { roughness: 0.7, metalness: 0.3, side: THREE.DoubleSide }), piedra = mat(0xd9d2c4, { roughness: 0.9 }), rojo = mat(0xc4392f), azul = mat(0x2f6fb4), amar = mat(0xe2b33a), acero = mat(0x9aa0a5, { roughness: 0.4, metalness: 0.7 }), madera = mat(0x9a6a44, { roughness: 0.8 });

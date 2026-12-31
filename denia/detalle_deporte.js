@@ -1,6 +1,6 @@
 // detalle_deporte.js — pistas deportivas con sus rayas, porterías, canastas, redes y vallas; gasolineras; estación de autobuses. Lo usa detalle_real.js.
 // Sitio, medida y color de cada pista: OpenStreetMap (ODbL) y ortofoto PNOA (IGN, CC BY 4.0). La valla de tenis y pádel va siempre; en lo demás solo si consta.
-import { Pieza, AC } from '../figuras_base.js?v=ad0ccd16cc';
+import { Pieza, AC } from '../figuras_base.js?v=252f47eb68';
 const PI = Math.PI, TAU = 2 * PI, hyp = Math.hypot, BL = 0xe8e6de;
 // marco propio de una pista: u a lo largo, v a lo ancho
 const marco = (o, x, y, h) => { const C = Math.cos(h), S = Math.sin(h), Q = (u, v) => [x + C * u - S * v, y + S * u + C * v]; return { h, Q, Z: (u, v, z = 0) => { const p = Q(u, v); return [p[0], p[1], o.nv(p[0], p[1]) + z]; }, gira: (u, v, r) => marco(o, ...Q(u, v), h + r) }; };

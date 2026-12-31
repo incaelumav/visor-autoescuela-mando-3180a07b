@@ -1,11 +1,11 @@
 // detalle_singulares.js — edificios de Dénia con forma propia: iglesia de l'Assumpció, Ajuntament, torres y puerta del castillo, Torre del Consell, Sant Antoni, estación, estación marítima, lonja, Museu de la Mar, farola roja…
 // Contornos: OpenStreetMap y Catastro. Alturas: LiDAR del IGN. Fachadas: miradas en fotos con licencia libre de Wikimedia Commons (sin copiar imagen alguna). Cada uno: { id, x, y, r, fincas: refs del Catastro que deja de pintar edificios.js, haz(o) }
-import { REMATES, centreSalut } from './detalle_remates.js?v=ad0ccd16cc';
-import { CIUTAT } from './detalle_ciutat.js?v=ad0ccd16cc'; import { BOCA } from './detalle_boca.js?v=ad0ccd16cc';
-import { mercat, escolaMusica, portonNave } from './detalle_mercado.js?v=ad0ccd16cc';
+import { REMATES, centreSalut } from './detalle_remates.js?v=252f47eb68';
+import { CIUTAT } from './detalle_ciutat.js?v=252f47eb68'; import { BOCA } from './detalle_boca.js?v=252f47eb68';
+import { mercat, escolaMusica, portonNave } from './detalle_mercado.js?v=252f47eb68';
 import * as THREE from 'three';
-import { Pieza, AC } from '../figuras_base.js?v=ad0ccd16cc';
-import { FIGURA } from './detalle_figuras.js?v=ad0ccd16cc';
+import { Pieza, AC } from '../figuras_base.js?v=252f47eb68';
+import { FIGURA } from './detalle_figuras.js?v=252f47eb68';
 const PI = Math.PI, hyp = Math.hypot, TEJA = 0xc08a66, PI_OCRE = 0xd9bd8c, BL = 0xf0ebe0;
 const uni = (a, b) => { const L = hyp(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / L, (b[1] - a[1]) / L, L]; };
 const en = (a, b, s, f = 0) => { const [x, y] = uni(a, b); return [a[0] + x * s + y * f, a[1] + y * s - x * f]; };      // punto a s metros de a hacia b y f metros hacia fuera

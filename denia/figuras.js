@@ -1,7 +1,7 @@
 // figuras.js — lo que se ve de las situaciones: vehículos especiales, el agente, la baliza V-16, los conos, la señal de obras y la luz de los garajes.
 //   const fg = creaFiguras({ THREE, scene, cam, alto, creaVehiculo, creaAgente, VEH, nivel });   tr.alFigura = fg.figura
 //   await fg.prepara()   deja hechos los modelos y sus sombreadores (sin esto, el primer camión daría un tirón)   ·   fg.paso(dt, T, cosas, actores)   en cada imagen, después del tráfico
-import { creaSenales } from '../senales.js?v=ad0ccd16cc';
+import { creaSenales } from '../senales.js?v=252f47eb68';
 const LEJOS = 330, TECHO = { turismo: 1.5, furgo: 2.2, camion: 3.15, bus: 3, policia: 1.6, ambulancia: 2.6 };
 export function creaFiguras({ THREE, scene, cam, alto, creaVehiculo, creaAgente, VEH, nivel = 2 }) {
   const G = new THREE.Group(); G.name = 'denia-situaciones'; scene.add(G); const enUso = new Map(), libres = {}, geos = [], mats = []; let n = 0, tk = 0;
@@ -15,9 +15,9 @@ export function creaFiguras({ THREE, scene, cam, alto, creaVehiculo, creaAgente,
   function figura(c, x, y, h, z, cab, on, dt) {
     if (Math.hypot(x - cam.position.x, y + cam.position.z) > LEJOS) return; let o = enUso.get(c.id); if (!o || o.fig !== c.figura) { if (o) guarda(o); o = saca(c.figura, c.color); o.x = x; o.y = y; enUso.set(c.id, o); } o.n = n; o.grupo.visible = true;
     if (c.figura === 'agente') { o.grupo.position.set(x, z, -y); if (o.g !== c.gesto || o.m !== c.mira) { o.g = c.gesto; o.m = c.mira; o.ag.libera && G.remove(o.ag.grupo); const a = o.fases[1] && o.act || { gesto: c.gesto, mira: c.mira }; o.act = { gesto: c.gesto, mira: c.mira }; o.ag = creaAgente(THREE, VEH, G, { x, y, alto: z, fases: [{ t: 0, ...a }, { t: 0.05, ...o.act }] }); o.grupo = o.ag.grupo; o.t = 0; } o.t += dt; o.ag.ponTiempo(o.t); return; }
-    const v = o.v, d = (x - o.x) * Math.cos(h) + (y - o.y) * Math.sin(h); o.av += Math.abs(d) < 3 ? d : 0; const hA = o.h ?? h, w = Math.atan2(Math.sin(h - hA), Math.cos(h - hA)); if (Math.abs(d) > 0.004) { const r = Math.max(-0.6, Math.min(0.6, Math.atan(w / d * 4.6))); o.dir = (o.dir || 0) + (r - (o.dir || 0)) * Math.min(1, dt * 7); } o.x = x; o.y = y; o.h = h; o.grupo.position.set(x, z, -y); o.grupo.rotation.set(0, h, cab); v.ponRuedas(o.av, o.dir || 0, c.v || 0);
+    const v = o.v, d = (x - o.x) * Math.cos(h) + (y - o.y) * Math.sin(h); o.av += Math.abs(d) < 3 ? d : 0; const hA = o.h ?? h, w = Math.atan2(Math.sin(h - hA), Math.cos(h - hA)); if (Math.abs(d) > 0.004) { const r = Math.max(-0.6, Math.min(0.6, Math.atan(w / d * 4.6))); o.dir = (o.dir || 0) + (r - (o.dir || 0)) * Math.min(1, dt * 7); } o.x = x; o.y = y; o.h = h; o.grupo.position.set(x, z, -y); o.grupo.rotation.set(Math.atan(c.bal || 0), h, Math.atan(cab)); v.ponRuedas(o.av, o.dir || 0, c.v || 0);
     const i = c.inter || 0, em = i === 2; v.ponLuces({ pos: noche > 0.2, cruce: noche > 0.2 || !!c.sirena, freno: !!c.freno, atras: !!c.luzAtras, intIzq: on && (i === 1 || em), intDer: on && (i < 0 || em), emergenciaAzul: !!c.sirena, rotativo: !!c.sirena }); if (o.v16 !== !!c.v16) { o.v16 = !!c.v16; v.ponV16(o.v16); }
-    if (v.remolque) { const r = c.rem; v.remolque.visible = !!r; if (r) { v.remolque.position.set(r[0], alto(r[0], r[1]), -r[1]); v.remolque.rotation.set(0, r[2], 0); } }
+    if (v.remolque) { const r = c.rem; v.remolque.visible = !!r; if (r) { const cx = Math.cos(r[2]), sx = Math.sin(r[2]), z1 = alto(r[0] + cx * 3, r[1] + sx * 3), z2 = alto(r[0] - cx * 3, r[1] - sx * 3), z3 = alto(r[0] - sx, r[1] + cx), z4 = alto(r[0] + sx, r[1] - cx); v.remolque.position.set(r[0], (z1 + z2) / 2, -r[1]); v.remolque.rotation.set(Math.atan((z3 - z4) / 2), r[2], Math.atan((z1 - z2) / 6)); } }
   }
   // conos, vallas, zanja y señales
   const r = y => 0.135 - y * 0.155, tr = (a, b, m) => [g(new THREE.CylinderGeometry(r(b), r(a), b - a, 16)), m, (a + b) / 2], nar = M(0xf0550f, { roughness: 0.55 }), bla = M(0xf4f4f0, { roughness: 0.35 }), neg = M(0x1a1a1c, { roughness: 0.9 }), piezas = [[g(new THREE.BoxGeometry(0.38, 0.04, 0.38)), neg, 0.02], tr(0.04, 0.28, nar), tr(0.28, 0.4, bla), tr(0.4, 0.52, nar), tr(0.52, 0.6, bla), tr(0.6, 0.74, nar)];

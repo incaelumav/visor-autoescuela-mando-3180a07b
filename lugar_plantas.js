@@ -1,6 +1,6 @@
 // lugar_plantas.js — trazado de los lugares reales con suelo propio (planta.js). Metros: x este, y norte, origen en el punto pedido (WGS84 en cada ficha).
 // Trazado: a mano sobre la foto aérea del PNOA (IGN, CC BY 4.0 scne.es) y sentidos de © colaboradores de OpenStreetMap. PENDIENTE DE CONFIRMAR EN LA CALLE.
-import { suaviza } from './planta.js?v=ad0ccd16cc';
+import { suaviza } from './planta.js?v=252f47eb68';
 const CV = [[-190, 74], [-95, 43.5], [-40, 27.2], [-30, 24.2], [-20, 21.2], [-8, 17.7], [0, 15.2], [10, 12.2], [20, 9.4], [40, 4.4], [95, -9.5], [190, -33]];
 const lado = (l, d) => l.map((p, i) => { const a = l[Math.max(0, i - 1)], b = l[Math.min(l.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]); return [p[0] - (b[1] - a[1]) / L * d, p[1] + (b[0] - a[0]) / L * d]; });
 const marines = {

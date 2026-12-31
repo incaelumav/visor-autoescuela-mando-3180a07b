@@ -28,15 +28,15 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { creaLluvia } from '../lluvia.js?v=ad0ccd16cc';
-import { creaGranizo } from '../granizo.js?v=ad0ccd16cc';
-import { recogeLuces, ponSuelo, creaHaces, U_LUZ } from '../luz_gotas.js?v=ad0ccd16cc';
-import { creaCieloTiempo } from '../cielo_tiempo.js?v=ad0ccd16cc';
-import { creaOclusion } from '../oclusion.js?v=ad0ccd16cc';
-import { creaCieloSol } from './cielo_sol.js?v=ad0ccd16cc';
-import { solEn } from './sol.js?v=ad0ccd16cc';
-import { ponTecho, ponCoches } from '../techo.js?v=ad0ccd16cc';
-import { ponNieve, ponGranizo, ponTono, creaNevada } from '../nieve.js?v=ad0ccd16cc';
+import { creaLluvia } from '../lluvia.js?v=252f47eb68';
+import { creaGranizo } from '../granizo.js?v=252f47eb68';
+import { recogeLuces, ponSuelo, creaHaces, U_LUZ } from '../luz_gotas.js?v=252f47eb68';
+import { creaCieloTiempo } from '../cielo_tiempo.js?v=252f47eb68';
+import { creaOclusion } from '../oclusion.js?v=252f47eb68';
+import { creaCieloSol } from './cielo_sol.js?v=252f47eb68';
+import { solEn } from './sol.js?v=252f47eb68';
+import { ponTecho, ponCoches } from '../techo.js?v=252f47eb68';
+import { ponNieve, ponGranizo, ponTono, creaNevada } from '../nieve.js?v=252f47eb68';
 const visteNieve = () => {};      // en «Dénia libre» no nieva: así no se tocan los materiales de la ciudad
 
 const RAD = Math.PI / 180;

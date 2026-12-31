@@ -1,7 +1,7 @@
 // calle_nueva.js — dibuja las calles que se abren con corte_suelo.js (raquetas, diagonales): asfalto, bordillo a los dos lados y líneas. No importa three: se le pasa.
 //   montaCalles(THREE, grupo, g) → { libera() }     lee g.corte.calles: [{ pts, ancho, eje: [largo, hueco] (raya discontinua en medio) | 'continua', borde: false (sin raya blanca junto al bordillo), hasta: s de la línea del borde }]
-import { taller } from './piezas_util.js?v=ad0ccd16cc';
-import { recorta, hondoEn } from './corte_suelo.js?v=ad0ccd16cc';
+import { taller } from './piezas_util.js?v=252f47eb68';
+import { recorta, hondoEn } from './corte_suelo.js?v=252f47eb68';
 function materiales(THREE, T) {
   const capa = n => ({ polygonOffset: true, polygonOffsetFactor: -n, polygonOffsetUnits: -n });
   T.mat('firmeNuevo', () => { const t = T.lienzo(512, 512, (x, w) => { x.fillStyle = '#33373b'; x.fillRect(0, 0, w, w); let z = 7; const az = () => (z = (z * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 26000; i++) { const v = 40 + az() * 42 | 0; x.fillStyle = `rgba(${v - 4},${v},${v + 5},.45)`; x.fillRect(az() * w, az() * w, 1.6, 1.6); } }); if (t) t.wrapS = t.wrapT = THREE.RepeatWrapping; return T.std(t ? 0xffffff : 0x33373b, { map: t, roughness: 0.93, side: THREE.DoubleSide }); });

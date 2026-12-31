@@ -1,15 +1,15 @@
 // vida.js — lo que da vida a las calles de «Dénia libre»: terrazas con gente, corros, bancos, contenedores, bicis y motos aparcadas, macetas y aparejos del muelle.
 // Los sitios vienen de d/vida_cosas.json (OpenStreetMap, o estimados y marcados así) y las figuras de d/vida_figuras.bin (las personas y vehículos del simulador, ya posados).
 //   creaVida({ relieve, nivel }) → { grupo, listo, paso(cam, dt, sol), choca(x, y, r), tapa(x, y), datos(), libera() }
-import { retocaVida } from './a_mano.js?v=ad0ccd16cc'; import { bocaVida } from './detalle_boca.js?v=ad0ccd16cc';
+import { retocaVida } from './a_mano.js?v=252f47eb68'; import { bocaVida } from './detalle_boca.js?v=252f47eb68';
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Pieza, AC, matFig } from '../figuras_base.js?v=ad0ccd16cc';
-import { ASPECTOS } from '../gente.js?v=ad0ccd16cc';
-import { geoMata, atlasPlantas, sombreaHojas } from '../plantas.js?v=ad0ccd16cc';
-import { conViento } from '../vida.js?v=ad0ccd16cc';
-import { ACERA } from './relieve.js?v=ad0ccd16cc';
-import { HORA, recogida } from './horario.js?v=ad0ccd16cc';
+import { Pieza, AC, matFig } from '../figuras_base.js?v=252f47eb68';
+import { ASPECTOS } from '../gente.js?v=252f47eb68';
+import { geoMata, atlasPlantas, sombreaHojas } from '../plantas.js?v=252f47eb68';
+import { conViento } from '../vida.js?v=252f47eb68';
+import { ACERA } from './relieve.js?v=252f47eb68';
+import { HORA, recogida } from './horario.js?v=252f47eb68';
 const D = new URL('./d/', import.meta.url).href, C = 40, sem = (x, y) => { const s = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return s - Math.floor(s); }, az = s => () => { s = (s * 16807) % 2147483647; return s / 2147483647; }, PI = Math.PI;
 const c3 = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 const ROPA = [0xd8d4c8, 0x2b3a55, 0x8c2f2a, 0x3f5a45, 0xe8e6e0, 0x25272b, 0x7d8fa3, 0xb08a5a, 0x5a6b8c, 0xc9b7a0, 0x6e3b4f, 0x9aa58c, 0x34495a, 0xd2a24c, 0x474a50, 0xb9c4cc].map(h => { const c = new THREE.Color(h), g = c.r * 0.3 + c.g * 0.59 + c.b * 0.11; return c.lerp(new THREE.Color(g, g, g), 0.2).multiplyScalar(0.86).toArray(); });

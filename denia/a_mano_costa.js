@@ -1,9 +1,9 @@
 // a_mano_costa.js — carretera de les Marines (LR-02) y plaça Jaume I (LR-03) dentro de «Dénia libre». Mismo formato que Patricio Ferrándiz (a_mano_datos.js, que los junta). Metros, en los ejes de cada cruce.
 // Casado con la ortofoto de 2024 (PNOA/ICV) y con las fotos de referencia P1 a P5, que solo se han mirado. Los tonos y la vegetación son aproximados.
-import { DETALLES } from '../detalle_denia.js?v=ad0ccd16cc';
-import { ENTORNOS } from '../entorno_denia.js?v=ad0ccd16cc';
-import { CASAS } from '../lugar_casas.js?v=ad0ccd16cc';
-import { juntaDetalle, TRAJE_PARIS, APARCADOS, PLANTA } from '../plaza_paris_datos.js?v=ad0ccd16cc';
+import { DETALLES } from '../detalle_denia.js?v=252f47eb68';
+import { ENTORNOS } from '../entorno_denia.js?v=252f47eb68';
+import { CASAS } from '../lugar_casas.js?v=252f47eb68';
+import { juntaDetalle, TRAJE_PARIS, APARCADOS, PLANTA } from '../plaza_paris_datos.js?v=252f47eb68';
 const X = (n, f) => Array.from({ length: n }, (_, i) => f(i)), COL = { blanco: 0xe9e9e6, negro: 0x2a2c2f, gris: 0x8f969b, plata: 0xc9ccce, azul: 0x3b4d66, granate: 0x7a1f24 }, G = 180 / Math.PI;
 const coche = ([x, y, g, c], t = 1) => [x, y, g * G, t, undefined, COL[c]];
 const M = ENTORNOS.denia_marines, J = ENTORNOS.denia_jaume;

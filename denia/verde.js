@@ -1,12 +1,12 @@
 // verde.js — los 90.878 árboles y arbustos de «Dénia libre» (1.080 de OpenStreetMap o medidos a mano; el resto, copas vistas en la ortofoto de 2024: sitio observado, especie supuesta; las hileras de Marqués de Campo y del muelle van en prep/parches.json).
 //   creaVerde({ relieve, nivel, anis }) → { grupo, listo, paso(cam, sombraEn), troncos(x, y, r), datos(), libera() }
-import { retocaArboles } from './a_mano.js?v=ad0ccd16cc';
-import { masArboles } from './detalle_arboles.js?v=ad0ccd16cc'; import { bocaArboles } from './detalle_boca.js?v=ad0ccd16cc';
+import { retocaArboles } from './a_mano.js?v=252f47eb68';
+import { masArboles } from './detalle_arboles.js?v=252f47eb68'; import { bocaArboles } from './detalle_boca.js?v=252f47eb68';
 import * as THREE from 'three';
-import { creaArbol, atlasPlantas, sombreaHojas, materialSombraCopas } from '../plantas.js?v=ad0ccd16cc';
-import { viste } from '../foto_suelo.js?v=ad0ccd16cc';
-import { creaRecorte } from './recorte_verde.js?v=ad0ccd16cc';
-import { conViento, U_VIDA } from '../vida.js?v=ad0ccd16cc';
+import { creaArbol, atlasPlantas, sombreaHojas, materialSombraCopas } from '../plantas.js?v=252f47eb68';
+import { viste } from '../foto_suelo.js?v=252f47eb68';
+import { creaRecorte } from './recorte_verde.js?v=252f47eb68';
+import { conViento, U_VIDA } from '../vida.js?v=252f47eb68';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const az = s => () => { s = (s * 16807) % 2147483647; return s / 2147483647; }, C = 50, sem = (x, y) => { const s = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return s - Math.floor(s); };
 function palmera(fino) {      // tronco y corona de hojas caídas; alto 1 = 8,5 m

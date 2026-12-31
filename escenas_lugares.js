@@ -19,8 +19,8 @@ const PLAZA = { via: [[-110, -31], [-75, -34.4], [-60, -35], [-45, -35], [-32, -
 const corre = (l, d) => l.map((p, i) => { const a = l[Math.max(0, i - 1)], b = l[Math.min(l.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]); return [p[0] + (b[1] - a[1]) / L * d, p[1] - (b[0] - a[0]) / L * d]; }), enP = l => l.map(T), trozo = (a, b) => corre(ANILLO.concat(ANILLO, ANILLO).slice(a, b), 1.9);
 const VUELTA = { via: enP([[-152, -4], [-127, 2.6], [-110, 10.6], [-96, 19.4], [-82, 25.6], [-74, 24.8], [-66, 20], [-61.2, 15.4], [-56, 7.8], [-53, 1], ...trozo(41, 46), ...trozo(46, 72), [-4, 52.6], [-3.4, 60], [-5.4, 74], [-14.6, 101.7], [-28, 138]]), entra: 3, sale: 1, gira: 'recto', linea: T([-57.6, 10]), zona: [T([-54, 1.6]), T([-41, -18])], avisa: [[-24, T([-46, -11]), 'izq'], [T([33, 25]), T([-4, 56]), 'der']] };
 const ANTES = { via: enP([[-34, 138], [-18.6, 101.7], [-9, 76], [-8.8, 64], [-9.2, 57.4], [-12.4, 52], ...trozo(74, 91), ...trozo(91, 113), [37.6, 40.8], [46, 46.6], [82, 71.8]]), entra: 0, sale: 1, gira: 'recto', linea: T([-9.6, 66]), zona: [T([-51.8, 6]), T([-41, -18])] };
-import { ANILLO, T } from './plaza_paris_datos.js?v=ad0ccd16cc';
-import { ESCENAS_GANDIA, PREGUNTAS_GANDIA } from './escenas_gandia.js?v=ad0ccd16cc';
+import { ANILLO, T } from './plaza_paris_datos.js?v=252f47eb68';
+import { ESCENAS_GANDIA, PREGUNTAS_GANDIA } from './escenas_gandia.js?v=252f47eb68';
 export const ESCENAS_LUGARES = [
   { id: 'LR-01', grupo: 'lugares', geo: { lat: 38.840083, lon: 0.111192, rumbo: 35, corto: 'Patricio Ferrándiz' }, corto: 'Dénia: en dirección contraria', titulo: 'Dénia, Patricio Ferrándiz con Pintor Llorens: a la izquierda está prohibido', yo: 'A', dur: 30, lado: 'T', golpe: 'Choque de frente', urbana: true,
     cruce: { forma: 'T', falta: 1, carriles: 1, soloLlega: [OESTE], senal: ['', '', '', 'stop'], pasos: true, flechas: false, lugar: 'denia_patricio' },

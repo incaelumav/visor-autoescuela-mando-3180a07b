@@ -1,19 +1,19 @@
 // lugares.js — «Lugares reales»: cruces de verdad con los contornos y las plantas de sus edificios y con lo que se ve en la calle. Los locales, sin marcas.
 // Datos: edificios, Dirección General del Catastro (transformados, en lugar_*.js); calles y sentidos, © colaboradores de OpenStreetMap; foto aérea, PNOA (IGN, CC BY 4.0 scne.es).
 // Colores, bajos y señales: a mano, según la ficha de cada lugar (Autoescuela\Lugares reales). Nada de relleno: lo que no consta, no se pone. PENDIENTE DE CONFIRMAR EN LA CALLE.
-import { CASAS_DENIA } from './lugar_denia.js?v=ad0ccd16cc';
-import { CASAS } from './lugar_casas.js?v=ad0ccd16cc';
-import { PLANTAS } from './lugar_plantas.js?v=ad0ccd16cc';
-import { montaPlanta } from './planta.js?v=ad0ccd16cc';
-import { aparcados } from './aparcados.js?v=ad0ccd16cc';
-import { montaDetalle } from './detalle.js?v=ad0ccd16cc';
-import { DETALLES } from './detalle_denia.js?v=ad0ccd16cc';
-import { ENTORNOS as ENTORNOS_D } from './entorno_denia.js?v=ad0ccd16cc';
-import { GANDIA } from './lugar_gandia.js?v=ad0ccd16cc';
-import { LUGAR as MANZANA } from './lugar_manzana.js?v=ad0ccd16cc';
-import { DETALLES_GANDIA } from './detalle_gandia.js?v=ad0ccd16cc';
-import { juntaPlanta, juntaArboles, juntaEntorno, juntaDetalle, TRAJE_PARIS } from './plaza_paris_datos.js?v=ad0ccd16cc';
-import { cosasParis } from './plaza_paris_cosas.js?v=ad0ccd16cc';
+import { CASAS_DENIA } from './lugar_denia.js?v=252f47eb68';
+import { CASAS } from './lugar_casas.js?v=252f47eb68';
+import { PLANTAS } from './lugar_plantas.js?v=252f47eb68';
+import { montaPlanta } from './planta.js?v=252f47eb68';
+import { aparcados } from './aparcados.js?v=252f47eb68';
+import { montaDetalle } from './detalle.js?v=252f47eb68';
+import { DETALLES } from './detalle_denia.js?v=252f47eb68';
+import { ENTORNOS as ENTORNOS_D } from './entorno_denia.js?v=252f47eb68';
+import { GANDIA } from './lugar_gandia.js?v=252f47eb68';
+import { LUGAR as MANZANA } from './lugar_manzana.js?v=252f47eb68';
+import { DETALLES_GANDIA } from './detalle_gandia.js?v=252f47eb68';
+import { juntaPlanta, juntaArboles, juntaEntorno, juntaDetalle, TRAJE_PARIS } from './plaza_paris_datos.js?v=252f47eb68';
+import { cosasParis } from './plaza_paris_cosas.js?v=252f47eb68';
 // Plaza París entera (plaça de Jaume I). Con ?sinparis en la dirección vuelve la plaza de antes, con solo el lado del Saladar.
 const PARIS = !(typeof location !== 'undefined' && /[?&]sinparis\b/.test(location.search));
 const ENTORNOS = { ...ENTORNOS_D, ...Object.fromEntries(Object.entries(GANDIA).map(([k, q]) => [k, q.entorno])), manzana: MANZANA.entorno };

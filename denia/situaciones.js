@@ -5,7 +5,7 @@
 //   const S = creaSituaciones({ T: creaTrafico(...), FAM: FAMILIAS, red })
 //   S.paso(dt, yo) (lo llama el tráfico) · S.pon({ frecuencia 0…100, intensivo, dificultad 1…3 }) · S.sitios(fam, x, y, r) → candidatos · S.lanza(fam, sitio, op) → situación o null
 //   S.vivas · S.lugar(x, y) · S.lugares · S.cadena(x, y) · S.foto() / S.repon(f) · S.alSuceso = f(qué, situación) · S.quita(sit)
-import { solapan } from './trafico.js?v=ad0ccd16cc';
+import { solapan } from './trafico.js?v=252f47eb68';
 const hyp = Math.hypot, PI = Math.PI, lim = (v, a, b) => Math.max(a, Math.min(b, v)), vuelta = a => Math.atan2(Math.sin(a), Math.cos(a));
 export const FASES = ['disponible', 'preparación', 'aproximación', 'conflicto', 'resolución', 'recuperación', 'descanso'];
 const PEG = new WeakMap(), pega0 = (g, k) => { let m = PEG.get(g); if (m) return m; m = new Float32Array(g.n).fill(9); for (let i = 0; i < g.n; i++) for (let j = 0; j < k.n; j++) m[i] = Math.min(m[i], Math.hypot(k.X[j] - g.X[i], k.Y[j] - g.Y[i])); PEG.set(g, m); return m; };      // m entre los dos sentidos en cada punto

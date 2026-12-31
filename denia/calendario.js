@@ -39,7 +39,7 @@ export function creaCalendario({ M, T }) {
   K.ahora = () => { const v = campo()?.value, min = Math.round(M.minuto ?? 720); if (v) { const [a, m, d] = v.split('-').map(Number); if (d) return fecha(a, m, d, min); } const n = new Date(); return fecha(n.getFullYear(), n.getMonth() + 1, n.getDate(), min); };
   K.pon = (f, min = f.min) => { const c = campo(); if (c) { c.value = `${f.a}-${String(f.mes).padStart(2, '0')}-${String(f.d).padStart(2, '0')}`; c.dispatchEvent(new Event('change')); } if (min != null && Math.abs(min - M.minuto) > 1) M.ponMinuto(min); const n = new Date(); K.movida = !(f.a === n.getFullYear() && f.mes === n.getMonth() + 1 && f.d === n.getDate()); };
   K.hoy = () => { const n = new Date(); K.pon(fecha(n.getFullYear(), n.getMonth() + 1, n.getDate()), null); };
-  const senales = () => (sen ||= import('../senales.js?v=ad0ccd16cc').then(async m => { await m.prepara(['R-308c', 'R-308d', 'R-309', 'S-860']); return m; }).catch(e => { sen = null; throw e; }));
+  const senales = () => (sen ||= import('../senales.js?v=252f47eb68').then(async m => { await m.prepara(['R-308c', 'R-308d', 'R-309', 'S-860']); return m; }).catch(e => { sen = null; throw e; }));
 
   // un poste con su señal, de cara a quien viene con rumbo h. Se pone al borde de la acera, hacia el lado sg (−1 derecha)
   K.bordea = (x, y, h, sg) => { const nx = -Math.sin(h) * sg, ny = Math.cos(h) * sg; for (let u = 0.8; u < 9; u += 0.1) if (dist(x + nx * u, y + ny * u).calzada > 0.02) { const X = x + nx * (u + 0.42), Y = y + ny * (u + 0.42); return dist(X, Y).edificio < 0.15 ? null : [X, Y]; } return null; };

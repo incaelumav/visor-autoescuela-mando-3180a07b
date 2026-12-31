@@ -1,6 +1,6 @@
 // detalle_ciutat.js — piezas de Dénia con foto libre o medida en la ortofoto: bocas de roca del túnel del Castell, parroquia de Sant Miquel, varadero, glorietas. Lo usa detalle_singulares.js.
 import * as THREE from 'three';
-import { Pieza, AC } from '../figuras_base.js?v=ad0ccd16cc';
+import { Pieza, AC } from '../figuras_base.js?v=252f47eb68';
 const PI = Math.PI, TAU = 2 * PI, hyp = Math.hypot, AZ = s => () => (s = s * 16807 % 2147483647) / 2147483647;
 // ruido suave para la roca
 const rui = (x, y, s = 1) => { const h = (i, j) => { const q = Math.sin(i * 127.1 + j * 311.7 + s * 74.7) * 43758.5453; return q - Math.floor(q); }, i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v; };

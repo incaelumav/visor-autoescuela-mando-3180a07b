@@ -1,7 +1,7 @@
 // detalle_vallas.js — cerramientos de parcela que faltaban (d/vallas.json, de lugares/denia_entera/detalle/vallas.mjs). Los dibuja y les da choque cosas.js, como las demás tapias.
 // Medido: la línea (parcelario del Catastro, INSPIRE) y que en la ortofoto haya borde o seto justo ahí. Supuesto (e:1): material, altura y la puerta donde no hay vado.
 // d/muros_mueve.json (muros.mjs): tapias y vallas que pasaban por encima de una plaza donde se ven coches; se apartan lo justo o se abren.
-import { sitioDe } from './a_mano_datos.js?v=ad0ccd16cc';
+import { sitioDe } from './a_mano_datos.js?v=252f47eb68';
 const baja = f => fetch(new URL(f, import.meta.url)).then(r => r.json()).catch(() => ({})), [V, M] = await Promise.all([baja('./d/vallas.json'), baja('./d/muros_mueve.json')]);
 // barandillas (OSM: fence_type=railing) sin altura apuntada: son de la altura de la mano, no una reja de 1,7 m. Primer punto de cada una
 const BARANDA = [[-289.09, 180.42], [70.38, -615.22], [69.58, -613.46]];

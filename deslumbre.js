@@ -2,7 +2,7 @@
 // Mientras dura, un velo de luz alrededor del foco se come el contraste; después la vista tarda unos segundos en volver.
 // Todo sale del segundo de la escena (se mira también lo que pasó en los segundos de antes), así que vale parado, hacia atrás o a cámara lenta.
 // Es una recreación para entenderlo, no una medida: cada persona tarda distinto en recuperarse.
-import * as THREE from 'three'; import { creaHuella, DURA, REJA } from './huella_luz.js?v=ad0ccd16cc';
+import * as THREE from 'three'; import { creaHuella, DURA, REJA } from './huella_luz.js?v=252f47eb68';
 
 const RECUPERA = 1.7;       // segundos en que se va casi dos tercios de la ceguera de después
 const ATRAS = 5, PASO = 0.4;

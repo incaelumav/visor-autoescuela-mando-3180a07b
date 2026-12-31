@@ -6,8 +6,8 @@
 //   cl.mojado      0…1, lo lee el tráfico (más distancia, frenar antes)      cl.lluvia      0…1      cl.limpia      0 | 1 | 2 (escobillas; también para el sonido)
 //   cl.humedo = 0.7      fuerza a mano lo mojado del suelo      cl.ponReflejos(si)      cl.datos()      cl.libera()
 // Dentro de un vehículo no llueve: amb.ponCoches le dice a las gotas dónde hay techo. Desgaste y manchas del cristal no se inventan: solo agua y escobillas.
-import { creaParabrisas } from '../parabrisas.js?v=ad0ccd16cc';
-import { VISION, TIPOS } from '../sim.js?v=ad0ccd16cc';
+import { creaParabrisas } from '../parabrisas.js?v=252f47eb68';
+import { VISION, TIPOS } from '../sim.js?v=252f47eb68';
 const lim = (x, a, b) => Math.max(a, Math.min(b, x));
 
 export function creaClima({ THREE, scene, cam, suelo, amb, nivel = 2 }) {

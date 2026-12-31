@@ -3,8 +3,8 @@
 //   viste(mat, 'baldosa', { nivel, anis })   mat: MeshStandardMaterial cuyas uv van en metros. Hasta que llega la foto se ve como estaba.
 //   HUMEDO.value                              0 seco … 1 mojado: oscurece y abrillanta todos estos suelos (lo pone suelo.js)
 import * as THREE from 'three';
-import { comun, textura } from './plantas.js?v=ad0ccd16cc';
-import { texturaDetalle, GLSL_DETALLE } from './materiales_suelo.js?v=ad0ccd16cc';
+import { comun, textura } from './plantas.js?v=252f47eb68';
+import { texturaDetalle, GLSL_DETALLE } from './materiales_suelo.js?v=252f47eb68';
 export const HUMEDO = { value: 0 };
 // foto, metros que cubre, fuerza del color, relieve, 1 si se puede girar para que no se repita, 1 si es asfalto
 const FOTOS = {

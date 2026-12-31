@@ -1,9 +1,9 @@
 // taller_escenas_postura.js — la postura al volante, las sillas de los niños y qué pasa en un golpe si algo va mal puesto. Un puesto de conducir de pruebas, sin coche
 // alrededor, y el maniquí de ensayo amarillo y negro del simulador de choques. El movimiento del golpe sale de ocupante.js (movimiento()): simple y orientativo, no un ensayo.
 import * as THREE from 'three';
-import { Obra, V3, TAU, lim, mez, suave, caja, cil, torno, tubo, esfera, plancha, forma, aro, mat, curva } from './taller_base.js?v=ad0ccd16cc';
-import { sombraContacto } from './taller_sitio.js?v=ad0ccd16cc';
-import { movimiento } from './ocupante.js?v=ad0ccd16cc';
+import { Obra, V3, TAU, lim, mez, suave, caja, cil, torno, tubo, esfera, plancha, forma, aro, mat, curva } from './taller_base.js?v=252f47eb68';
+import { sombraContacto } from './taller_sitio.js?v=252f47eb68';
+import { movimiento } from './ocupante.js?v=252f47eb68';
 const YY = V3(0, 1, 0), EJZ = V3(0, 0, 1);
 // ---------- cinta: una banda plana por unos puntos, con hacia dónde mira en cada uno ----------
 function cinta(w, m) { const N = 44, g = new THREE.BufferGeometry(), P = new Float32Array((N + 1) * 6), Q = new Float32Array((N + 1) * 6), I = []; for (let i = 0; i < N; i++) { const a = i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(I); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Q, 3)); const ma = mat(m).clone(); ma.side = THREE.DoubleSide; ma.onBeforeCompile = () => {}; ma.customProgramCacheKey = () => 'cinta'; ma.name = 'cinta'; const o = new THREE.Mesh(g, ma); o.castShadow = true; o.frustumCulled = false; const t = V3(), n = V3(), s = V3(), p = V3();

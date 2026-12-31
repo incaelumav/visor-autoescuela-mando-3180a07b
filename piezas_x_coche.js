@@ -3,13 +3,13 @@
 //   maletero: { de: 'A', que: 'bolsa' | 'caja' | 'maletin', x, z, color, cae: 'A:suceso', mete: 'P.hecho' }   algo que va en el maletero: o se cae a la calle, o alguien lo empuja al fondo
 //   matricula: { de: 'A', texto: 'GK-482-RT', pais: 'F' }     otra matrícula, delante y detrás (la de detrás se mueve con el portón)
 //   grua: 'G'                  convierte ese camión rígido en una grúa de asistencia con plataforma
-import { ponGuion, puertaEn, suave } from './persona_guion.js?v=ad0ccd16cc';
-import { montaActuan, hazCosa } from './persona_actua.js?v=ad0ccd16cc';
-import { creaPuertas } from './puertas.js?v=ad0ccd16cc';
-import { creaPlanos } from './planos_accion.js?v=ad0ccd16cc';
-import { estado } from './sim.js?v=ad0ccd16cc';
-import { perfil } from './tras_golpe.js?v=ad0ccd16cc';
-import { taller } from './piezas_util.js?v=ad0ccd16cc';
+import { ponGuion, puertaEn, suave } from './persona_guion.js?v=252f47eb68';
+import { montaActuan, hazCosa } from './persona_actua.js?v=252f47eb68';
+import { creaPuertas } from './puertas.js?v=252f47eb68';
+import { creaPlanos } from './planos_accion.js?v=252f47eb68';
+import { estado } from './sim.js?v=252f47eb68';
+import { perfil } from './tras_golpe.js?v=252f47eb68';
+import { taller } from './piezas_util.js?v=252f47eb68';
 const de = (esc, v, k) => (v && v[k] !== undefined ? v[k] : esc[k]);
 export const hay = (sim, esc, v) => ['actuan', 'maletero', 'matricula', 'grua'].some(k => de(esc, v, k));
 // dónde está cada vehículo y cada punto: carretera [u, der] o cruce [x, y]
