@@ -8,7 +8,7 @@
 // Para entrar en un cruce hay que pedir turno (pide()): lo dan la señal, la prioridad y que haya sitio al otro lado. Los turnos van numerados: quien entra después espera antes de
 // la zona común hasta que el de antes la deja libre, así que no pueden chocar ni quedarse esperando en círculo.
 import { MOTOS as FICHA_M, cargaMoto } from '../modelos/motos/motos.js';
-import { creaDemanda, generador } from './demanda.js?v=252f47eb68'; import { parcheCara, marcaGente, rasgos } from './caras.js?v=252f47eb68'; import { plazas as plazasAMano } from './plazas_a_mano.js?v=252f47eb68';
+import { creaDemanda, generador } from './demanda.js?v=5b26c4c451'; import { parcheCara, marcaGente, rasgos } from './caras.js?v=5b26c4c451'; import { plazas as plazasAMano } from './plazas_a_mano.js?v=5b26c4c451';
 const suelto = (p, P) => { if (p[3] === 2 || p[4] === 1 || p[8] === 3 || p[9] > 1) return false; let n = 0; for (const q of P) if (q !== p && Math.abs(q[0] - p[0]) < 5.5 && Math.abs(q[1] - p[1]) < 5.5 && Math.hypot(q[0] - p[0], q[1] - p[1]) < 5.5 && ++n > 1) return false; return true; };
 const VISTOS = await (async () => { try { const u = new URL('./d/aparcados_vistos.json', import.meta.url); if (typeof window === 'undefined') return JSON.parse((await import('node:fs')).readFileSync(u)); const r = await fetch(u); return r.ok ? await r.json() : null; } catch (e) { return null; } })();
 // plaza vista → [x, y, h, tipo, modelo fijo (no), color, cuánto suele estar ocupada, clase]

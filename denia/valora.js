@@ -3,7 +3,7 @@
 //   const V = creaValora({ T, S, FAM, conf(l), cajas })   V.paso(dt, yo)   V.golpe(qué, kmh)   V.nota('camara'|'pausa'|'lento')   V.alAcabar = f(ficha)   V.hechas → últimas fichas   V.actual
 //   V.faltas → [{ que, t: título, T: hora, x, y, nota, ref, seguro, med }] lo que se ha hecho mal conduciendo, haya o no una situación cerca · V.alFaltar = f(falta) · V.conduce(dt, yo) lo mira solo
 //   seguro: false cuando la calle no está contrastada (señal o prioridad sin comprobar): se puede enseñar como aviso, pero no puntúa.
-import { solapan } from './trafico.js?v=252f47eb68';
+import { solapan } from './trafico.js?v=5b26c4c451';
 const BOE = 'https://www.boe.es/buscar/act.php?id=BOE-A-2003-23514#a';
 export const FALTAS = {
   velocidad: ['Más deprisa de lo permitido', 'RGC 50', 50], semaforo: ['Pasó el semáforo en rojo', 'RGC 143', 143], ambar: ['Pasó en ámbar pudiendo parar', 'RGC 143', 143], stop: ['No se detuvo en el stop', 'RGC 56.5', 56], ceda: ['No cedió el paso', 'RGC 58.1', 58],

@@ -3,13 +3,13 @@
 //   retocaTrozo(t)  quita lo genérico que estorba de un trozo (d/t_i_j.json) y pone lo de aquí · retocaVida(J) lo mismo con el mobiliario de vida.js · retocaArboles(A) con los árboles
 // Datos en a_mano_datos.js. Todo se une en una malla por material y sitio. Ninguna luz. Los rótulos son genéricos.
 import * as THREE from 'three';
-import { montaDetalle } from '../detalle.js?v=252f47eb68';
-import { viste } from '../foto_suelo.js?v=252f47eb68';
-import { ACERA } from './relieve.js?v=252f47eb68';
-import { cotas } from './trajes.js?v=252f47eb68';
-import { creaVitrinas, scooter } from './a_mano_piezas.js?v=252f47eb68';
-import { SITIOS, aMundo, aLocal, sitioDe, TODOS_MUROS } from './a_mano_datos.js?v=252f47eb68';
-import { ponVallas } from './detalle_vallas.js?v=252f47eb68';
+import { montaDetalle } from '../detalle.js?v=5b26c4c451';
+import { viste } from '../foto_suelo.js?v=5b26c4c451';
+import { ACERA } from './relieve.js?v=5b26c4c451';
+import { cotas } from './trajes.js?v=5b26c4c451';
+import { creaVitrinas, scooter } from './a_mano_piezas.js?v=5b26c4c451';
+import { SITIOS, aMundo, aLocal, sitioDe, TODOS_MUROS } from './a_mano_datos.js?v=5b26c4c451';
+import { ponVallas } from './detalle_vallas.js?v=5b26c4c451';
 const PI = Math.PI, hyp = Math.hypot, G2 = PI / 180, cerca = (L, x, y, tipo) => { for (const [a, b, r, re] of L || []) if (hyp(x - a, y - b) < r && (!re || re.test(tipo))) return true; return false; };
 
 // ---------- lo genérico que se quita y lo que se pone por los caminos de la ciudad (setos, bolardos, mesas, árboles) ----------

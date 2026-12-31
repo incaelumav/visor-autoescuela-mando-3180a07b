@@ -1,6 +1,6 @@
 // detalle_mercado.js — Mercat Municipal y escuela de música de Dénia, hechos mirando su foto (caras de la calle) y la ortofoto y el LiDAR (cubiertas). Las caras que ninguna foto enseña siguen el mismo ritmo: son supuestas.
 // Lo usa detalle_singulares.js. Rótulos genéricos: material 'rotuc' de detalle_real.js (cuatro filas: escuela, mercado, frutas, pescado)
-import { Pieza, AC } from '../figuras_base.js?v=252f47eb68';
+import { Pieza, AC } from '../figuras_base.js?v=5b26c4c451';
 const PI = Math.PI, hyp = Math.hypot, uni = (a, b) => { const L = hyp(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / L, (b[1] - a[1]) / L, L]; }, en = (a, b, s, f = 0) => { const [x, y] = uni(a, b); return [a[0] + x * s + y * f, a[1] + y * s - x * f]; };
 /** Rótulo plano de la fila r sobre la pared a→b (fuera = derecha). */
 function letrero(o, a, b, s, w, z, h, r, f = 0.07) { const p = en(a, b, s - w / 2, f), q = en(a, b, s + w / 2, f), m = en(a, b, s, f / 2), [x, y] = uni(a, b), v0 = 1 - (r + 1) / 4, v1 = 1 - r / 4; o.quad('rotuc', 0xffffff, [...p, z], [...q, z], [...q, z + h], [...p, z + h], [[0, v0], [1, v0], [1, v1], [0, v1]]); o.caja('duro', 0x3a3c3e, m[0], m[1], z - 0.02, w + 0.04, f - 0.012, h + 0.04, Math.atan2(y, x), AC.plast); }

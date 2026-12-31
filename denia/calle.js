@@ -3,7 +3,7 @@
 //   creaCalle({ relieve, suelo, nivel, anis }) → { grupo, trozo(t, si), paso(cam), choca(x, y, r), tapa(x, y), datos(), libera() }
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { viste } from '../foto_suelo.js?v=252f47eb68';
+import { viste } from '../foto_suelo.js?v=5b26c4c451';
 const lin = c => new THREE.Color(...c).convertSRGBToLinear().toArray(), C = 25, azar = s => () => { s = (s * 16807) % 2147483647; return s / 2147483647; }, sem = (x, y) => { const s = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return s - Math.floor(s); };
 class Junta { constructor() { this.P = []; this.N = []; this.C = []; this.I = []; }
   mete(g, c, x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0) { g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')).setPosition(x, y, z)); const p = g.attributes.position, n = g.attributes.normal, o = this.P.length / 3, k = lin(c); for (let i = 0; i < p.count; i++) { this.P.push(p.getX(i), p.getY(i), p.getZ(i)); this.N.push(n.getX(i), n.getY(i), n.getZ(i)); this.C.push(...k); } for (let i = 0; i < (g.index ? g.index.count : p.count); i++) this.I.push(o + (g.index ? g.index.getX(i) : i)); g.dispose(); return this; }

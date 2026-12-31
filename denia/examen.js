@@ -2,7 +2,7 @@
 // Lo carga docente.js la primera vez que se pide: si no se usa, no cuesta nada. En «Paseo libre» no sale.
 //   const X = await creaExamen({ el, bt, T, V, red, app, D })   X.abre() · X.cierra() · X.abierto() · X.paso(dt) · X.orden(m) (panel del profesor) · X.estado() · X.deja()
 // Normas, artículos y qué umbral es de la norma y cuál nuestro: lugares/denia_entera/casos/EXAMEN_aparcar.md. Falta la revisión de un profesor de autoescuela.
-import { solapan } from './trafico.js?v=252f47eb68'; import { AZAR, DIFS, sortea, semilla, firma, escoge, claseDe, cuenta, dado } from './examen_azar.js?v=252f47eb68'; import { creaCalendario, prohibe, explica, cuando, texto as diaTexto, pago, fechaAzar, CAT25, RGC132, PARES } from './calendario.js?v=252f47eb68';
+import { solapan } from './trafico.js?v=5b26c4c451'; import { AZAR, DIFS, sortea, semilla, firma, escoge, claseDe, cuenta, dado } from './examen_azar.js?v=5b26c4c451'; import { creaCalendario, prohibe, explica, cuando, texto as diaTexto, pago, fechaAzar, CAT25, RGC132, PARES } from './calendario.js?v=5b26c4c451';
 const hyp = Math.hypot, lim = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), PI = Math.PI, RAD = PI / 180, NX = 12, NY = 10, TW = 350, TH = 380, AP = 9;
 const FLOTA = ['megane2', 'tucson', 'corolla', 'peugeot_308', 'ibiza_1996', 'qashqai', 'furgon', 'moto1'], COCHE = { L: 4.3, W: 1.8, bat: 2.6 }, LLAVE = 'denia-examen-2';
 let PASOS = null; fetch(new URL('./d/suelo_marcas.json', import.meta.url)).then(r => (r.ok ? r.json() : null)).then(j => { PASOS = j?.c || null; }).catch(() => null);      // los pasos de cebra que pinta suelo.js, por trozo: [x, y, rumbo, largo, ancho, …]

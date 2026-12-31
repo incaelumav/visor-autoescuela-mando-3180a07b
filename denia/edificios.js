@@ -17,10 +17,10 @@
 // construcción de cerca; por eso al cambiar de una a otra están las mismas ventanas, con la misma persiana y la misma luz. Las cubiertas son siempre las de lejos.
 // Las paredes detalladas salen de ciudad.js (copiado: construye, Malla, CRISTAL y el atlas).
 import * as T3 from 'three';
-import { detalleFachada } from '../foto_suelo.js?v=252f47eb68';
-import { pintaInteriores, pintaRotulos, GLSL_LOCAL, OFICIOS, LETRAS } from './escaparates.js?v=252f47eb68';
-import { viste as visteAMano } from './trajes.js?v=252f47eb68'; import { GLSL_HORARIO, U_ABRE, PLUMA, ponHorario, claseDe, aparte, turno } from './horario.js?v=252f47eb68';
-import { creaReales } from './fachadas_reales.js?v=252f47eb68';
+import { detalleFachada } from '../foto_suelo.js?v=5b26c4c451';
+import { pintaInteriores, pintaRotulos, GLSL_LOCAL, OFICIOS, LETRAS } from './escaparates.js?v=5b26c4c451';
+import { viste as visteAMano } from './trajes.js?v=5b26c4c451'; import { GLSL_HORARIO, U_ABRE, PLUMA, ponHorario, claseDe, aparte, turno } from './horario.js?v=5b26c4c451';
+import { creaReales } from './fachadas_reales.js?v=5b26c4c451';
 
 const TAU = Math.PI * 2, PB = 3.9, PISO = 3.0, MOD = 3.3, ACERA = 0.13;
 const X0 = -2100, Y1 = 1900, AX = 350, AY = 380, NI = 12, NJ = 10;

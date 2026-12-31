@@ -3,10 +3,10 @@
 // El tono de cada calle sale de la foto. Parches, tapas, sumideros, manchas y hojas son DECORATIVOS (d/suelo_i_j.bin, los hace lugares/herramientas/su_datos.mjs: siempre iguales, no observados). Capas y grietas: su_tex.mjs.
 //   creaSuelo({ THREE, renderer, relieve, nivel, anis }) → { grupo, listo, paso(cam), trozo(i, j), dist(x, y), nivelDe(x, y), ponOriginal(si), ponVer(k), alCargar, datos(), libera() }
 import * as THREE from 'three';
-import { viste } from '../foto_suelo.js?v=252f47eb68';
-import { X0, Y1, NX, NY, PASO, AGUA, ACERA } from './relieve.js?v=252f47eb68';
+import { viste } from '../foto_suelo.js?v=5b26c4c451';
+import { X0, Y1, NX, NY, PASO, AGUA, ACERA } from './relieve.js?v=5b26c4c451';
 export const TW = 350, TH = 380, TX = 12, TY = 10; const D = new URL('./d/', import.meta.url).href, CI = TW / PASO, CJ = TH / PASO, SW = 702, SH = 762, CAPAS = 11;
-import { EMBEBIDA } from './via_tranvia.js?v=252f47eb68';      // el eje de la vía, el mismo por el que circula el tren (tranvia_denia.js)
+import { EMBEBIDA } from './via_tranvia.js?v=5b26c4c451';      // el eje de la vía, el mismo por el que circula el tren (tranvia_denia.js)
 const lim = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // ---------- sombreador ----------

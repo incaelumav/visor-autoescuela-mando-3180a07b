@@ -3,8 +3,8 @@
 //   await G.prepara(g => amb.compila(g))     G.paso(dt, enCoche)  en cada imagen, después del tráfico     G.sacude(cam, dt)  después de colocar la cámara     G.nuevo()  coche nuevo: todo como al principio
 // Es un DIBUJO para que se vea dónde y con qué fuerza, no un cálculo de daños. Nadie sale herido: el que iba en la moto se queda de pie al lado.
 // La deformación es la de ../deforma.js, preparada a ratos (unas milésimas por imagen). En cuanto se ve venir el choque se adelanta la del coche propio.
-import { abollaRatos, ponAbolladura, liberaAbolladura } from '../deforma.js?v=252f47eb68';
-import { SITIOS, aMundo } from './a_mano_datos.js?v=252f47eb68';
+import { abollaRatos, ponAbolladura, liberaAbolladura } from '../deforma.js?v=5b26c4c451';
+import { SITIOS, aMundo } from './a_mano_datos.js?v=5b26c4c451';
 const lim = (v, a, b) => Math.max(a, Math.min(b, v)), hyp = Math.hypot, suave = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); }, MAX = 6, MS = 7;
 const VUELCA = new Set(['moto', 'bici', 'ciclomotor', 'patinete']), COMPLETOS = { turismo: 'turismo', furgo: 'furgo', taxi: 'turismo' };
 /** Cuánto se hunde la chapa, en metros, según la velocidad del golpe en km/h (supuesto, para que se distinga un roce de un golpe serio). */

@@ -9,13 +9,13 @@
 //   cabeza2: [{ de: 'A', t, dur, giro: grados (+ izquierda), alto }]                    hacia dónde mira quien conduce, desde dentro
 //   auxiliar: { x, y, mira: rumbo, bandera: 'amarilla' }                             alguien de la organización, con chaleco y su bandera
 //   pasajero: { de: 'A', cae: true }     alguien en el asiento de al lado, recostado
-import { ambiente } from './piezas_x_coche.js?v=252f47eb68';
-import { sitios } from './persona_actua.js?v=252f47eb68';
-import { suave } from './persona_guion.js?v=252f47eb68';
-import { taller } from './piezas_util.js?v=252f47eb68';
-import { creaBrazo } from './brazo_conductor.js?v=252f47eb68';
-import { creaLupa } from './lupa_gesto.js?v=252f47eb68';
-import { creaExtraAgente, creaAgenteMoto, creaOndas, creaOtroAgente } from './gestos_agente.js?v=252f47eb68';
+import { ambiente } from './piezas_x_coche.js?v=5b26c4c451';
+import { sitios } from './persona_actua.js?v=5b26c4c451';
+import { suave } from './persona_guion.js?v=5b26c4c451';
+import { taller } from './piezas_util.js?v=5b26c4c451';
+import { creaBrazo } from './brazo_conductor.js?v=5b26c4c451';
+import { creaLupa } from './lupa_gesto.js?v=5b26c4c451';
+import { creaExtraAgente, creaAgenteMoto, creaOndas, creaOtroAgente } from './gestos_agente.js?v=5b26c4c451';
 const LISTAS = ['avisaBrazo', 'agenteHace', 'suena', 'acerca', 'cabeza2'], junta = (esc, v, k) => [...(esc[k] || []), ...((v && v[k]) || [])], uno = (esc, v, k) => (v && v[k] !== undefined ? v[k] : esc[k]);
 export const hay = (sim, esc, v) => LISTAS.some(k => junta(esc, v, k).length) || !!uno(esc, v, 'motoAgente') || !!uno(esc, v, 'pasajero') || !!uno(esc, v, 'auxiliar');
 export const enTiempo = (L, cuando, dur = 3) => L.map(q => { const t0 = q.tras ? cuando(q.tras, q.mas || 0) : q.t ?? 0; return { ...q, t0, t1: t0 + (q.dur ?? dur) }; }).filter(q => q.t0 < 1e8);

@@ -2,7 +2,7 @@
 // Las proporciones y los colores (blanco, banda de cristal oscura, faldones naranja) siguen fotos libres de la serie 5000 en Wikimedia Commons; interior, medidas menudas y gente son supuestos.
 //   const m = creaModeloTranvia({ THREE, nivel }) → { G, mod: [oeste, centro, estación], sitio(i, x, z, y, h, cabeceo, lejos), puertas(i, −1…1), luces({ noche, sentido, freno }), datos() }
 // Delante de cada módulo = +X, izquierda = −Z, arriba = +Y, el cero en la cabeza del carril. El del oeste es el mismo dibujo girado.
-import { taller } from '../piezas_util.js?v=252f47eb68';
+import { taller } from '../piezas_util.js?v=5b26c4c451';
 const BLANCO = 0xe6e7e5, NARANJA = 0xc4421f, OSCURO = 0x14181c, GRIS = 0x3b4046, M = 6.1, lim = (x, a, b) => (x < a ? a : x > b ? b : x);
 const PER = [[0.2, 1.17], [0.3, 1.22], [0.7, 1.262], [1.15, 1.275], [2.4, 1.268], [2.72, 1.235], [2.95, 1.14], [3.1, 0.99], [3.18, 0.8]], ancho = y => { for (let i = 1; i < PER.length; i++) if (y <= PER[i][0]) { const [a, b] = PER[i - 1], [c, d] = PER[i]; return b + (d - b) * lim((y - a) / (c - a), 0, 1); } return 0.8; };
 const PTA = [0.62, -2.42], AP = 0.66, SUELO = 0.38, DINTEL = 2.46;      // centro de cada puerta, media anchura, piso y dintel

@@ -2,7 +2,7 @@
 // Son las luces que piden hacer algo y no tenían escena. Las otras: AV-01 a AV-14 (escenas_averias.js), PU-01 a PU-03 (puerta y maletero), TR- (agarre). Las fichas, en testigos_datos.js.
 // Se entra por dentro (dentroHasta, vista_luz.js) y luego sale la cámara. Lo que hacen las personas, en «actuan»; el capó, la sillita, la cabina, el remolque y el cargador, en piezas_x_testigos.js.
 // Entre «Bien» y «Mal» la calle, los demás y la cámara son los mismos. Tiempos acortados. Los textos son propios. PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA Y POR UN MECÁNICO.
-import { PERSONA, PASOS, DICE, CUADRO } from './reaccion.js?v=252f47eb68';
+import { PERSONA, PASOS, DICE, CUADRO } from './reaccion.js?v=5b26c4c451';
 const AZUL = 0x2f6fde, ROJO = 0xd6453a, VERDE = 0x3aa655, GRIS = 0x8a8f98, NARANJA = 0xe08a1e, BLANCO = 0xe9e9ee;
 const A = x => ({ id: 'A', nombre: 'A (tú)', tipo: 'turismo', modelo: 'peugeot_308', color: AZUL, faros: 'cruce', atento: false, ...x });
 const coche = (id, x) => ({ id, nombre: id, tipo: 'turismo', color: ROJO, faros: 'cruce', ...x });

@@ -4,10 +4,10 @@
 // El sitio (cruces, calles, casas, aparcados) sale de lugar_manzana.js. Cada vehículo recorre un cruce de mitad de calle a mitad de calle y elige el siguiente al llegar.
 // Sucesos: ver SUCESOS. Salen de situaciones que ya están en las escenas sueltas; aquí pasan sobre la marcha, cerca de quien conduce y siempre con sitio para evitarlos a 30 km/h.
 // Reglas que se vigilan: las de mundo_libre.js y, además, salida de glorieta (RGC art. 109), 1,5 m al adelantar bicis (85), vehículos en servicio de urgencia (69). PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA.
-import { TIPOS, pos, esquinas, solapan, geomDe, wrap } from './sim.js?v=252f47eb68';
-import { geomCruce, creaRutaCruce } from './cruces.js?v=252f47eb68';
-import { NUDOS, CALLES, PLAZAS, APARCADOS, CASAS_MANZANA, POSTES, PIE, GLO, CANTO, BAHIA, vecino, mitad, nombreCalle, P, enCalzada } from './lugar_manzana.js?v=252f47eb68';
-import { PASO, MEMORIA, AVISOS as AV0 } from './mundo_libre.js?v=252f47eb68';
+import { TIPOS, pos, esquinas, solapan, geomDe, wrap } from './sim.js?v=5b26c4c451';
+import { geomCruce, creaRutaCruce } from './cruces.js?v=5b26c4c451';
+import { NUDOS, CALLES, PLAZAS, APARCADOS, CASAS_MANZANA, POSTES, PIE, GLO, CANTO, BAHIA, vecino, mitad, nombreCalle, P, enCalzada } from './lugar_manzana.js?v=5b26c4c451';
+import { PASO, MEMORIA, AVISOS as AV0 } from './mundo_libre.js?v=5b26c4c451';
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]], hyp = Math.hypot, lim = (x, a, b) => Math.max(a, Math.min(b, x)), KMH = 3.6, FUERA = -900, ss = t => { t = lim(t, 0, 1); return t * t * (3 - 2 * t); }, GIRO = { der: 1, recto: 2, izq: 3, vuelta: 4 }, LIMITE = 30, LEJOS = 128;
 export const NIVELES_AB = { poco: { coches: 8, gente: 7 }, normal: { coches: 12, gente: 11 }, mucho: { coches: 16, gente: 15 } };
 export const AVISOS = { ...AV0, salidaG: 'Sales de la glorieta sin avisar', bici: 'Has pasado muy cerca de la bici', bienBici: 'Bien: 1,5 m con la bici', estorbaAmb: 'No dejas pasar a la ambulancia', sirena: 'Se oye una ambulancia detrás', lluvia: 'Se ha puesto a llover', escampa: 'Ha dejado de llover' };

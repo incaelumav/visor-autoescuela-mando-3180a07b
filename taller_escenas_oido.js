@@ -1,10 +1,10 @@
 // taller_escenas_oido.js — «Ruidos y olores»: el coche con rayos X, el sitio de donde sale la avería latiendo y una caja con el botón para oírla y si se puede seguir.
 import * as THREE from 'three';
-import { V3, lim } from './taller_base.js?v=252f47eb68';
-import { rayos } from './taller_escenas_rayos.js?v=252f47eb68';
-import { halo } from './taller_escenas_apuro.js?v=252f47eb68';
-import { vapor } from './taller_piezas.js?v=252f47eb68';
-import { creaRuidos } from './ruidos.js?v=252f47eb68';
+import { V3, lim } from './taller_base.js?v=5b26c4c451';
+import { rayos } from './taller_escenas_rayos.js?v=5b26c4c451';
+import { halo } from './taller_escenas_apuro.js?v=5b26c4c451';
+import { vapor } from './taller_piezas.js?v=5b26c4c451';
+import { creaRuidos } from './ruidos.js?v=5b26c4c451';
 const SEM = { si: ['#37b36b', 'Puedes seguir'], ojo: ['#f0a020', 'Al taller cuanto antes'], no: ['#ff4a3a', 'Para. No sigas'] };
 const CSS = '.tOido { display: grid; gap: 8px; } .tOido .oye { display: flex; align-items: center; justify-content: center; gap: 9px; font-size: 16px; font-weight: 700; padding: 10px 12px; min-height: 46px; background: #2f7fe0; border-color: #6fb0ff; color: #fff; } .tOido .oye.on { background: #1b9a5a; border-color: #6fe09b; } .tOido .oye svg { width: 22px; height: 22px; } .tOido .nar { display: flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 700; } .tOido .nar svg { width: 26px; height: 26px; flex: none; } .tOido .sem { display: flex; align-items: center; gap: 9px; font-weight: 700; } .tOido .sem i { width: 15px; height: 15px; border-radius: 50%; flex: none; box-shadow: 0 0 9px currentColor; background: currentColor; } .tOido small { color: var(--suave); }';
 const ALT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9zM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg>', NAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3c-1 5-5 8-5 12a3 3 0 0 0 4 3M5 20c2-1 3 1 5 0s3 1 5 0 3 1 4 0"/></svg>';

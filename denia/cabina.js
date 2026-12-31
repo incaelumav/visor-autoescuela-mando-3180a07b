@@ -9,11 +9,11 @@
 //   cab.datos() · cab.libera()
 // Los espejos: la óptica es la de ../retrovisor.js (cristal curvo de verdad, sin invertir). Aquí se pintan por turnos, uno por imagen, pequeños, sin sombras nuevas y hasta 420 m; entre turno y
 // turno la imagen va pegada al vehículo. Coordenadas del vehículo: delante +X, arriba +Y, izquierda −Z.
-import { creaRetrovisores, reflejaEn } from '../retrovisor.js?v=252f47eb68';
-import { creaCuadro, perfilDe } from '../cuadro.js?v=252f47eb68';
-import { marco } from '../salpicaderos.js?v=252f47eb68';
-import { VISION } from '../sim.js?v=252f47eb68';
-import { creaCaja } from './sonido.js?v=252f47eb68';
+import { creaRetrovisores, reflejaEn } from '../retrovisor.js?v=5b26c4c451';
+import { creaCuadro, perfilDe } from '../cuadro.js?v=5b26c4c451';
+import { marco } from '../salpicaderos.js?v=5b26c4c451';
+import { VISION } from '../sim.js?v=5b26c4c451';
+import { creaCaja } from './sonido.js?v=5b26c4c451';
 const RAD = Math.PI / 180, PI = Math.PI, lim = (x, a, b) => Math.max(a, Math.min(b, x)), suave = t => t * t * (3 - 2 * t);
 const RELACION = 14.5;      // vueltas del volante por cada una de las ruedas
 // c: centro del aro · r: radio · incl: cuánto se tumba (rad) · ojo: ojos en su sitio, con el asiento donde lo trae el modelo (el de fábrica quedaba a un palmo del volante)

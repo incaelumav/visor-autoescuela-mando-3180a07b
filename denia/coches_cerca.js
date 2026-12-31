@@ -3,7 +3,7 @@
 // trafico.js pregunta por cada coche (N.coche, N.ap): si aquí ya hay uno completo puesto en su sitio, él no lo dibuja.
 // el destello de un piloto solo se ve desde su lado: el rojo de atrás no asoma por el parabrisas ni el blanco de delante por la luneta. ade: metros de la cámara por delante del centro del coche
 export const destellosPorLado = (grupo, ade) => { const L = grupo.userData.destellos ||= (() => { const r = []; grupo.updateWorldMatrix(true, true); grupo.traverse(q => { if (q.isSprite && q.name.startsWith('destello:')) { const x = grupo.worldToLocal(q.getWorldPosition(q.position.clone())).x; if (Math.abs(x) > 1.2) r.push([q, x, q.scale.x]); } }); return r; })(); for (const [q, x, t] of L) { const k = (x < 0 ? ade < x + 0.5 : ade > x - 0.5) ? t : 1e-4; if (q.scale.x !== k) { q.scale.set(k, k, 1); q.updateMatrix(); q.matrixWorldNeedsUpdate = true; } } };
-import { creaMatriculas } from './matriculas.js?v=252f47eb68';
+import { creaMatriculas } from './matriculas.js?v=5b26c4c451';
 export function creaCochesCerca({ THREE, scene, cam, creaVehiculo, nivel = 2 }) {
   const G = new THREE.Group(); G.name = 'coches-cerca'; scene.add(G); const TIPO = m => (m === 'furgon' ? 'furgo' : 'turismo'), SI = new Set(), MAXA = [0, 3, 7][nivel], MAXM = [0, 2, 5][nivel], ENTRA = [0, 11, 16][nivel], SALE = ENTRA + 4, TOPE = [0, 8, 20][nivel];
   const todos = [], cand = new Map(), quietos = new Map(), mov = []; let ensucia = null, tCrea = 0, tSucio = 0, sucio = false, noche = 0, activo = MAXA > 0, dtU = 0.016; const hyp = Math.hypot, PL = creaMatriculas({ THREE, nivel }), andan = []; let nuevas = true; G.add(PL.obj);

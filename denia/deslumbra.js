@@ -8,7 +8,7 @@
 //   cargaHorizonte() → Promise: el relieve lejano (Montgó, Segària…), de d/horizonte.json (sol_horizonte.mjs, MDT200 del IGN)
 // Es un modelo sencillo (la luz dispersa en el ojo cae con el cuadrado del ángulo: Stiles-Holladay), no una medida de lo que ve cada persona.
 // Ángulos como en todo el programa: rad, antihorario desde el ESTE.
-import { solEn } from './sol.js?v=252f47eb68';
+import { solEn } from './sol.js?v=5b26c4c451';
 const R = Math.PI / 180, lim = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), esc = (a, b, x) => { const t = lim((x - a) / (b - a)); return t * t * (3 - 2 * t); }, dif = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 let HZ = null, pide = null;
