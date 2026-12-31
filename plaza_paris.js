@@ -3,7 +3,7 @@
 //   pon(true) al entrar en una escena de la plaza y pon(false) al salir (suelta texturas y mallas). camara(dt): true si la cámara la lleva esta caja (a pie, foto o 360).
 // Coordenadas de la plaza: metros desde su centro, x al este e y al norte. En la escena, x − 64.7 e y + 16.7 (el origen es el cruce de Saladar).
 // Datos en paris/: fachadas y fotos de calle de KartaView (CC BY-SA 4.0), ortofoto y nube LiDAR del PNOA (CC BY 4.0, scne.es). Nada de Google: solo enlaces a su visor.
-import { PALMERAS, COPAS, APARCADOS } from './plaza_paris_datos.js?v=878f00c0b1';
+import { PALMERAS, COPAS, APARCADOS } from './plaza_paris_datos.js?v=ad0ccd16cc';
 const BASE = new URL('./paris/', import.meta.url).href, OX = -64.7, OY = 16.7, RAD = Math.PI / 180, lim = (x, a, b) => Math.min(b, Math.max(a, x)), suave = (a, b, x) => { x = lim((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const CSS = `
 #pp { position: absolute; left: 10px; top: 64px; z-index: 6; width: 236px; padding: 7px 9px; font-size: 13px; display: flex; flex-direction: column; gap: 6px; max-height: calc(100% - 210px); overflow: auto; }

@@ -18,7 +18,7 @@
 // Punto: { de: 'A', p: [delante, derecha] } (metros desde el centro de ese vehículo, donde esté entonces) · [u, der] en carretera · [x, y] en cruces y glorietas.
 export const DURA = { espera: 1, mira: 1.1, abre: 0.95, cierra: 0.55, chaleco: 4.2, v16: 4, baja: 3, sube: 3, salta: 2.8, coge: 1.5, coloca: 2.4, telefono: 6, agacha: 3, senala: 2.2, empuja: 2, gira: 0.7 };
 const TAU = Math.PI * 2, menor = d => d - TAU * Math.round(d / TAU), lim = (x, a, b) => Math.max(a, Math.min(b, x));
-import { DURA_GESTO, esGesto } from './gestos_control.js?v=878f00c0b1';      // lo que se hace con las manos en un control (soplar, enseñar papeles, cachear…): sus pasos, en ese archivo
+import { DURA_GESTO, esGesto } from './gestos_control.js?v=ad0ccd16cc';      // lo que se hace con las manos en un control (soplar, enseñar papeles, cachear…): sus pasos, en ese archivo
 export const suave = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
 
 // Camino con las esquinas redondeadas, muestreado cada 5 cm: { X, Y, H, L }

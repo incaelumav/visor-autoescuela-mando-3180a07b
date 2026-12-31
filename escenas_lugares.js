@@ -19,12 +19,12 @@ const PLAZA = { via: [[-110, -31], [-75, -34.4], [-60, -35], [-45, -35], [-32, -
 const corre = (l, d) => l.map((p, i) => { const a = l[Math.max(0, i - 1)], b = l[Math.min(l.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]); return [p[0] + (b[1] - a[1]) / L * d, p[1] - (b[0] - a[0]) / L * d]; }), enP = l => l.map(T), trozo = (a, b) => corre(ANILLO.concat(ANILLO, ANILLO).slice(a, b), 1.9);
 const VUELTA = { via: enP([[-152, -4], [-127, 2.6], [-110, 10.6], [-96, 19.4], [-82, 25.6], [-74, 24.8], [-66, 20], [-61.2, 15.4], [-56, 7.8], [-53, 1], ...trozo(41, 46), ...trozo(46, 72), [-4, 52.6], [-3.4, 60], [-5.4, 74], [-14.6, 101.7], [-28, 138]]), entra: 3, sale: 1, gira: 'recto', linea: T([-57.6, 10]), zona: [T([-54, 1.6]), T([-41, -18])], avisa: [[-24, T([-46, -11]), 'izq'], [T([33, 25]), T([-4, 56]), 'der']] };
 const ANTES = { via: enP([[-34, 138], [-18.6, 101.7], [-9, 76], [-8.8, 64], [-9.2, 57.4], [-12.4, 52], ...trozo(74, 91), ...trozo(91, 113), [37.6, 40.8], [46, 46.6], [82, 71.8]]), entra: 0, sale: 1, gira: 'recto', linea: T([-9.6, 66]), zona: [T([-51.8, 6]), T([-41, -18])] };
-import { ANILLO, T } from './plaza_paris_datos.js?v=878f00c0b1';
-import { ESCENAS_GANDIA, PREGUNTAS_GANDIA } from './escenas_gandia.js?v=878f00c0b1';
+import { ANILLO, T } from './plaza_paris_datos.js?v=ad0ccd16cc';
+import { ESCENAS_GANDIA, PREGUNTAS_GANDIA } from './escenas_gandia.js?v=ad0ccd16cc';
 export const ESCENAS_LUGARES = [
   { id: 'LR-01', grupo: 'lugares', geo: { lat: 38.840083, lon: 0.111192, rumbo: 35, corto: 'Patricio Ferrándiz' }, corto: 'Dénia: en dirección contraria', titulo: 'Dénia, Patricio Ferrándiz con Pintor Llorens: a la izquierda está prohibido', yo: 'A', dur: 30, lado: 'T', golpe: 'Choque de frente', urbana: true,
     cruce: { forma: 'T', falta: 1, carriles: 1, soloLlega: [OESTE], senal: ['', '', '', 'stop'], pasos: true, flechas: false, lugar: 'denia_patricio' },
-    norma: 'RGC arts. 132.1, 151.2 y 152; señales R-2 y R-101', fuente: 'Norma; caso contado por Jonathan',
+    norma: 'RGC arts. 132.1, 145.2.a y 145.2.b; señales R-2 y R-101', fuente: 'Norma; caso contado por Jonathan',
     variantes: [
       { n: 'Bien: ve las señales y gira a la derecha', ok: true,
         actores: [A({ dLin: 34, vel: v(28), ruta: { entra: SUR, gira: 'der' }, avisos: [{ t: 2.4, suceso: 'mira' }] }), C({ dLin: 58, vel: v(28), ruta: { entra: OESTE, bEnt: 0 } }), ...fila],
@@ -34,7 +34,7 @@ export const ESCENAS_LUGARES = [
         textos: { inicio: 'La misma salida. A va con prisa y conoce el pueblo solo de paso.', 'A:mira': 'Mira si viene alguien. No mira las señales.', 'A:gira': 'Gira a la izquierda. Los coches aparcados están de cara: era la última pista.', choque: 'Por ahí solo se viene de frente.', fin: 'Pasa mucho en esta esquina. Antes de girar, busca las señales a los dos lados de la calle en la que entras.' } } ] },
   { id: 'LR-02', grupo: 'lugares', geo: { lat: 38.847548, lon: 0.101509, rumbo: 0, corto: 'Les Marines' }, corto: 'Dénia: el stop de Les Marines', titulo: 'Dénia, salida a la carretera de les Marines (CV-730): stop antes de la isleta', yo: 'A', dur: 30, lado: 'T', golpe: 'Choque lateral', urbana: true,
     cruce: { forma: 'T', falta: 1, carriles: 1, senal: ['', '', '', 'stop'], flechas: false, lugar: 'denia_marines', propia: true },
-    norma: 'RGC art. 151.2; señal R-2 y línea de detención', fuente: 'Norma; lugar pedido por Jonathan',
+    norma: 'RGC art. 145.2.a; señal R-2 y línea de detención', fuente: 'Norma; lugar pedido por Jonathan',
     variantes: [
       { n: 'Bien: para en la línea y cede', ok: true,
         actores: [A({ dLin: 34, vel: v(35), ruta: SALE_MARINES, avisos: [{ t: 2.2, suceso: 'mira' }] }), C({ dLin: 82, vel: v(45), ruta: CARRETERA })],
@@ -44,7 +44,7 @@ export const ESCENAS_LUGARES = [
         textos: { inicio: 'La misma salida.', 'A:mira': 'Ve la carretera lejos, detrás de la isleta, y no para en la línea.', choque: 'El de la carretera tenía preferencia.', fin: 'Que la carretera quede unos metros más allá no quita el stop: se para en la línea.' } } ] },
   { id: 'LR-03', grupo: 'lugares', geo: { lat: 38.83534, lon: 0.103747, rumbo: 0, corto: 'Plaça Jaume I' }, corto: 'Dénia: entrar en Jaume I', titulo: 'Dénia, plaça Jaume I desde Juan Chabás: ceda el paso al entrar', yo: 'A', dur: 30, lado: 'T', golpe: 'Choque lateral', urbana: true,
     cruce: { forma: 'T', falta: 2, carriles: 1, senal: ['ceda', '', '', ''], flechas: false, lugar: 'denia_jaume', propia: true },
-    norma: 'RGC arts. 56 y 151.2; señal R-1 pintada en la calzada', fuente: 'Norma; lugar pedido por Jonathan',
+    norma: 'RGC arts. 56 y 145.2.a; señal R-1 pintada en la calzada', fuente: 'Norma; lugar pedido por Jonathan',
     variantes: [
       { n: 'Bien: cede a quien ya va por la plaza', ok: true,
         actores: [A({ dLin: 36, vel: v(28), ruta: CHABAS, avisos: [{ t: 2.4, suceso: 'mira' }] }), C({ dLin: 44, vel: v(30), ruta: PLAZA }), ...arco],
@@ -54,7 +54,7 @@ export const ESCENAS_LUGARES = [
         textos: { inicio: 'La misma entrada.', 'A:mira': 'La marca del suelo está gastada y a la sombra. No la ve.', choque: 'El de la plaza venía por la izquierda y tenía preferencia.', fin: 'Aquí el aviso está en el suelo. Al llegar a la plaza, afloja y mira a la izquierda.' } } ] },
   { id: 'LR-07', grupo: 'lugares', plaza: true, sinZonas: true, geo: { lat: 38.83549, lon: 0.103001, rumbo: 0, corto: 'Plaza París' }, corto: 'Dénia: Plaza París entera', titulo: 'Dénia, Plaza París: entrar por Germans Maristes y dar la vuelta', yo: 'A', dur: 56, durMin: 46, lado: 'T', urbana: true,
     cruce: { forma: 'T', falta: 2, carriles: 1, senal: ['ceda', '', '', ''], flechas: false, lugar: 'denia_jaume', propia: true },
-    norma: 'RGC arts. 56 y 151.2; sentido único de la plaza (R-402)', fuente: 'Norma; lugar pedido por Jonathan',
+    norma: 'RGC arts. 56 y 145.2.a; sentido único de la plaza (R-402)', fuente: 'Norma; lugar pedido por Jonathan',
     variantes: [{ n: 'Dar la vuelta a la plaza', ok: true,
       actores: [A({ dLin: 78, vel: v(28), ruta: VUELTA }), C({ dLin: 6, vel: v(28), ruta: ANTES }), ...arco],
       textos: { inicio: 'A llega por Germans Maristes. La plaza se recorre siempre en el mismo sentido.', 'A:cede': 'Triángulo y trazos en el suelo: deja pasar a quien ya va por la plaza.', 'A:arranca': 'Hueco libre: entra y sigue la curva.', fin: 'Fachadas, jardín, pasos y salidas están en su sitio. Usa los botones de la plaza para ver la foto real.' } }] },

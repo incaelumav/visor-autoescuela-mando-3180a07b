@@ -4,10 +4,10 @@
 //   creaMundo({ esc, casas, nivel, semilla, aparcados }) → { sim, yo, paso(dt, mandos), t, avisos, retrocede(s), empieza(), estadoYo(), … }
 // mandos: { gas, freno, atras, giro (-1 izquierda … 1 derecha), corre, fuerte }. Los intermitentes se ponen con ponInter('izq' | 'der' | 'emerg' | null).
 // «sim» tiene la forma que espera el visor: cada actor lleva vive(t), que da su estado en ese segundo (también de los últimos segundos, para rebobinar).
-// Reglas que se vigilan: stop y ceda (RGC arts. 56 y 151.2), semáforo (146), prioridad de la derecha (57), giros a la izquierda (59 y 74), peatones en los pasos (65),
+// Reglas que se vigilan: stop y ceda (RGC arts. 56 y 145.2.a), semáforo (143), prioridad de la derecha (57), giros a la izquierda (59 y 74), peatones en los pasos (65),
 // intermitentes (109 y 110), velocidad (50) y sentido de la calle (152 y 29). PENDIENTE DE REVISAR POR UN PROFESOR DE AUTOESCUELA.
-import { TIPOS, pos, esquinas, solapan, limiteCalle, geomDe, wrap } from './sim.js?v=878f00c0b1';
-import { creaRutaCruce, creaRutaVia, creaRutaPie, creaRutaFija } from './cruces.js?v=878f00c0b1';
+import { TIPOS, pos, esquinas, solapan, limiteCalle, geomDe, wrap } from './sim.js?v=ad0ccd16cc';
+import { creaRutaCruce, creaRutaVia, creaRutaPie, creaRutaFija } from './cruces.js?v=ad0ccd16cc';
 export const PASO = 1 / 30, MEMORIA = 40;      // cada cuánto se calcula y cuántos segundos se recuerdan
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]], hyp = Math.hypot, lim = (x, a, b) => Math.max(a, Math.min(b, x)), KMH = 3.6, FUERA = -900;
 export const NIVELES = { poco: { coches: 5, gente: 3, hueco: [9, 20] }, normal: { coches: 8, gente: 6, hueco: [5, 13] }, mucho: { coches: 11, gente: 9, hueco: [3.5, 9] } };

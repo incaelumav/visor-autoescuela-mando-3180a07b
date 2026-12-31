@@ -2,11 +2,11 @@
 // Se contesta: ¿ves un riesgo?, ¿dónde está? (tocando la imagen), ¿qué puede pasar?, ¿qué haces? Después se descubre: un círculo en la pista, cómo acaba si no se ve, y bien hecho, con todo.
 // Contestan los móviles (alumno.js) o el profesor en la pantalla o en su mando. Nada de lo que delata la respuesta sale por el canal de los alumnos antes de cerrar cada paso.
 // De cada diez, unas tres son ocasiones en las que no pasa nada y lo correcto es seguir. Las cuentas, en cuentas_mirada.js; las escenas, en datos_mirada.js y en esc.mirada.
-import { miradaDe, tranquila, eligeRonda, puntos, bienHecho, guarda, acierta, holgura, desde, un, mayus, TRANQUILO, PUNTOS } from './cuentas_mirada.js?v=878f00c0b1';
-import { MIRADAS, TRANQUILAS, NO_VALEN } from './datos_mirada.js?v=878f00c0b1';
-import { PREGUNTAS } from './preguntas.js?v=878f00c0b1';
-import { rects } from './sim.js?v=878f00c0b1';
-import { baraja } from './juego.js?v=878f00c0b1';
+import { miradaDe, tranquila, eligeRonda, puntos, bienHecho, guarda, acierta, holgura, desde, un, mayus, TRANQUILO, PUNTOS } from './cuentas_mirada.js?v=ad0ccd16cc';
+import { MIRADAS, TRANQUILAS, NO_VALEN } from './datos_mirada.js?v=ad0ccd16cc';
+import { PREGUNTAS } from './preguntas.js?v=ad0ccd16cc';
+import { rects } from './sim.js?v=ad0ccd16cc';
+import { baraja } from './juego.js?v=ad0ccd16cc';
 const LETRA = 'ABC', PASOS = ['riesgo', 'donde', 'conf', 'hace'], CUANTO = { riesgo: 0.5, donde: 0.75, conf: 1, hace: 1 }, PREG = { riesgo: '¿Ves un riesgo?', donde: '¿Dónde está? Tocad en la imagen', conf: '¿Qué puede pasar?', hace: '¿Qué haces?' };
 const ESTILO = `
 #iTapa { position: absolute; inset: 0; background: #0b0f14; display: grid; place-content: center; text-align: center; gap: .3em; transition: opacity .45s; font-size: clamp(20px, 2vw, 38px); color: #c3ccd5; } #iTapa strong { font-size: 2.5em; line-height: 1.1; color: #fff; }
@@ -99,7 +99,7 @@ export function creaMirada(K) {
     v.pinta(); const s = v.renderer.domElement; foto.width = s.width; foto.height = s.height; foto.getContext('2d').drawImage(s, 0, 0); foto.style.transition = 'none'; foto.style.opacity = 1; foto.hidden = false; if (f.donde != null) c = cajaEnPantalla(v, f.donde, f.t) || c; F.caja = c; F.zona = c && !nada ? holgura(c.c) : null;
     { const w = 480, h = Math.round(w * innerHeight / innerWidth), m = el('canvas', { width: w, height: Math.min(h, 640) }); m.getContext('2d').drawImage(s, 0, 0, w, m.height); F.chica = m.toDataURL('image/jpeg', 0.5); }
     F.conf = baraja(f.conf.map((t, j) => ({ t, bien: !nada && j === 0 }))); const iB = f.i, O = q.sola ? TRANQUILO.map((t, j) => ({ t, bien: j === 0, va: null })) : P.op.map((o, j) => ({ t: o[0], va: o[1], bien: P.buena != null ? j === P.buena : o[1] === iB })); F.hace = baraja(O); F.pHace = q.sola ? PREG.hace : P.p; F.porque = q.sola ? 'No venía nadie y había sitio de sobra. Frenar sin motivo sorprende a quien va detrás.' : P.porque;
-    S.fase = 'paso'; for (const [, a] of K.presentes()) mandaFoto(a.id);
+    if (!viva(n)) return; S.fase = 'paso'; for (const [, a] of K.presentes()) mandaFoto(a.id);
     let ya = ''; for (const p of PASOS) { if ((p === 'donde' || p === 'conf') && F.pasos.riesgo && !([F.clase, ...F.R.values()].some(r => r.riesgo === true) || [F.clase, ...F.R.values()].every(r => r.riesgo == null))) continue; if (p === 'conf' && f.conf.length < 2) continue; ya = await paso(n, p); if (!viva(n)) return; if (ya === 'descubre') break; }
     preg.hidden = true; notas(); await descubre(n); if (!viva(n)) return; await sigue(n); return 'ok';
   }

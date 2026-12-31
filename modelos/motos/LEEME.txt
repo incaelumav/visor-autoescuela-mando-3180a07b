@@ -1,0 +1,41 @@
+MOTOS PARA DÉNIA — 8 modelos de diseño propio, sin marcas (hechos por programa; el taller está en lugares/denia_entera/motos: bash haz.sh nombre)
+
+Cada moto son tres archivos: <nombre>.glb, <nombre>_piloto.glb y <nombre>_piloto_m.glb (él y ella, ya sentados en esa moto).
+Ejes: +x delante, +y arriba, +z derecha. Metros. Suelo en y = 0; x = 0 a media distancia entre ejes. El piloto va en los mismos ejes.
+
+nombre               largo x ancho x alto  batalla asiento radios del./tras. inclina giro    extra    triángulos cerca/media/lejos  peso
+scooter_ciudad_125   2.00 x 0.76 x 1.27   1.34   0.80   0.283/0.299      0°   0.32   baúl     11999/3298/889   378 + 126 KB
+scooter_compacto     1.97 x 0.78 x 1.27   1.31   0.77   0.243/0.252      0°   0.32   -        11999/3300/889   382 + 126 KB
+maxi_tres_ruedas     2.14 x 0.82 x 1.29   1.49   0.79   0.243/0.285      0°    0.2   baúl     11459/3299/890   404 + 123 KB
+naked_media          2.05 x 0.82 x 1.28   1.41   0.80   0.300/0.312    -11°    0.5   -        11999/3299/889   389 + 127 KB
+trail                2.20 x 0.94 x 1.39   1.53   0.85   0.338/0.328    -11°    0.5   maletas  12000/3299/890   400 + 126 KB
+custom               2.39 x 0.85 x 1.20   1.64   0.69   0.335/0.322    -12°   0.45   -        11999/3300/889   399 + 125 KB
+ciclomotor_50        1.78 x 0.68 x 1.22   1.14   0.78   0.283/0.283      0°    0.4   caja     11999/3299/890   387 + 127 KB
+deportiva            2.03 x 0.76 x 1.09   1.40   0.83   0.300/0.315    -11°    0.4   -        12000/3299/889   383 + 127 KB
+(el alto cuenta los espejos; el largo, sin baúl. Inclina: grados alrededor de x al aparcar, hacia la pata, que está a la izquierda. Giro: radianes de manillar al aparcar)
+Piloto: 4.800 / 1.500 / 300 triángulos, unos 140 KB cada uno.
+
+ROPA: el mismo archivo se viste de doce maneras cambiando colores (ROPAS, en motos.js): cazadora_negra, _roja, _arena, _azul; camisa_clara, camisa_celeste; manga_corta, manga_corta_clara; verano (bermudas);
+chaleco, chaleco_reflectante, chaleco_cuero. Cada moto trae la suya en su ficha (y la compacta, una mujer), así que geo(nivel, { piloto: true }) ya sale vestida sin tocar nada.
+Para variar dentro de un mismo modelo: geo(nivel, { piloto: true, ropa: 'verano', mujer: true, tono: 2 }), con cargaMoto(…, { ambos: true }) si se quieren los dos cuerpos. Cada combinación es otra geometría.
+El casco lleva el color de la ropa; en las que ponen casco: null, sigue siendo teñible con el color de la moto.
+
+NUDOS (cada nivel es un grupo: cerca, media, lejos; dentro, <nivel>_<nudo>):
+  chasis, rueda_t       la rueda de atrás gira sobre su z
+  direccion             rotarla sobre su Y gira el manillar, la horquilla y la rueda (positivo = izquierda)
+    rueda_d             hija de direccion; gira sobre su z
+  pata o caballete      solo aparcada
+  baul                  solo si se quiere con baúl, maletas o caja
+  maxi_tres_ruedas      mangueta_i y mangueta_d (con rueda_d y rueda_d2 dentro) giran igual que direccion, sobre su Y
+  en el piloto          piloto
+
+MATERIALES: el color de la moto es «pintura» y el del casco «casco». Luces: luz_del, luz_freno, inter_izq, inter_der. Transparente: cristal.
+Prendas del piloto, por materiales: cazadora (tronco), manga, antebrazo, guante, cuello, vivo (cremallera), pantalon, pernera (de la rodilla abajo), bota, suela, casco, visera, piel, pelo.
+Los vértices llevan color de sombra propia (multiplica). Sin texturas. Las posiciones van en enteros de 16 bits (KHR_mesh_quantization, que three.js lee sin decodificador).
+
+LO FÁCIL: motos.js. cargaMoto(THREE, GLTFLoader, nombre) y luego geo('cerca'|'media'|'lejos', { aparcada, piloto, baul, dir, inclina, cristal }) da una sola geometría
+con position, normal, color y aTipo, los mismos atributos que usa denia/trafico.js. Trae también los colores y una proporción orientativa de cada modelo.
+Distancias aconsejadas: cerca hasta 18 m, media hasta 55 m, lejos el resto.
+Matrícula ficticia «0125 AEO» (sin vocales reales en España, así que no puede ser de nadie); el ciclomotor la lleva amarilla.
+
+CRÉDITOS: diseño propio. No se ha bajado ni copiado ningún modelo ajeno.

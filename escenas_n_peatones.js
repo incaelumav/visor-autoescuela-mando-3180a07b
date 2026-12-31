@@ -226,7 +226,7 @@ export const ESCENAS_N_PEATONES = [
     ] },
   { id: 'PC-13', doc: 'HU-10', ...g, corto: 'El convoy de amigos', titulo: 'Sigues a un amigo y el semáforo cambia entre los dos', dur: 28,
     cruce: { forma: 'cruz', carriles: 1, semaforo: AMBAR_EN(3.4) },
-    norma: 'RGC art. 146 (semáforos: luz amarilla fija) y 53.1', fuente: 'Norma',
+    norma: 'RGC arts. 143 y 53.1; anexo I, apartado 4 (semáforos: luz amarilla fija)', fuente: 'Norma',
     mirada: { t: 4.6, pista: 'el semáforo se pone amarillo', donde: { x: 5, y: -6 }, conflicto: 'Tu amigo pasa, pero tú tienes sitio de sobra para detenerte.', falsas: ['el coche de tu amigo', 'el coche de la otra calle'], otros: ['Tu amigo frena de golpe y tú le das por detrás en el paso', 'Un coche sale en verde por la derecha y choca contigo'] },
     variantes: [
       { n: 'Bien: se queda y sigue por su cuenta', ok: true,

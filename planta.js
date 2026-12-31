@@ -1,8 +1,8 @@
 // planta.js — suelo propio de los «Lugares reales» que no caben en un cruce corriente: calzadas, aceras, isletas, pintura y lo que hay encima, desde datos en metros
 // (x este, y norte, origen en el punto pedido). Datos: lugar_plantas.js. Se apoya en la foto aérea del PNOA (IGN, CC BY 4.0 scne.es); no se usan imágenes de Google.
 import * as THREE from 'three';
-import { viste } from './foto_suelo.js?v=878f00c0b1';
-import { siembra, bosque, geoMata, atlasPlantas, sombreaHojas, materialSombraCopas, comun } from './plantas.js?v=878f00c0b1';
+import { viste } from './foto_suelo.js?v=ad0ccd16cc';
+import { siembra, bosque, geoMata, atlasPlantas, sombreaHojas, materialSombraCopas, comun } from './plantas.js?v=ad0ccd16cc';
 const Zp = 0.012, hyp = Math.hypot;
 /** Redondea una línea (o un contorno, si cierra). */
 export function suaviza(l, n = 2, cierra = false) {

@@ -251,3 +251,6 @@ function motorista(o, j) {
   for (const i in TUMBADO) if (H[i]) H[i].quaternion.copy(J.H[i]).slerp(qb.setFromEuler(eu.set(...TUMBADO[i])), j.k);
   if (cab) cab.quaternion.copy(J.cab).slerp(qb.setFromEuler(eu.set(0, 0, -0.25)), j.k);
 }
+
+// «Dénia libre» (denia/golpes.js) reparte el trabajo en varias imágenes por su cuenta: es la misma abolla, a ratos.
+export const abollaRatos = aRatos;

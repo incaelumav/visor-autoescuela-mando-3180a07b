@@ -19,12 +19,12 @@
 // La pantalla comprueba cada orden; lo que no está en esta lista no hace nada. Las órdenes de botones se hacen pulsando
 // el mismo botón de la pantalla, así el mando y el ratón hacen siempre lo mismo.
 import { abreCanal, nuevaSala, limpiaSala, salaBonita, cargaGuion } from './canal.js';
-import { yoSoy, creaPanel, vale as valeAp, NOMBRE } from './aparatos.js?v=878f00c0b1';
-import { creaMarco } from './marco.js?v=878f00c0b1';
-import { creaMenuPC } from './menu_pc.js?v=878f00c0b1';
-import { U, grabadora, conLienzoDeMentira, prepara, pinta as pintaLineas } from './plano_lineas.js?v=878f00c0b1';
+import { yoSoy, creaPanel, vale as valeAp, NOMBRE } from './aparatos.js?v=ad0ccd16cc';
+import { creaMarco } from './marco.js?v=ad0ccd16cc';
+import { creaMenuPC } from './menu_pc.js?v=ad0ccd16cc';
+import { U, grabadora, conLienzoDeMentira, prepara, pinta as pintaLineas } from './plano_lineas.js?v=ad0ccd16cc';
 
-const VERSION_MANDO = 44;   // súbelo al cambiar mando.html o mando_movil.js: va en el QR para que el móvil no use el programa guardado
+const VERSION_MANDO = 45;   // súbelo al cambiar mando.html o mando_movil.js: va en el QR para que el móvil no use el programa guardado
 // Dónde está publicada la página del mando. Vacío: la de al lado de esta página (vale si el visor está en una web; en «localhost» el móvil no llega).
 const WEB_MANDO = 'https://incaelumav.github.io/visor-autoescuela-mando-3180a07b/';   // repositorio aparte, solo con el mando (copia en Visor3D_trabajo\\github_autoescuela_mando)
 const QR_URL = 'motor/qrcode.js';
@@ -163,7 +163,7 @@ export function iniciaMando(v) {
   // Las otras pantallas: quien lee el QR y elige «Pantalla»
   let reparto = null, repSala = ''; function pantallas() {
     if (repSala === sala) return; repSala = sala; if (reparto) reparto.cierra(); reparto = null;
-    import('./copia.js?v=878f00c0b1').then(m => { if (repSala === sala) reparto = m.repartePantallas(v, { sala, via: VIA, alRol: asigna, aps: aparatos, alCambiar: n => { const x = $('#vMovilPant'); x.hidden = !n; x.innerHTML = '<b>' + n + (n === 1 ? ' pantalla más' : ' pantallas más') + '</b> viendo lo mismo'; } }); }).catch(e => { repSala = ''; console.warn('Pantallas:', e); });
+    import('./copia.js?v=ad0ccd16cc').then(m => { if (repSala === sala) reparto = m.repartePantallas(v, { sala, via: VIA, alRol: asigna, aps: aparatos, alCambiar: n => { const x = $('#vMovilPant'); x.hidden = !n; x.innerHTML = '<b>' + n + (n === 1 ? ' pantalla más' : ' pantallas más') + '</b> viendo lo mismo'; } }); }).catch(e => { repSala = ''; console.warn('Pantallas:', e); });
   }
   function arranca() {
     localStorage.setItem(GUARDA, sala); pintaQR(); pantallas();
@@ -454,7 +454,7 @@ export function iniciaMando(v) {
       case 'libre': {      // conducir tú: entrar, los pedales y el volante, intermitentes, cámara, rebobinar, tráfico, zonas y salir
         if (m.q === 'entra') { if (v.traeLibre && v.puedeLibre()) v.traeLibre().then(L => L && L.empieza()); break; } const L = v.libre; if (!L || !L.activo) break;
         if (m.q === 'maneja') { L.manda('maneja', { gas: !!m.g, atras: !!m.a, vol: num(m.v) ? m.v : null, fuerte: !!m.f }); return; }
-        if (m.q === 'inter' && ['izq', 'der', 'emerg'].includes(m.v)) L.manda('inter', m.v); else if (m.q === 'nivel' && (m.v === undefined || ['poco', 'normal', 'mucho'].includes(m.v))) L.manda('nivel', m.v); else if (m.q === 'reb' || m.q === 'zonas') L.manda(m.q, !!m.v); else if (['cam', 'antes', 'otra', 'sale'].includes(m.q)) L.manda(m.q); break; }
+        if (m.q === 'inter' && ['izq', 'der', 'emerg'].includes(m.v)) L.manda('inter', m.v); else if (m.q === 'nivel' && (m.v === undefined || ['poco', 'normal', 'mucho'].includes(m.v))) L.manda('nivel', m.v); else if (m.q === 'reb' || m.q === 'zonas' || m.q === 'escuela') L.manda(m.q, !!m.v); else if (['cam', 'antes', 'otra', 'sale'].includes(m.q)) L.manda(m.q); break; }
       case 'paris': { const P = v.paris; if (P && P.dentro && !E.mundo) P.manda(m.q, !!m.v); break; }      // Plaza París: foto real, detalle, LiDAR, fotos de calle y a pie
       case 'casas': if (v.casas) v.casas.pon(!!m.v); break;      // edificios que se hunden si tapan
       case 'aj': if (['brillo', 'niebla', 'farolas', 'sol'].includes(m.k) && num(m.v)) v.ponAjuste(m.k, Math.max(0, Math.min(2, m.v))); break;
@@ -507,7 +507,7 @@ export function iniciaMando(v) {
 
   if (COPIA) {
     const c = document.createElement('div'); c.id = 'copiaEst'; c.className = 'caja'; c.textContent = 'Buscando la pantalla principal…'; document.body.appendChild(c); document.body.classList.add('copia', 'enlazado');
-    import('./copia.js?v=878f00c0b1').then(m => m.copiaPantalla(v, { sala: COPIA, via: VIA, orden: recibe, aps: l => { delCopia = l; panel.pinta(); }, papel: p => { try { window.parent.papelAutoescuela(p); } catch (e) { console.warn('Papel:', e); } }, estado: (t, si) => { c.hidden = c.style.display = ''; c.style.display = si ? 'none' : ''; c.textContent = t.replace('la sala. Mira que el código esté bien y que el profesor la tenga abierta', 'la pantalla principal. Mira que siga abierta y con el botón «Móvil» pulsado').replace('la sala', 'la pantalla principal'); } })).then(q => { suyo = q; });
+    import('./copia.js?v=ad0ccd16cc').then(m => m.copiaPantalla(v, { sala: COPIA, via: VIA, orden: recibe, aps: l => { delCopia = l; panel.pinta(); }, papel: p => { try { window.parent.papelAutoescuela(p); } catch (e) { console.warn('Papel:', e); } }, estado: (t, si) => { c.hidden = c.style.display = ''; c.style.display = si ? 'none' : ''; c.textContent = t.replace('la sala. Mira que el código esté bien y que el profesor la tenga abierta', 'la pantalla principal. Mira que siga abierta y con el botón «Móvil» pulsado').replace('la sala', 'la pantalla principal'); } })).then(q => { suyo = q; });
   } else if (PROY || PAR.has('movil')) { w.classList.add('abierta'); coloca(); arranca(); }
   else if (localStorage.getItem(GUARDA)) arranca();   // si ya hubo un móvil enlazado, se le espera sin abrir la ventana: vuelve a engancharse solo
   marco.alHablar(m => { origen = 'yo'; recibe(m); }, si => { hayYo = si; enlazado = si || hayLejos; if (si) { ultimo = ''; cuenta(true); } }); if (conMenu) { const M = creaMenuPC({ marco }), va = () => { if (marco.modo !== 'mando') { marco.pon(elMenu()); M.alPoner(); } }; setTimeout(va, 600); ancho.addEventListener('change', va); }

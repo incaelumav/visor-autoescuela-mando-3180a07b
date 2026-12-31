@@ -1,9 +1,9 @@
 // mapa.js — «Mapa»: las escenas de lugares reales, cada una en su sitio. Norte siempre arriba. Se explora sin cargar nada; un caso solo se abre desde su ficha.
 // Una sola fuente de datos: las escenas con geo: { lat, lon, rumbo, ciudad } (escenas_lugares.js; sin ciudad, Dénia). Cada ciudad tiene su plano y sus letreros en CIUDADES.
-import { DENIA } from './mapa_denia.js?v=878f00c0b1';
+import { DENIA } from './mapa_denia.js?v=ad0ccd16cc';
 const CIUDADES = {
   denia: { nombre: 'Dénia', trae: async () => DENIA, lat: 38.8415, letras: [['Mar Mediterráneo', 2080, 420, 26, '#e9fbff', 0], ['Castillo', 1452, 1290, 17, '#fff', 0.12], ['Marqués de Campo', 1411, 1725, 14, '#fff', 0.35], ['Estación de autobuses', 862, 2030, 14, '#fff', 0.4], ['Mercado', 1495, 1590, 14, '#fff', 0.55], ['Paseo del Saladar', 1400, 2040, 14, '#fff', 0.45], ['Carretera de les Marines', 520, 640, 14, '#fff', 0.4]] },
-  gandia: { nombre: 'Gandia', trae: () => import('./mapa_gandia.js?v=878f00c0b1').then(m => m.GANDIA), lat: 38.98, letras: [['Mar Mediterráneo', 5350, 1050, 26, '#e9fbff', 0], ['Platja Nord', 4700, 780, 15, '#fff', 0.2], ['Grau de Gandia', 4640, 1900, 17, '#fff', 0.1], ['Avinguda del Port', 4950, 2106, 14, '#fff', 0.4], ['Passeig de la Universitat', 4345, 1809, 14, '#fff', 0.45], ['Riu Serpis', 3576, 4776, 14, '#e9fbff', 0.25]] },
+  gandia: { nombre: 'Gandia', trae: () => import('./mapa_gandia.js?v=ad0ccd16cc').then(m => m.GANDIA), lat: 38.98, letras: [['Mar Mediterráneo', 5350, 1050, 26, '#e9fbff', 0], ['Platja Nord', 4700, 780, 15, '#fff', 0.2], ['Grau de Gandia', 4640, 1900, 17, '#fff', 0.1], ['Avinguda del Port', 4950, 2106, 14, '#fff', 0.4], ['Passeig de la Universitat', 4345, 1809, 14, '#fff', 0.45], ['Riu Serpis', 3576, 4776, 14, '#e9fbff', 0.25]] },
 };
 const hyp = Math.hypot, lim = (x, a, b) => Math.max(a, Math.min(b, x)), merc = d => Math.asinh(Math.tan(d * Math.PI / 180)), suave = t => t * t * t * (t * (t * 6 - 15) + 10);
 const ZMAX = 7; let D, CIU = 'denia', OE, SU, ES, NO, MPX; const ponPlano = (k, d) => { CIU = k; D = d; [OE, SU, ES, NO] = D.caja; MPX = (ES - OE) * 111320 * Math.cos(CIUDADES[k].lat * Math.PI / 180) / D.ancho; }; ponPlano('denia', DENIA);      // metros por punto del plano
@@ -157,6 +157,8 @@ export function creaMapa(V, op = {}) {
     pie(); sucio = true; despierta(); return true;
   }
   $('.ciu').onchange = e => { ponCiudad(e.target.value); };
+  // «Dénia libre»: toda la ciudad en una sola escena
+  { const b = document.createElement('button'); b.className = 'dl'; b.textContent = 'Dénia libre'; b.title = 'Recorrer toda Dénia volando, a pie, en bici o en coche, con tráfico y situaciones'; b.onclick = () => { location.href = 'denia/index.html'; }; el.querySelector('.cab').append(b); }
   let andaba = false, alCerrar = null;
   function abre(volver) { if (!el.hidden) return; alCerrar = volver; casos = lista(); el.hidden = false; andaba = V.E && V.E.play; if (V.E) V.E.play = false; W = el.clientWidth; H = el.clientHeight; if (sel && !casos.some(c => c.id === sel)) suelta(); if (sel) abreLente = 0; const guardada = colocada ? { ...K } : null; colocada = false; mide(); Object.assign(K, sujeta(guardada || encuadre(casos))); Object.assign(M, K); if (!guardada && !quieto.matches) { K.z *= 0.8; vuela({ ...M }, 0.9); } colocada = true; pie(); sucio = true; despierta(); requestAnimationFrame(() => { el.classList.add('on'); lz.focus({ preventScroll: true }); }); }
   function cierra(vuelve = true) { if (el.hidden) return; el.classList.remove('on'); viaje = impulso = null; if (vuelve && V.E) V.E.play = andaba; setTimeout(() => { el.hidden = true; }, quieto.matches ? 0 : 280); if (vuelve && alCerrar) alCerrar(); }

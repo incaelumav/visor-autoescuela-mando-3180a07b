@@ -2,8 +2,8 @@
 //   contencion / via.bordes   las vallas que se deforman, los muros, el atenuador, la isleta y la zanja: los dibuja barreras_dibujo.js (cómo se piden, en la cabecera de barreras.js)
 //   isleta: { u, der }   señal R-401a e hito en la punta de una isleta (via.bordes 'bordillo')
 //   carteles: [{ u, der, txt, sub }]   letrero en el suelo, delante de cada carril de la explanada
-import { dibujaContencion } from './barreras_dibujo.js?v=878f00c0b1';
-import { taller } from './piezas_util.js?v=878f00c0b1';
+import { dibujaContencion } from './barreras_dibujo.js?v=ad0ccd16cc';
+import { taller } from './piezas_util.js?v=ad0ccd16cc';
 const de = (esc, v, k) => (v && v[k] !== undefined ? v[k] : esc && esc[k]);
 const lista = (sim, esc, v) => (sim.tras && sim.tras.contencion ? sim.tras.contencion.lista : de(esc, v, 'contencion')) || [], bordes = g => (g.bordes || []);
 export const hay = (sim, esc, v) => !!(lista(sim, esc, v).length || bordes(sim.g).length || (sim.tras && sim.tras.contencion));

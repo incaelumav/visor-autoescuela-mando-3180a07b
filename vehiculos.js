@@ -41,19 +41,19 @@
 // con las geometrías compartidas entre todos los vehículos del mismo tipo.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { TIPOS, VISION } from './sim.js?v=878f00c0b1';
-import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=878f00c0b1';
-import { UNOCHE, TAU, clamp, suave, quieta, sinRayo, QID, ABAJO, EJE_Y, BL, _f1, _f2, _f3, _f4, _f5, _fq, AC, geoEsf, geoCapsula, geoCajaRed, matrizDe, Pieza, fig, matFig, mallaFig, mechon, cap, eli, campo, piel, entre, geoHuesos, mallaHuesos, hueso } from './figuras_base.js?v=878f00c0b1';
-import { HOM, HU, ASPECTOS, ADULTOS, turno, aspectoDe, adivina, personaje, creaPersona, tronco, planta, alcanza, alCuerpo, piernaPlana, posa, hazBrazos, HUECO, EJE_Z, llevaEnLaMano, plano, _q1, _q2, _m1 } from './gente.js?v=878f00c0b1';      // las personas
-import { andarin, jinete, sacaBrazo } from './andares.js?v=878f00c0b1';      // cómo se mueven
-import { conNiveles, pideSimple, numeros, suelta } from './niveles.js?v=878f00c0b1';
-import { TIPOS_REMOLQUES } from './tipos_remolques.js?v=878f00c0b1';
-import { creaTranvia } from './tranvia.js?v=878f00c0b1';
-import * as SAL from './salpicaderos.js?v=878f00c0b1';      // huecos del cuadro, volantes y pupitres hechos por código
-import { fichaEspejos, espejosDe, cristalSuelto, hazInterior, geoCarcasa, geoPlaca, postura, matFondo, brazoRecto, rectoR, ovalo } from './espejos_fisicos.js?v=878f00c0b1';      // los retrovisores, con la forma de cada modelo
-import { esDeAutopista, creaDeAutopista } from './vehiculos_autopista.js?v=878f00c0b1';      // quitanieves, conservación y transporte especial
-import { creaConRemolque, esConRemolque, ponNocheRemolques } from './vehiculos_remolques.js?v=878f00c0b1';
-import { creaEspecial, esEspecial, ponNocheEspeciales, repartoEspeciales } from './vehiculos_especiales.js?v=878f00c0b1';      // góndola, pala, grúa, hormigonera, cosechadora, carruaje…
+import { TIPOS, VISION } from './sim.js?v=ad0ccd16cc';
+import { TIPOS_EXTRA, VISION_EXTRA } from './tipos_extra.js?v=ad0ccd16cc';
+import { UNOCHE, TAU, clamp, suave, quieta, sinRayo, QID, ABAJO, EJE_Y, BL, _f1, _f2, _f3, _f4, _f5, _fq, AC, geoEsf, geoCapsula, geoCajaRed, matrizDe, Pieza, fig, matFig, mallaFig, mechon, cap, eli, campo, piel, entre, geoHuesos, mallaHuesos, hueso } from './figuras_base.js?v=ad0ccd16cc';
+import { HOM, HU, ASPECTOS, ADULTOS, turno, aspectoDe, adivina, personaje, creaPersona, tronco, planta, alcanza, alCuerpo, piernaPlana, posa, hazBrazos, HUECO, EJE_Z, llevaEnLaMano, plano, _q1, _q2, _m1 } from './gente.js?v=ad0ccd16cc';      // las personas
+import { andarin, jinete, sacaBrazo } from './andares.js?v=ad0ccd16cc';      // cómo se mueven
+import { conNiveles, pideSimple, numeros, suelta } from './niveles.js?v=ad0ccd16cc';
+import { TIPOS_REMOLQUES } from './tipos_remolques.js?v=ad0ccd16cc';
+import { creaTranvia } from './tranvia.js?v=ad0ccd16cc';
+import * as SAL from './salpicaderos.js?v=ad0ccd16cc';      // huecos del cuadro, volantes y pupitres hechos por código
+import { fichaEspejos, espejosDe, cristalSuelto, hazInterior, geoCarcasa, geoPlaca, postura, matFondo, brazoRecto, rectoR, ovalo } from './espejos_fisicos.js?v=ad0ccd16cc';      // los retrovisores, con la forma de cada modelo
+import { esDeAutopista, creaDeAutopista } from './vehiculos_autopista.js?v=ad0ccd16cc';      // quitanieves, conservación y transporte especial
+import { creaConRemolque, esConRemolque, ponNocheRemolques } from './vehiculos_remolques.js?v=ad0ccd16cc';
+import { creaEspecial, esEspecial, ponNocheEspeciales, repartoEspeciales } from './vehiculos_especiales.js?v=ad0ccd16cc';      // góndola, pala, grúa, hormigonera, cosechadora, carruaje…
 
 const RAD = Math.PI / 180, DL = THREE.DoubleSide;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -834,6 +834,8 @@ const CAT = {
     ] },
   // todocamino, aligerado de 155.000 a 36.000 triángulos
   qashqai: { archivo: 'qashqai.glb', nombre: 'Nissan Qashqai', tipo: 'turismo', ancho: 1.835, pintura: ['qcarpaint_red1'], interior: 'real', ojo: [-0.08, 1.29, 0], dentroQuita: (x, y, z, m) => x > -0.65 && x < -0.1 && z > -0.59 && z < -0.12 && y < 1.45 && (y > 0.92 || (m === 'qneishi_mix1' && y > 0.5 && x < -0.3 - 0.1 * (0.92 - y))), forro: [-2.1, 0.75], aclara: { qneishi_mix1: [2.5, 3.1, 3] },
+    // el techo y los montantes salían a manchas: en la foto del modelo les tocan cuatro puntos muy estirados. Van con su tela lisa, clara, de grano fino
+    tela: { m: 'qneishi_mix1', si: (x, y, z) => y > 1.36 || (Math.abs(z) > 0.5 && y > 1.0), claro: 0.27, color: [0.42, 0.41, 0.385] },
     mats: { qblackplasic_ref1: 'negroB', qblack3: 'negro', qblackplasic_roughness_withouttex1: 'plastico', qblackplasic_roughness1: 'plastico', qMaterial__2256: 'negroB', qMaterial__2257: 'negro', qsliver_plastic1: { rol: 'metal', color: 0x8a8d91 },
       qlight_glass3: 'claro', qwindow1: 'cristal' },
     lentes: [
@@ -964,6 +966,7 @@ const matTinte = (m, color) => mat('tinte' + m.uuid + color, () => {
 // luna vista desde dentro: casi no tiñe ni oscurece
 const matCristalDentro = () => mat('cristalDentro', () => new THREE.MeshBasicMaterial({ color: new THREE.Color(0xb9c9cf).multiplyScalar(1 - 0.9 * NOCHE), transparent: true, opacity: 0.045, depthWrite: false, side: DL }));
 const MATCUBO = {
+  tela: () => { const m = conGrano(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0, side: DL })); m.customProgramCacheKey = () => 'telaTecho'; return m; },      // techo y montantes por dentro
   mate: () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0, side: DL }),
   brillo: () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.2, metalness: 0, side: DL }),
   metal: () => {      // el azul por encima de 1 marca el cristal de los retrovisores: pulido del todo
@@ -1060,6 +1063,13 @@ function hazDeslumbra(grupo, sitios) {
 }
 
 // ---------- Del GLB a la plantilla ----------
+// Lo clara que es la foto del modelo en un triángulo (0 a 1): separa la tela clara del plástico oscuro del salpicadero, que comparten material
+const FOTOS = new Map();
+function claridad(p, t) {
+  const im = p.mat.map?.image; if (!im || !p.uv) return 0; let d = FOTOS.get(im); if (!d) { const c = Object.assign(document.createElement('canvas'), { width: 256, height: 256 }), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, 256, 256); d = x.getImageData(0, 0, 256, 256).data; FOTOS.set(im, d); }
+  let s = 0; const u = p.uv, a = t * 6, q = (x, y) => { const i = ((Math.floor((y - Math.floor(y)) * 256) & 255) * 256 + (Math.floor((x - Math.floor(x)) * 256) & 255)) * 4; s += (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 255; };
+  for (let i = 0; i < 3; i++) { const j = (i + 1) % 3, k = (i + 2) % 3; q(u[a + i * 2] * 0.6 + u[a + j * 2] * 0.2 + u[a + k * 2] * 0.2, u[a + i * 2 + 1] * 0.6 + u[a + j * 2 + 1] * 0.2 + u[a + k * 2 + 1] * 0.2); } return s / 3;
+}
 // Todas las mallas, con su transformación ya aplicada, como triángulos sueltos (posición, normal y uv)
 function leePiezas(raiz, cfg) {
   raiz.updateMatrixWorld(true);
@@ -1530,6 +1540,7 @@ async function hazPlantilla(clave) {
         const ux = p.pos[a + 3] - p.pos[a], uy = p.pos[a + 4] - p.pos[a + 1], uz = p.pos[a + 5] - p.pos[a + 2], wx = p.pos[a + 6] - p.pos[a], wy = p.pos[a + 7] - p.pos[a + 1], wz = p.pos[a + 8] - p.pos[a + 2];
         if ((uy * wz - uz * wy) * (ojoM[0] - x) + (uz * wx - ux * wz) * (ojoM[1] - y) + (ux * wy - uy * wx) * (ojoM[2] - z) > 0) { cuerpo.pon(cuerpo.de('mate', { tipo: 'mate', col: true, uv: false }), p, t, FORRO); continue; }
       }
+      if (cfg.tela && p.mat.name === cfg.tela.m && cfg.tela.si(x, y, z) && (y > 1.36 || claridad(p, t) > cfg.tela.claro)) { cuerpo.pon(cuerpo.de(quitaDentro && quitaDentro(x, y, z, p.mat.name, p.nombre) ? 'tela|fuera' : 'tela', { tipo: 'tela', col: true, uv: false, ...(quitaDentro && quitaDentro(x, y, z, p.mat.name, p.nombre) ? { fuera: true } : {}) }), p, t, cfg.tela.color); continue; }
       if (quitaDentro && quitaDentro(x, y, z, p.mat.name, p.nombre)) { cuerpo.pon(cuerpo.de(info.cubo + '|fuera', { ...base, fuera: true }), p, t, info.color); continue; }
       if (cfg.lunas && cfg.lunas(x, y, z, p.mat.name)) { cuerpo.pon(cuerpo.de('cristal', { tipo: 'cristal', col: false, uv: false }), p, t); continue; }
       const rueda = deRueda && deRueda[t] ? ruedas[deRueda[t] - 1] : null;

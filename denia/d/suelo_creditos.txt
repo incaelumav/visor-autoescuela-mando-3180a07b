@@ -1,0 +1,12 @@
+CREDITOS DEL SUELO DE DENIA LIBRE (archivos suelo_*)
+
+suelo_color.webp, suelo_relieve.webp
+  Poly Haven, licencia CC0 (dominio publico), https://polyhaven.com/a/<nombre>:
+    dry_ground_rocks (tierra), rocky_trail (grava), withered_grass (hierba seca), sparse_grass (hierba), asphalt_04 (arido del asfalto), concrete_floor_02 (hormigon).
+  Hechos por programa (lugares/herramientas/su_tex.mjs): panot, losa, adoquin, hojas y mezcla del asfalto viejo.
+suelo_grietas.webp   Hecho por programa (su_tex.mjs).
+suelo_signos.png, suelo_signos.json
+  Letras, numeros, STOP y BUS: sacados de las laminas de la norma 8.2-IC (Orden de 16 de julio de 1987, BOE num. 233, 29-9-1987, paginas 28971 a 28978).
+  Flechas y triangulo: dibujados con las cotas de las laminas M-5.2, M-5.4, M-5.5 y M-6.5 de la misma norma. Bicicleta y silla de ruedas: dibujo propio.
+suelo_i_j.bin   Tono del asfalto: ortofoto 2024, (c) Institut Cartografic Valencia, CC BY. Calles, pavimento y aceras: (c) colaboradores de OpenStreetMap, ODbL.
+  La posicion de parches, tapas, sumideros, manchas, frenadas y losas repuestas es decorativa, no observada.

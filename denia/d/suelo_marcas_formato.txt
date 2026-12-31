@@ -1,0 +1,31 @@
+FORMATO DE d/marcas_vistas.json (lo lee denia/suelo.js; lo escribe quien lee la foto aerea)
+
+{ "marcas": [ {...}, {...} ] }     Metros: x al este, y al norte. h = rumbo en radianes desde el este, contra el reloj, en el sentido en que circula quien la lee.
+col (opcional): blanca (por defecto) | amarilla | azul | verde | naranja | roja.   Medidas: norma 8.2-IC (BOE 233, 29-9-1987).
+
+Flechas (x, y = centro)          {"t":"flecha","s":"f|d|i|fd|fi|di|fdi|retorno|fin|fini","x":,"y":,"h":}   M-5.2, 5 m de largo. "l" cambia el largo. fin = se acaba el carril, hacia la derecha; fini = hacia la izquierda
+STOP / BUS                       {"t":"stop",...} {"t":"bus",...}   M-6.4 y M-6.2, 1,6 m de alto
+Velocidad o cualquier letrero    {"t":"velocidad","txt":"30",...} {"t":"texto","txt":"TAXI",...}   "e" = escala (1 = 1,6 m)
+Triangulo de ceda el paso        {"t":"triangulo",...}   M-6.5, 3,6 x 1,2 m
+Linea de detencion / de ceda     {"t":"detencion","x","y","h","a":ancho} {"t":"cedalinea",...}   M-4.1 y M-4.2
+Paso de peatones / de bicis      {"t":"cebra","x","y","h","l":largo en el sentido de la marcha,"a":ancho de la calzada} {"t":"pasobici",...}   M-4.3 y M-4.4
+Simbolos                         {"t":"bici",...} {"t":"pmr",...}   (dibujo propio; no vienen en la 8.2-IC)
+Linea                            {"t":"linea","p":[x0,y0,x1,y1,...],"a":0.10,"disc":[trazo,vano]}   sin "disc", continua. Amarilla M-7.8 continua, M-7.7 "disc":[1,1]
+Plaza de aparcamiento            {"t":"plaza","p":[4 esquinas: bordillo, fuera, fuera, bordillo],"pmr":1,"fondo":"azul","h":}   pinta los tres lados abiertos al bordillo
+Zigzag                           {"t":"zigzag","p":[x0,y0,x1,y1] (eje),"a":1.5}   M-7.9
+Isleta cebreada                  {"t":"isleta","p":[poligono],"h":,"modo":"A|B|C"}   M-7.2: A doble sentido, B divergente, C convergente
+Cuadricula                       {"t":"cuadricula","p":[poligono],"h":,"l":1.5}   M-7.10
+Color de fondo                   {"t":"relleno","p":[poligono],"col":"roja"}
+
+Tambien se lee el formato v1 de la foto aerea (m, z, r, quita): solo certeza 2 y 3. Una linea de detencion de los datos que caiga dentro de un paso visto se pinta 1 m antes; las rayas no cruzan los pasos; lo que cae en acera no se pinta.
+
+Lo que ya esta en t_i_j.json (stop, ceda, cebra, cedatri, raya, eje, linea) no se repite: se salta lo del mismo tipo a menos de 2,5-4 m y las lineas que pisan otra igual.
+Si una marca cae en acera, se pinta a la altura de la acera.
+
+FORMATO DE d/niveles.json (lo lee lugares/herramientas/su_datos.mjs; tras cambiarlo hay que ejecutar: node su_datos.mjs, medio minuto)
+[ {"osm":"w123","nivel":"unica|separada","pavimento":"asfalto|adoquin"}, ... ]   o bien   { "w123": {"nivel":...,"pavimento":...} }
+Lo que no este se decide con las etiquetas surface y sidewalk de OpenStreetMap.
+
+FORMATO DE d/suelo_losas.json (pavimento de aceras y plazas elegido a mano; se lee al abrir, sin regenerar nada)
+[ {"p":[x0,y0,x1,y1,...],"tipo":"panot|pastilla|adoquin|hormigon","tono":"gris|crema|rojiza|clara","h":rumbo de la trama,"pavimenta":1}, ... ]
+Solo "p" es obligatorio. "pavimenta" embaldosa tambien lo que sale de tierra. Bordes rectos hasta 63 lados que pisen acera; los demas salen a escalones de 1 m.

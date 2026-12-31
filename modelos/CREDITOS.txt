@@ -3,6 +3,7 @@ Todos vienen de Sketchfab con licencia CC BY 4.0 (http://creativecommons.org/lic
 Modificados: puestos a su largo real, centrados y apoyados en el suelo, con las texturas recomprimidas y los números guardados en 16 bits
 para que pesen menos. Lo que se le ha cambiado además a alguno va apuntado en su ficha. El visor los adapta al cargarlos (vehiculos.js):
 los ajusta a las medidas del simulador, cambia el color de la pintura, separa las ruedas para que giren y les pone las luces.
+A todos se les han quitado los emblemas y los nombres de marca y de modelo (chapas, letras del portón, llantas y neumáticos).
 
 Turismos
 megane2.glb     "Renault Megane 2", de bicep (https://sketchfab.com/pippinudenovo)

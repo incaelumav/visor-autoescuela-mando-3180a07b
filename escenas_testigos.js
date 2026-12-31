@@ -1,6 +1,6 @@
 // escenas_testigos.js — el ejemplo en 3D de las luces que no tienen escena propia (TE-puerta, TE-capo…): un coche en marcha, la luz se enciende en su cuadro y el coche
 // hace lo que dice su ficha. escenaTestigo(id) → escena o null. No están en la lista de escenas: se fabrican al pedirlas, como los casos por señal.
-import { DATOS, TESTIGO, familia } from './testigos_datos.js?v=878f00c0b1';
+import { DATOS, TESTIGO, familia } from './testigos_datos.js?v=ad0ccd16cc';
 const CAMION = ['aire', 'ralentizador', 'cabina'], ELEC = ['bateriaEV', 'enchufe', 'listo', 'potencia'], DIESEL = ['calentadores', 'agua', 'adblue', 'filtro', 'cuatro4', 'reductora', 'descenso', 'bloqueo'], QUIETO = ['enchufe', 'listo', 'inmovilizador', 'calentadores', 'cinturon'];
 const LUZ = { pos: 'posicion', cruce: 'cruce', carretera: 'largas', nieblaDel: 'cruceNiebla', luzAuto: 'largas' }, NOCHE = ['pos', 'cruce', 'carretera', 'luzAuto'];
 const hechas = new Map(), marca = (cuando, suceso) => ({ cuando, haz: 'luces', que: null, suceso });

@@ -1,7 +1,7 @@
 // piezas_n_peatones.js — lo que se ve en «Peatones: segunda mirada» y no estaba en las demás piezas. Lo llama piezas_nuevas.js. No importa three: se le pasa.
 // La plataforma única (cruce.plataforma: true): adoquín de lado a lado a la altura de la acera, rigola de desagüe donde estaría el bordillo y bolardos sueltos.
-import { taller } from './piezas_util.js?v=878f00c0b1';
-import { viste } from './agente.js?v=878f00c0b1';
+import { taller } from './piezas_util.js?v=ad0ccd16cc';
+import { viste } from './agente.js?v=ad0ccd16cc';
 const PASILLO = [22.6, 30];      // tramo sin bolardos en el brazo sur: por ahí cruza la gente
 const alzados = sim => sim.actores.filter(a => a.d.alza);
 const llevan = sim => sim.actores.filter(a => a.d.tira || a.d.rampa || a.d.elevadora || a.d.basura || a.d.movil || a.d.hunde || a.d.chaleco);
