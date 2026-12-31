@@ -1,11 +1,11 @@
 // a_mano_datos.js — los sitios de Dénia hechos a mano (Patricio Ferrándiz, les Marines y plaça Jaume I): lo que se dibujó para los cruces LR-01 a LR-03, llevado a su sitio de la ciudad.
 // Cada sitio va en los ejes de su cruce (metros): o = punto del mundo donde cae su origen, g = giro en grados. Casado con los contornos del Catastro (error medio 0,2 m).
-import { DETALLES } from '../detalle_denia.js?v=5b26c4c451';
-import { ENTORNOS } from '../entorno_denia.js?v=5b26c4c451';
-import { CASAS_DENIA } from '../lugar_denia.js?v=5b26c4c451';
-import { CASAS } from '../lugar_casas.js?v=5b26c4c451';
-import { MAR, JAU } from './a_mano_costa.js?v=5b26c4c451';
-import { corrige } from './detalle_amano.js?v=5b26c4c451';
+import { DETALLES } from '../detalle_denia.js?v=af1db97ff3';
+import { ENTORNOS } from '../entorno_denia.js?v=af1db97ff3';
+import { CASAS_DENIA } from '../lugar_denia.js?v=af1db97ff3';
+import { CASAS } from '../lugar_casas.js?v=af1db97ff3';
+import { MAR, JAU } from './a_mano_costa.js?v=af1db97ff3';
+import { corrige } from './detalle_amano.js?v=af1db97ff3';
 const X = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 // ---------- Patricio Ferrándiz con Pintor Llorens ----------
 const PIEDRA = 0xeceae4, NEGRO = 0x15171a, TURQ = '#1c7f82', CRIS = 0x11181d, AZ = 0x2b83c4;

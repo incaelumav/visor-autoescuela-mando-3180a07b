@@ -1,7 +1,7 @@
 // jugador.js — quien recorre «Dénia libre»: a pie, en bici o en el coche de prácticas. Suelo, choques, túnel del Castell y vuelta al último sitio bueno.
 //   creaJugador({ relieve, suelo, cosas, verde, ed(), tr() }) → { x, y, z, h, v, modo, pon(modo, x, y, h), paso(dt, k), libreHasta(x, y, dx, dy, d, z), dentroTunel, atascado, vuelve(), avisos }
 //   k: { ade, lado, corre, freno, giro (−1…1, izquierda +) }
-import { ACERA } from './relieve.js?v=5b26c4c451';
+import { ACERA } from './relieve.js?v=af1db97ff3';
 const lim = (v, a, b) => Math.max(a, Math.min(b, v)), hyp = Math.hypot, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export const OJOS = 1.65, VEH = { coche: { L: 4.3, W: 1.8, bat: 2.6, tope: 25, a: 2.9, giro: 0.56, lat: 5.2, tipo: 'turismo' }, bici: { L: 1.7, W: 0.55, bat: 1.05, tope: 7.6, a: 1.1, giro: 0.6, lat: 3.2, tipo: 'bici' } };
 export function creaJugador({ relieve, suelo, cosas, verde, ed, tr }) {

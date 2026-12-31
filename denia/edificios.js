@@ -17,10 +17,10 @@
 // construcción de cerca; por eso al cambiar de una a otra están las mismas ventanas, con la misma persiana y la misma luz. Las cubiertas son siempre las de lejos.
 // Las paredes detalladas salen de ciudad.js (copiado: construye, Malla, CRISTAL y el atlas).
 import * as T3 from 'three';
-import { detalleFachada } from '../foto_suelo.js?v=5b26c4c451';
-import { pintaInteriores, pintaRotulos, GLSL_LOCAL, OFICIOS, LETRAS } from './escaparates.js?v=5b26c4c451';
-import { viste as visteAMano } from './trajes.js?v=5b26c4c451'; import { GLSL_HORARIO, U_ABRE, PLUMA, ponHorario, claseDe, aparte, turno } from './horario.js?v=5b26c4c451';
-import { creaReales } from './fachadas_reales.js?v=5b26c4c451';
+import { detalleFachada } from '../foto_suelo.js?v=af1db97ff3';
+import { pintaInteriores, pintaRotulos, GLSL_LOCAL, OFICIOS, LETRAS } from './escaparates.js?v=af1db97ff3';
+import { viste as visteAMano } from './trajes.js?v=af1db97ff3'; import { GLSL_HORARIO, U_ABRE, PLUMA, ponHorario, claseDe, aparte, turno } from './horario.js?v=af1db97ff3';
+import { creaReales } from './fachadas_reales.js?v=af1db97ff3';
 
 const TAU = Math.PI * 2, PB = 3.9, PISO = 3.0, MOD = 3.3, ACERA = 0.13;
 const X0 = -2100, Y1 = 1900, AX = 350, AY = 380, NI = 12, NJ = 10;
@@ -369,7 +369,7 @@ const estiloDe = (I, zona) => {
 };
 
 export function creaEdificios({ THREE = T3, renderer, calidad = 'alta', anis = 8, alto, base = null }) {
-  const alta = calidad === 'alta', baja = calidad === 'baja', RADIO = alta ? 135 : baja ? 60 : 95, CEL_M = 56, TOPE = (alta ? 260 : baja ? 70 : 140) * 1e6;
+  const alta = calidad === 'alta', baja = calidad === 'baja', RV = globalThis.__RV || {}, RADIO = RV.fino ? RV.fachadas || 230 : alta ? 135 : baja ? 60 : 95, CEL_M = 56, TOPE = (RV.fino ? 800 : alta ? 260 : baja ? 70 : 140) * 1e6;
   const grupo = new THREE.Group(); grupo.name = 'edificios'; grupo.matrixAutoUpdate = false; const sinRayo = () => {}, mats = [], texs = []; let vivo = true, noche = 0, conFoto = true, total = { cierres: 0, tri: 0, piezas: 0, carga: 0, obra: 0, obraMax: 0 };
   const url = f => new URL('./d/' + f, import.meta.url).href, respira = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => r(); c.port2.postMessage(0); });
   const FR = creaReales({ THREE, calidad, url });      // las fincas con ficha leída de su foto, y las casas que faltaban
@@ -916,7 +916,7 @@ ${GRANO}\n${GLSL_SORTEO}\n${GLSL_LUZ}`)
     for (const z of celdas.values()) { if (!z.m) continue; const f = z.meta ? Math.min(1, z.f + dt / 0.45) : Math.max(0, z.f - dt / 0.45); if (f !== z.f) ponVe(z, f); z.m.visible = z.f > 0 || z.meta > 0; }
     for (const t of trozos.values()) if (t.U.uHayOrto.value !== t.meta) { const v = t.U.uHayOrto.value; t.U.uHayOrto.value = t.meta > v ? Math.min(t.meta, v + dt / 0.5) : t.meta; }
     if (uHayBase.value > 0 && uHayBase.value < 1) uHayBase.value = Math.min(1, uHayBase.value + dt / 0.5);
-    subeVe(t0); if (cola.length || obra) { const c = total.cierres; trabaja(t0 + ms); const d = performance.now() - t0; total.obra = d; if (total.cierres > c) total.cierraMax = Math.max(total.cierraMax || 0, d); else total.obraMax = Math.max(total.obraMax, d); }
+    subeVe(t0); if (cola.length || obra) { const c = total.cierres; if (RV.fino) while (trabaja(Infinity)); else trabaja(t0 + ms); const d = performance.now() - t0; total.obra = d; if (total.cierres > c) total.cierraMax = Math.max(total.cierraMax || 0, d); else total.obraMax = Math.max(total.obraMax, d); }
   }
   async function prepara(cam) { await listo; if (!vivo) return; ult = [1e9, 1e9, 1e9]; elige(cam); let t0 = performance.now(); while (vivo && trabaja(t0 + 14)) if (performance.now() - t0 > 14) { await respira(); t0 = performance.now(); } for (const z of celdas.values()) if (z.m) ponVe(z, z.meta); veT = -1e9; subeVe(performance.now()); }
 

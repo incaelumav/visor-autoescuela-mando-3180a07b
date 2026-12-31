@@ -1,8 +1,8 @@
 // mundo_dibujo.js — lo que se dibuja en «La manzana» y no está en la planta: los semáforos que cambian (también los de a pie), el balón, los conos y la sirena.
 // No importa three: se le pasa. lucesManzana(THREE, material) → { grupo, ponTiempo(t) }, lo usa suelo.js.   cosasManzana(THREE) → { grupo, pon(estadoDelMundo, est, su), libera() }, lo usa libre.js.
-import { NUDOS, P, lineaDe, pasoDe } from './lugar_manzana.js?v=5b26c4c451';
-import { geomCruce } from './cruces.js?v=5b26c4c451';
-import { texturaBalon } from './balon.js?v=5b26c4c451';
+import { NUDOS, P, lineaDe, pasoDe } from './lugar_manzana.js?v=af1db97ff3';
+import { geomCruce } from './cruces.js?v=af1db97ff3';
+import { texturaBalon } from './balon.js?v=af1db97ff3';
 const ALTO = 0.15, DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 export function lucesManzana(THREE, std) {
   const grupo = new THREE.Group(), lista = [], geo = []; grupo.name = 'semaforos-manzana';

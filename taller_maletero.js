@@ -1,6 +1,6 @@
 // taller_maletero.js — el maletero del coche del taller por dentro: suelo de moqueta que se levanta, hueco de la rueda de repuesto y laterales forrados.
 import * as THREE from 'three';
-import { Obra, V3, lim, mez, suave, caja, cil, aro, torno, tornoV, plancha, rect, hueco, forma, tubo, mat, conGrano } from './taller_base.js?v=5b26c4c451';
+import { Obra, V3, lim, mez, suave, caja, cil, aro, torno, tornoV, plancha, rect, hueco, forma, tubo, mat, conGrano } from './taller_base.js?v=af1db97ff3';
 const DL = THREE.DoubleSide;
 export const POZO = V3(-1.42, 0.405, 0), PISO = 0.655;
 export function montaMaletero(C, { pozo = true } = {}) {

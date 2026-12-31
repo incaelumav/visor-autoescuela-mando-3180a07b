@@ -1,7 +1,7 @@
 // figuras.js — lo que se ve de las situaciones: vehículos especiales, el agente, la baliza V-16, los conos, la señal de obras y la luz de los garajes.
 //   const fg = creaFiguras({ THREE, scene, cam, alto, creaVehiculo, creaAgente, VEH, nivel });   tr.alFigura = fg.figura
 //   await fg.prepara()   deja hechos los modelos y sus sombreadores (sin esto, el primer camión daría un tirón)   ·   fg.paso(dt, T, cosas, actores)   en cada imagen, después del tráfico
-import { creaSenales } from '../senales.js?v=5b26c4c451';
+import { creaSenales } from '../senales.js?v=af1db97ff3';
 const LEJOS = 330, TECHO = { turismo: 1.5, furgo: 2.2, camion: 3.15, bus: 3, policia: 1.6, ambulancia: 2.6 };
 export function creaFiguras({ THREE, scene, cam, alto, creaVehiculo, creaAgente, VEH, nivel = 2 }) {
   const G = new THREE.Group(); G.name = 'denia-situaciones'; scene.add(G); const enUso = new Map(), libres = {}, geos = [], mats = []; let n = 0, tk = 0;

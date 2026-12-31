@@ -1,6 +1,6 @@
 // plazas_a_mano.js — aparcados fijos de los sitios hechos a mano (ver a_mano_datos.js). plazas(i, j, p) devuelve la lista de plazas de un trozo con las mías puestas y las que sustituyo quitadas.
 // Una plaza con modelo [x, y, rumbo, tipo, modelo, color] está siempre ocupada, siempre igual, con cualquier nivel de tráfico; con modelo -1 es una plaza corriente, que se ocupa y se libera como las demás. tipo 0 en línea, 1 en batería, 2 moto. Modelo: 0-6 de la flota; 7 moto.
-import { SITIOS, aMundo, sitioDe } from './a_mano_datos.js?v=5b26c4c451';
+import { SITIOS, aMundo, sitioDe } from './a_mano_datos.js?v=af1db97ff3';
 const COL = [0xe9e9e6, 0xc9ccce, 0x2a2c2f, 0x8f969b, 0xf1f0ec, 0x7a1f24, 0x3b4d66, 0x5f6468, 0xdcdad4, 0x24364f, 0x9a2a26, 0xb9bcbd], sem = (x, y) => { const s = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return s - Math.floor(s); };
 const viste = (x, y, t) => (t === 2 ? [7, [0x1d2025, 0x8e1f22, 0x2c3440, 0xe4e4e0, 0x3f4245, 0x25476d][Math.floor(sem(y, x) * 5.99)]] : [Math.floor(sem(x, y) * (t === 1 ? 5.99 : 6.4)), COL[Math.floor(sem(y, x) * 11.99)]]);
 // Aparcamiento de Ferrándiz, fila pegada al seto: la automática caía encima del seto. Puesta donde está en la ortofoto de 2023 (línea y rumbo medidos en los coches que asoman; los de debajo de los árboles, repartidos al mismo paso, son deducidos)

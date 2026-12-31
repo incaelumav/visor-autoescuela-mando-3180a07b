@@ -7,7 +7,7 @@
 // De OpenStreetMap: bolardo extraíble (435,5, 286,8). SUPUESTO: alturas, especie, modelo de los vehículos, forma del remolque, gente sentada y el sitio exacto de cada mesa.
 // En Fontanella NO hay toldos: la franja clara y oscura de las fotos es la fachada con balcones de los edificios de 9 y 10 plantas, tumbada por la perspectiva (el LiDAR da 30 m de alto justo ahí).
 import * as THREE from 'three';
-import { Pieza, AC } from '../figuras_base.js?v=5b26c4c451';
+import { Pieza, AC } from '../figuras_base.js?v=af1db97ff3';
 const PI = Math.PI, hyp = Math.hypot;
 
 function patio(o) {

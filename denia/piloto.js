@@ -2,7 +2,7 @@
 //   const P = creaPiloto({ T })   P.empieza({x, y, h}, destinos | null) → true/false   P.paso(dt, J) mueve el coche del jugador   P.suelta()   P.va   P.camino() → [[x, y], …] · P.alLlegar = f
 //   P.empieza(…, { estilo: 'malo', semilla }) → conductor de ejemplo que comete fallos creíbles. P.faltas: [{ que, t, x, y, det }] lo que ha hecho mal, con hora y sitio · P.alFaltar = f(falta) · P.pitan: [{ id, x, y, t }] quién le ha pitado
 //   destinos: [[x, y], …] o [[x, y, rumbo], …]; sin destinos da vueltas por la ciudad. Quien dibuja debe saltarse el coche con figura 'yo' (P.figura guarda dónde está)
-import { solapan } from './trafico.js?v=5b26c4c451';
+import { solapan } from './trafico.js?v=af1db97ff3';
 export function creaPiloto({ T }) {
   const { C, movsDe, segDe, internas, enTramo } = T.red, Z = T.piezas, hyp = Math.hypot, vuelta = a => Math.atan2(Math.sin(a), Math.cos(a)); let c = null, L = [], k = 0, pos = null, hA = null, ini = null;
   let mal = null; const P = { alLlegar: null, alFaltar: null, faltas: [], pitan: [], estilo: 'perfecto', get va() { return !!c; }, get coche() { return c; } };

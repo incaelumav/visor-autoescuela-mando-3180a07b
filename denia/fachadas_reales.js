@@ -3,7 +3,7 @@
 // una lámina (6 puntos por metro): por eso al acercarse no cambian ni el color, ni las plantas, ni el ritmo de los huecos.
 //   const FR = creaReales({ THREE, calidad })   await FR.lista   FR.mete(E, pon)   FR.antes(E)   FR.viste(E, k)   FR.textos()   FR.hornea(…)   FR.cerca(…)
 // Los datos no llevan nombres de comercio ni de foto: solo forma, color, clase de letra y el oficio.
-import { PLUMA, claseDe, aparte, turno } from './horario.js?v=5b26c4c451';
+import { PLUMA, claseDe, aparte, turno } from './horario.js?v=af1db97ff3';
 const PB = 3.9, PISO = 3.0, MOD = 3.3;
 const lin1 = v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4, HL = new Map(), LI = c => { let v = HL.get(c); if (!v) HL.set(c, v = [(c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255].map(lin1)); return v; };
 const mez = (a, b, k) => { let r = 0; for (const s of [16, 8, 0]) r |= Math.round((a >> s & 255) * (1 - k) + (b >> s & 255) * k) << s; return r; }, por = (a, k) => { let r = 0; for (const s of [16, 8, 0]) r |= Math.min(255, Math.round((a >> s & 255) * k)) << s; return r; }, lum = c => ((c >> 16 & 255) * 0.3 + (c >> 8 & 255) * 0.59 + (c & 255) * 0.11) / 255;

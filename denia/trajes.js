@@ -1,6 +1,6 @@
 // trajes.js — las fincas hechas a mano mandan sobre el sorteo de edificios.js. viste(E, h) se llama con las piezas ya leídas y antes de repartir los locales.
 // Cada finca se busca por su contorno del Catastro (a_mano_datos.js). Los bajos que dibuja a_mano.js dejan aquí la pared lisa y sin locales.
-import { SITIOS, aMundo, TODOS_MUROS } from './a_mano_datos.js?v=5b26c4c451';
+import { SITIOS, aMundo, TODOS_MUROS } from './a_mano_datos.js?v=af1db97ff3';
 let dice; /** Se cumple con el suelo de cada muro a mano: Map(muro → cota del bajo). */ export const cotas = new Promise(ok => { dice = ok; });
 export function viste(E, { ladosDe, pieza, LISA }) {
   const base = new Map();

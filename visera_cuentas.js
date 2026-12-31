@@ -1,5 +1,5 @@
 // visera_cuentas.js — las cuentas de la visera del casco, sin dibujo: qué casco lleva cada uno, cuánto está subida y cómo está de mojada, sucia o empañada. Las usan visera.js, app.js y prueba_visera.mjs.
-import { LIMPIO, valorEn } from './parabrisas_cuentas.js?v=5b26c4c451';
+import { LIMPIO, valorEn } from './parabrisas_cuentas.js?v=af1db97ff3';
 export const CASCOS = [['integral', 'Integral'], ['jet', 'Abierto con pantalla'], ['sin', 'Abierto sin pantalla']];
 const DE = { moto: 'integral', moto_sidecar: 'integral', ciclomotor: 'jet' };
 /** El casco que se supone a quien conduce ese vehículo; null si no lleva pantalla de casco (coche, bici, a pie). */

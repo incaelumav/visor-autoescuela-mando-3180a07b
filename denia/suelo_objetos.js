@@ -1,6 +1,6 @@
 // suelo_objetos.js — cada cosa en su sitio: apliques en su pared, nada dentro de una casa ni en el carril, y los arreglos sueltos leídos en la ortofoto. Lo usa cosas.js después de aLaAcera; lo repasa lugares/herramientas/objetos_sanos.mjs.
-import { sitioEnAcera } from './detalle_acera.js?v=5b26c4c451';
-import { sitioDe } from './a_mano_datos.js?v=5b26c4c451';
+import { sitioEnAcera } from './detalle_acera.js?v=af1db97ff3';
+import { sitioDe } from './a_mano_datos.js?v=af1db97ff3';
 const hyp = Math.hypot, AP = 0.2;      // el aplique, a 0,2 m de la línea de la casa: su brazo llega 0,3 m hacia dentro
 // setos leídos en la ortofoto [alto, x0, y0, x1, y1, …]: el del jardín de la escuela de música
 const SETOS = [[0.85, 584.6, 16.9, 587.2, 18.8, 590, 20.9]];

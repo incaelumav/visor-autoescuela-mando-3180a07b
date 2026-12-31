@@ -1,5 +1,5 @@
 // mapa.js — el mapa de «Dénia libre»: la misma ciudad vista desde arriba, con los casos puestos en su sitio, agrupados si se juntan y con una lupa sobre el elegido.
-import { X0, Y1 } from './relieve.js?v=5b26c4c451';
+import { X0, Y1 } from './relieve.js?v=af1db97ff3';
 export const CASOS = [
   { id: 'LR-01', n: '01', t: 'Patricio Ferrándiz con Pintor Llorens', x: 450, y: 9, r: 40, sub: 'Salida de Pintor Llorens con dirección prohibida', esc: 'LR-01' },
   { id: 'LR-02', n: '02', t: 'Avinguda de les Marines', x: -389, y: 840, r: 46, sub: 'Cruce en T con una isleta que no es glorieta', esc: 'LR-02' },

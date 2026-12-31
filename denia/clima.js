@@ -6,12 +6,12 @@
 //   cl.mojado      0…1, lo lee el tráfico (más distancia, frenar antes)      cl.lluvia      0…1      cl.limpia      0 | 1 | 2 (escobillas; también para el sonido)
 //   cl.humedo = 0.7      fuerza a mano lo mojado del suelo      cl.ponReflejos(si)      cl.datos()      cl.libera()
 // Dentro de un vehículo no llueve: amb.ponCoches le dice a las gotas dónde hay techo. Desgaste y manchas del cristal no se inventan: solo agua y escobillas.
-import { creaParabrisas } from '../parabrisas.js?v=5b26c4c451';
-import { VISION, TIPOS } from '../sim.js?v=5b26c4c451';
+import { creaParabrisas } from '../parabrisas.js?v=af1db97ff3';
+import { VISION, TIPOS } from '../sim.js?v=af1db97ff3';
 const lim = (x, a, b) => Math.max(a, Math.min(b, x));
 
 export function creaClima({ THREE, scene, cam, suelo, amb, nivel = 2 }) {
-  const renderer = amb.comp.renderer, pb = nivel > 0 ? creaParabrisas({ renderer, scene, cam, sol: amb.sol }) : null; if (pb) amb.ponCristal(pb.pase);
+  const renderer = amb.comp.renderer, pb = nivel > 0 ? creaParabrisas({ renderer, scene, cam, sol: amb.sol }) : null; if (pb) { amb.ponCristal(pb.pase); if (pb.pase.tope) pb.pase.tope.value = 1.1; }      // que unos faros de frente deslumbren sin tapar media luna
   let que = 'seco', f = 0, mojado = 0, T = 0, tC = 9, nR = 0, refl = nivel > 0, msR = 0, manual = null, limpia = 0, listo = false, cT = 0; const R = suelo.reflejo, col = new THREE.Color();
   // parabrisas.js cuenta cuánto ha corrido el agua a partir de la velocidad en cada décima de la escena: aquí se le da lo ya conducido, apuntado sobre la marcha
   const col2 = new THREE.Color(); let velos = [0], sim = null; const estado = (_, __, t) => ({ v: velos[Math.min(velos.length - 1, Math.round(t * 10))] });
@@ -74,7 +74,7 @@ export function creaClima({ THREE, scene, cam, suelo, amb, nivel = 2 }) {
       pasoAgua(dt, o); if (tibio === 1) estrena();
       if (pb) { if (ll && f > 0.01 && o.v.ojo) { const V = VISION[o.v.tipo] || VISION.turismo, P = amb.P; apunta(dt, o.vel || 0); pb.pon({ dentro: true, sim, yo: { d: { id: 'yo', tipo: o.v.tipo } }, t: cT, grupo: o.v.grupo, ojo: o.v.ojo, V, v: Math.abs(o.vel || 0), cristal: { agua: 0.12 + 0.55 * f, limpia, cortina: suelo.cortina || 0 }, estado, noche: amb.datos.noche, dirSol: amb.datos.noche > 0.6 || !(amb.dirSol?.y > -0.01) ? null : amb.dirSol, colSol: col2.copy(P.colSol).multiplyScalar(2.4), fSol: Math.min(1, P.sol / 3.2) * (1 - P.tapado) }); } else pb.pase.enabled = false; }
       // el reflejo, si la vista está a ras de calle
-      const y0 = o.z ? o.z(cam.position.x, -cam.position.z) : amb.altoDe ? amb.altoDe(cam.position.x, cam.position.z) : 0, h = cam.position.y - y0, si = refl && hu > 0.04 && h > 0.25 && h < 40; C.pintado = false; if (si) { if (!R.si.value || nR++ % 2 === 0) { const t = performance.now(); pintaReflejo(y0 + 0.02, o); C.pintado = true; msR += (performance.now() - t - msR) * 0.05; } R.si.value = 1 - lim((h - 25) / 15, 0, 1); } else R.si.value = 0;
+      const y0 = o.z ? o.z(cam.position.x, -cam.position.z) : amb.altoDe ? amb.altoDe(cam.position.x, cam.position.z) : 0, h = cam.position.y - y0, si = refl && hu > 0.04 && h > 0.25 && h < 40; C.pintado = false; if (si) { if (!R.si.value || nR++ % 2 === 0 || globalThis.__RV?.fino) { const t = performance.now(); pintaReflejo(y0 + 0.02, o); C.pintado = true; msR += (performance.now() - t - msR) * 0.05; } R.si.value = 1 - lim((h - 25) / 15, 0, 1); } else R.si.value = 0;
     },
     datos: () => ({ que, lluvia: f, mojado: +mojado.toFixed(3), limpia, reflejo: +R.si.value.toFixed(2), msReflejo: +msR.toFixed(2), cristal: !!pb?.pase.enabled, gotasRueda: vida.reduce((a, x) => a + (x > 0), 0), listo }), pintado: false,
     libera() { rt?.dispose(); pb?.libera(); if (agua) { agua.removeFromParent(); agua.geometry.dispose(); agua.material.dispose(); } R.si.value = 0; suelo.humedo.value = 0; amb.tiempo({ lluvia: 0 }); },

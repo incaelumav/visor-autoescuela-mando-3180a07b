@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { Pass } from 'three/addons/postprocessing/Pass.js';
 
-import { ESTADOS, LIMPIO, LUNAS, PERIODO, lunaDe, segundoDe, valorEn, vueltas } from './parabrisas_cuentas.js?v=5b26c4c451';
+import { ESTADOS, LIMPIO, LUNAS, PERIODO, lunaDe, segundoDe, valorEn, vueltas } from './parabrisas_cuentas.js?v=af1db97ff3';
 export { ESTADOS, LIMPIO, lunaDe, segundoDe, valorEn };
 
 const AZAR = `
@@ -40,12 +40,12 @@ export function creaParabrisas({ renderer, scene, cam, sol }) {
   const camQ = new THREE.Camera(), esc = m => { const s = new THREE.Scene(), o = new THREE.Mesh(tri, m); o.frustumCulled = false; s.add(o); return s; };
   const rt = (w, h, o) => new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, ...o });
   const rM = rt(8, 8, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), rL = rt(8, 8, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), rD = rt(8, 8), v2 = (x, y) => new THREE.Vector2(x, y), v4 = () => new THREE.Vector4();
-  const U = {
+  const U = { uMezcla: { value: 1 }, 
     tC: { value: null }, tProf: { value: null }, tM: { value: rM.texture }, tL: { value: rL.texture }, tD: { value: rD.texture }, tS: { value: null }, tN: { value: null }, tSomb: { value: null },
     uAlCoche: { value: new THREE.Matrix4() }, uAPant: { value: new THREE.Matrix4() }, uASomb: { value: new THREE.Matrix4() }, uP2: { value: v4() }, uL: { value: v4() }, uL2: { value: v4() }, uCint: { value: 0.3 },
     uEst: { value: v4() }, uEst2: { value: v4() }, uEst3: { value: v4() },      // agua, sucio, película, escarcha · vaho, nieve, cortina, desgaste · hueco, cuánto barren, vuelta, periodo
     uGrieta: { value: v4() },      // dónde dio la piedra (metros, desde el centro y desde el pie), cuánto ha crecido la grieta (0…1) y semilla
-    uEje1: { value: v4() }, uEje2: { value: v4() }, uT: { value: 0 }, uDesde: { value: 99 }, uCorre: { value: v2(0, 0) }, uVel: { value: 0 }, uSolD: { value: new THREE.Vector3(1, 0, 0) }, uSolC: { value: new THREE.Vector3() }, uSolS: { value: 0 }, uNoche: { value: 0 }, uPx: { value: v2(1, 1) }, uCielo: { value: 0 }, uAire: { value: new THREE.Color() },
+    uEje1: { value: v4() }, uEje2: { value: v4() }, uT: { value: 0 }, uDesde: { value: 99 }, uCorre: { value: v2(0, 0) }, uVel: { value: 0 }, uSolD: { value: new THREE.Vector3(1, 0, 0) }, uSolC: { value: new THREE.Vector3() }, uSolS: { value: 0 }, uNoche: { value: 0 }, uTope: { value: 1e4 }, uPx: { value: v2(1, 1) }, uCielo: { value: 0 }, uAire: { value: new THREE.Color() },
   };
   const mat = (vertexShader, fragmentShader, mas) => new THREE.ShaderMaterial({ uniforms: U, vertexShader, fragmentShader, depthTest: false, depthWrite: false, fog: false, toneMapped: false, ...mas });
 
@@ -60,7 +60,7 @@ export function creaParabrisas({ renderer, scene, cam, sol }) {
   const mLuz = mat(VS, `uniform sampler2D tM; uniform vec2 uPx; varying vec2 vUv;
     void main() { vec3 s = vec3( 0.0 ); for ( int i = 0; i < 4; i ++ ) { vec4 c = textureLod( tM, vUv + ( vec2( i & 1, i >> 1 ) - 0.5 ) * uPx * 2.0, 0.0 ); float l = max( c.r, max( c.g, c.b ) ); s += c.rgb * clamp( ( l - 0.8 ) * 4.0, 0.0, 14.0 ); } gl_FragColor = vec4( s * 0.25, 1.0 ); }`);
   // ---------- 2. destellos: cada luz se alarga a lo largo de la escobilla (de sus rayas) y, con agua, además en otras dos direcciones ----------
-  const mDest = mat(VSD, `${CORTE} uniform sampler2D tL; uniform mat4 uAPant; uniform vec4 uEst; uniform vec4 uEst2; uniform vec4 uEje1; uniform vec4 uEje2; uniform vec2 uPx; varying vec2 vUv;
+  const mDest = mat(VSD, `${CORTE} uniform sampler2D tL; uniform float uTope; uniform mat4 uAPant; uniform vec4 uEst; uniform vec4 uEst2; uniform vec4 uEje1; uniform vec4 uEje2; uniform vec2 uPx; varying vec2 vUv;
     vec3 luz( vec2 uv, float l ) { return textureLod( tL, uv, max( 0.0, l - 1.0 ) ).rgb; }
     vec3 tira( vec2 d, float largo, float caida ) { vec3 s = vec3( 0.0 ); float w = 0.0;      // las muestras se separan hacia la punta, y cada una coge un trozo igual de ancho que su hueco: así no salen puntitos
       for ( int i = 0; i < 24; i ++ ) { float x = ( float( i ) + 0.5 ) / 24.0, e = exp( - caida * x ); vec2 o = d * largo * x * x; float m = clamp( log2( largo * x * 0.083 / uPx.y ) - 0.3, 0.0, 4.0 ), l = 1.0 + m; e *= 1.0 + 0.8 * m; s += ( luz( vUv + o, l ) + luz( vUv - o, l ) ) * e; w += e / ( 1.0 + 0.8 * m ); } return s / w; }
@@ -73,13 +73,13 @@ export function creaParabrisas({ renderer, scene, cam, sol }) {
       vec3 s = tira( d * as, 0.16 + 0.4 * uEst2.w + 0.16 * agua, 3.0 ) * ( 2.4 * raya + 0.25 * gra + 1.3 * agua );
       if ( agua > 0.02 ) s += ( tira( d2 * as, 0.18, 3.6 ) + tira( d3 * as, 0.18, 3.6 ) ) * 1.4 * agua;
       s += ( luz( vUv, 3.0 ) + luz( vUv, 4.0 ) + 1.4 * luz( vUv, 5.0 ) ) * ( 0.9 * agua + 0.9 * gra + 0.45 * uEst2.w + 0.5 * uEst2.x + 0.8 * uEst.w );
-      gl_FragColor = vec4( min( s, vec3( 30.0 ) ), 1.0 );
+      s /= 1.0 + max( s.r, max( s.g, s.b ) ) / uTope; gl_FragColor = vec4( min( s, vec3( 30.0 ) ), 1.0 );
     }`);
   // ---------- 3. la luna ----------
   const mLuna = mat(VSD, `${PROF}${CORTE}${AZAR}
     #include <packing>
     uniform sampler2D tC; uniform sampler2D tM; uniform sampler2D tD; uniform sampler2D tS; uniform sampler2D tN; uniform sampler2D tSomb; uniform mat4 uASomb; uniform vec4 uEst; uniform vec4 uEst2; uniform vec4 uEst3; uniform vec4 uGrieta; uniform vec4 uEje1; uniform vec4 uEje2;
-    uniform float uT; uniform float uDesde; uniform vec2 uCorre; uniform float uVel; uniform vec3 uSolD; uniform vec3 uSolC; uniform float uSolS; uniform float uNoche; uniform vec2 uPx; uniform float uCielo; varying vec2 vUv;
+    uniform float uT; uniform float uDesde; uniform vec2 uCorre; uniform float uVel; uniform vec3 uSolD; uniform vec3 uSolC; uniform float uSolS; uniform float uNoche; uniform vec2 uPx; uniform float uCielo; uniform float uMezcla; varying vec2 vUv;
     #define PI 3.14159265
     vec4 difu( vec2 uv, float l ) { vec2 o = uPx * exp2( l ); return 0.25 * ( textureLod( tM, uv + o, l ) + textureLod( tM, uv - o, l ) + textureLod( tM, uv + vec2( o.x, - o.y ), l ) + textureLod( tM, uv + vec2( - o.x, o.y ), l ) ); }
     // una escobilla: hace cuánto pasó por aquí (segundos), y si la tenemos delante. e: eje x, y, desde dónde barre y hasta dónde
@@ -126,7 +126,7 @@ export function creaParabrisas({ renderer, scene, cam, sol }) {
         hace = min( hace, hace > 900.0 ? 1e3 : max( hace, 0.0 ) ); if ( hace > uDesde ) hace = 1e3;
       }
       if ( hace > 900.0 ) barre = 0.0;
-      vec4 S = texture2D( tS, p * vec2( 0.5, 1.0 ) ), am4 = textureLod( tM, vec2( 0.5, 0.55 ), 7.0 ); vec3 am = am4.rgb / max( am4.a, 0.05 );
+      vec4 S = texture2D( tS, p * vec2( 0.5, 1.0 ) ), am4 = textureLod( tM, vec2( 0.5, 0.55 ), 7.0 ); vec3 am = am4.rgb / max( am4.a, 0.05 ); am /= 1.0 + max( am.r, max( am.g, am.b ) ) * uNoche * 4.0;      // de noche un foco en el centro de la imagen no enciende todas las gotas a la vez
       // rayas que deja la escobilla vieja (y un poco cualquiera): arcos alrededor de su eje
       float ra = 0.0; if ( barre > 0.0 ) { float x = rad * 260.0, n = az2( vec2( floor( x ), 3.0 ) ).x, n2 = az2( vec2( floor( x * 0.21 ), 9.0 ) ).x; ra = smoothstep( 1.0 - 0.30 * uEst2.w - 0.02, 1.0, max( n * 0.98, n2 ) ) * smoothstep( 0.0, 0.3, fract( x ) ) * smoothstep( 1.0, 0.7, fract( x ) ); ra = max( ra, uEst2.w * smoothstep( 0.62, 0.9, n2 ) ) * uEst2.w; }
       // ---- agua ----
@@ -184,7 +184,7 @@ export function creaParabrisas({ renderer, scene, cam, sol }) {
         vec2 du; vec3 g = grieta( p, du ); vec3 lu = am * 1.7 + dst * 0.5 + solL * 0.25; if ( g.y > 0.01 ) c = mix( c, texture2D( tC, vUv + du * 0.010 * asp ).rgb * 0.55, min( 1.0, g.y ) * 0.8 );
         c = mix( c, lu, g.x * 0.92 ); c = mix( c, am * 0.55, 0.35 * smoothstep( 0.030, 0.012, length( p - uGrieta.xy ) ) ); c = mix( c, lu * 1.15, g.z );
       }
-      gl_FragColor.rgb = max( c, vec3( 0.0 ) );
+      gl_FragColor.rgb = max( mix( base.rgb, c, uMezcla ), vec3( 0.0 ) );
     }`);
 
   // ---------- los dibujos que no se mueven: polvo, manchas, cristales de hielo y restregones (una vez) y las ondas del agua ----------
@@ -213,7 +213,7 @@ export function creaParabrisas({ renderer, scene, cam, sol }) {
   }
 
   // ---------- el pase ----------
-  const e1 = esc(mMitad), eL = esc(mLuz), e2 = esc(mDest), e3 = esc(mLuna), pase = new Pass(); pase.enabled = false; pase.nombre = 'parabrisas';
+  const e1 = esc(mMitad), eL = esc(mLuz), e2 = esc(mDest), e3 = esc(mLuna), pase = new Pass(); pase.enabled = false; pase.nombre = 'parabrisas'; pase.mezcla = U.uMezcla; pase.tope = U.uTope;
   pase.render = function (r, escribe, lee) {
     const de = r.getRenderTarget(), ac = r.autoClear; r.autoClear = false; if (!rS) cuece(); U.tC.value = lee.texture; U.tProf.value = lee.depthTexture; U.uPx.value.set(1 / lee.width, 1 / lee.height); U.uCielo.value = this.conCielo ? 1 : 0;
     const w = Math.max(2, lee.width >> 1), h = Math.max(2, lee.height >> 1); if (rM.width !== w || rM.height !== h) { rM.setSize(w, h); for (const q of [rL, rD]) q.setSize(Math.max(2, w >> 1), Math.max(2, h >> 1)); }

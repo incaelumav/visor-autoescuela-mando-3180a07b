@@ -1,11 +1,11 @@
 // libre.js — «Conducir aquí»: llevas tú el coche por la calle de la escena, con coches y peatones que deciden sobre la marcha (mundo_libre.js).
 // Los mandos son los de «Conducir» del visor del coche: flechas o W A S D, Espacio frena, Mayús corre, C cambia la cámara, R rebobina, Esc sale; arrastrando se mira alrededor.
 // Aquí hay además intermitentes (Q y E; X, emergencia). En el móvil, botones en la pantalla. También se puede llevar desde el mando (enlace_mando.js → manda()).
-import { creaMundo, puedeLibre } from './mundo_libre.js?v=5b26c4c451';
-import { LUGARES } from './lugares.js?v=5b26c4c451';
-import { creaAbierto } from './mundo_abierto.js?v=5b26c4c451';
-import { MANZANAS, BORDE, NUDOS, GLO } from './lugar_manzana.js?v=5b26c4c451';
-import { cosasManzana } from './mundo_dibujo.js?v=5b26c4c451';
+import { creaMundo, puedeLibre } from './mundo_libre.js?v=af1db97ff3';
+import { LUGARES } from './lugares.js?v=af1db97ff3';
+import { creaAbierto } from './mundo_abierto.js?v=af1db97ff3';
+import { MANZANAS, BORDE, NUDOS, GLO } from './lugar_manzana.js?v=af1db97ff3';
+import { cosasManzana } from './mundo_dibujo.js?v=af1db97ff3';
 const CAMS = [['detras', 'detrás'], ['dentro', 'desde dentro'], ['arriba', 'desde arriba']], TRAFICO = [['poco', 'tranquilo'], ['normal', 'normal'], ['mucho', 'mucho']], lim = (x, a, b) => Math.max(a, Math.min(b, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const PORQUE = {
   stop: 'Se para del todo en la línea, venga o no venga nadie.', rojo: 'Con la luz roja no se pasa de la línea.', sinInter: 'Avisa antes de girar: los demás creían que seguías recto.', interMal: 'Has avisado hacia un lado y has ido al otro.',

@@ -28,15 +28,15 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { creaLluvia } from '../lluvia.js?v=5b26c4c451';
-import { creaGranizo } from '../granizo.js?v=5b26c4c451';
-import { recogeLuces, ponSuelo, creaHaces, U_LUZ } from '../luz_gotas.js?v=5b26c4c451';
-import { creaCieloTiempo } from '../cielo_tiempo.js?v=5b26c4c451';
-import { creaOclusion } from '../oclusion.js?v=5b26c4c451';
-import { creaCieloSol } from './cielo_sol.js?v=5b26c4c451';
-import { solEn } from './sol.js?v=5b26c4c451';
-import { ponTecho, ponCoches } from '../techo.js?v=5b26c4c451';
-import { ponNieve, ponGranizo, ponTono, creaNevada } from '../nieve.js?v=5b26c4c451';
+import { creaLluvia } from '../lluvia.js?v=af1db97ff3';
+import { creaGranizo } from '../granizo.js?v=af1db97ff3';
+import { recogeLuces, ponSuelo, creaHaces, U_LUZ } from '../luz_gotas.js?v=af1db97ff3';
+import { creaCieloTiempo } from '../cielo_tiempo.js?v=af1db97ff3';
+import { creaOclusion } from '../oclusion.js?v=af1db97ff3';
+import { creaCieloSol } from './cielo_sol.js?v=af1db97ff3';
+import { solEn } from './sol.js?v=af1db97ff3';
+import { ponTecho, ponCoches } from '../techo.js?v=af1db97ff3';
+import { ponNieve, ponGranizo, ponTono, creaNevada } from '../nieve.js?v=af1db97ff3';
 const visteNieve = () => {};      // en «Dénia libre» no nieva: así no se tocan los materiales de la ciudad
 
 const RAD = Math.PI / 180;
@@ -202,20 +202,22 @@ onmessage = async e => { const { id, jpg, hdr, frio } = e.data; try {
   const m = midecielo(buf, frio), hor = colorHorizonte(img, () => new OffscreenCanvas(32, 1)); postMessage({ id, img, hor, ...m }, [img, m.luz.buffer]);
 } catch (x) { postMessage({ id, error: String(x && x.message || x) }); } };`;
 
+const RV = globalThis.__RV || {};      // solo al grabar (fino: nada cambia de aspecto a la vista). Sin __RV, todo como siempre
 export function creaAmbiente(renderer, scene, cam) {
+  const FINO = !!RV.fino, LADO = FINO ? RV.sombra || 8192 : 4096, NFOCOS = FINO ? (RV.farolas || 10) + 3 : 7;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
 
   const sol = new THREE.DirectionalLight(0xffffff, 0); sol.name = 'sol';
-  sol.castShadow = true; sol.shadow.mapSize.set(4096, 4096);
+  sol.castShadow = true; sol.shadow.mapSize.set(LADO, LADO);
   const sc = sol.shadow.camera; sc.left = -105; sc.right = 105; sc.top = 105; sc.bottom = -105; sc.near = 20; sc.far = 520;
   scene.add(sol, sol.target); scene.userData.sol = sol; scene.userData.nivel = 2;      // plantas.js elige la versión de cada árbol según la calidad y según dónde caen las sombras
   const centro = new THREE.Vector3();                       // dónde caen las sombras (ver centra)
   // Sombras a la medida de la vista: el mapa cubre menos terreno cuando se mira de cerca, y así cada punto es más fino.
-  const foco = new THREE.Vector3(), mira = new THREE.Vector3(); let medio = 105;
+  const foco = new THREE.Vector3(), mira = new THREE.Vector3(), eX = new THREE.Vector3(), eY = new THREE.Vector3(); let medio = 105;
   function ponSombra(x, z, m) {
-    foco.set(x, A.cota ? A.cota(x, z) : 0, z); medio = m; const lejosS = A.dS ? Math.min(420, 24 / Math.max(0.05, A.dS.y)) : 0; sc.far = 520 + m * 2.2 + lejosS * 1.2; sc.left = sc.bottom = -m; sc.right = sc.top = m; sc.updateProjectionMatrix();
+    foco.set(x, A.cota ? A.cota(x, z) : 0, z); medio = m; if (FINO && A.dS) { const p = 2 * m / sol.shadow.mapSize.x, X = eX.set(A.dS.z, 0, -A.dS.x).normalize(), Y = eY.crossVectors(A.dS, X), a = foco.dot(X), b = foco.dot(Y); foco.addScaledVector(X, Math.round(a / p) * p - a).addScaledVector(Y, Math.round(b / p) * p - b); } const lejosS = A.dS ? Math.min(420, 24 / Math.max(0.05, A.dS.y)) : 0; sc.far = 520 + m * 2.2 + lejosS * 1.2; sc.left = sc.bottom = -m; sc.right = sc.top = m; sc.updateProjectionMatrix();
     const dS = A.dS, punto = 2 * m / sol.shadow.mapSize.x, cot = dS ? Math.hypot(dS.x, dS.z) / dS.y : 1;
     sol.shadow.normalBias = punto; sol.shadow.bias = -(0.02 + punto * cot) / (sc.far - sc.near);   // margen justo: que no salgan rayas ni se despegue la sombra del coche
     if (dS) { sol.position.copy(dS).multiplyScalar(260 + m * 1.1 + lejosS).add(foco); sol.target.position.copy(foco); sol.target.updateMatrixWorld(); }
@@ -223,6 +225,7 @@ export function creaAmbiente(renderer, scene, cam) {
   function sigueVista() {
     cam.getWorldDirection(mira); const y = Math.max(cam.position.y - (A.cota ? A.cota(cam.position.x, cam.position.z) : 0), 0), d = mira.y < -0.02 ? y / -mira.y : 1e4, k = medio < 105 ? 1.15 : 1;
     let m = y < 9 * k ? 55 : y < 22 * k ? 90 : y < 60 * (medio === 90 ? 0.87 : 1) ? 170 : y < 160 ? 330 : y < 420 ? 700 : 1700;
+    if (FINO) m = y < 70 * (medio > 170 ? 0.85 : 1) ? 170 : y < 160 ? 330 : y < 420 ? 700 : 1700;      // al grabar: un solo tamaño para todo lo que va a pie de calle
     const h = Math.hypot(mira.x, mira.z) || 1, a = Math.min(d * h, m * (y < 22 ? 0.62 : 0.9)) / h, paso = m / 14; let x = Math.round((cam.position.x + mira.x * a) / paso) * paso, z = Math.round((cam.position.z + mira.z * a) / paso) * paso;
     if (m === medio && Math.hypot(x - foco.x, z - foco.z) < paso * 1.6) return;
     ponSombra(x, z, m); sucias = Math.max(sucias, 2);
@@ -285,8 +288,17 @@ export function creaAmbiente(renderer, scene, cam) {
   let adelantado = false;
 
   // farolas
-  const focos = []; let conos = null; const mCono = matCono();
+  const focos = []; let conos = null; const mCono = matCono(); if (FINO) { mCono.vertexShader = mCono.vertexShader.replace('varying vec3 vN;', 'attribute float aF; varying float vF; varying vec3 vN;').replace('vH = uv.y;', 'vH = uv.y; vF = aF;'); mCono.fragmentShader = mCono.fragmentShader.replace('varying vec3 vN;', 'varying float vF; varying vec3 vN;').replace('alto * uFuerza', 'alto * uFuerza * vF'); }
+  // Al grabar, las farolas no saltan de sitio: la que se va se apaga poco a poco en el suyo y la nueva se enciende igual (y su cono con ella)
+  const quiere = new Map(), puestas = []; let tFocos = 0; const aF = new THREE.InstancedBufferAttribute(new Float32Array(64), 1);
+  function mueveFarolas() {
+    const t = performance.now(), dt = Math.max(0, Math.min(0.1, (t - tFocos) / 1000)); tFocos = t; if (!focos.length) return; const libres = new Map(quiere);
+    focos.forEach((l, i) => { const p = puestas[i] ||= { c: null, k: 0 }; if (p.c && quiere.has(p.c)) { libres.delete(p.c); p.k = Math.min(1, p.k + dt / 1.4); } else if (p.c) { p.k -= dt / 1.4; if (p.k <= 0) { p.k = 0; p.c = null; l.position.set(0, -500, 0); } } });
+    const m = new THREE.Matrix4(); focos.forEach((l, i) => { const p = puestas[i]; if (!p.c && libres.size) { const [c, f] = libres.entries().next().value; libres.delete(c); p.c = c; p.k = 0.001; l.position.set(f.x, f.y - 0.35, f.z); const alto = Math.max(1, Math.min(f.y - 0.3, f.h || 7.5)); m.makeScale(alto * 0.95, alto, alto * 0.95).setPosition(f.x, f.y - 0.3, f.z); conos.setMatrixAt(i, m); conos.instanceMatrix.needsUpdate = true; } aF.array[i] = p.k * p.k * (3 - 2 * p.k); l.userData.puesta = !!p.c; });
+    aF.needsUpdate = true; aplicaFarolas();
+  }
   function ponFarolas(lista) {
+    if (FINO && lista && conos) { quiere.clear(); for (const f of lista) if (f.y > -100) quiere.set(Math.round(f.x) + ',' + Math.round(f.z), f); return; }
     lista ||= []; for (const l of focos) { l.userData.puesta = false; l.position.set(0, -500, 0); }
     while (focos.length < lista.length) { const l = new THREE.PointLight(0xffd39a, 0, 60, 1.4); l.name = 'farola'; l.position.set(0, -500, 0); scene.add(l); focos.push(l); }      // cae despacio con la distancia: si no, el techo blanco de una furgoneta parada debajo salía quemado
     if (!conos || conos.instanceMatrix.count < lista.length) {
@@ -294,7 +306,7 @@ export function creaAmbiente(renderer, scene, cam) {
       const geo = new THREE.CylinderGeometry(0.05, 1, 1, 40, 4, true).translate(0, -0.5, 0);   // punta arriba (en el origen), boca abajo
       conos = new THREE.InstancedMesh(geo, mCono, Math.max(lista.length, focos.length)); conos.frustumCulled = false; conos.renderOrder = 5; conos.name = 'conos de farola'; scene.add(conos);
     }
-    conos.count = lista.length; conos.instanceMatrix.needsUpdate = true; const m = new THREE.Matrix4();
+    conos.count = FINO ? focos.length : lista.length; conos.instanceMatrix.needsUpdate = true; const m = new THREE.Matrix4(); if (FINO) { conos.geometry.setAttribute('aF', aF); lista.forEach((f, i) => conos.setMatrixAt(i, m.makeTranslation(0, -500, 0))); aplicaFarolas(); return; }
     lista.forEach((f, i) => {
       const l = focos[i]; l.position.set(f.x, f.y - 0.35, f.z); l.userData.puesta = true;
       const alto = Math.max(1, Math.min(f.y - 0.3, f.h || 7.5)); m.makeScale(alto * 0.95, alto, alto * 0.95).setPosition(f.x, f.y - 0.3, f.z); conos.setMatrixAt(i, m);
@@ -308,7 +320,7 @@ export function creaAmbiente(renderer, scene, cam) {
   scene.onBeforeRender = () => { if (focos.length) equilibra(performance.now()); };      // en cada dibujo, también en el de los espejos y el del reflejo del suelo, que esconden cosas
   // Prepara los sombreadores de g con el mismo destino y las mismas luces con que se dibujará. three cuenta dos veces las de un vehículo que ya está en la escena, y al cargar hay varios a la vista: salían programas que luego no servían
   function compila(g = scene) {
-    if (!focos.length) { ponFarolas(Array.from({ length: nivel >= 2 ? 7 : 4 }, () => ({ x: 0, y: -500, z: 0 }))); ponFarolas([]); } busca(scene); if (g !== scene) busca(g);
+    if (!focos.length) { ponFarolas(Array.from({ length: nivel >= 2 ? NFOCOS : 4 }, () => ({ x: 0, y: -500, z: 0 }))); ponFarolas([]); } busca(scene); if (g !== scene) busca(g);
     const V = [...otras, ...focos, relleno].map(l => [l, l.visible]), de = renderer.getRenderTarget(); for (const l of otras) l.visible = false; for (const l of focos) l.visible = true; relleno.visible = true;
     renderer.setRenderTarget(comp.readBuffer); try { return renderer.compileAsync(g, cam, scene).catch(() => {}); } finally { renderer.setRenderTarget(de); for (const [l, v] of V) l.visible = v; }
   }
@@ -325,7 +337,7 @@ export function creaAmbiente(renderer, scene, cam) {
   function aplicaFarolas() {
     const mas = Math.max(0, aj.farolas - 1), dia = A.hora === 'dia' || A.hora === 'viva' && P.noche < 0.25;
     const f = P.farola > 0 ? P.farola * aj.farolas : 24 * mas, k = P.cono > 0 ? P.cono * Math.min(1.6, aj.farolas) : 0.3 * mas;   // de día están apagadas: por encima de 1 se encienden
-    for (const l of focos) l.intensity = l.userData.puesta ? f : 0;
+    if (FINO) focos.forEach((l, i) => { l.intensity = l.userData.puesta ? f * aF.array[i] : 0; }); else for (const l of focos) l.intensity = l.userData.puesta ? f : 0;
     mCono.uniforms.uFuerza.value = k * 0.16; if (conos) conos.visible = k > 0.002 && (!dia || k > 0.02);
   }
   function aplicaAj() {
@@ -451,9 +463,9 @@ export function creaAmbiente(renderer, scene, cam) {
       cs.pon(vSol, { k: v(2), noche: v(6), base: v(12) });
       Object.assign(H, { sol: luna ? v(1) : v(1) * Math.min(1, cs.llega * 1.7), env: v(3), expo: v(4), hemi: v(5), noche: v(6), farola: v(7), cono: v(8), niebla: v(9), bruma: v(10), rayos: v(11), fondo: 1, horizonte: 1, bloom: v(6) > 0.3 ? [0.22 + 0.33 * v(6), 0.72, 1.0] : [0.16, 0.55, 1.1], colSol: luna ? 0xb4c6ff : colA.copy(cs.colSol).lerp(colB.setRGB(1, 0.93, 0.84), 0.22).getHex(), colCielo: colA.setHex(a[13]).lerp(colB.setHex(b[13]), k).getHex(), colSuelo: colA.setHex(a[14]).lerp(colB.setHex(b[14]), k).getHex() });
       { const p = g > 14 ? ['dia', 'dia', 0] : g > 2 ? ['atardecer', 'dia', (g - 2) / 12] : g > -7 ? ['noche', 'atardecer', (g + 7) / 9] : ['noche', 'noche', 0], X = CON[p[0]], Y = CON[p[1]], q = p[2]; for (const t of TIEMPOS) { const x = X[t], y = Y[t], z = CON.viva[t]; for (const n of ['sol', 'env', 'fondo', 'niebla', 'horizonte', 'expo', 'farola', 'cono', 'noche', 'bruma', 'hemi']) z[n] = (x[n] ?? 0) + ((y[n] ?? 0) - (x[n] ?? 0)) * q; z.bloom = x.bloom.map((w, j) => w + (y.bloom[j] - w) * q); z.tinte = [0, 1, 2].map(j => (x.tinte?.[j] ?? 1) + ((y.tinte?.[j] ?? 1) - (x.tinte?.[j] ?? 1)) * q); z.colSol = colA.setHex(x.colSol).lerp(colB.setHex(y.colSol), q).getHex(); z.colNiebla = colA.setHex(x.colNiebla).lerp(colB.setHex(y.colNiebla), q).getHex(); if (p[0] === 'noche') { z.sol *= 0.45 + 0.55 * q; z.expo *= 0.66 + 0.34 * q; } } }
-      const ds = colDS.set(vSol.x, Math.max(vSol.y, 0.055), vSol.z); if (luna) ds.set(0.42, 0.72, -0.55); ds.normalize(); if (!A.dS || A.dS.angleTo(ds) > 0.0025) { A.dS = (A.dS || new THREE.Vector3()).copy(ds); ponSombra(foco.x, foco.z, medio); sucias = Math.max(sucias, 2); }
+      const ds = colDS.set(vSol.x, Math.max(vSol.y, 0.055), vSol.z); if (luna) ds.set(0.42, 0.72, -0.55); ds.normalize(); if (!A.dS || A.dS.angleTo(ds) > (FINO ? 1e-6 : 0.0025)) { A.dS = (A.dS || new THREE.Vector3()).copy(ds); ponSombra(foco.x, foco.z, medio); sucias = Math.max(sucias, 2); }
       if (era !== 'viva') { scene.background = new THREE.Color(0, 0, 0); scene.backgroundIntensity = 1; scene.environmentRotation.set(0, 0, 0); scene.backgroundRotation.set(0, 0, 0); ct.gira(0); cieloPuesto = 'vivo'; vezNieve = 0; vigilaNieve(); envDe = null; sombrasFaros(true); sucias = 60; } cs.ve(true); horizA = cs.horizonte;
-      const ya = performance.now(); if (!envDe || (envDe.angleTo(vSol) > 0.012 && ya - envYa > 90)) { envHora = cs.entorno(pmrem, envLado); envDe = vSol.clone(); envYa = ya; envPide = 0; } else if (envDe.angleTo(vSol) > 0.002) envPide = ya + 160;      // la luz del cielo se rehace a saltos pequeños, y una vez más al parar
+      const ya = performance.now(); if (!envDe || (FINO ? envDe.angleTo(vSol) > 0.0015 : envDe.angleTo(vSol) > 0.012 && ya - envYa > 90)) { envHora = cs.entorno(pmrem, envLado); envDe = vSol.clone(); envYa = ya; envPide = 0; } else if (envDe.angleTo(vSol) > 0.002) envPide = ya + 160;      // la luz del cielo se rehace a saltos pequeños, y una vez más al parar
       aplica(); return A.solAhora;
     },
     pon(a, b, solAz) {      // ver arriba. También vale lo de antes: pon(nombre, solAz)
@@ -483,7 +495,7 @@ export function creaAmbiente(renderer, scene, cam) {
     ajusta(o) { for (const k in aj) if (typeof o[k] === 'number' && isFinite(o[k])) aj[k] = Math.max(0, Math.min(2, o[k])); aplicaAj(); sucias = Math.max(sucias, 4); },
     tamano(w, h, pr) { comp.setPixelRatio(pr); comp.setSize(w, h); pRayos.uniforms.uAspecto.value = w / h; oc.tamano(Math.floor(w * pr), Math.floor(h * pr)); },
     calidad(n) {
-      nivel = scene.userData.nivel = n; sombrasFaros(true); const m = n >= 2 ? 4096 : 2048;
+      nivel = scene.userData.nivel = n; sombrasFaros(true); const m = n >= 2 ? LADO : 2048;
       renderer.shadowMap.enabled = n > 0; sol.castShadow = n > 0;
       if (sol.shadow.mapSize.x !== m) { sol.shadow.mapSize.set(m, m); if (sol.shadow.map) { sol.shadow.map.dispose(); sol.shadow.map = null; } }
       scene.traverse(o => { if (o.material) for (const x of [].concat(o.material)) x.needsUpdate = true; });
@@ -497,7 +509,7 @@ export function creaAmbiente(renderer, scene, cam) {
     },
 preparaTiempo: ms => preparaTiempo(ms), compila,
     pinta(soloAntes) {      // soloAntes: deja todo listo (sombras, detalle, lluvia) pero no dibuja; lo usa comparador.js, que dibuja cada franja por su cuenta
-      if (!focos.length) { ponFarolas(Array.from({ length: nivel >= 2 ? 7 : 4 }, () => ({ x: 0, y: -500, z: 0 }))); ponFarolas([]); } if (nivel > 0) sigueVista();
+      if (!focos.length) { ponFarolas(Array.from({ length: nivel >= 2 ? NFOCOS : 4 }, () => ({ x: 0, y: -500, z: 0 }))); ponFarolas([]); } if (FINO) mueveFarolas(); if (nivel > 0) sigueVista();
       sombrasFaros();
       // versión de cada vehículo según lo lejos que está y la calidad (niveles.js)
       const pxm = renderer.domElement.height / (2 * Math.tan(cam.fov * RAD / 2));

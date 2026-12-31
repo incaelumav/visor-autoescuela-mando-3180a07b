@@ -1,6 +1,6 @@
 // detalle_figuras.js — esculturas, monumentos y piezas sueltas de Dénia (y arriba, miran a +x, metros). Versiones propias y simplificadas hechas a partir de su forma general; las de autor vivo (Toni Marí, Teo San José) no son copias.
 import * as THREE from 'three';
-import { AC } from '../figuras_base.js?v=5b26c4c451';
+import { AC } from '../figuras_base.js?v=af1db97ff3';
 const PI = Math.PI, TAU = 2 * PI, V = (x, y, z) => new THREE.Vector3(x, y, z), BR = [0, 0.42, 0.7], AZ = s => () => (s = s * 16807 % 2147483647) / 2147483647;
 const liso = g => { const q = g.index ? g.toNonIndexed() : g; q.computeVertexNormals(); return q; };
 const tuboC = (P, c, ac, pts, r, n = 40, lados = 8) => P.pon(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V(...p))), n, r, lados), null, c, ac);

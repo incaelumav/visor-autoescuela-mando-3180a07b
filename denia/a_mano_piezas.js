@@ -2,7 +2,7 @@
 //   creaVitrinas({ anis, vivo }) → { mat, ponHora(noche), libera() }   el cristal con la tienda detrás (mismo sombreador que escaparates.js, con sus propios interiores)
 //   OFICIO = { banco, pesca, bar, comedor }     scooter(B, x, y, rumbo, color, variante)
 import * as THREE from 'three';
-import { GLSL_LOCAL } from './escaparates.js?v=5b26c4c451'; import { GLSL_HORARIO, U_ABRE } from './horario.js?v=5b26c4c451';
+import { GLSL_LOCAL } from './escaparates.js?v=af1db97ff3'; import { GLSL_HORARIO, U_ABRE } from './horario.js?v=af1db97ff3';
 export const OFICIO = { banco: 0, pesca: 1, bar: 2, comedor: 3, autoescuela: 4, informatica: 5, tienda: 6 };
 const PI = Math.PI, N = 512, AN = 4, AL = 2.95, G2 = PI / 180, azar = s => () => { s = s + 0x6D2B79F5 | 0; let r = Math.imul(s ^ s >>> 15, 1 | s); r = r + Math.imul(r ^ r >>> 7, 61 | r) ^ r; return ((r ^ r >>> 14) >>> 0) / 4294967296; };
 function pinta() {

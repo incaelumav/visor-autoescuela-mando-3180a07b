@@ -1,6 +1,6 @@
 // detalle_remates.js — lo que da carácter a unos cuantos edificios de Dénia y no cabe en una ficha de fachada: tambores, bóvedas, esquinas curvas, miradores, tejadillos, arcos calados.
 // Mirados en su foto (solo para comparar) y medidos en Catastro y LiDAR del IGN. Las caras que ninguna foto enseña son supuestas. Lo usa detalle_singulares.js. Sin rótulos ni marcas.
-import { AC } from '../figuras_base.js?v=5b26c4c451';
+import { AC } from '../figuras_base.js?v=af1db97ff3';
 const PI = Math.PI, hyp = Math.hypot, VID = 0x5b7283, eje = (a, b) => { const L = hyp(b[0] - a[0], b[1] - a[1]), x = (b[0] - a[0]) / L, y = (b[1] - a[1]) / L; return { L, g: Math.atan2(y, x), P: (s, f = 0) => [a[0] + x * s + y * f, a[1] + y * s - x * f], W: (s, f, z) => [a[0] + x * s + y * f, a[1] + y * s - x * f, z], n: [y, -x], u: [x, y] }; };
 const rect = (s, z, w, h, o = {}) => ({ t: 'rect', s, z, w, h, d: 0.16, marco: 0xe9e8e4, cv: 0x2a3840, ...o });
 /** Tejadillo oriental: faldón de teja negra con las puntas levantadas y el canto rojo. */
