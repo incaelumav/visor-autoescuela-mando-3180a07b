@@ -1,0 +1,13 @@
+// vias.js — buscar en el callejero (grafo.json): qué calle hay en un punto y cuál es el carril más cercano para dejar el coche en su sentido.
+const C = 40, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+export function creaVias(grafo) {
+  const G = new Map(), k = (x, y) => Math.floor(x / C) * 1000 + Math.floor(y / C), mete = (x0, y0, x1, y1, via, w) => { const L = Math.hypot(x1 - x0, y1 - y0); if (L < 0.05) return; const s = [x0, y0, x1, y1, via, w], v = new Set(); for (let d = 0; d <= L + 5; d += 10) { const t = Math.min(1, d / L); v.add(k(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t)); } for (const c of v) { if (!G.has(c)) G.set(c, []); G.get(c).push(s); } };
+  for (const [via, , , P, w] of grafo.aristas) { const u = grafo.vias[via][3], n = u ? 2 : 4; for (let i = 0; i + n < P.length; i += n) { mete(P[i], P[i + 1], P[i + n], P[i + n + 1], via, w); if (!u) mete(P[i + 6], P[i + 7], P[i + 2], P[i + 3], via, w); } }
+  function* cerca(x, y, r) { const n = Math.ceil(r / C), a = Math.floor(x / C), b = Math.floor(y / C), ya = new Set(); for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) for (const s of G.get((a + i) * 1000 + b + j) || []) { if (ya.has(s)) continue; ya.add(s); const dx = s[2] - s[0], dy = s[3] - s[1], t = Math.max(0, Math.min(1, ((x - s[0]) * dx + (y - s[1]) * dy) / (dx * dx + dy * dy))), px = s[0] + dx * t, py = s[1] + dy * t; yield [Math.hypot(x - px, y - py), px, py, Math.atan2(dy, dx), s]; } }
+  return {
+    // cada calle con nombre y un punto de su tramo más largo
+    calles() { const M = new Map(); for (const [via, , , P, w] of grafo.aristas) { const n = grafo.vias[via][0]; if (!n) continue; const u = grafo.vias[via][3], k = u ? 2 : 4; let L = 0; for (let i = 0; i + k < P.length; i += k) L += Math.hypot(P[i + k] - P[i], P[i + k + 1] - P[i + 1]); const q = M.get(n), i = Math.floor(P.length / k / 2) * k; if (!q || q[3] < L) M.set(n, [n, P[i], P[i + 1], L]); } return [...M.values()].map(q => q.slice(0, 3)); },
+    calleEn(x, y) { let m = null, d = 14; for (const q of cerca(x, y, 15)) if (q[0] < d && grafo.vias[q[4][4]][0]) { d = q[0]; m = q; } return m ? grafo.vias[m[4][4]][0] : ''; },
+    // el carril con mejor nota: cerca y, si se puede, hacia donde se miraba. Fuera de los cruces lo busca quien llama con libre()
+    carrilCerca(x, y, h, libre = () => true) { const L = [...cerca(x, y, 260)].filter(q => q[0] < 260 && ['primary', 'secondary', 'tertiary', 'unclassified', 'residential'].includes(grafo.vias[q[4][4]][2])).map(q => [q[0] + (h == null ? 0 : Math.abs(wrap(q[3] - h)) * 5), q]).sort((a, b) => a[0] - b[0]); for (const [, [, px, py, a]] of L.slice(0, 260)) if (libre(px, py, a)) return [px, py, a]; return null; } };
+}
